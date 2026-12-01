@@ -10,7 +10,7 @@
 
    2. Global Production Cloud Mode (Recommended before public launch on duburi.org):
       - Create a free project at https://supabase.com
-      - Disable "Allow new users to sign up" in Authentication -> Providers -> Email
+      - Keep "Enable Signups" ON in Authentication -> Providers -> Email so readers can register comment-only accounts (RLS locks all admin actions strictly to ADMIN_EMAIL)
       - Create ONE admin user with your chosen email & password
       - Run the included SUPABASE-SETUP.sql in Supabase SQL Editor (update the
         admin email inside the RLS policy to match ADMIN_EMAIL below)

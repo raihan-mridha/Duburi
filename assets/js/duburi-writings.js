@@ -18,12 +18,39 @@
   const PROGRESS_KEY = 'duburi_reading_progress_v38';
   const READER_PREFS_KEY = 'duburi_reader_prefs_v38';
 
+  /* v41.7 Storage Keys: Site Settings (Admin Name + Custom Categories), Members & Comments */
+  const SITE_SETTINGS_KEY = 'duburi_site_settings_v41';
+  const MEMBERS_KEY = 'duburi_members_v41';
+  const MEMBER_SESSION_KEY = 'duburi_member_session_v41';
+  const COMMENTS_KEY = 'duburi_comments_v41';
+
+  const DEFAULT_CATEGORIES = [
+    'Reflections',
+    'Stories',
+    'Tazkiyah',
+    'Qalban Shaakirah',
+    'Parenting the Nafs',
+    'Ramadan',
+    'Guidance'
+  ];
+
   const DEFAULT_COVER_SRC = 'assets/img/illus-writing-cover.webp';
-  const DEFAULT_COVER_ALT = 'Editorial risograph study illustration of stacked hardcover books, an open illuminated manuscript, a brass-nibbed scholar pen, and a ceramic inkwell';
+  const DEFAULT_OG_IMAGE_URL = 'https://duburi.org/assets/img/og-writing-cover.jpg';
   const MAX_IMG_BYTES = 2.5 * 1024 * 1024; // 2.5 MB limit for fast loading & safe storage
 
+  const DUBURI_LOGO_SVG =
+    '<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>' +
+      '<path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>' +
+    '</svg>';
+
+  const ICON_LIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
+  const ICON_DISLIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V3"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>';
+  const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+
   /* ========================================================================
-     PRE-LOADED LONG-FORM WRITINGS (Reflections, Stories, Tazkiyah, Qalban Shaakirah)
+     PRE-LOADED LONG-FORM WRITINGS
      ======================================================================== */
   const SEED_WRITINGS = [
     {
@@ -236,7 +263,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
   /* ========================================================================
      STRICT AVIF & WEBP IMAGE VALIDATOR + DATA URL READER
-     (Strictly blocks PNG, JPG, JPEG, GIF, SVG, BMP — ONLY .avif & .webp!)
      ======================================================================== */
   function isSafeImageSrc(src) {
     if (!src || typeof src !== 'string') return false;
@@ -287,7 +313,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       reader.onload = function () {
         let dataUrl = String(reader.result || '');
         const ext = String(file.name || '').toLowerCase().endsWith('.avif') ? 'avif' : 'webp';
-        // Normalize generic octet-stream prefix on older OSes for .avif files
         if (dataUrl.startsWith('data:application/octet-stream;base64,') || dataUrl.startsWith('data:;base64,')) {
           dataUrl = 'data:image/' + ext + ';base64,' + dataUrl.split(',')[1];
         }
@@ -345,6 +370,18 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
   }
 
+  function formatDateTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+        ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    } catch (_) {
+      return iso;
+    }
+  }
+
   function todayIso() {
     return new Date().toISOString().slice(0, 10);
   }
@@ -364,7 +401,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         const trimmed = blk.trim();
         if (!trimmed) return '';
 
-        // Inline image token: ![Optional caption](img:img-1) or ![Caption](https://...webp)
         const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
         if (imgMatch) {
           const cap = imgMatch[1].trim();
@@ -419,7 +455,117 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     CONTINUE READING PROGRESS + READER PREFERENCES (Light/Dark + Text Size)
+     SITE SETTINGS STORE: ADMIN DISPLAY NAME (USERNAME) & CUSTOM CATEGORIES
+     ======================================================================== */
+  function readLocalSiteSettings() {
+    try {
+      const raw = localStorage.getItem(SITE_SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const name = String(parsed.admin_display_name || CFG.ADMIN_NAME || 'Duburi Editorial').trim();
+        const cats = Array.isArray(parsed.categories) && parsed.categories.length
+          ? parsed.categories.map(c => String(c || '').trim()).filter(Boolean)
+          : DEFAULT_CATEGORIES.slice();
+        return { admin_display_name: name || 'Duburi Editorial', categories: Array.from(new Set(cats)) };
+      }
+    } catch (_) {}
+    return {
+      admin_display_name: String(CFG.ADMIN_NAME || 'Duburi Editorial').trim(),
+      categories: DEFAULT_CATEGORIES.slice()
+    };
+  }
+
+  function writeLocalSiteSettings(settings) {
+    try {
+      localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify({
+        admin_display_name: String(settings.admin_display_name || 'Duburi Editorial').trim(),
+        categories: Array.isArray(settings.categories) && settings.categories.length
+          ? Array.from(new Set(settings.categories.map(c => String(c || '').trim()).filter(Boolean)))
+          : DEFAULT_CATEGORIES.slice()
+      }));
+    } catch (_) {}
+  }
+
+  let cachedSiteSettings = readLocalSiteSettings();
+
+  function getAdminDisplayName() {
+    return cachedSiteSettings.admin_display_name || CFG.ADMIN_NAME || 'Duburi Editorial';
+  }
+
+  function getCustomCategories() {
+    return (cachedSiteSettings.categories && cachedSiteSettings.categories.length)
+      ? cachedSiteSettings.categories.slice()
+      : DEFAULT_CATEGORIES.slice();
+  }
+
+  async function syncSiteSettingsFromCloud() {
+    cachedSiteSettings = readLocalSiteSettings();
+    if (!IS_CLOUD) return cachedSiteSettings;
+    try {
+      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_settings?id=eq.default&select=*';
+      const res = await fetch(url, { headers: cloudHeaders(false) });
+      if (res.ok) {
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows[0]) {
+          const row = rows[0];
+          const next = {
+            admin_display_name: String(row.admin_display_name || cachedSiteSettings.admin_display_name).trim(),
+            categories: Array.isArray(row.categories) && row.categories.length
+              ? row.categories.map(c => String(c || '').trim()).filter(Boolean)
+              : cachedSiteSettings.categories
+          };
+          cachedSiteSettings = next;
+          writeLocalSiteSettings(next);
+        }
+      }
+    } catch (_) {}
+    return cachedSiteSettings;
+  }
+
+  async function saveSiteSettings(partial) {
+    if (!isAdminLoggedIn()) throw new Error('Admin session expired. Please sign in again.');
+    const next = Object.assign({}, readLocalSiteSettings(), partial || {});
+    next.admin_display_name = String(next.admin_display_name || 'Duburi Editorial').trim().slice(0, 60);
+    if (!next.admin_display_name) throw new Error('Display name cannot be empty.');
+    next.categories = Array.from(new Set((next.categories || DEFAULT_CATEGORIES).map(c => String(c || '').trim()).filter(Boolean)));
+    if (!next.categories.length) next.categories = DEFAULT_CATEGORIES.slice();
+
+    cachedSiteSettings = next;
+    writeLocalSiteSettings(next);
+
+    if (IS_CLOUD) {
+      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_settings?on_conflict=id';
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: Object.assign(cloudHeaders(true), { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
+        body: JSON.stringify({
+          id: 'default',
+          admin_display_name: next.admin_display_name,
+          categories: next.categories,
+          updated_at: new Date().toISOString()
+        })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Could not sync settings to Supabase.');
+      }
+    }
+    return next;
+  }
+
+  function populateCategorySelect(selectEl, selectedVal) {
+    if (!selectEl) return;
+    const cats = getCustomCategories();
+    const sel = String(selectedVal || selectEl.value || cats[0] || 'Reflections').trim();
+    if (sel && !cats.includes(sel)) cats.push(sel);
+    selectEl.innerHTML = cats.map(c =>
+      '<option value="' + escHtml(c) + '">' + escHtml(c) + '</option>'
+    ).join('');
+    selectEl.value = sel;
+  }
+
+  /* ========================================================================
+     CONTINUE READING PROGRESS + READER PREFERENCES
      ======================================================================== */
   function getAllProgress() {
     try {
@@ -484,7 +630,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     ADMIN AUTH SESSION MANAGER (Single Authorized Admin Only — Zero Signup)
+     ADMIN AUTH SESSION MANAGER (Single Authorized Admin Only)
      ======================================================================== */
   function getSession() {
     try {
@@ -561,7 +707,186 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     DATA STORE (Dual Mode: Local Browser Storage OR Supabase Global Cloud)
+     READER / USER AUTH SYSTEM (Comment-Only Accounts — Strictly Separate from Admin)
+     ======================================================================== */
+  function readLocalMembers() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(MEMBERS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeLocalMembers(arr) {
+    try {
+      localStorage.setItem(MEMBERS_KEY, JSON.stringify(arr));
+    } catch (_) {}
+  }
+
+  function getMemberSession() {
+    try {
+      const raw = localStorage.getItem(MEMBER_SESSION_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || !s.email || !s.name) return null;
+      if (s.email.toLowerCase() === String(CFG.ADMIN_EMAIL).toLowerCase()) {
+        localStorage.removeItem(MEMBER_SESSION_KEY);
+        return null;
+      }
+      if (s.expiresAt && Date.now() > s.expiresAt) {
+        localStorage.removeItem(MEMBER_SESSION_KEY);
+        return null;
+      }
+      return s;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function memberSignOut() {
+    localStorage.removeItem(MEMBER_SESSION_KEY);
+  }
+
+  async function memberSignUp(nameInput, emailInput, passwordInput) {
+    const name = String(nameInput || '').trim().slice(0, 50);
+    const email = String(emailInput || '').trim().toLowerCase();
+    const pass = String(passwordInput || '');
+    const adminEmail = String(CFG.ADMIN_EMAIL || '').trim().toLowerCase();
+
+    if (!name || name.length < 2) throw new Error('Please enter your name (at least 2 characters).');
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Please enter a valid email address.');
+    if (email === adminEmail) throw new Error('This email is reserved for Duburi Editorial.');
+    if (!pass || pass.length < 6) throw new Error('Please choose a password with at least 6 characters.');
+
+    if (IS_CLOUD) {
+      const res = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/signup', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': CFG.SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({
+          email: email,
+          password: pass,
+          data: { full_name: name }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.msg || data.error_description || data.message || 'Could not create reader account.');
+      }
+      if (!data.access_token) {
+        throw new Error('Account created! Please check your email to confirm, then sign in to comment.');
+      }
+      const sess = {
+        mode: 'cloud',
+        email: email,
+        name: name,
+        token: data.access_token,
+        expiresAt: Date.now() + (Number(data.expires_in || 3600) * 1000) - 60000
+      };
+      localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(sess));
+      return sess;
+    }
+
+    const members = readLocalMembers();
+    if (members.some(m => m.email === email)) {
+      throw new Error('An account with this email already exists. Please sign in instead.');
+    }
+    const hash = sha256Hex('member::' + email + '::' + pass);
+    members.push({ email: email, name: name, hash: hash, created_at: new Date().toISOString() });
+    writeLocalMembers(members);
+
+    const sess = {
+      mode: 'local',
+      email: email,
+      name: name,
+      token: 'local-member-session',
+      expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
+    };
+    localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(sess));
+    return sess;
+  }
+
+  async function memberSignIn(emailInput, passwordInput) {
+    const email = String(emailInput || '').trim().toLowerCase();
+    const pass = String(passwordInput || '');
+    const adminEmail = String(CFG.ADMIN_EMAIL || '').trim().toLowerCase();
+
+    if (!email || !pass) throw new Error('Please enter your email and password.');
+    if (email === adminEmail) {
+      throw new Error('Admin accounts sign in through the Admin Editorial Studio.');
+    }
+
+    if (IS_CLOUD) {
+      const res = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': CFG.SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify({ email: email, password: pass })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.access_token) {
+        throw new Error(data.error_description || data.msg || 'Invalid email or password.');
+      }
+      const metaName = data.user && data.user.user_metadata && data.user.user_metadata.full_name
+        ? String(data.user.user_metadata.full_name).trim()
+        : email.split('@')[0];
+      const sess = {
+        mode: 'cloud',
+        email: email,
+        name: metaName,
+        token: data.access_token,
+        expiresAt: Date.now() + (Number(data.expires_in || 3600) * 1000) - 60000
+      };
+      localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(sess));
+      return sess;
+    }
+
+    const members = readLocalMembers();
+    const found = members.find(m => m.email === email);
+    const hash = sha256Hex('member::' + email + '::' + pass);
+    if (!found || found.hash !== hash) {
+      throw new Error('Invalid email or password. If you are new here, switch to Create Account.');
+    }
+    const sess = {
+      mode: 'local',
+      email: found.email,
+      name: found.name,
+      token: 'local-member-session',
+      expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
+    };
+    localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(sess));
+    return sess;
+  }
+
+  function getActiveCommentActor() {
+    const adminSess = getSession();
+    if (adminSess) {
+      return {
+        role: 'admin',
+        email: adminSess.email,
+        name: getAdminDisplayName(),
+        token: adminSess.token
+      };
+    }
+    const memSess = getMemberSession();
+    if (memSess) {
+      return {
+        role: 'user',
+        email: memSess.email,
+        name: memSess.name,
+        token: memSess.token
+      };
+    }
+    return null;
+  }
+
+  /* ========================================================================
+     DATA STORE: WRITINGS (Local Browser Storage OR Supabase Cloud)
      ======================================================================== */
   function readLocalWritings() {
     try {
@@ -598,13 +923,19 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
   }
 
-  function cloudHeaders(withAuth) {
+  function cloudHeaders(authTokenOrBool) {
     const h = {
       'Content-Type': 'application/json',
       'apikey': CFG.SUPABASE_ANON_KEY
     };
-    const sess = getSession();
-    h['Authorization'] = 'Bearer ' + (withAuth && sess && sess.token ? sess.token : CFG.SUPABASE_ANON_KEY);
+    let tok = CFG.SUPABASE_ANON_KEY;
+    if (typeof authTokenOrBool === 'string' && authTokenOrBool && authTokenOrBool !== 'local-admin-session' && authTokenOrBool !== 'local-member-session') {
+      tok = authTokenOrBool;
+    } else if (authTokenOrBool === true) {
+      const sess = getSession();
+      if (sess && sess.token) tok = sess.token;
+    }
+    h['Authorization'] = 'Bearer ' + tok;
     return h;
   }
 
@@ -707,7 +1038,419 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     SHARED BASIC WRITING TOOLBAR HELPER (Heading, Bold, Italic, Quote, Image)
+     COMMENTS STORE & STRICT REPLY RULES
+     - Logged-in Users can ONLY comment on writings and reply ONLY to Admin!
+     - Users CANNOT reply to other users or comment between each other!
+     - Admin can reply to any user comment or follow-up!
+     ======================================================================== */
+  function readLocalComments() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(COMMENTS_KEY) || '[]');
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeLocalComments(arr) {
+    try {
+      localStorage.setItem(COMMENTS_KEY, JSON.stringify(arr));
+    } catch (_) {}
+  }
+
+  function canActorReplyTo(parentComment, actor) {
+    if (!actor || !parentComment) return false;
+    // Admin can reply to anyone
+    if (actor.role === 'admin') return true;
+    // Users can NEVER reply to another user's comment
+    if (parentComment.author_role !== 'admin') return false;
+    // Users can ONLY reply to Admin:
+    // - If Admin left a top-level note (no parent), any signed-in user can reply directly to Admin
+    // - If Admin replied inside a reader's thread, ONLY that thread's reader can reply back to Admin
+    if (!parentComment.parent_id) return true;
+    return String(parentComment.thread_owner_email || '').toLowerCase() === String(actor.email || '').toLowerCase();
+  }
+
+  function canActorDeleteComment(comment, actor) {
+    if (!actor || !comment) return false;
+    if (actor.role === 'admin') return true;
+    return String(comment.author_email || '').toLowerCase() === String(actor.email || '').toLowerCase();
+  }
+
+  async function fetchCommentsForWriting(writingId) {
+    if (IS_CLOUD) {
+      const url = CFG.SUPABASE_URL.replace(/\/$/, '') +
+        '/rest/v1/writing_comments?select=*&writing_id=eq.' + encodeURIComponent(writingId) +
+        '&order=created_at.asc';
+      const res = await fetch(url, { headers: cloudHeaders(false) });
+      if (!res.ok) throw new Error('Could not load comments.');
+      const rows = await res.json();
+      return Array.isArray(rows) ? rows : [];
+    }
+    return readLocalComments()
+      .filter(c => c.writing_id === writingId)
+      .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+  }
+
+  async function fetchAllComments() {
+    if (IS_CLOUD) {
+      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/writing_comments?select=*&order=created_at.desc';
+      const res = await fetch(url, { headers: cloudHeaders(true) });
+      if (!res.ok) throw new Error('Could not load comments.');
+      const rows = await res.json();
+      return Array.isArray(rows) ? rows : [];
+    }
+    return readLocalComments().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  }
+
+  async function postComment(writingId, bodyText, parentComment) {
+    const actor = getActiveCommentActor();
+    if (!actor) throw new Error('Please sign in first to post a comment.');
+
+    const cleanBody = String(bodyText || '').trim();
+    if (!cleanBody) throw new Error('Please write your comment before posting.');
+    if (cleanBody.length > 2000) throw new Error('Comment is too long (max 2,000 characters).');
+
+    let parentId = null;
+    let threadOwnerEmail = '';
+
+    if (parentComment) {
+      if (!canActorReplyTo(parentComment, actor)) {
+        throw new Error('Readers can only reply directly to Duburi Editorial — user-to-user replies are disabled.');
+      }
+      parentId = parentComment.id;
+      threadOwnerEmail = parentComment.thread_owner_email ||
+        (parentComment.author_role === 'user' ? parentComment.author_email : actor.email);
+    } else {
+      threadOwnerEmail = actor.role === 'user' ? actor.email : '';
+    }
+
+    const record = {
+      id: 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      writing_id: writingId,
+      parent_id: parentId,
+      thread_owner_email: String(threadOwnerEmail || '').toLowerCase(),
+      author_email: String(actor.email || '').toLowerCase(),
+      author_name: actor.role === 'admin' ? getAdminDisplayName() : actor.name,
+      author_role: actor.role,
+      body: cleanBody,
+      created_at: new Date().toISOString()
+    };
+
+    if (IS_CLOUD) {
+      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/writing_comments';
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: Object.assign(cloudHeaders(actor.token), { 'Prefer': 'return=representation' }),
+        body: JSON.stringify(record)
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.message || 'Could not post comment.');
+      }
+      const out = await res.json();
+      return Array.isArray(out) && out[0] ? out[0] : record;
+    }
+
+    const all = readLocalComments();
+    all.push(record);
+    writeLocalComments(all);
+    return record;
+  }
+
+  async function deleteCommentById(commentId) {
+    const actor = getActiveCommentActor();
+    if (!actor) throw new Error('Please sign in first.');
+
+    if (IS_CLOUD) {
+      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/writing_comments?id=eq.' + encodeURIComponent(commentId);
+      const res = await fetch(url, { method: 'DELETE', headers: cloudHeaders(actor.token) });
+      if (!res.ok) throw new Error('Could not delete comment.');
+      return true;
+    }
+
+    const all = readLocalComments();
+    const target = all.find(c => c.id === commentId);
+    if (!target) return true;
+    if (!canActorDeleteComment(target, actor)) {
+      throw new Error('You can only delete your own comments.');
+    }
+    // Cascade delete any child replies under this comment
+    const toRemove = new Set([commentId]);
+    let added = true;
+    while (added) {
+      added = false;
+      all.forEach(function (c) {
+        if (c.parent_id && toRemove.has(c.parent_id) && !toRemove.has(c.id)) {
+          toRemove.add(c.id);
+          added = true;
+        }
+      });
+    }
+    writeLocalComments(all.filter(c => !toRemove.has(c.id)));
+    return true;
+  }
+
+  /* ========================================================================
+     READER AUTH MODAL (Sign In / Create Comment-Only Reader Account)
+     ======================================================================== */
+  function openReaderAuthModal(defaultTab, onSuccess) {
+    let modal = document.getElementById('duburi-reader-auth-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'duburi-reader-auth-modal';
+      modal.className = 'admin-modal reader-auth-modal';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'reader-auth-heading');
+      modal.innerHTML =
+        '<div class="admin-modal__box reader-auth-box">' +
+          '<div class="reader-auth-head">' +
+            '<span class="reader-auth-eyebrow">Duburi Reader Account</span>' +
+            '<button type="button" class="reader-modal-close" data-close-auth aria-label="Close">&times;</button>' +
+          '</div>' +
+          '<h3 id="reader-auth-heading">Sign in to join the reflection</h3>' +
+          '<p class="reader-auth-sub">Reader accounts can leave comments on writings and reply directly to ' + escHtml(getAdminDisplayName()) + '.</p>' +
+          '<div class="auth-tabs" role="tablist">' +
+            '<button type="button" class="auth-tab is-active" data-auth-tab="signin" role="tab" aria-selected="true">Sign In</button>' +
+            '<button type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false">Create Account</button>' +
+          '</div>' +
+          '<form id="reader-auth-form" class="form-grid" style="gap:1rem;">' +
+            '<div class="field" id="ra-name-field" hidden>' +
+              '<label for="ra-name">Your Name</label>' +
+              '<input id="ra-name" type="text" maxlength="50" autocomplete="name" placeholder="e.g., Ayesha Rahman">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="ra-email">Email Address</label>' +
+              '<input id="ra-email" type="email" required autocomplete="email" placeholder="you@example.com">' +
+            '</div>' +
+            '<div class="field">' +
+              '<label for="ra-password">Password</label>' +
+              '<input id="ra-password" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters">' +
+            '</div>' +
+            '<div id="ra-error" class="admin-login-error" role="alert" hidden></div>' +
+            '<button type="submit" id="ra-submit-btn" class="btn btn--coral" style="width:100%;">Sign In &rarr;</button>' +
+          '</form>' +
+        '</div>';
+      document.body.appendChild(modal);
+
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal || e.target.closest('[data-close-auth]')) {
+          modal.hidden = true;
+        }
+      });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;
+      });
+    }
+
+    let mode = defaultTab === 'signup' ? 'signup' : 'signin';
+    const nameField = modal.querySelector('#ra-name-field');
+    const nameInput = modal.querySelector('#ra-name');
+    const emailInput = modal.querySelector('#ra-email');
+    const pwInput = modal.querySelector('#ra-password');
+    const errBox = modal.querySelector('#ra-error');
+    const submitBtn = modal.querySelector('#ra-submit-btn');
+    const heading = modal.querySelector('#reader-auth-heading');
+    const subEl = modal.querySelector('.reader-auth-sub');
+    if (subEl) {
+      subEl.textContent = 'Reader accounts can leave comments on writings and reply directly to ' + getAdminDisplayName() + '.';
+    }
+
+    function applyTab(tab) {
+      mode = tab === 'signup' ? 'signup' : 'signin';
+      modal.querySelectorAll('[data-auth-tab]').forEach(function (b) {
+        const active = b.getAttribute('data-auth-tab') === mode;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      if (nameField) nameField.hidden = mode !== 'signup';
+      if (nameInput) nameInput.required = mode === 'signup';
+      if (pwInput) pwInput.setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
+      if (heading) heading.textContent = mode === 'signup' ? 'Create a Reader Account' : 'Sign in to join the reflection';
+      if (submitBtn) submitBtn.textContent = mode === 'signup' ? 'Create Account & Comment →' : 'Sign In →';
+      if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
+    }
+
+    modal.querySelectorAll('[data-auth-tab]').forEach(function (b) {
+      b.onclick = function () { applyTab(b.getAttribute('data-auth-tab')); };
+    });
+
+    const form = modal.querySelector('#reader-auth-form');
+    if (form) {
+      form.reset();
+      form.onsubmit = async function (e) {
+        e.preventDefault();
+        if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
+        if (submitBtn) submitBtn.disabled = true;
+        try {
+          if (mode === 'signup') {
+            await memberSignUp(nameInput.value, emailInput.value, pwInput.value);
+            showToast('Welcome! Your reader account is ready.');
+          } else {
+            await memberSignIn(emailInput.value, pwInput.value);
+            showToast('Signed in cleanly.');
+          }
+          modal.hidden = true;
+          if (typeof onSuccess === 'function') onSuccess();
+        } catch (err) {
+          if (errBox) {
+            errBox.textContent = err.message || 'Authentication failed.';
+            errBox.hidden = false;
+          }
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
+      };
+    }
+
+    applyTab(mode);
+    modal.hidden = false;
+    setTimeout(function () {
+      if (mode === 'signup' && nameInput) nameInput.focus();
+      else if (emailInput) emailInput.focus();
+    }, 30);
+  }
+
+  /* ========================================================================
+     SOCIAL SHARING SYSTEM + BEAUTIFUL LIVE SOCIAL PREVIEW MODAL
+     ======================================================================== */
+  function getWritingShareUrl(writing) {
+    const slug = encodeURIComponent(writing.slug || '');
+    if (window.location && /^https?:/.test(window.location.protocol)) {
+      const base = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+      return base + 'writing.html?slug=' + slug;
+    }
+    return 'https://duburi.org/writing.html?slug=' + slug;
+  }
+
+  function updateSocialMetaTags(writing) {
+    if (!writing) return;
+    const url = getWritingShareUrl(writing);
+    const fullTitle = writing.title + ' — Duburi Writings';
+    const desc = writing.excerpt || "Read full reflections and Tazkiyah essays in Duburi's distraction-free reading sanctuary.";
+    let ogImg = DEFAULT_OG_IMAGE_URL;
+    if (writing.cover_image && /^https:\/\//i.test(writing.cover_image)) {
+      ogImg = writing.cover_image;
+    } else if (writing.cover_image && /^data:image\/(webp|avif);base64,/i.test(writing.cover_image) && /^https?:/.test(window.location.protocol)) {
+      ogImg = window.location.origin + '/api/og-image?slug=' + encodeURIComponent(writing.slug);
+    }
+
+    document.title = fullTitle;
+    const setMeta = function (sel, attr, val) {
+      const el = document.querySelector(sel);
+      if (el) el.setAttribute(attr, val);
+    };
+    setMeta('meta[name="description"]', 'content', desc);
+    setMeta('link[rel="canonical"]', 'href', url);
+    setMeta('meta[property="og:title"]', 'content', fullTitle);
+    setMeta('meta[property="og:description"]', 'content', desc);
+    setMeta('meta[property="og:url"]', 'content', url);
+    setMeta('meta[property="og:image"]', 'content', ogImg);
+    setMeta('meta[name="twitter:title"]', 'content', fullTitle);
+    setMeta('meta[name="twitter:description"]', 'content', desc);
+    setMeta('meta[name="twitter:image"]', 'content', ogImg);
+  }
+
+  function openShareModal(writing) {
+    if (!writing) return;
+    let modal = document.getElementById('duburi-share-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'duburi-share-modal';
+      modal.className = 'admin-modal share-modal';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-labelledby', 'share-modal-heading');
+      document.body.appendChild(modal);
+
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal || e.target.closest('[data-close-share]')) {
+          modal.hidden = true;
+        }
+      });
+      window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;
+      });
+    }
+
+    const shareUrl = getWritingShareUrl(writing);
+    const shareTitle = writing.title;
+    const shareText = writing.title + ' — ' + (writing.excerpt || 'Duburi Writings');
+    const coverSrc = getCoverSrc(writing);
+    const encUrl = encodeURIComponent(shareUrl);
+    const encText = encodeURIComponent(shareText);
+    const encTitle = encodeURIComponent(shareTitle);
+    const canNative = Boolean(navigator && typeof navigator.share === 'function');
+
+    modal.innerHTML =
+      '<div class="admin-modal__box share-modal__box">' +
+        '<div class="reader-auth-head">' +
+          '<span class="reader-auth-eyebrow">Share This Writing</span>' +
+          '<button type="button" class="reader-modal-close" data-close-share aria-label="Close">&times;</button>' +
+        '</div>' +
+        '<h3 id="share-modal-heading" style="margin-bottom:1rem;">Share with someone who needs it</h3>' +
+        '<div class="share-preview-card" aria-label="Social media link preview">' +
+          '<div class="share-preview-card__img">' +
+            '<img src="' + coverSrc + '" alt="' + escHtml(writing.title) + '">' +
+            '<span class="share-preview-card__badge">' + escHtml(writing.category || 'Writings') + '</span>' +
+          '</div>' +
+          '<div class="share-preview-card__body">' +
+            '<span class="share-preview-card__domain">duburi.org</span>' +
+            '<div class="share-preview-card__title">' + escHtml(writing.title) + '</div>' +
+            '<p class="share-preview-card__desc">' + escHtml(writing.excerpt || '') + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="share-grid">' +
+          '<a class="share-platform-btn share-platform-btn--wa" href="https://wa.me/?text=' + encodeURIComponent(shareTitle + '\n' + shareUrl) + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' +
+          '<a class="share-platform-btn share-platform-btn--fb" href="https://www.facebook.com/sharer/sharer.php?u=' + encUrl + '" target="_blank" rel="noopener noreferrer">Facebook</a>' +
+          '<a class="share-platform-btn share-platform-btn--x" href="https://twitter.com/intent/tweet?text=' + encTitle + '&url=' + encUrl + '" target="_blank" rel="noopener noreferrer">X / Twitter</a>' +
+          '<a class="share-platform-btn share-platform-btn--tg" href="https://t.me/share/url?url=' + encUrl + '&text=' + encTitle + '" target="_blank" rel="noopener noreferrer">Telegram</a>' +
+          '<a class="share-platform-btn share-platform-btn--li" href="https://www.linkedin.com/sharing/share-offsite/?url=' + encUrl + '" target="_blank" rel="noopener noreferrer">LinkedIn</a>' +
+          '<a class="share-platform-btn share-platform-btn--mail" href="mailto:?subject=' + encTitle + '&body=' + encText + '%0A%0A' + encUrl + '">Email</a>' +
+        '</div>' +
+        (canNative ? '<button type="button" id="share-native-btn" class="btn btn--ocean btn--sm" style="width:100%;margin-bottom:0.85rem;">Share via Device Apps &rarr;</button>' : '') +
+        '<div class="share-copy-row">' +
+          '<input id="share-url-input" type="text" readonly value="' + escHtml(shareUrl) + '" aria-label="Shareable link">' +
+          '<button type="button" id="share-copy-btn" class="btn btn--coral btn--sm">Copy Link</button>' +
+        '</div>' +
+      '</div>';
+
+    modal.hidden = false;
+
+    const copyBtn = modal.querySelector('#share-copy-btn');
+    const urlInput = modal.querySelector('#share-url-input');
+    if (copyBtn && urlInput) {
+      copyBtn.addEventListener('click', async function () {
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+          } else {
+            urlInput.select();
+            document.execCommand('copy');
+          }
+          copyBtn.textContent = 'Copied ✓';
+          showToast('Link copied — ready to share!');
+          setTimeout(function () { copyBtn.textContent = 'Copy Link'; }, 2400);
+        } catch (_) {
+          urlInput.select();
+          showToast('Press Ctrl+C / Cmd+C to copy the link.');
+        }
+      });
+    }
+
+    const nativeBtn = modal.querySelector('#share-native-btn');
+    if (nativeBtn && canNative) {
+      nativeBtn.addEventListener('click', async function () {
+        try {
+          await navigator.share({ title: shareTitle, text: writing.excerpt || shareTitle, url: shareUrl });
+        } catch (_) {}
+      });
+    }
+  }
+
+  /* ========================================================================
+     SHARED BASIC WRITING TOOLBAR HELPER
      ======================================================================== */
   function attachBasicWritingToolbar(opts) {
     const toolbar = opts.toolbar;
@@ -767,7 +1510,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     PUBLIC LIKE & DISLIKE REACTIONS (Toggleable, Switchable, Zero Spam)
+     PUBLIC LIKE & DISLIKE REACTIONS
      ======================================================================== */
   function getUserReactions() {
     try {
@@ -834,10 +1577,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     return { likes: 0, dislikes: 0, state: next };
   }
 
-  const ICON_LIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
-  const ICON_DISLIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V3"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>';
-
-  function reactionButtonsHtml(w) {
+  function reactionButtonsHtml(w, includeShare) {
     const reactions = getUserReactions();
     const st = reactions[w.id] || null;
     return (
@@ -848,14 +1588,28 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         '<button type="button" class="reaction-btn reaction-btn--dislike' + (st === 'dislike' ? ' is-active' : '') + '" data-react-id="' + escHtml(w.id) + '" data-react-type="dislike" aria-pressed="' + (st === 'dislike') + '" aria-label="Dislike this writing">' +
           ICON_DISLIKE + '<span class="reaction-count" data-dislike-count>' + (Number(w.dislikes) || 0) + '</span>' +
         '</button>' +
+        (includeShare
+          ? '<button type="button" class="reaction-btn reaction-btn--share" data-share-id="' + escHtml(w.id) + '" aria-label="Share this writing">' +
+              ICON_SHARE + '<span>Share</span>' +
+            '</button>'
+          : '') +
       '</div>'
     );
   }
 
-  function bindReactionClicks(root) {
+  function bindReactionAndShareClicks(root, getWritingsList) {
     if (!root || root._reactBound) return;
     root._reactBound = true;
     root.addEventListener('click', async function (e) {
+      const shareBtn = e.target.closest('[data-share-id]');
+      if (shareBtn) {
+        const sid = shareBtn.getAttribute('data-share-id');
+        const list = typeof getWritingsList === 'function' ? getWritingsList() : [];
+        const w = list.find(x => x.id === sid);
+        if (w) openShareModal(w);
+        return;
+      }
+
       const btn = e.target.closest('[data-react-id]');
       if (!btn) return;
       const id = btn.getAttribute('data-react-id');
@@ -880,10 +1634,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     CLEAN EDITORIAL WRITING CARD (Title FIRST -> Clean Image BELOW Title!)
-     - Zero text over the photo
-     - Lora headline + Literata preview
-     - Shows "Continue Reading (X%)" when reader left halfway through
+     CLEAN EDITORIAL WRITING CARD (Includes Share Button on Every Card)
      ======================================================================== */
   function writingCardHtml(w, adminMode) {
     const href = 'writing.html?slug=' + encodeURIComponent(w.slug);
@@ -911,7 +1662,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           '<p class="writing-card__desc">' + escHtml(w.excerpt) + '</p>' +
           (prog ? '<div class="writing-card__resume-bar" aria-label="Reading progress ' + prog.percent + '%"><span style="width:' + prog.percent + '%"></span></div>' : '') +
           '<div class="writing-card__footer">' +
-            reactionButtonsHtml(w) +
+            reactionButtonsHtml(w, true) +
             '<a href="' + href + '" class="btn btn--coral btn--sm">' + ctaText + '</a>' +
           '</div>' +
         '</div>' +
@@ -926,17 +1677,42 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     const grid = document.getElementById('writings-grid');
     if (!grid) return;
 
+    await syncSiteSettingsFromCloud();
+
     const filterHost = document.getElementById('writings-filters');
     const countEl = document.getElementById('writings-count');
     const composerSec = document.getElementById('admin-quick-composer');
     const adminLogged = isAdminLoggedIn();
 
-    // Admin-only Facebook/Instagram-style quick post composer with Basic Writing Buttons + AVIF/WebP image upload
     if (composerSec) {
       if (adminLogged) {
         composerSec.hidden = false;
         const nameEl = composerSec.querySelector('[data-admin-name]');
-        if (nameEl) nameEl.textContent = CFG.ADMIN_NAME || 'Duburi Editorial';
+        if (nameEl) nameEl.textContent = getAdminDisplayName();
+
+        const qcCatSelect = document.getElementById('qc-category');
+        populateCategorySelect(qcCatSelect);
+
+        const qcNewCatIn = document.getElementById('qc-new-cat-input');
+        const qcNewCatBtn = document.getElementById('qc-new-cat-btn');
+        if (qcNewCatBtn && qcNewCatIn) {
+          qcNewCatBtn.addEventListener('click', async function () {
+            const val = qcNewCatIn.value.trim();
+            if (!val) return;
+            try {
+              const cats = getCustomCategories();
+              if (!cats.some(c => c.toLowerCase() === val.toLowerCase())) {
+                cats.push(val);
+                await saveSiteSettings({ categories: cats });
+              }
+              populateCategorySelect(qcCatSelect, val);
+              qcNewCatIn.value = '';
+              showToast('Custom category "' + val + '" added.');
+            } catch (err) {
+              showToast(err.message || 'Could not add category.', true);
+            }
+          });
+        }
 
         const triggerBtn = document.getElementById('qc-open-btn');
         const formWrap = document.getElementById('qc-form-wrap');
@@ -992,9 +1768,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           });
         }
 
-        if (qcCoverReset) {
-          qcCoverReset.addEventListener('click', resetQcMedia);
-        }
+        if (qcCoverReset) qcCoverReset.addEventListener('click', resetQcMedia);
 
         attachBasicWritingToolbar({
           toolbar: document.getElementById('qc-toolbar'),
@@ -1023,6 +1797,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                 status: submitStatus
               });
               form.reset();
+              populateCategorySelect(qcCatSelect);
               resetQcMedia();
               setOpen(false);
               showToast(saved.status === 'draft' ? 'Saved as draft in Admin Studio.' : 'Published to Writings!');
@@ -1050,13 +1825,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }
 
       if (!list.length) {
-        grid.innerHTML = '<div class="empty-sanctuary"><p>No writings in this topic yet.</p></div>';
+        grid.innerHTML = '<div class="empty-sanctuary"><p>No writings in this category yet.</p></div>';
         return;
       }
       grid.innerHTML = list.map(w => writingCardHtml(w, adminLogged)).join('');
     }
 
-    // Simple clickable topic words at the top of the writing list (All, Reflections, Stories, Tazkiyah...)
     function renderFilters() {
       if (!filterHost) return;
       const cats = Array.from(new Set(writings.map(w => w.category).filter(Boolean)));
@@ -1087,28 +1861,292 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }
     }
 
-    bindReactionClicks(grid);
+    bindReactionAndShareClicks(grid, function () { return writings; });
     await loadAndRender();
   }
 
   /* ========================================================================
+     COMMENTS SECTION RENDERER ON writing.html
+     ======================================================================== */
+  function buildCommentTree(flatComments) {
+    const byId = {};
+    flatComments.forEach(function (c) {
+      byId[c.id] = Object.assign({}, c, { replies: [] });
+    });
+    const roots = [];
+    flatComments.forEach(function (c) {
+      const node = byId[c.id];
+      if (c.parent_id && byId[c.parent_id]) {
+        byId[c.parent_id].replies.push(node);
+      } else {
+        roots.push(node);
+      }
+    });
+    return { roots: roots, byId: byId };
+  }
+
+  function renderCommentNodeHtml(node, actor, depth) {
+    const isAdmin = node.author_role === 'admin';
+    const displayName = isAdmin ? getAdminDisplayName() : (node.author_name || 'Reader');
+    const initial = escHtml((displayName || 'R').charAt(0).toUpperCase());
+    const allowReply = canActorReplyTo(node, actor);
+    const allowDelete = canActorDeleteComment(node, actor);
+    const replyLabel = actor && actor.role === 'admin'
+      ? 'Reply'
+      : ('Reply to ' + getAdminDisplayName());
+
+    const avatarHtml = isAdmin
+      ? '<span class="comment-avatar comment-avatar--admin" aria-hidden="true">' + DUBURI_LOGO_SVG + '</span>'
+      : '<span class="comment-avatar" aria-hidden="true">' + initial + '</span>';
+
+    const childrenHtml = (node.replies && node.replies.length)
+      ? '<div class="comment-replies">' +
+          node.replies.map(ch => renderCommentNodeHtml(ch, actor, depth + 1)).join('') +
+        '</div>'
+      : '';
+
+    return (
+      '<article class="comment-card' + (isAdmin ? ' comment-card--admin' : '') + (depth > 0 ? ' comment-card--nested' : '') + '" data-comment-id="' + escHtml(node.id) + '">' +
+        '<div class="comment-card__head">' +
+          avatarHtml +
+          '<div class="comment-card__meta">' +
+            '<div class="comment-card__author-row">' +
+              '<strong class="comment-card__author">' + escHtml(displayName) + '</strong>' +
+              (isAdmin ? '<span class="comment-role-badge comment-role-badge--admin">Author</span>' : '<span class="comment-role-badge">Reader</span>') +
+            '</div>' +
+            '<time class="comment-card__time" datetime="' + escHtml(node.created_at) + '">' + escHtml(formatDateTime(node.created_at)) + '</time>' +
+          '</div>' +
+        '</div>' +
+        '<div class="comment-card__body">' + escHtml(node.body).replace(/\n/g, '<br>') + '</div>' +
+        '<div class="comment-card__actions">' +
+          (allowReply ? '<button type="button" class="comment-act-link" data-reply-to="' + escHtml(node.id) + '">&#8617; ' + escHtml(replyLabel) + '</button>' : '') +
+          (allowDelete ? '<button type="button" class="comment-act-link comment-act-link--danger" data-delete-comment="' + escHtml(node.id) + '">Delete</button>' : '') +
+        '</div>' +
+        '<div class="comment-reply-slot" data-reply-slot="' + escHtml(node.id) + '" hidden></div>' +
+        childrenHtml +
+      '</article>'
+    );
+  }
+
+  async function mountCommentsSection(container, writing) {
+    if (!container || !writing) return;
+    let flatComments = [];
+    let byId = {};
+
+    async function refreshComments() {
+      try {
+        flatComments = await fetchCommentsForWriting(writing.id);
+      } catch (err) {
+        flatComments = [];
+      }
+      const tree = buildCommentTree(flatComments);
+      byId = tree.byId;
+      const actor = getActiveCommentActor();
+      const adminName = getAdminDisplayName();
+
+      let authBarHtml = '';
+      if (actor && actor.role === 'admin') {
+        authBarHtml =
+          '<div class="comment-auth-bar comment-auth-bar--signed">' +
+            '<div class="comment-auth-bar__who">' +
+              '<span class="comment-avatar comment-avatar--admin" aria-hidden="true">' + DUBURI_LOGO_SVG + '</span>' +
+              '<div><strong>' + escHtml(adminName) + '</strong> <span class="comment-role-badge comment-role-badge--admin">Admin</span>' +
+              '<div class="comment-auth-bar__sub">You can reply to any reader comment or post an author note.</div></div>' +
+            '</div>' +
+            '<a href="admin.html" class="admin-act-btn">Admin Studio &#8599;</a>' +
+          '</div>';
+      } else if (actor && actor.role === 'user') {
+        authBarHtml =
+          '<div class="comment-auth-bar comment-auth-bar--signed">' +
+            '<div class="comment-auth-bar__who">' +
+              '<span class="comment-avatar" aria-hidden="true">' + escHtml(actor.name.charAt(0).toUpperCase()) + '</span>' +
+              '<div><strong>' + escHtml(actor.name) + '</strong> <span class="comment-role-badge">Reader</span>' +
+              '<div class="comment-auth-bar__sub">Signed in to comment &amp; reply to ' + escHtml(adminName) + '.</div></div>' +
+            '</div>' +
+            '<button type="button" id="comment-member-signout" class="admin-act-btn">Sign Out</button>' +
+          '</div>';
+      } else {
+        authBarHtml =
+          '<div class="comment-auth-bar">' +
+            '<div>' +
+              '<strong>Join the reflection</strong>' +
+              '<div class="comment-auth-bar__sub">Sign in with a reader account to comment on this writing.</div>' +
+            '</div>' +
+            '<div class="comment-auth-bar__btns">' +
+              '<button type="button" id="comment-open-signin" class="admin-act-btn admin-act-btn--primary">Sign In</button>' +
+              '<button type="button" id="comment-open-signup" class="admin-act-btn">Create Account</button>' +
+            '</div>' +
+          '</div>';
+      }
+
+      const composerHtml = actor
+        ? '<form id="new-comment-form" class="comment-composer">' +
+            '<label for="new-comment-input" class="skip-link">Write a comment</label>' +
+            '<textarea id="new-comment-input" rows="3" maxlength="2000" required placeholder="' +
+              (actor.role === 'admin'
+                ? 'Write an author note or reflection...'
+                : 'Share your reflection on this writing...') +
+            '"></textarea>' +
+            '<div class="comment-composer__foot">' +
+              '<span class="comment-policy-note">' +
+                (actor.role === 'admin'
+                  ? 'Posting as ' + escHtml(adminName) + ' (Admin)'
+                  : 'Posting as ' + escHtml(actor.name) + ' · Only ' + escHtml(adminName) + ' can reply to reader comments.') +
+              '</span>' +
+              '<button type="submit" class="btn btn--coral btn--sm">Post Comment &rarr;</button>' +
+            '</div>' +
+          '</form>'
+        : '';
+
+      const listHtml = tree.roots.length
+        ? '<div class="comments-list">' +
+            tree.roots.map(r => renderCommentNodeHtml(r, actor, 0)).join('') +
+          '</div>'
+        : '<div class="comments-empty">No comments yet. Be the first reader to share a quiet reflection.</div>';
+
+      container.innerHTML =
+        '<div class="comments-head">' +
+          '<h2 class="comments-title">Comments <span class="comments-count">(' + flatComments.length + ')</span></h2>' +
+          '<p class="comments-rule-note">Readers can comment on this writing and reply directly to <strong>' + escHtml(adminName) + '</strong>. Reader-to-reader replies are disabled to keep discussions calm and respectful.</p>' +
+        '</div>' +
+        authBarHtml +
+        composerHtml +
+        listHtml;
+
+      const signInBtn = container.querySelector('#comment-open-signin');
+      const signUpBtn = container.querySelector('#comment-open-signup');
+      const signOutBtn = container.querySelector('#comment-member-signout');
+
+      if (signInBtn) signInBtn.addEventListener('click', function () { openReaderAuthModal('signin', refreshComments); });
+      if (signUpBtn) signUpBtn.addEventListener('click', function () { openReaderAuthModal('signup', refreshComments); });
+      if (signOutBtn) {
+        signOutBtn.addEventListener('click', function () {
+          memberSignOut();
+          showToast('Signed out.');
+          refreshComments();
+        });
+      }
+
+      const newForm = container.querySelector('#new-comment-form');
+      if (newForm) {
+        newForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const ta = newForm.querySelector('#new-comment-input');
+          const btn = newForm.querySelector('button[type="submit"]');
+          if (!ta || !ta.value.trim()) return;
+          if (btn) btn.disabled = true;
+          try {
+            await postComment(writing.id, ta.value, null);
+            showToast('Comment posted!');
+            await refreshComments();
+          } catch (err) {
+            showToast(err.message || 'Could not post comment.', true);
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+      }
+    }
+
+    if (!container._commentEventsBound) {
+      container._commentEventsBound = true;
+      container.addEventListener('click', async function (e) {
+        const delBtn = e.target.closest('[data-delete-comment]');
+        if (delBtn) {
+          const cid = delBtn.getAttribute('data-delete-comment');
+          if (!confirm('Delete this comment?')) return;
+          try {
+            await deleteCommentById(cid);
+            showToast('Comment deleted.');
+            await refreshComments();
+          } catch (err) {
+            showToast(err.message || 'Delete failed.', true);
+          }
+          return;
+        }
+
+        const repBtn = e.target.closest('[data-reply-to]');
+        if (repBtn) {
+          const pid = repBtn.getAttribute('data-reply-to');
+          const parentComment = byId[pid];
+          const actor = getActiveCommentActor();
+          if (!parentComment || !canActorReplyTo(parentComment, actor)) {
+            showToast('Only replies to ' + getAdminDisplayName() + ' are permitted.', true);
+            return;
+          }
+          const slot = container.querySelector('[data-reply-slot="' + pid + '"]');
+          if (!slot) return;
+          if (!slot.hidden) {
+            slot.hidden = true;
+            slot.innerHTML = '';
+            return;
+          }
+          // Close other open reply slots
+          container.querySelectorAll('.comment-reply-slot').forEach(function (s) {
+            s.hidden = true;
+            s.innerHTML = '';
+          });
+          const targetLabel = parentComment.author_role === 'admin'
+            ? getAdminDisplayName()
+            : (parentComment.author_name || 'Reader');
+          slot.innerHTML =
+            '<form class="comment-reply-form">' +
+              '<textarea rows="2" maxlength="2000" required placeholder="Write a reply to ' + escHtml(targetLabel) + '..."></textarea>' +
+              '<div class="comment-reply-form__actions">' +
+                '<button type="button" class="admin-act-btn" data-cancel-reply>Cancel</button>' +
+                '<button type="submit" class="btn btn--coral btn--sm">Send Reply &rarr;</button>' +
+              '</div>' +
+            '</form>';
+          slot.hidden = false;
+          const rta = slot.querySelector('textarea');
+          if (rta) rta.focus();
+
+          const cancelBtn = slot.querySelector('[data-cancel-reply]');
+          if (cancelBtn) {
+            cancelBtn.addEventListener('click', function () {
+              slot.hidden = true;
+              slot.innerHTML = '';
+            });
+          }
+
+          const rform = slot.querySelector('form');
+          if (rform) {
+            rform.addEventListener('submit', async function (ev) {
+              ev.preventDefault();
+              const subBtn = rform.querySelector('button[type="submit"]');
+              if (subBtn) subBtn.disabled = true;
+              try {
+                await postComment(writing.id, rta.value, parentComment);
+                showToast('Reply posted!');
+                await refreshComments();
+              } catch (err) {
+                showToast(err.message || 'Could not post reply.', true);
+              } finally {
+                if (subBtn) subBtn.disabled = false;
+              }
+            });
+          }
+        }
+      });
+    }
+
+    await refreshComments();
+  }
+
+  /* ========================================================================
      PAGE 2: SINGLE WRITING READER PAGE (writing.html?slug=...)
-     - Warm paper #FAF9F6 + soft charcoal #222222
-     - Lora headline + Literata body
-     - Clean image BELOW title with generous empty space (zero text on photo)
-     - Light / Dark Mode + Text Size (A- / A+) persisted
-     - Continue Reading: saves scroll depth & offers instant smooth resume
      ======================================================================== */
   async function initReaderPage() {
     const shell = document.getElementById('writing-reader-shell');
     if (!shell) return;
+
+    await syncSiteSettingsFromCloud();
 
     const params = new URLSearchParams(window.location.search);
     const reqSlug = params.get('slug') || '';
     const reqId = params.get('id') || '';
     const adminLogged = isAdminLoggedIn();
 
-    // Apply persisted reader preferences immediately
     const prefs = getReaderPrefs();
     const SIZE_STEPS = ['sm', 'md', 'lg', 'xl'];
 
@@ -1141,7 +2179,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       return;
     }
 
-    document.title = writing.title + ' — Duburi Writings';
+    updateSocialMetaTags(writing);
 
     const savedProg = getWritingProgress(writing.slug);
     const coverSrc = getCoverSrc(writing);
@@ -1154,6 +2192,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           '<span class="reader-ctrl-sep" aria-hidden="true"></span>' +
           '<button type="button" id="reader-size-dec" class="reader-ctrl-btn reader-ctrl-btn--size" aria-label="Decrease text size">A&minus;</button>' +
           '<button type="button" id="reader-size-inc" class="reader-ctrl-btn reader-ctrl-btn--size" aria-label="Increase text size">A+</button>' +
+          '<span class="reader-ctrl-sep" aria-hidden="true"></span>' +
+          '<button type="button" class="reader-ctrl-btn" data-share-id="' + escHtml(writing.id) + '" aria-label="Share this writing">' + ICON_SHARE + '<span>Share</span></button>' +
           (adminLogged ? '<a href="admin.html?edit=' + encodeURIComponent(writing.id) + '" class="reader-ctrl-btn reader-ctrl-btn--edit">Edit &#9998;</a>' : '') +
         '</div>' +
       '</div>' +
@@ -1188,12 +2228,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       '<div class="reader-reaction-box">' +
         '<div>' +
           '<p class="reader-reaction-box__title">Did this reflection benefit you?</p>' +
-          '<p class="reader-reaction-box__sub">Share a quiet reaction &mdash; no account needed.</p>' +
+          '<p class="reader-reaction-box__sub">React or share this piece with someone who may find comfort in it.</p>' +
         '</div>' +
-        reactionButtonsHtml(writing) +
-      '</div>';
+        reactionButtonsHtml(writing, true) +
+      '</div>' +
+      '<section id="writing-comments-section" class="comments-section" aria-label="Reader comments"></section>';
 
-    // Bind Light/Dark & Text Size controls
     applyReaderPrefs();
     const themeBtn = document.getElementById('reader-theme-toggle');
     const decBtn = document.getElementById('reader-size-dec');
@@ -1227,7 +2267,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       });
     }
 
-    // Bind Continue Reading resume banner
     const resumeBar = document.getElementById('reader-resume-bar');
     const resumeGo = document.getElementById('reader-resume-go');
     const resumeDismiss = document.getElementById('reader-resume-dismiss');
@@ -1244,7 +2283,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       });
     }
 
-    // Track scroll progress calmly (debounced) so leaving halfway remembers exact position
     const articleEl = document.getElementById('reader-article-body');
     let progTimer = null;
     function recordProgress() {
@@ -1265,7 +2303,11 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }, { passive: true });
     window.addEventListener('pagehide', recordProgress);
 
-    bindReactionClicks(shell);
+    bindReactionAndShareClicks(shell, function () { return all; });
+
+    // Mount Comments section on every writing
+    const commentsHost = document.getElementById('writing-comments-section');
+    await mountCommentsSection(commentsHost, writing);
 
     const moreHost = document.getElementById('reader-more-writings');
     if (moreHost) {
@@ -1279,18 +2321,20 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
               others.map(w => writingCardHtml(w, adminLogged)).join('') +
             '</div>' +
           '</div>';
-        bindReactionClicks(moreHost);
+        bindReactionAndShareClicks(moreHost, function () { return others; });
       }
     }
   }
 
   /* ========================================================================
-     PAGE 3: RESTRICTED ADMIN LOGIN + MODERN EDITORIAL DASHBOARD (admin.html)
+     PAGE 3: RESTRICTED ADMIN LOGIN + EDITORIAL STUDIO (admin.html)
      ======================================================================== */
   async function initAdminPage() {
     const gate = document.getElementById('admin-login-gate');
     const studio = document.getElementById('admin-studio');
     if (!gate || !studio) return;
+
+    await syncSiteSettingsFromCloud();
 
     const loginForm = document.getElementById('admin-login-form');
     const loginErr = document.getElementById('admin-login-error');
@@ -1330,7 +2374,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
 
     let writings = [];
+    let allComments = [];
     let filterStatus = 'all';
+    let commentFilter = 'all';
     let searchQuery = '';
     let editingId = null;
     let editorCoverData = '';
@@ -1357,6 +2403,88 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       setTxt('kpi-published', pub);
       setTxt('kpi-drafts', drafts);
       setTxt('kpi-reactions', likes + ' / ' + dislikes);
+      setTxt('admin-comments-badge', allComments.filter(c => c.author_role === 'user').length);
+    }
+
+    function renderAdminCategoriesUI() {
+      const chipsHost = document.getElementById('admin-categories-list');
+      const edCatSelect = document.getElementById('ed-category');
+      const cats = getCustomCategories();
+      populateCategorySelect(edCatSelect);
+
+      if (!chipsHost) return;
+      chipsHost.innerHTML = cats.map(function (c) {
+        const count = writings.filter(w => w.category === c).length;
+        return (
+          '<span class="admin-cat-chip">' +
+            '<span class="admin-cat-chip__name">' + escHtml(c) + '</span>' +
+            '<span class="admin-cat-chip__count">' + count + '</span>' +
+            (cats.length > 1
+              ? '<button type="button" class="admin-cat-chip__del" data-remove-cat="' + escHtml(c) + '" aria-label="Remove ' + escHtml(c) + '">&times;</button>'
+              : '') +
+          '</span>'
+        );
+      }).join('');
+    }
+
+    function renderAdminCommentsList() {
+      const host = document.getElementById('admin-comments-list');
+      if (!host) return;
+
+      const writingMap = {};
+      writings.forEach(w => { writingMap[w.id] = w; });
+
+      // Identify user comments that have an admin reply directly under them
+      const repliedParentIds = new Set(
+        allComments.filter(c => c.author_role === 'admin' && c.parent_id).map(c => c.parent_id)
+      );
+
+      let readerMsgs = allComments.filter(c => c.author_role === 'user');
+      if (commentFilter === 'unreplied') {
+        readerMsgs = readerMsgs.filter(c => !repliedParentIds.has(c.id));
+      }
+
+      if (!readerMsgs.length) {
+        host.innerHTML = '<div class="admin-empty"><p>' +
+          (commentFilter === 'unreplied' ? 'All reader comments have been replied to.' : 'No reader comments yet.') +
+        '</p></div>';
+        return;
+      }
+
+      host.innerHTML = readerMsgs.map(function (c) {
+        const w = writingMap[c.writing_id];
+        const wTitle = w ? w.title : 'Writing';
+        const wHref = w ? ('writing.html?slug=' + encodeURIComponent(w.slug) + '#writing-comments-section') : 'writings.html';
+        const adminReplies = allComments.filter(r => r.parent_id === c.id && r.author_role === 'admin');
+
+        return (
+          '<article class="admin-comment-item">' +
+            '<div class="admin-comment-item__top">' +
+              '<div>' +
+                '<strong>' + escHtml(c.author_name || 'Reader') + '</strong> ' +
+                '<span class="admin-comment-item__email">(' + escHtml(c.author_email) + ')</span>' +
+                '<div class="admin-comment-item__where">On: <a href="' + wHref + '">' + escHtml(wTitle) + ' &#8599;</a> &middot; ' + escHtml(formatDateTime(c.created_at)) + '</div>' +
+              '</div>' +
+              '<span class="eco-tag ' + (adminReplies.length ? 'eco-tag--live' : 'eco-tag--info') + '">' +
+                (adminReplies.length ? 'Replied' : 'Awaiting Reply') +
+              '</span>' +
+            '</div>' +
+            '<p class="admin-comment-item__body">' + escHtml(c.body).replace(/\n/g, '<br>') + '</p>' +
+            (adminReplies.length
+              ? '<div class="admin-comment-item__replies">' +
+                  adminReplies.map(r =>
+                    '<div class="admin-comment-reply-pill"><strong>' + escHtml(getAdminDisplayName()) + ':</strong> ' + escHtml(r.body) + '</div>'
+                  ).join('') +
+                '</div>'
+              : '') +
+            '<form class="admin-comment-reply-form" data-admin-reply-id="' + escHtml(c.id) + '" data-admin-reply-wid="' + escHtml(c.writing_id) + '">' +
+              '<input type="text" required maxlength="2000" placeholder="Reply as ' + escHtml(getAdminDisplayName()) + '...">' +
+              '<button type="submit" class="admin-act-btn admin-act-btn--primary">Reply</button>' +
+              '<button type="button" class="admin-act-btn admin-act-btn--danger" data-admin-del-comment="' + escHtml(c.id) + '">Delete</button>' +
+            '</form>' +
+          '</article>'
+        );
+      }).join('');
     }
 
     function renderAdminList() {
@@ -1379,6 +2507,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
       listEl.innerHTML = filtered.map(function (w) {
         const isPub = w.status === 'published';
+        const cCount = allComments.filter(c => c.writing_id === w.id).length;
         return (
           '<article class="admin-row">' +
             '<div class="admin-row__thumb">' +
@@ -1397,7 +2526,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                 '<span>&middot;</span>' +
                 '<span>' + (Number(w.likes) || 0) + ' Likes</span>' +
                 '<span>&middot;</span>' +
-                '<span>' + (Number(w.dislikes) || 0) + ' Dislikes</span>' +
+                '<span>' + cCount + (cCount === 1 ? ' Comment' : ' Comments') + '</span>' +
               '</div>' +
             '</div>' +
             '<div class="admin-row__actions">' +
@@ -1438,7 +2567,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       document.getElementById('ed-slug').value = writing ? writing.slug : '';
       document.getElementById('ed-title').value = writing ? writing.title : '';
       document.getElementById('ed-bn').value = writing ? (writing.bn_subtitle || '') : '';
-      document.getElementById('ed-category').value = writing ? (writing.category || 'Reflections') : 'Reflections';
+      populateCategorySelect(document.getElementById('ed-category'), writing ? writing.category : getCustomCategories()[0]);
       document.getElementById('ed-status').value = writing ? (writing.status || 'published') : 'published';
       document.getElementById('ed-date').value = writing ? (writing.published_at || todayIso()) : todayIso();
       document.getElementById('ed-excerpt').value = writing ? (writing.excerpt || '') : '';
@@ -1487,8 +2616,11 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
     async function refreshData() {
       writings = await fetchWritings(true);
+      try { allComments = await fetchAllComments(); } catch (_) { allComments = []; }
       updateMetrics();
       renderAdminList();
+      renderAdminCategoriesUI();
+      renderAdminCommentsList();
     }
 
     let studioBound = false;
@@ -1503,6 +2635,19 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           else switchAdminView(v);
         });
       });
+
+      // Quick "Edit Name" button on the Hero Cover -> jumps cleanly to Profile Name input
+      const heroEditBtn = document.getElementById('hero-edit-name-btn');
+      if (heroEditBtn) {
+        heroEditBtn.addEventListener('click', function () {
+          switchAdminView('settings');
+          const inp = document.getElementById('profile-admin-name');
+          if (inp) {
+            inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            setTimeout(function () { inp.focus(); inp.select(); }, 250);
+          }
+        });
+      }
 
       const newBtn = document.getElementById('admin-new-btn');
       if (newBtn) newBtn.addEventListener('click', function () { openEditor(null); });
@@ -1534,6 +2679,148 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           renderAdminList();
         });
       });
+
+      // Comments Manager filters + reply + delete
+      studio.querySelectorAll('[data-comment-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          commentFilter = btn.getAttribute('data-comment-filter') || 'all';
+          studio.querySelectorAll('[data-comment-filter]').forEach(b => b.classList.toggle('is-active', b === btn));
+          renderAdminCommentsList();
+        });
+      });
+
+      const commentsListEl = document.getElementById('admin-comments-list');
+      if (commentsListEl) {
+        commentsListEl.addEventListener('submit', async function (e) {
+          const form = e.target.closest('[data-admin-reply-id]');
+          if (!form) return;
+          e.preventDefault();
+          const pid = form.getAttribute('data-admin-reply-id');
+          const wid = form.getAttribute('data-admin-reply-wid');
+          const inp = form.querySelector('input');
+          const parentComment = allComments.find(c => c.id === pid);
+          if (!inp || !inp.value.trim() || !parentComment) return;
+          try {
+            await postComment(wid, inp.value, parentComment);
+            showToast('Reply sent as ' + getAdminDisplayName() + '!');
+            await refreshData();
+          } catch (err) {
+            showToast(err.message || 'Could not send reply.', true);
+          }
+        });
+
+        commentsListEl.addEventListener('click', async function (e) {
+          const delBtn = e.target.closest('[data-admin-del-comment]');
+          if (!delBtn) return;
+          const cid = delBtn.getAttribute('data-admin-del-comment');
+          if (!confirm('Delete this reader comment and its replies?')) return;
+          try {
+            await deleteCommentById(cid);
+            showToast('Comment removed.');
+            await refreshData();
+          } catch (err) {
+            showToast(err.message || 'Could not delete comment.', true);
+          }
+        });
+      }
+
+      // Admin Profile Display Name Form
+      const profileForm = document.getElementById('admin-profile-form');
+      if (profileForm) {
+        profileForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const inp = document.getElementById('profile-admin-name');
+          const newName = (inp?.value || '').trim();
+          if (!newName) { showToast('Please enter a display name.', true); return; }
+          try {
+            await saveSiteSettings({ admin_display_name: newName });
+            const coverNameEl = document.getElementById('studio-admin-name');
+            if (coverNameEl) coverNameEl.textContent = getAdminDisplayName();
+            renderAdminCommentsList();
+            showToast('Display name updated to "' + getAdminDisplayName() + '".');
+          } catch (err) {
+            showToast(err.message || 'Could not save display name.', true);
+          }
+        });
+      }
+
+      // Custom Categories Manager (Settings + Inline Editor Adder)
+      const catForm = document.getElementById('admin-cat-form');
+      if (catForm) {
+        catForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const inp = document.getElementById('cat-new-input');
+          const val = (inp?.value || '').trim();
+          if (!val) return;
+          try {
+            const cats = getCustomCategories();
+            if (cats.some(c => c.toLowerCase() === val.toLowerCase())) {
+              showToast('That category already exists.', true);
+              return;
+            }
+            cats.push(val);
+            await saveSiteSettings({ categories: cats });
+            inp.value = '';
+            renderAdminCategoriesUI();
+            showToast('Added custom category "' + val + '".');
+          } catch (err) {
+            showToast(err.message || 'Could not add category.', true);
+          }
+        });
+      }
+
+      const catChipsHost = document.getElementById('admin-categories-list');
+      if (catChipsHost) {
+        catChipsHost.addEventListener('click', async function (e) {
+          const btn = e.target.closest('[data-remove-cat]');
+          if (!btn) return;
+          const target = btn.getAttribute('data-remove-cat');
+          const cats = getCustomCategories().filter(c => c !== target);
+          if (!cats.length) { showToast('At least one category is required.', true); return; }
+          try {
+            await saveSiteSettings({ categories: cats });
+            renderAdminCategoriesUI();
+            showToast('Removed "' + target + '" from category set.');
+          } catch (err) {
+            showToast(err.message || 'Could not remove category.', true);
+          }
+        });
+      }
+
+      const catResetBtn = document.getElementById('cat-reset-btn');
+      if (catResetBtn) {
+        catResetBtn.addEventListener('click', async function () {
+          try {
+            await saveSiteSettings({ categories: DEFAULT_CATEGORIES.slice() });
+            renderAdminCategoriesUI();
+            showToast('Restored default Duburi categories.');
+          } catch (err) {
+            showToast(err.message || 'Could not restore categories.', true);
+          }
+        });
+      }
+
+      const edNewCatBtn = document.getElementById('ed-new-cat-btn');
+      const edNewCatIn = document.getElementById('ed-new-cat-input');
+      if (edNewCatBtn && edNewCatIn) {
+        edNewCatBtn.addEventListener('click', async function () {
+          const val = edNewCatIn.value.trim();
+          if (!val) return;
+          try {
+            const cats = getCustomCategories();
+            if (!cats.some(c => c.toLowerCase() === val.toLowerCase())) {
+              cats.push(val);
+              await saveSiteSettings({ categories: cats });
+            }
+            renderAdminCategoriesUI();
+            populateCategorySelect(document.getElementById('ed-category'), val);
+            edNewCatIn.value = '';
+            showToast('Custom category "' + val + '" added & selected.');
+          } catch (err) {
+            showToast(err.message || 'Could not add category.', true);
+          }
+        });
+      }
 
       // Row actions
       const listEl = document.getElementById('admin-writings-list');
@@ -1618,7 +2905,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         });
       }
 
-      // Basic writing toolbar (Heading, Bold, Italic, Quote, Image) + Live Preview
       const edBody = document.getElementById('ed-body');
       if (edBody) edBody.addEventListener('input', updateWordStats);
 
@@ -1666,7 +2952,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const edCancel = document.getElementById('ed-cancel-btn');
       if (edCancel) edCancel.addEventListener('click', function () { switchAdminView('writings'); });
 
-      // Settings: Export JSON, Import JSON, Password Hash Generator
       const exportBtn = document.getElementById('admin-export-btn');
       if (exportBtn) {
         exportBtn.addEventListener('click', function () {
@@ -1727,17 +3012,20 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       gate.hidden = true;
       studio.hidden = false;
 
+      await syncSiteSettingsFromCloud();
+
       const nameEl = document.getElementById('studio-admin-name');
-      const emailEl = document.getElementById('studio-admin-email');
+      const profileNameInput = document.getElementById('profile-admin-name');
       const hashEmailEl = document.getElementById('hash-email');
       const modeEl = document.getElementById('studio-storage-mode');
-      if (nameEl) nameEl.textContent = CFG.ADMIN_NAME || 'Duburi Editorial';
-      if (emailEl) emailEl.textContent = sess.email;
+      const curDisplayName = getAdminDisplayName();
+      if (nameEl) nameEl.textContent = curDisplayName;
+      if (profileNameInput) profileNameInput.value = curDisplayName;
       if (hashEmailEl && !hashEmailEl.value) hashEmailEl.value = sess.email;
       window.scrollTo({ top: 0, behavior: 'auto' });
       if (modeEl) {
         modeEl.textContent = IS_CLOUD ? 'Global Cloud Sync (Supabase)' : 'Local Preview Mode';
-        modeEl.className = 'eco-tag ' + (IS_CLOUD ? 'eco-tag--live' : 'eco-tag--info');
+        modeEl.className = 'admin-hero-badge ' + (IS_CLOUD ? 'admin-hero-badge--live' : 'admin-hero-badge--local');
       }
 
       bindStudioControls();
