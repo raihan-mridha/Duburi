@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v38.css">
+  <link rel="stylesheet" href="assets/css/duburi-v41.5.css?v=41.7">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -110,7 +110,7 @@
           <div class="admin-notice-banner" role="note">
             <div class="admin-notice-banner__title">&#9888; Restricted Team Login</div>
             <p>This login is strictly for Duburi administrators and staff only. If you are not a team member, please do not attempt to sign in.</p>
-            <p>Duburi does not currently support public user accounts &mdash; member login and personal profiles will be launching very soon, in shaa Allah.</p>
+            <p>Readers looking to comment on writings can sign in or create a reader account directly at the bottom of any writing page.</p>
           </div>
 
           <form id="admin-login-form" class="form-grid" autocomplete="on">
@@ -137,23 +137,34 @@
 
     <!-- STATE B: MODERN PROFESSIONAL ADMIN DASHBOARD (WRITINGS MANAGEMENT) -->
     <section id="admin-studio" class="section--pearl admin-studio-shell" hidden>
-      <div class="container">
-        <div class="admin-studio-layout">
-
-          <!-- SIDEBAR PROFILE & NAVIGATION -->
-          <aside class="admin-sidebar" aria-label="Admin Studio Navigation">
-            <div class="admin-profile">
-              <span class="admin-avatar" aria-hidden="true">D</span>
-              <div style="min-width:0;">
-                <div id="studio-admin-name" class="admin-profile__name">Duburi Editorial</div>
-                <div id="studio-admin-email" class="admin-profile__email"></div>
+      <!-- FULL-BLEED 100%-WIDTH ADMIN WRITING ROOM HERO COVER (ZERO MARGINS, ZERO BORDERS, ADMIN IDENTITY INSIDE) -->
+      <header class="admin-hero-cover" role="banner" aria-label="Duburi Admin Writing Room">
+        <div class="admin-hero-cover__scrim" aria-hidden="true"></div>
+        <div class="container admin-hero-cover__inner">
+          <div class="admin-hero-identity">
+            <span class="admin-avatar admin-avatar--hero admin-avatar--logo" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <div class="admin-hero-identity__text">
+              <div class="admin-hero-name-row">
+                <div id="studio-admin-name" class="admin-hero-identity__name">Duburi Editorial</div>
+                <button type="button" id="hero-edit-name-btn" class="admin-hero-edit-btn" title="Change display name" aria-label="Change display name">&#9998; Edit Name</button>
               </div>
             </div>
+          </div>
+          <span id="studio-storage-mode" class="admin-hero-badge">Local Preview Mode</span>
+        </div>
+      </header>
 
-            <div>
-              <span id="studio-storage-mode" class="eco-tag eco-tag--info">Local Preview Mode</span>
-            </div>
+      <div class="container admin-studio-body">
+        <div class="admin-studio-layout">
 
+          <!-- SIDEBAR NAVIGATION -->
+          <aside class="admin-sidebar" aria-label="Admin Studio Navigation">
             <nav class="admin-nav">
               <button type="button" class="admin-nav__btn is-active" data-admin-nav="writings">
                 <span>All Writings</span>
@@ -163,8 +174,12 @@
                 <span>Compose New</span>
                 <span aria-hidden="true">+</span>
               </button>
+              <button type="button" class="admin-nav__btn" data-admin-nav="comments">
+                <span>Reader Comments</span>
+                <span id="admin-comments-badge" class="admin-nav__badge">0</span>
+              </button>
               <button type="button" class="admin-nav__btn" data-admin-nav="settings">
-                <span>Backup &amp; Cloud Sync</span>
+                <span>Profile, Categories &amp; Sync</span>
                 <span aria-hidden="true">&#9881;</span>
               </button>
             </nav>
@@ -257,6 +272,10 @@
                         <option value="Ramadan">Ramadan</option>
                         <option value="Guidance">Guidance</option>
                       </select>
+                      <div class="cat-inline-adder">
+                        <input id="ed-new-cat-input" type="text" placeholder="Add custom category..." maxlength="40" aria-label="New custom category name">
+                        <button type="button" id="ed-new-cat-btn" class="admin-act-btn">+ Add</button>
+                      </div>
                     </div>
                     <div class="field">
                       <label for="ed-status">Visibility</label>
@@ -326,12 +345,55 @@
               </div>
             </div>
 
-            <!-- VIEW 3: BACKUP, PASSWORD HASH & GLOBAL CLOUD SYNC -->
+            <!-- VIEW 3: READER COMMENTS & ADMIN REPLIES -->
+            <div data-admin-view="comments" hidden>
+              <div class="admin-panel-head" style="margin-bottom: 1.5rem;">
+                <div>
+                  <span class="eyebrow eyebrow--coral" style="margin-bottom:0.35rem;">Reader Conversations</span>
+                  <h2>Comments &amp; Replies</h2>
+                </div>
+                <div class="editor-fmt-btns">
+                  <button type="button" class="editor-fmt-btn is-active" data-comment-filter="all">All</button>
+                  <button type="button" class="editor-fmt-btn" data-comment-filter="unreplied">Needs Reply</button>
+                </div>
+              </div>
+
+              <div id="admin-comments-list" class="admin-comments-list"></div>
+            </div>
+
+            <!-- VIEW 4: ADMIN PROFILE, CUSTOM CATEGORIES, BACKUP & CLOUD SYNC -->
             <div data-admin-view="settings" hidden>
               <div class="admin-panel-head" style="margin-bottom: 1.5rem;">
                 <div>
                   <span class="eyebrow eyebrow--coral" style="margin-bottom:0.35rem;">Studio Settings</span>
-                  <h2>Backup &amp; Global Publishing</h2>
+                  <h2>Profile, Categories &amp; Publishing</h2>
+                </div>
+              </div>
+
+              <div class="admin-editor-card" style="margin-bottom: 1.5rem;">
+                <h3 class="h3" style="margin-bottom: 0.5rem;">Admin Profile &amp; Display Name</h3>
+                <p style="margin-bottom: 1.25rem; color: #4A6472;">Change the author/admin name displayed on your Writing Room cover, quick composer, and replies to reader comments.</p>
+                <form id="admin-profile-form" class="form-grid" style="max-width: 520px;">
+                  <div class="field">
+                    <label for="profile-admin-name">Display Name (Username)</label>
+                    <input id="profile-admin-name" type="text" required maxlength="60" placeholder="e.g., Duburi Editorial">
+                  </div>
+                  <div>
+                    <button type="submit" class="btn btn--coral btn--sm">Save Display Name &rarr;</button>
+                  </div>
+                </form>
+              </div>
+
+              <div class="admin-editor-card" style="margin-bottom: 1.5rem;">
+                <h3 class="h3" style="margin-bottom: 0.5rem;">Custom Writing Categories</h3>
+                <p style="margin-bottom: 1.25rem; color: #4A6472;">Create and organize your own custom category set. New categories appear immediately in the Writing Editor and Quick Composer.</p>
+                <form id="admin-cat-form" class="cat-manage-form">
+                  <input id="cat-new-input" type="text" maxlength="40" required placeholder="New category name (e.g., Letters, Seerah, Book Notes)">
+                  <button type="submit" class="admin-act-btn admin-act-btn--primary">+ Add Category</button>
+                </form>
+                <div id="admin-categories-list" class="admin-cat-chips"></div>
+                <div style="margin-top: 1rem;">
+                  <button type="button" id="cat-reset-btn" class="admin-act-btn">Restore Default Categories</button>
                 </div>
               </div>
 
@@ -349,7 +411,7 @@
 
               <div class="admin-editor-card" style="margin-bottom: 1.5rem;">
                 <h3 class="h3" style="margin-bottom: 0.6rem;">Change Local Preview Password</h3>
-                <p style="margin-bottom: 1.25rem; color: #4A6472;">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=38</code>.</p>
+                <p style="margin-bottom: 1.25rem; color: #4A6472;">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=41.7</code>.</p>
                 <div class="form-grid form-grid--2" style="margin-bottom: 1rem;">
                   <div class="field">
                     <label for="hash-email">Admin Email</label>
@@ -373,9 +435,9 @@
                   To let every visitor worldwide see newly published writings and persist Likes/Dislikes globally with true server-side single-admin security:
                 </p>
                 <ol style="padding-left: 1.35rem; color: #36505D; line-height: 1.8;">
-                  <li>Create a free project at <strong>supabase.com</strong> and disable public Email Signups in <em>Authentication &rarr; Providers &rarr; Email</em>.</li>
+                  <li>Create a free project at <strong>supabase.com</strong> and keep Email Signups <strong>ON</strong> in <em>Authentication &rarr; Providers &rarr; Email</em> so readers can create comment-only accounts (RLS strictly protects all admin writes).</li>
                   <li>Add your single admin email &amp; password under <em>Authentication &rarr; Users</em>.</li>
-                  <li>Run the included <code>SUPABASE-SETUP.sql</code> file in the Supabase SQL Editor, then paste your Project URL &amp; Anon Key into <code>assets/js/duburi-config.js?v=38</code>.</li>
+                  <li>Run the included <code>SUPABASE-SETUP.sql</code> file in the Supabase SQL Editor, then paste your Project URL &amp; Anon Key into <code>assets/js/duburi-config.js?v=41.7</code>.</li>
                 </ol>
               </div>
             </div>
@@ -438,8 +500,8 @@
     </div>
   </footer>
 
-  <script src="assets/js/duburi-config.js?v=38" defer></script>
-  <script src="assets/js/duburi-v38.js" defer></script>
-  <script src="assets/js/duburi-writings.js?v=38" defer></script>
+  <script src="assets/js/duburi-config.js?v=41.7" defer></script>
+  <script src="assets/js/duburi-v41.5.js" defer></script>
+  <script src="assets/js/duburi-writings.js?v=41.7" defer></script>
 </body>
 </html>

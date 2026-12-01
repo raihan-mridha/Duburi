@@ -1,27 +1,48 @@
-DUBURI (duburi.org) — v38 NEXT-LEVEL WRITINGS SANCTUARY RELEASE
-===============================================================
+DUBURI (duburi.org) — v41.7 ADMIN PROFILE, CATEGORIES, COMMENTS & SOCIAL SHARING
+================================================================================
 Motto: "From the surface to the depth."
 
-HOW TO DEPLOY ON CLOUDFLARE PAGES / NETLIFY:
-1. Upload "duburi-cloudflare-pages-v38.zip" directly (index.html is already at the root).
-2. Click Deploy and hard-refresh duburi.org.
+HOW TO DEPLOY VIA GITHUB -> CLOUDFLARE PAGES / WORKERS:
+1. Extract "duburi-cloudflare-pages-v41.7.zip" into your GitHub repository root
+   (index.html stays at the root, and /functions/ sits beside index.html).
+2. Commit & push to GitHub. Cloudflare Pages auto-deploys both the static site
+   and the edge Open Graph social-preview functions inside /functions/.
+3. Optional (for Global Cloud Sync & Multi-Device Comments):
+   - In Supabase -> Authentication -> Providers -> Email: keep "Enable Signups" ON
+     so readers can create comment-only accounts (RLS locks ALL admin writes strictly
+     to your admin email).
+   - Run the updated SUPABASE-SETUP.sql in the Supabase SQL Editor.
+   - Add your SUPABASE_URL & SUPABASE_ANON_KEY in assets/js/duburi-config.js AND
+     (for dynamic social preview images on newly published writings) in Cloudflare
+     Pages -> Settings -> Environment Variables.
 
-WHAT WAS ADDED & UPGRADED IN v38:
-1. Dedicated Editorial Typography ONLY for Writings:
-   - Headlines use Google Font **Lora** (`--font-writing-head`).
-   - Article body text uses Google Font **Literata** (`--font-writing-body`).
-2. Warm Paper Sanctuary Colors & Spacious Layout:
-   - Soft warm paper background (`#FAF9F6`) with soft dark charcoal text (`#222222`) — zero harsh pure white/black eye strain.
-   - Generous empty space around every writing (`65ch` optimal measure), zero sidebars, zero popups, zero clutter.
-3. Image Placed Cleanly BELOW the Title (Never Behind It):
-   - Both `writings.html` cards and `writing.html` display the clean title first, then one clean, slightly rounded image below it with generous breathing room and zero overlaid text.
-4. Basic Writing Buttons & Strict AVIF/WebP-Only Image Upload:
-   - Simple one-click buttons for **Heading**, **Bold**, **Italic**, **Quote**, and **Image** in both the Quick Post Composer (`writings.html`) and Admin Studio Editor (`admin.html`) — no HTML required.
-   - Admin can upload Featured Cover Images AND inline body images strictly in **AVIF (.avif)** or **WebP (.webp)** format. PNG, JPG, GIF, and other formats are strictly blocked.
-5. Simple Clickable Topic Filters (`writings.html`):
-   - Minimalist clickable topic words (`All`, `Reflections`, `Stories`, `Tazkiyah`, ...) at the top of the writing list.
-   - Pre-loaded with 4 rich long-form writings across Reflections, Stories, and Tazkiyah.
-6. Light / Dark Mode + Text Size Controls (`writing.html`):
-   - Compact top-of-article reading bar letting night readers toggle gentle warm Dark Mode (`#161A1D` / `#E8E4DC`) and adjust text size (`A−` / `A+`), saved automatically.
-7. Continue Reading Progress Memory:
-   - Leaving halfway through a long writing automatically saves your scroll position; returning displays a gentle **Continue reading** banner on `writing.html` and a progress bar + `Continue (X%) ->` button on `writings.html`.
+WHAT IS NEW IN v41.7:
+- Admin Profile & Clean Cover:
+  * Removed email from the Admin Writing Room hero cover (name only + Edit Name button).
+  * Replaced the plain "D" icon with the official Duburi Logo badge on the cover,
+    quick composer, and Admin comment replies.
+  * Added an Admin Display Name (Username) editor in Profile, Categories & Sync.
+  * Restored exact deep ocean blue-teal fidelity on the cover wall & teal book while
+    keeping brighter warm orange lighting, crisp rich left books, ivory paper, and a
+    subtle warm orange lantern glow.
+- Custom Writing Categories:
+  * Manage your custom category set in Admin Settings (add/remove/restore defaults)
+    or add new custom categories inline while composing a writing.
+- Reader Login & Strictly Moderated Comments:
+  * Separate comment-only Reader Account system (Sign Up / Sign In / Sign Out) on every
+    writing page — completely isolated from Admin Studio.
+  * Every writing now has a Comments section with strict reply rules (enforced in UI,
+    JS, and Supabase RLS):
+      - Readers can comment on writings.
+      - Admin can reply to any reader comment.
+      - Readers CANNOT reply to or comment between each other.
+      - Readers can ONLY reply directly to the Admin.
+  * Added a "Reader Comments" tab in Admin Studio to view and reply across all writings.
+- Rich Social Media Sharing & Main-Image Previews:
+  * Added a Share button to every writing card and reader page with a live social
+    preview modal (showing the writing's main cover image), Copy Link, WhatsApp,
+    Facebook, X, Telegram, LinkedIn, Email, and Native Device Share.
+  * Added a crisp 1200x630 Open Graph preview image (`assets/img/og-writing-cover.jpg`),
+    full og:* / twitter:* meta tags, and Cloudflare Pages Functions (`functions/writing.html.js`,
+    `functions/writing.js`, `functions/api/og-image.js`) for edge-rendered per-article
+    social previews.
