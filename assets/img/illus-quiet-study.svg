@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 360" width="560" height="360" fill="none" role="img" aria-label="Minimal still-life illustration of an open book on a reading stand with a coral bookmark, olive sprig, and warm ceramic cup">
+  <defs>
+    <linearGradient id="i3-bg" x1="280" y1="0" x2="280" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FAFDFE"/>
+      <stop offset="100%" stop-color="#ECF5F8"/>
+    </linearGradient>
+    <radialGradient id="i3-halo" cx="280" cy="176" r="136" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#E3F2F6"/>
+      <stop offset="100%" stop-color="#E3F2F6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="i3-rehal" x1="280" y1="186" x2="280" y2="278" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#075874"/>
+      <stop offset="100%" stop-color="#022534"/>
+    </linearGradient>
+    <linearGradient id="i3-cup" x1="428" y1="216" x2="428" y2="276" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#086382"/>
+      <stop offset="100%" stop-color="#033144"/>
+    </linearGradient>
+    <linearGradient id="i3-ribbon" x1="280" y1="190" x2="280" y2="248" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F06A28"/>
+      <stop offset="100%" stop-color="#C44107"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Soft Porcelain Backdrop -->
+  <rect width="560" height="360" fill="url(#i3-bg)"/>
+
+  <!-- Morning Light Circular Halo -->
+  <circle cx="280" cy="176" r="136" fill="url(#i3-halo)"/>
+  <circle cx="280" cy="176" r="120" stroke="#054A63" stroke-opacity="0.09" stroke-width="1.1"/>
+  <circle cx="280" cy="176" r="94" stroke="#0D80A3" stroke-opacity="0.10" stroke-width="1" stroke-dasharray="4 6"/>
+
+  <!-- Graceful Olive-Leaf Sprig (Positioned Cleanly Left with Generous Breathing Room) -->
+  <path d="M108 278 C110 234 118 192 138 156" stroke="#4D98AB" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M119 230 C102 224 94 211 97 201 C109 203 120 214 119 230 Z" fill="#8BCAD8" opacity="0.72"/>
+  <path d="M124 210 C139 203 149 191 148 181 C135 182 125 194 124 210 Z" fill="#5AA6B8" opacity="0.62"/>
+  <path d="M131 182 C116 175 110 163 114 153 C125 156 133 168 131 182 Z" fill="#8BCAD8" opacity="0.72"/>
+  <path d="M138 156 C140 142 148 133 157 133 C156 145 148 155 138 156 Z" fill="#5AA6B8" opacity="0.76"/>
+
+  <!-- Study Desk Horizon & Soft Ambient Shadows -->
+  <line x1="56" y1="278" x2="504" y2="278" stroke="#054A63" stroke-opacity="0.15" stroke-width="1.3"/>
+  <ellipse cx="280" cy="280" rx="100" ry="6.5" fill="#033346" opacity="0.09"/>
+  <ellipse cx="426" cy="280" rx="36" ry="5" fill="#033346" opacity="0.08"/>
+
+  <!-- Minimalist Deep-Ocean Rehal (Book Stand) -->
+  <path d="M196 194 L211 194 L334 278 L313 278 Z" fill="url(#i3-rehal)"/>
+  <path d="M364 194 L349 194 L226 278 L247 278 Z" fill="#043A50"/>
+  <circle cx="280" cy="236" r="3.8" fill="#7AD4E3" opacity="0.55"/>
+
+  <!-- Sleek Dark-Ocean Book Binding Cradle (Refined, Thin & Crisp) -->
+  <path d="M186 124 C186 121 188.5 119 191.5 119 L194.5 119 L194.5 190 C226 190 254 198 274 211 L269 218 C248 205 222 198 191.5 198 C188.2 198 186 195.6 186 192.5 Z" fill="#033346"/>
+  <path d="M374 124 C374 121 371.5 119 368.5 119 L365.5 119 L365.5 190 C334 190 306 198 286 211 L291 218 C312 205 338 198 368.5 198 C371.8 198 374 195.6 374 192.5 Z" fill="#033346"/>
+
+  <!-- Open Curved Porcelain-White Pages -->
+  <path d="M197 112 C230 113 258 122 277 139 L277 204 C257 190 230 184 197 183 Z" fill="#FFFFFF" stroke="#054A63" stroke-opacity="0.14" stroke-width="1.2"/>
+  <path d="M363 112 C330 113 302 122 283 139 L283 204 C303 190 330 184 363 183 Z" fill="#F5FAFC" stroke="#054A63" stroke-opacity="0.14" stroke-width="1.2"/>
+
+  <!-- Whisper-Subtle Editorial Text Lines on Pages -->
+  <path d="M212 132 C230 133 248 137 262 144" stroke="#054A63" stroke-opacity="0.18" stroke-width="2" stroke-linecap="round"/>
+  <path d="M212 146 C230 147 248 151 262 158" stroke="#054A63" stroke-opacity="0.13" stroke-width="2" stroke-linecap="round"/>
+  <path d="M212 160 C228 161 242 164 254 169" stroke="#054A63" stroke-opacity="0.13" stroke-width="2" stroke-linecap="round"/>
+
+  <path d="M348 132 C330 133 312 137 298 144" stroke="#054A63" stroke-opacity="0.18" stroke-width="2" stroke-linecap="round"/>
+  <path d="M348 146 C330 147 312 151 298 158" stroke="#054A63" stroke-opacity="0.13" stroke-width="2" stroke-linecap="round"/>
+  <path d="M348 160 C332 161 318 164 306 169" stroke="#054A63" stroke-opacity="0.13" stroke-width="2" stroke-linecap="round"/>
+
+  <!-- Signature Burnt-Coral Bookmark Ribbon -->
+  <path d="M273 192 L287 192 L287 244 C287 246.2 284.6 247.4 283 246 L280 243.2 L277 246 C275.4 247.4 273 246.2 273 244 Z" fill="url(#i3-ribbon)"/>
+
+  <!-- Minimal Ceramic Warm Tea Cup + Delicate Saucer (Right Balance) -->
+  <path d="M446 228 C457 228 462 234.5 462 242 C462 249.5 457 256 446 256" stroke="#054A63" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M404 218 L448 218 L445.5 259 C444.8 267.5 437.5 274 428.5 274 L423.5 274 C414.5 274 407.2 267.5 406.5 259 Z" fill="url(#i3-cup)"/>
+  <ellipse cx="426" cy="218" rx="22" ry="3.8" fill="#52BED2" opacity="0.58"/>
+  <rect x="396" y="274" width="60" height="3.5" rx="1.75" fill="#043A50" opacity="0.85"/>
+  <!-- Quiet Wisps of Warmth -->
+  <path d="M419 203 C415.5 194 422.5 187 419 178" stroke="#D44B0D" stroke-opacity="0.55" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M432 205 C428.5 197 435.5 191 432 183" stroke="#0D80A3" stroke-opacity="0.38" stroke-width="1.5" stroke-linecap="round"/>
+</svg>
