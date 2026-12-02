@@ -2557,6 +2557,22 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (!res.ok) return [];
       return await res.json();
     }
+    try {
+      const qs = writingId ? ('?writing_id=' + encodeURIComponent(writingId)) : '';
+      const res = await fetch('/api/comments' + qs, {
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.comments)) {
+          if (!writingId) writeLocalComments(data.comments);
+          return data.comments;
+        }
+      }
+    } catch (_) {}
+
     const all = readLocalComments();
     const list = writingId ? all.filter(c => c.writing_id === writingId) : all.slice();
     list.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
@@ -2635,11 +2651,35 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       return Array.isArray(rows) && rows[0] ? rows[0] : rec;
     }
 
+    if (!getWorkerSessionToken() && sess) {
+      await syncWorkerSession(sess);
+    }
+    let savedCmt = rec;
+    try {
+      const res = await fetch('/api/comments', {
+        method: 'POST',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
+        body: JSON.stringify(rec)
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (res.ok && data && data.ok && data.comment) {
+          savedCmt = data.comment;
+        } else if (!res.ok) {
+          throw new Error((data && data.error) || 'Could not post comment.');
+        }
+      }
+    } catch (err) {
+      if (err && /reply|permission|limit|required/i.test(err.message)) throw err;
+    }
+
     const list = readLocalComments();
-    list.push(rec);
+    list.push(savedCmt);
     writeLocalComments(list);
     notifyNavSync();
-    return rec;
+    return savedCmt;
   }
 
   async function postReply(rootComment, allThreadReplies, bodyText) {
@@ -2694,11 +2734,35 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       return Array.isArray(rows) && rows[0] ? rows[0] : rec;
     }
 
+    if (!getWorkerSessionToken() && sess) {
+      await syncWorkerSession(sess);
+    }
+    let savedCmt = rec;
+    try {
+      const res = await fetch('/api/comments', {
+        method: 'POST',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
+        body: JSON.stringify(rec)
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (res.ok && data && data.ok && data.comment) {
+          savedCmt = data.comment;
+        } else if (!res.ok) {
+          throw new Error((data && data.error) || 'Could not post comment.');
+        }
+      }
+    } catch (err) {
+      if (err && /reply|permission|limit|required/i.test(err.message)) throw err;
+    }
+
     const list = readLocalComments();
-    list.push(rec);
+    list.push(savedCmt);
     writeLocalComments(list);
     notifyNavSync();
-    return rec;
+    return savedCmt;
   }
 
   async function markUserAdminRepliesRead(userId, userEmail) {
@@ -2784,13 +2848,27 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       return true;
     }
 
-    const list = readLocalComments();
-    const target = list.find(c => c.id === commentId);
-    if (!target) return true;
-    const isOwner = target.user_id === sess.id || (target.author_email && target.author_email.toLowerCase() === sess.email.toLowerCase());
-    if (!isOwner && !canManageComments(sess.role)) {
-      throw new Error('You do not have permission to delete this comment.');
+    if (!getWorkerSessionToken() && sess) {
+      await syncWorkerSession(sess);
     }
+    try {
+      const res = await fetch('/api/comments/' + encodeURIComponent(commentId), {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (!res.ok && (res.status === 401 || res.status === 403)) {
+          throw new Error((data && data.error) || 'You do not have permission to delete this comment.');
+        }
+      }
+    } catch (err) {
+      if (err && /permission|sign in/i.test(err.message)) throw err;
+    }
+
+    const list = readLocalComments();
     const next = list.filter(c => c.id !== commentId && c.parent_id !== commentId && c.root_id !== commentId);
     writeLocalComments(next);
     notifyNavSync();
@@ -3122,6 +3200,24 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (Array.isArray(rows) && rows.length > 0) return rows;
       return includeDrafts ? [] : SEED_WRITINGS.slice();
     }
+
+    // Cloudflare Worker D1 API first (shared globally across all visitors & devices!)
+    try {
+      const qs = includeDrafts ? '?includeDrafts=1' : '';
+      const res = await fetch('/api/writings' + qs, {
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.writings)) {
+          if (includeDrafts && data.writings.length > 0) writeLocalWritings(data.writings);
+          return data.writings;
+        }
+      }
+    } catch (_) {}
+
     const all = readLocalWritings();
     all.sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
     return includeDrafts ? all : all.filter(w => w.status === 'published');
@@ -3227,23 +3323,42 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       return Array.isArray(out) && out[0] ? out[0] : record;
     }
 
+    if (!getWorkerSessionToken() && sess) {
+      await syncWorkerSession(sess);
+    }
+    let savedRecord = record;
+    try {
+      const endpoint = isEdit ? ('/api/writings/' + encodeURIComponent(id)) : '/api/writings';
+      const res = await fetch(endpoint, {
+        method: isEdit ? 'PUT' : 'POST',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
+        body: JSON.stringify(record)
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (res.ok && data && data.ok && data.writing) {
+          savedRecord = data.writing;
+        } else if (res.status === 401 || res.status === 403 || res.status === 503) {
+          throw new Error((data && data.error) || 'You do not have permission to save writings.');
+        } else if (!res.ok) {
+          throw new Error((data && data.error) || 'Failed to save writing to D1.');
+        }
+      }
+    } catch (err) {
+      if (err && /permission|sign in|D1|blocked|required/i.test(err.message)) throw err;
+    }
+
     const items = readLocalWritings();
-    const idx = items.findIndex(w => w.id === id);
+    const idx = items.findIndex(w => w.id === savedRecord.id);
     if (idx >= 0) {
-      record.likes = items[idx].likes || 0;
-      record.dislikes = items[idx].dislikes || 0;
-      if (!payload.author_id && items[idx].author_id) record.author_id = items[idx].author_id;
-      if (!payload.author_name && items[idx].author_name) record.author_name = items[idx].author_name;
-      if (!payload.author_email && items[idx].author_email) record.author_email = items[idx].author_email;
-      if (payload.featured === undefined && typeof items[idx].featured === 'boolean') record.featured = items[idx].featured;
-      if (payload.formatting === undefined && items[idx].formatting) record.formatting = items[idx].formatting;
-      if (payload.quiz === undefined && Array.isArray(items[idx].quiz)) record.quiz = items[idx].quiz;
-      items[idx] = record;
+      items[idx] = savedRecord;
     } else {
-      items.unshift(record);
+      items.unshift(savedRecord);
     }
     writeLocalWritings(items);
-    return record;
+    return savedRecord;
   }
 
   async function deleteWriting(id) {
@@ -3256,6 +3371,25 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const res = await fetch(url, { method: 'DELETE', headers: cloudHeaders(true) });
       if (!res.ok) throw new Error('Could not delete writing.');
       return true;
+    }
+    if (!getWorkerSessionToken() && sess) {
+      await syncWorkerSession(sess);
+    }
+    try {
+      const res = await fetch('/api/writings/' + encodeURIComponent(id), {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (!res.ok && (res.status === 401 || res.status === 403 || res.status === 503)) {
+          throw new Error((data && data.error) || 'You do not have permission to delete this writing.');
+        }
+      }
+    } catch (err) {
+      if (err && /permission|sign in|blocked/i.test(err.message)) throw err;
     }
     const items = readLocalWritings().filter(w => w.id !== id);
     writeLocalWritings(items);
@@ -3580,6 +3714,22 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         }
       } catch (_) {}
     }
+
+    try {
+      const res = await fetch('/api/writings/' + encodeURIComponent(writingId) + '/react', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ likeDelta: likeDelta, dislikeDelta: dislikeDelta })
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok) {
+          return { likes: Number(data.likes) || 0, dislikes: Number(data.dislikes) || 0, state: next };
+        }
+      }
+    } catch (_) {}
 
     const items = readLocalWritings();
     const item = items.find(w => w.id === writingId);
@@ -5308,8 +5458,22 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         );
         let myPrivBooks = [];
         try {
-          const bRaw = localStorage.getItem('duburi_books_v57_store');
-          const bArr = bRaw ? JSON.parse(bRaw) : [];
+          let bArr = null;
+          try {
+            const bRes = await fetch('/api/books', {
+              credentials: 'include',
+              headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+            });
+            const bCt = (bRes.headers.get('Content-Type') || '').toLowerCase();
+            if (bRes.ok && bCt.includes('application/json')) {
+              const bData = await bRes.json();
+              if (bData && bData.ok && Array.isArray(bData.books)) bArr = bData.books;
+            }
+          } catch (_) {}
+          if (!Array.isArray(bArr)) {
+            const bRaw = localStorage.getItem('duburi_books_v57_store');
+            bArr = bRaw ? JSON.parse(bRaw) : [];
+          }
           if (Array.isArray(bArr)) {
             myPrivBooks = bArr.filter(b =>
               b && b.status !== 'draft' && isPrivateItem(b) &&

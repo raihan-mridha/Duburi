@@ -627,11 +627,13 @@
     const endpoint = isEdit ? ('/api/books/' + encodeURIComponent(bookPayload.id)) : '/api/books';
     const method = isEdit ? 'PUT' : 'POST';
 
-    // Try Cloudflare Worker D1 first
+    // Try Cloudflare Worker D1 first using active user session
     try {
+      await ensureBookWorkerSession();
       const res = await fetch(endpoint, {
         method: method,
-        headers: workerAuthHeaders({ 'Content-Type': 'application/json' }),
+        credentials: 'include',
+        headers: workerAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
         body: JSON.stringify(bookPayload)
       });
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
@@ -640,15 +642,15 @@
         if (res.ok && data && data.ok) {
           return { source: 'd1', book: data.book, pages: data.pages || [] };
         }
-        if (res.status === 401 || res.status === 503) {
-          throw new Error(data.error || 'Worker Admin Token required to save to D1.');
+        if (res.status === 401 || res.status === 403 || res.status === 503) {
+          throw new Error(data.error || 'Please sign in with an authorized account to save books to D1.');
         }
         if (!res.ok) {
           throw new Error(data.error || 'Could not save book to D1.');
         }
       }
     } catch (err) {
-      if (err && /Token|D1|required|Unauthorized/i.test(err.message)) {
+      if (err && /permission|sign in|D1|required|blocked|Unauthorized/i.test(err.message)) {
         throw err;
       }
     }
@@ -723,20 +725,22 @@
 
   async function apiDeleteBook(bookId) {
     try {
+      await ensureBookWorkerSession();
       const res = await fetch('/api/books/' + encodeURIComponent(bookId), {
         method: 'DELETE',
-        headers: workerAuthHeaders()
+        credentials: 'include',
+        headers: workerAuthHeaders({ 'Accept': 'application/json' })
       });
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
       if (ct.includes('application/json')) {
         const data = await res.json();
         if (res.ok && data && data.ok) return { source: 'd1' };
-        if (res.status === 401 || res.status === 503) {
-          throw new Error(data.error || 'Worker Admin Token required to delete from D1.');
+        if (res.status === 401 || res.status === 403 || res.status === 503) {
+          throw new Error(data.error || 'Please sign in with an authorized account to delete books.');
         }
       }
     } catch (err) {
-      if (err && /Token|D1|Unauthorized/i.test(err.message)) throw err;
+      if (err && /permission|sign in|D1|blocked|Unauthorized/i.test(err.message)) throw err;
     }
 
     const list = readLocalBooks().filter(b => b.id !== bookId);
@@ -1427,7 +1431,19 @@
     }
 
     const interiorPages = loaded.pages && loaded.pages.length ? loaded.pages : DUMMY_BOOK.pages;
-    const totalPhysicalPages = interiorPages.length + 2;
+    const bookTocChapters = (Array.isArray(book.chapters) ? book.chapters : [])
+      .filter(c => c && String(c.title || '').trim())
+      .map(function (c, i) {
+        return {
+          id: String(c.id || ('chap-' + (i + 1))),
+          title: String(c.title).trim(),
+          start_page: Math.max(2, parseInt(c.start_page, 10) || 2)
+        };
+      });
+    const hasChapters = bookTocChapters.length > 0;
+    const pageOffset = hasChapters ? 1 : 0;
+    const totalNumberedPages = interiorPages.length + pageOffset;
+    const totalPhysicalPages = totalNumberedPages + 2;
     const hasBangla = Boolean(book.title_bn || interiorPages.some(p => p.content_bn && p.content_bn.trim()));
 
     const lastPageKey = 'duburi_book_lastpage_' + book.slug;
@@ -1440,7 +1456,7 @@
       try {
         const arr = JSON.parse(localStorage.getItem(dogEarKey) || '[]');
         return Array.isArray(arr)
-          ? arr.map(n => parseInt(n, 10)).filter(n => Number.isFinite(n) && n >= 1 && n <= interiorPages.length).sort((a, b) => a - b)
+          ? arr.map(n => parseInt(n, 10)).filter(n => Number.isFinite(n) && n >= 1 && n <= totalNumberedPages).sort((a, b) => a - b)
           : [];
       } catch (_) {
         return [];
@@ -1475,20 +1491,6 @@
     const mobPrevBtn = document.getElementById('book-mob-prev');
     const mobNextBtn = document.getElementById('book-mob-next');
     const mobPagePill = document.getElementById('book-mob-page-pill');
-
-    // Chapter Table of Contents (automatically enabled when book has chapters!)
-    const bookTocChapters = (Array.isArray(book.chapters) ? book.chapters : [])
-      .filter(c => c && String(c.title || '').trim())
-      .map(function (c, i) {
-        return {
-          id: String(c.id || ('chap-' + (i + 1))),
-          title: String(c.title).trim(),
-          start_page: Math.max(2, parseInt(c.start_page, 10) || 2)
-        };
-      });
-    const hasChapters = bookTocChapters.length > 0;
-    const pageOffset = hasChapters ? 1 : 0; // Page 1 = TOC when book has chapters!
-    const totalNumberedPages = interiorPages.length + pageOffset;
 
     // Unified Physical Page List
     const allPages = [{ type: 'cover-front', physIdx: 0 }];
@@ -4609,10 +4611,12 @@
           const dir = parseInt(moveBtn.getAttribute('data-dir'), 10);
           const target = idx + dir;
           if (target >= 0 && target < editingPages.length) {
-            const tmp = editingPages[idx];
-            editingPages[idx] = editingPages[target];
-            editingPages[target] = tmp;
-            renderPagesEditor();
+            if (!editingChaptersMode || editingPages[idx].chapter_id === editingPages[target].chapter_id) {
+              const tmp = editingPages[idx];
+              editingPages[idx] = editingPages[target];
+              editingPages[target] = tmp;
+              renderPagesEditor();
+            }
           }
           return;
         }

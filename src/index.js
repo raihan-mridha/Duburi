@@ -435,8 +435,12 @@ async function ensureSchema(db) {
       quiz TEXT NOT NULL DEFAULT '[]',
       audio_url TEXT NOT NULL DEFAULT '',
       alt_audio_url TEXT NOT NULL DEFAULT '',
+      featured INTEGER NOT NULL DEFAULT 0,
       access_level TEXT NOT NULL DEFAULT 'members',
       allowed_users TEXT NOT NULL DEFAULT '[]',
+      author_id TEXT NOT NULL DEFAULT '',
+      author_name TEXT NOT NULL DEFAULT 'Duburi',
+      author_email TEXT NOT NULL DEFAULT 'admin@duburi.org',
       status TEXT NOT NULL DEFAULT 'published',
       likes INTEGER NOT NULL DEFAULT 0,
       dislikes INTEGER NOT NULL DEFAULT 0,
@@ -569,8 +573,16 @@ async function ensureSchema(db) {
     `ALTER TABLE books ADD COLUMN featured INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE books ADD COLUMN access_level TEXT NOT NULL DEFAULT 'members'`,
     `ALTER TABLE books ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
+    `ALTER TABLE writings ADD COLUMN formatting TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE writings ADD COLUMN quiz TEXT NOT NULL DEFAULT '[]'`,
+    `ALTER TABLE writings ADD COLUMN audio_url TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE writings ADD COLUMN alt_audio_url TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE writings ADD COLUMN featured INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE writings ADD COLUMN access_level TEXT NOT NULL DEFAULT 'members'`,
     `ALTER TABLE writings ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
+    `ALTER TABLE writings ADD COLUMN author_id TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE writings ADD COLUMN author_name TEXT NOT NULL DEFAULT 'Duburi'`,
+    `ALTER TABLE writings ADD COLUMN author_email TEXT NOT NULL DEFAULT 'admin@duburi.org'`,
     `ALTER TABLE book_pages ADD COLUMN page_type TEXT NOT NULL DEFAULT 'text'`,
     `ALTER TABLE book_pages ADD COLUMN full_image_url TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE book_pages ADD COLUMN full_image_fit TEXT NOT NULL DEFAULT 'cover'`,
@@ -632,8 +644,12 @@ function hydrateWritingRow(row) {
     quiz: parseJsonSafe(row.quiz, []),
     audio_url: row.audio_url || '',
     alt_audio_url: row.alt_audio_url || '',
+    featured: Boolean(row.featured),
     access_level: row.access_level === 'private' ? 'private' : 'members',
     allowed_users: parseJsonSafe(row.allowed_users, []),
+    author_id: row.author_id || 'u-admin-primary',
+    author_name: row.author_name || 'Duburi',
+    author_email: row.author_email || 'admin@duburi.org',
     status: row.status === 'draft' ? 'draft' : 'published',
     likes: Number(row.likes) || 0,
     dislikes: Number(row.dislikes) || 0,
@@ -738,7 +754,7 @@ async function handleGetWriting(request, env, slugOrId) {
 }
 
 async function handleUpsertWriting(request, env, existingId = null) {
-  const auth = await requireAdmin(request, env);
+  const auth = await requirePermission(request, env, 'write');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -775,15 +791,30 @@ async function handleUpsertWriting(request, env, existingId = null) {
 
   const excerptRaw = String(payload.excerpt != null ? payload.excerpt : (existing?.excerpt || '')).trim();
   const excerpt = excerptRaw || makeAutoExcerpt(body);
-  const slug = String(payload.slug || existing?.slug || makeSlug(title, 'writing')).trim();
+  const baseSlug = String(payload.slug || existing?.slug || makeSlug(title, 'writing')).trim();
+  let slug = baseSlug;
+  const slugConflict = await env.DB.prepare('SELECT id FROM writings WHERE slug = ? AND id != ? LIMIT 1')
+    .bind(slug, id)
+    .first();
+  if (slugConflict) {
+    slug = baseSlug + '-' + Date.now().toString(36).slice(-4);
+  }
+
   const bnSubtitle = String(payload.bn_subtitle != null ? payload.bn_subtitle : (existing?.bn_subtitle || '')).trim();
   const category = String(payload.category || existing?.category || 'Reflections').trim();
   const coverImage = String(payload.cover_image != null ? payload.cover_image : (existing?.cover_image || '')).trim();
   const inlineImagesObj = payload.inline_images !== undefined
     ? (typeof payload.inline_images === 'object' && payload.inline_images !== null ? payload.inline_images : {})
     : parseJsonSafe(existing?.inline_images, {});
+  const formattingStr = payload.formatting !== undefined
+    ? (payload.formatting && typeof payload.formatting === 'object' ? JSON.stringify(payload.formatting) : '')
+    : (existing?.formatting || '');
+  const quizStr = payload.quiz !== undefined
+    ? JSON.stringify(Array.isArray(payload.quiz) ? payload.quiz : [])
+    : (existing?.quiz || '[]');
   const audioUrl = String(payload.audio_url != null ? payload.audio_url : (existing?.audio_url || '')).trim();
   const altAudioUrl = String(payload.alt_audio_url != null ? payload.alt_audio_url : (existing?.alt_audio_url || '')).trim();
+  const featuredFlag = payload.featured !== undefined ? (payload.featured ? 1 : 0) : (existing?.featured ? 1 : 0);
   const status = (payload.status || existing?.status) === 'draft' ? 'draft' : 'published';
   const publishedAt = String(payload.published_at || existing?.published_at || todayIso()).trim();
   const accessLevel = (payload.access_level || existing?.access_level) === 'private' ? 'private' : 'members';
@@ -791,6 +822,10 @@ async function handleUpsertWriting(request, env, existingId = null) {
     ? Array.from(new Set(payload.allowed_users.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)))
     : parseJsonSafe(existing?.allowed_users, []);
   const allowedUsersStr = JSON.stringify(allowedUsersList);
+  const actorUser = (auth && auth.actor && auth.actor.user) ? auth.actor.user : {};
+  const authorId = String(payload.author_id || existing?.author_id || actorUser.id || 'u-admin-primary').trim();
+  const authorName = String(payload.author_name || existing?.author_name || actorUser.name || 'Duburi').trim();
+  const authorEmail = String(payload.author_email || existing?.author_email || actorUser.email || 'admin@duburi.org').trim().toLowerCase();
   const createdAt = existing?.created_at || now;
   const likes = existing ? Number(existing.likes || 0) : (Number(payload.likes) || 0);
   const dislikes = existing ? Number(existing.dislikes || 0) : (Number(payload.dislikes) || 0);
@@ -800,15 +835,17 @@ async function handleUpsertWriting(request, env, existingId = null) {
       id, slug, title, bn_subtitle, category,
       primary_lang, alt_lang, alt_title, alt_excerpt, alt_body,
       series_name, series_slug, series_part, series_total,
-      excerpt, body, cover_image, inline_images, audio_url, alt_audio_url,
-      access_level, allowed_users,
+      excerpt, body, cover_image, inline_images, formatting, quiz,
+      audio_url, alt_audio_url, featured, access_level, allowed_users,
+      author_id, author_name, author_email,
       status, likes, dislikes, published_at, created_at, updated_at
     ) VALUES (
       ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?,
       ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?,
-      ?, ?,
+      ?, ?, ?, ?, ?,
+      ?, ?, ?,
       ?, ?, ?, ?, ?, ?
     )
     ON CONFLICT(id) DO UPDATE SET
@@ -829,10 +866,16 @@ async function handleUpsertWriting(request, env, existingId = null) {
       body = excluded.body,
       cover_image = excluded.cover_image,
       inline_images = excluded.inline_images,
+      formatting = excluded.formatting,
+      quiz = excluded.quiz,
       audio_url = excluded.audio_url,
       alt_audio_url = excluded.alt_audio_url,
+      featured = excluded.featured,
       access_level = excluded.access_level,
       allowed_users = excluded.allowed_users,
+      author_id = excluded.author_id,
+      author_name = excluded.author_name,
+      author_email = excluded.author_email,
       status = excluded.status,
       published_at = excluded.published_at,
       updated_at = excluded.updated_at
@@ -841,8 +884,9 @@ async function handleUpsertWriting(request, env, existingId = null) {
       id, slug, title, bnSubtitle, category,
       primaryLang, altLang, altTitle, altExcerpt, altBody,
       seriesName, seriesSlug, seriesPart, seriesTotal,
-      excerpt, body, coverImage, JSON.stringify(inlineImagesObj), audioUrl, altAudioUrl,
-      accessLevel, allowedUsersStr,
+      excerpt, body, coverImage, JSON.stringify(inlineImagesObj), formattingStr, quizStr,
+      audioUrl, altAudioUrl, featuredFlag, accessLevel, allowedUsersStr,
+      authorId, authorName, authorEmail,
       status, likes, dislikes, publishedAt, createdAt, now
     )
     .run();
@@ -917,28 +961,30 @@ async function handleCreateComment(request, env) {
   }
   if (body.length > 2000) return errorResponse('Comment exceeds 2,000 character limit.', 400, request);
 
-  const adminCaller = (await isAdminRequest(request, env));
+  const actor = await resolveActor(request, env);
+  const canModerate = actorHasPermission(actor, 'comments');
   const parentId = payload.parent_id ? String(payload.parent_id).trim() : null;
-  const id = 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  const id = String(payload.id || '').trim() || ('c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6));
   const rootId = parentId ? String(payload.root_id || parentId).trim() : id;
 
-  // Enforce strict reply rule on the server:
-  // Admin can reply to any thread; thread author can reply back only after an Admin reply exists.
-  if (parentId && !adminCaller) {
+  if (parentId && !canModerate) {
     const root = await env.DB.prepare('SELECT * FROM comments WHERE id = ? AND parent_id IS NULL').bind(rootId).first();
     const adminRep = await env.DB.prepare(
       "SELECT id FROM comments WHERE root_id = ? AND parent_id IS NOT NULL AND author_role IN ('admin', 'moderator') LIMIT 1"
     )
       .bind(rootId)
       .first();
-    const callerEmail = String(payload.author_email || '').trim().toLowerCase();
+    const callerEmail = String((actor.authenticated && actor.user.email) || payload.author_email || '').trim().toLowerCase();
     const ownerMatch = Boolean(root && callerEmail && String(root.author_email || '').toLowerCase() === callerEmail);
     if (!ownerMatch || !adminRep) {
       return errorResponse('Only Duburi Admin can reply to reader comments.', 403, request);
     }
   }
 
-  const authorRole = adminCaller ? 'admin' : 'user';
+  const authorRole = (actor.authenticated && actor.user && actor.user.role)
+    ? actor.user.role
+    : (canModerate ? 'admin' : 'user');
+  const adminCaller = canModerate;
   const now = new Date().toISOString();
 
   await env.DB.prepare(`
@@ -971,10 +1017,26 @@ async function handleCreateComment(request, env) {
 }
 
 async function handleDeleteComment(request, env, id) {
-  const auth = await requirePermission(request, env, 'comments');
-  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated) {
+    return errorResponse('Please sign in to delete comments.', 401, request);
+  }
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
+
+  const canModerate = actorHasPermission(actor, 'comments');
+  if (!canModerate) {
+    const target = await env.DB.prepare('SELECT author_email, user_id FROM comments WHERE id = ? LIMIT 1').bind(id).first();
+    if (!target) return jsonResponse({ ok: true, deleted: id }, 200, request);
+    const actorEmail = String(actor.user.email || '').trim().toLowerCase();
+    const isOwner = Boolean(
+      (actorEmail && String(target.author_email || '').trim().toLowerCase() === actorEmail) ||
+      (actor.user.id && target.user_id && target.user_id === actor.user.id)
+    );
+    if (!isOwner) {
+      return errorResponse('You do not have permission to delete this comment.', 403, request);
+    }
+  }
 
   await env.DB.prepare('DELETE FROM comments WHERE id = ? OR root_id = ? OR parent_id = ?')
     .bind(id, id, id)
@@ -1736,7 +1798,7 @@ async function handleUpsertBook(request, env, existingId = null) {
 }
 
 async function handleDeleteBook(request, env, id) {
-  const auth = await requireAdmin(request, env);
+  const auth = await requirePermission(request, env, 'books');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -1952,6 +2014,9 @@ async function handleCreateOrSyncSession(request, env) {
   let effectiveRole = reqRole || 'user';
   if (existingUser && existingUser.role_slug) {
     effectiveRole = existingUser.role_slug;
+    if (name && name !== existingUser.name) {
+      await env.DB.prepare('UPDATE users SET name = ?, updated_at = ? WHERE email = ?').bind(name, now, email).run();
+    }
   } else {
     await env.DB.prepare(
       'INSERT OR REPLACE INTO users (email, id, name, role_slug, is_blocked, updated_at) VALUES (?, ?, ?, ?, 0, ?)'

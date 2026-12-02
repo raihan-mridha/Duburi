@@ -227,3 +227,12 @@ CREATE TABLE IF NOT EXISTS user_sessions (
   expires_at INTEGER NOT NULL,
   created_at TEXT NOT NULL
 );
+
+-- v89: Ensure writings metadata columns exist on existing D1 databases
+-- (src/index.js applies all of these idempotently on first Worker request.)
+-- ALTER TABLE writings ADD COLUMN formatting TEXT NOT NULL DEFAULT '';
+-- ALTER TABLE writings ADD COLUMN quiz TEXT NOT NULL DEFAULT '[]';
+-- ALTER TABLE writings ADD COLUMN featured INTEGER NOT NULL DEFAULT 0;
+-- ALTER TABLE writings ADD COLUMN author_id TEXT NOT NULL DEFAULT '';
+-- ALTER TABLE writings ADD COLUMN author_name TEXT NOT NULL DEFAULT 'Duburi';
+-- ALTER TABLE writings ADD COLUMN author_email TEXT NOT NULL DEFAULT 'admin@duburi.org';

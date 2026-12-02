@@ -139,6 +139,7 @@
       try {
         fetch('/api/quiz-submissions', {
           method: 'POST',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(entry)
         }).catch(function () {});
