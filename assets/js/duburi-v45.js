@@ -1042,3 +1042,49 @@ window.addEventListener('storage', syncHeaderAccountNav);
     initPodcastEpisodesFeed();
   });
 })();
+/* ==========================================================================
+   v79 — MOBILE DASHBOARD HORIZONTAL DRAG-MENU SCROLL HINT & AUTO-CENTER
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  function initMobileStudioScroll() {
+    document.querySelectorAll('[data-mob-scroll-wrap]').forEach(function (wrap) {
+      const track = wrap.querySelector('[data-mob-scroll-track]');
+      const nextBtn = wrap.querySelector('[data-mob-scroll-next]');
+      if (!track) return;
+
+      const syncHint = function () {
+        const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+        const hasMoreRight = maxScroll > 6 && (track.scrollLeft < maxScroll - 8);
+        const hasMoreLeft = track.scrollLeft > 8;
+        wrap.classList.toggle('has-more-right', hasMoreRight);
+        wrap.classList.toggle('has-more-left', hasMoreLeft);
+        if (nextBtn) nextBtn.hidden = !hasMoreRight;
+      };
+
+      track.addEventListener('scroll', syncHint, { passive: true });
+      window.addEventListener('resize', syncHint, { passive: true });
+
+      if (nextBtn) {
+        nextBtn.addEventListener('click', function () {
+          track.scrollBy({ left: Math.max(160, Math.round(track.clientWidth * 0.62)), behavior: 'smooth' });
+        });
+      }
+
+      track.addEventListener('click', function (e) {
+        const tab = e.target.closest('.studio-mobile-tab');
+        if (!tab) return;
+        try {
+          tab.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        } catch (_) {}
+      });
+
+      syncHint();
+      setTimeout(syncHint, 220);
+      setTimeout(syncHint, 800);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', initMobileStudioScroll);
+})();

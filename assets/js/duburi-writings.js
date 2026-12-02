@@ -5427,7 +5427,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                   ? '<button type="button" class="studio-wcard__feat-btn' + (w.featured ? ' is-featured' : '') + '" data-toggle-featured="' + escHtml(w.id) + '" aria-pressed="' + Boolean(w.featured) + '" title="' + (w.featured ? 'Remove from Homepage Featured' : 'Feature on Homepage') + '">' + (w.featured ? '&#9733;' : '&#9734;') + '</button>'
                   : '') +
                 (allowFeature
-                  ? '<button type="button" class="studio-wcard__feat-btn' + (isPrivateItem(w) ? ' is-featured' : '') + '" data-manage-writing-access="' + escHtml(w.id) + '" title="' + (isPrivateItem(w) ? ('Private (' + normalizeAllowedUsers(w.allowed_users).length + ' users) — Manage Access') : 'Members Only — Manage Private Access') + '" aria-label="Manage user access">&#128274;</button>'
+                  ? '<button type="button" class="studio-wcard__feat-btn' + (isPrivateItem(w) ? ' is-featured' : '') + '" data-manage-writing-access="' + escHtml(w.id) + '" title="' + (isPrivateItem(w) ? ('Private (' + normalizeAllowedUsers(w.allowed_users).length + ' users) — Manage Access') : 'Members Only — Manage Private Access') + '" aria-label="Manage user access"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>'
                   : '') +
                 '<button type="button" class="studio-wcard__pill studio-wcard__pill--muted" data-toggle-status="' + escHtml(w.id) + '">' + (isPub ? 'Unpublish' : 'Publish') + '</button>' +
                 (allowDel

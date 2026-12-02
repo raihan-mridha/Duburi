@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=77">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=79">
   <link rel="stylesheet" href="assets/css/duburi-books.css?v=68">
 </head>
 <body>
@@ -366,7 +366,8 @@
 
           <!-- CLEAN MOBILE / TABLET STUDIO NAVIGATION BAR (AUTO-HIDDEN ON DESKTOP) -->
           <div class="studio-mobile-bar" role="navigation" aria-label="Mobile studio navigation">
-            <div class="studio-mobile-tabs studio-mobile-tabs--scroll">
+            <div class="studio-mobile-scroll-wrap" data-mob-scroll-wrap>
+              <div class="studio-mobile-tabs studio-mobile-tabs--scroll" data-mob-scroll-track>
               <button type="button" class="studio-mobile-tab is-active" data-admin-nav="writings" data-nav-filter="all" data-requires-perm="write">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>
                 <span>Writings</span>
@@ -404,6 +405,10 @@
               <button type="button" class="studio-mobile-tab" data-admin-nav="settings" data-requires-perm="settings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
                 <span>Settings</span>
+              </button>
+              </div>
+              <button type="button" class="studio-mobile-scroll-hint" data-mob-scroll-next aria-label="Scroll more menu tabs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
               </button>
             </div>
             <div class="studio-mobile-utils">
@@ -1467,8 +1472,8 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js" defer></script>
-  <script src="assets/js/duburi-writings.js?v=75" defer></script>
-  <script src="assets/js/duburi-books.js?v=75" defer></script>
+  <script src="assets/js/duburi-v45.js?v=79" defer></script>
+  <script src="assets/js/duburi-writings.js?v=79" defer></script>
+  <script src="assets/js/duburi-books.js?v=79" defer></script>
 </body>
 </html>

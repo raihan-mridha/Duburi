@@ -14986,61 +14986,47 @@ body.reader-theme-dark .writing-card--editorial:hover {
   color: #FFFFFF;
 }
 /* ==========================================================================
-   v77 — DEEP LOGO-OCEAN NEOMORPHIC ADMIN & MEMBER DASHBOARDS
-         - Strictly scoped ONLY to .admin-studio-shell (admin.html & account.html)
-           and #admin-delete-modal — ZERO impact on any other site page!
-         - Soft ocean-porcelain (#EAF1F5) neomorphic surfaces + authentic raised & inset
-           dual shadows + deep, strong Duburi logo ocean (#02202E / #033346) ink, icons & active tiles
-         - Spacious, calm, larger typography & breathing room across desktop & mobile
-         - Admin Cover cropped cleanly from bottom right up to ~3px below
-           the pomegranate fruit body with ZERO top crown crop
+   v79 — CLEAN MODERN DROP-SHADOW ADMIN & MEMBER DASHBOARDS (APPLE-INSPIRED)
+         - Strictly scoped ONLY to .admin-studio-shell (admin.html & account.html),
+           #admin-delete-modal & #admin-access-modal — ZERO impact on other pages!
+         - Pure #FFFFFF cards with crisp hairline borders & soft modern drop shadows
+           over a calm #F5F7FA canvas (keeps the pomegranate cover photo as the star!)
+         - High-contrast #0B1F2A ink & distinct subtle icon badges for instant scannability
+         - Desktop: Preserves sidebar & 2/3-column box grid with colorful icon tiles
+         - Mobile: Compact horizontal dragging/swipeable pill menu with icons & scroll cue
+         - Overflow-proof responsive card action rows on every phone screen width
    ========================================================================== */
 
 .admin-studio-shell {
-  --neo-bg: #EAF1F5;
-  --neo-surface: #EEF4F8;
-  --neo-surface-hi: #F6FAFC;
-  --neo-surface-lo: #E0EBF0;
-  --neo-ink: #02202E;
-  --neo-ink-soft: #1B4252;
-  --neo-ink-muted: #456878;
-  --neo-border: rgba(255, 255, 255, 0.88);
-  --neo-border-subtle: rgba(2, 32, 46, 0.10);
-  --neo-raise-lg:
-    -10px -10px 24px #FFFFFF,
-    10px 10px 24px rgba(2, 32, 46, 0.13),
-    inset 1px 1px 1px rgba(255, 255, 255, 0.94);
-  --neo-raise-md:
-    -6px -6px 14px #FFFFFF,
-    6px 6px 15px rgba(2, 32, 46, 0.12),
-    inset 1px 1px 1px rgba(255, 255, 255, 0.92);
-  --neo-raise-sm:
-    -4px -4px 9px #FFFFFF,
-    4px 4px 10px rgba(2, 32, 46, 0.11),
-    inset 1px 1px 0 rgba(255, 255, 255, 0.90);
-  --neo-inset:
-    inset 4px 4px 9px rgba(2, 32, 46, 0.12),
-    inset -4px -4px 9px #FFFFFF;
-  --neo-inset-sm:
-    inset 3px 3px 6px rgba(2, 32, 46, 0.11),
-    inset -3px -3px 6px #FFFFFF;
-  --neo-black-grad: linear-gradient(145deg, #05445C 0%, #02202E 58%, #01151F 100%);
-  --neo-black-shadow:
-    -5px -5px 12px #FFFFFF,
-    6px 9px 20px rgba(2, 32, 46, 0.34),
-    inset 1px 1px 1px rgba(191, 232, 240, 0.22);
+  --ui-canvas: #F5F7FA;
+  --ui-card: #FFFFFF;
+  --ui-subtle: #F1F5F8;
+  --ui-subtle-hover: #E6EFF4;
+  --ui-ink: #0B1F2A;
+  --ui-ink-soft: #435D6B;
+  --ui-ink-muted: #647C89;
+  --ui-ocean: #054A63;
+  --ui-ocean-mid: #086382;
+  --ui-ocean-bright: #0D80A3;
+  --ui-coral: #CC470A;
+  --ui-coral-hover: #B13B06;
+  --ui-border: rgba(11, 31, 42, 0.09);
+  --ui-border-strong: rgba(11, 31, 42, 0.16);
+  --ui-shadow-xs: 0 1px 2px rgba(11, 31, 42, 0.05);
+  --ui-shadow-sm: 0 1px 3px rgba(11, 31, 42, 0.05), 0 4px 12px -4px rgba(11, 31, 42, 0.07);
+  --ui-shadow-md: 0 2px 6px rgba(11, 31, 42, 0.04), 0 12px 28px -12px rgba(11, 31, 42, 0.10);
+  --ui-shadow-lg: 0 4px 12px rgba(11, 31, 42, 0.05), 0 20px 44px -16px rgba(11, 31, 42, 0.14);
 
-  background-color: var(--neo-bg) !important;
-  color: var(--neo-ink) !important;
+  background-color: var(--ui-canvas) !important;
+  color: var(--ui-ink) !important;
 }
 
 .admin-studio-shell .studio-workbench {
-  background-color: var(--neo-bg);
+  background-color: var(--ui-canvas);
 }
 
 /* --------------------------------------------------------------------------
-   1. ADMIN COVER PHOTO: EXACT BOTTOM CROP (~3px BELOW POMEGRANATE FRUIT BODY,
-      ZERO TOP CROWN CROP!) — DESKTOP ONLY, MOBILE STAYS UNTOUCHED
+   1. ADMIN COVER PHOTO (DESKTOP PROPORTION) & MEMBER HERO BANNER
    -------------------------------------------------------------------------- */
 @media (min-width: 1024px) {
   .admin-studio-shell .admin-hero-cover {
@@ -15056,293 +15042,458 @@ body.reader-theme-dark .writing-card--editorial:hover {
   }
 }
 
-/* Member Dashboard Hero Banner (account.html) -> Clean Matte Pitch Black */
 .admin-studio-shell .member-hero-banner {
-  background: linear-gradient(145deg, #064D66 0%, #033346 52%, #011824 100%);
+  background: linear-gradient(145deg, #0A6988 0%, #054A63 54%, #033346 100%);
   color: #FFFFFF;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(191, 232, 240, 0.22);
 }
 
 .admin-studio-shell .member-avatar-squircle {
-  background: linear-gradient(145deg, #085E7A 0%, #02202E 100%);
-  border: 1.5px solid rgba(191, 232, 240, 0.34);
+  background: linear-gradient(145deg, #0D80A3 0%, #054A63 100%);
+  border: 1.5px solid rgba(191, 232, 240, 0.42);
   color: #FFFFFF;
-  box-shadow: 0 12px 28px rgba(1, 18, 28, 0.52);
+  box-shadow: 0 10px 24px rgba(3, 38, 54, 0.36);
 }
 
 .admin-studio-shell .member-role-pill {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(191, 232, 240, 0.34);
   color: #FFFFFF;
 }
 
 .admin-studio-shell .member-hero-banner .btn--coral {
-  background: #FFFFFF;
-  color: #02202E;
-  box-shadow: 0 8px 22px rgba(1, 20, 30, 0.36);
+  background: var(--ui-coral) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 8px 20px -6px rgba(177, 59, 6, 0.45) !important;
 }
 
 /* --------------------------------------------------------------------------
-   2. NEOMORPHIC DESKTOP SIDEBAR (MILK WHITE + PITCH BLACK TILES & ICONS)
+   2. DESKTOP SIDEBAR: CLEAN WHITE DROP-SHADOW BOX GRID WITH VISUAL VARIATION
+      (Preserves exact desktop sidebar & box-grid layout!)
    -------------------------------------------------------------------------- */
 @media (min-width: 1024px) {
   .admin-studio-shell .studio-sidebar {
-    background: var(--neo-bg);
-    border-right: 1px solid rgba(2, 32, 46, 0.07);
-    box-shadow: 10px 0 30px -18px rgba(2, 32, 46, 0.14);
-    gap: 2.15rem;
-    padding: 2.2rem clamp(1.25rem, 1.9vw, 2rem) 2.2rem;
+    background: #FFFFFF;
+    border-right: 1px solid var(--ui-border);
+    box-shadow: 4px 0 24px -16px rgba(11, 31, 42, 0.10);
+    gap: 1.85rem;
+    padding: 2rem clamp(1.2rem, 1.8vw, 1.85rem) 2rem;
   }
 
   .admin-studio-shell .studio-sidebar__top {
-    gap: 1.65rem;
-    padding-bottom: 1.9rem;
-    border-bottom: 1px solid var(--neo-border-subtle);
+    gap: 1.4rem;
+    padding-bottom: 1.65rem;
+    border-bottom: 1px solid var(--ui-border);
   }
 
   .admin-studio-shell .studio-sidebar__logo {
-    width: 60px;
-    height: 60px;
-    border-radius: 18px;
-    background: var(--neo-black-grad);
-    box-shadow: var(--neo-black-shadow);
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #086382 0%, #033346 100%);
+    box-shadow: 0 8px 18px -6px rgba(3, 51, 70, 0.42);
   }
 
   .admin-studio-shell .studio-sidebar__brand-name {
-    color: var(--neo-ink);
-    font-size: clamp(1.45rem, 1.65vw, 1.78rem);
+    color: var(--ui-ink);
+    font-size: clamp(1.4rem, 1.55vw, 1.7rem);
     font-weight: 600;
   }
 
   .admin-studio-shell .studio-sidebar__brand-sub {
-    color: var(--neo-ink-soft);
-    font-size: 0.96rem;
+    color: var(--ui-coral);
+    font-size: 0.9rem;
     font-weight: 600;
   }
 
   .admin-studio-shell .studio-compose-cta {
-    height: 56px;
-    border-radius: 18px;
-    background: var(--neo-black-grad);
+    height: 52px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #DC5112 0%, #C24008 100%);
     color: #FFFFFF;
-    font-size: 1.05rem;
+    font-size: 1rem;
     font-weight: 600;
-    box-shadow: var(--neo-black-shadow);
     border: 0;
+    box-shadow: 0 2px 4px rgba(194, 64, 8, 0.18), 0 10px 22px -8px rgba(194, 64, 8, 0.48);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
   }
 
   .admin-studio-shell .studio-compose-cta:hover {
-    background: linear-gradient(145deg, #075570 0%, #022433 100%);
-    transform: translateY(-2px);
-    box-shadow:
-      -6px -6px 14px #FFFFFF,
-      8px 12px 22px rgba(2, 32, 46, 0.36);
+    background: linear-gradient(180deg, #E55A1A 0%, #CC470A 100%);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 8px rgba(194, 64, 8, 0.22), 0 14px 26px -8px rgba(194, 64, 8, 0.54);
   }
 
   .admin-studio-shell .studio-nav-group {
-    gap: 0.85rem;
+    gap: 0.7rem;
   }
 
   .admin-studio-shell .studio-nav-label {
-    color: var(--neo-ink);
-    font-size: 0.78rem;
+    color: var(--ui-ink-muted);
+    font-size: 0.74rem;
     font-weight: 700;
-    letter-spacing: 0.15em;
-    opacity: 0.72;
-    padding-inline: 0.25rem;
+    letter-spacing: 0.13em;
+    padding-inline: 0.2rem;
   }
 
-  /* Calm, spacious 2-col on medium laptops, 3-col on wide desktop so tile labels breathe */
   .admin-studio-shell .studio-nav {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.85rem;
+    gap: 0.72rem;
   }
 
   @media (min-width: 1480px) {
     .admin-studio-shell .studio-nav {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.82rem;
+      gap: 0.7rem;
     }
   }
 
+  /* Crisp Apple-style White Box Tiles with Distinct Subtle Icon Accents */
   .admin-studio-shell .studio-nav__item {
-    min-height: 102px;
-    padding: 1.15rem 0.65rem 0.9rem;
-    border-radius: 18px;
-    border: 1px solid var(--neo-border);
-    background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-    color: var(--neo-ink);
-    font-size: 0.9rem;
+    min-height: 94px;
+    padding: 1rem 0.55rem 0.85rem;
+    border-radius: 16px;
+    border: 1px solid var(--ui-border);
+    background: #FFFFFF;
+    color: var(--ui-ink);
+    font-size: 0.86rem;
     font-weight: 600;
-    line-height: 1.25;
-    box-shadow: var(--neo-raise-md);
-    transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease, color 0.22s ease;
+    line-height: 1.24;
+    box-shadow: var(--ui-shadow-sm);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
   }
 
   .admin-studio-shell .studio-nav__item svg {
-    width: 24px;
-    height: 24px;
-    color: var(--neo-ink);
-    stroke-width: 2;
+    width: 36px;
+    height: 36px;
+    padding: 8px;
+    border-radius: 11px;
+    background: #EAF4F8;
+    color: #086382;
+    stroke-width: 1.95;
+    box-sizing: border-box;
+    transition: background-color 0.2s ease, color 0.2s ease;
+  }
+
+  /* Purposeful subtle icon color variation so every tile is instantly recognizable */
+  .admin-studio-shell .studio-nav__item[data-nav-filter="published"] svg {
+    background: #E8F6F0;
+    color: #0F766E;
+  }
+  .admin-studio-shell .studio-nav__item[data-nav-filter="draft"] svg {
+    background: #FEF3E6;
+    color: #B45309;
+  }
+  .admin-studio-shell .studio-nav__item[data-admin-nav="books"] svg {
+    background: #EBF2FC;
+    color: #1D4ED8;
+  }
+  .admin-studio-shell .studio-nav__item[data-admin-nav="categories"] svg {
+    background: #FCEEE8;
+    color: #C2410C;
+  }
+  .admin-studio-shell .studio-nav__item[data-admin-nav="comments"] svg,
+  .admin-studio-shell .studio-nav__item[data-member-nav="replies"] svg {
+    background: #E8F4F8;
+    color: #086382;
+  }
+  .admin-studio-shell .studio-nav__item[data-admin-nav="users"] svg {
+    background: #EEF0FB;
+    color: #4338CA;
+  }
+  .admin-studio-shell .studio-nav__item[data-admin-nav="badges"] svg {
+    background: #FEF5E4;
+    color: #B45309;
+  }
+  .admin-studio-shell .studio-nav__item[data-admin-nav="quiz-submissions"] svg {
+    background: #E7F6F1;
+    color: #0F766E;
+  }
+  .admin-studio-shell .studio-nav__item[data-admin-nav="editor"] svg {
+    background: #FCEEE8;
+    color: #CC470A;
+  }
+  .admin-studio-shell .studio-nav__item[data-admin-nav="settings"] svg,
+  .admin-studio-shell .studio-nav__item[data-member-nav="profile"] svg {
+    background: #F1F4F7;
+    color: #334155;
+  }
+  .admin-studio-shell .studio-nav__item[data-member-nav="saved"] svg {
+    background: #FCEEE8;
+    color: #CC470A;
   }
 
   .admin-studio-shell .studio-nav__count {
-    top: 8px;
-    right: 8px;
-    min-width: 24px;
-    height: 24px;
-    font-size: 0.76rem;
+    top: 7px;
+    right: 7px;
+    min-width: 22px;
+    height: 22px;
+    font-size: 0.72rem;
     font-weight: 700;
-    color: var(--neo-ink);
-    background: var(--neo-bg);
-    box-shadow: var(--neo-inset-sm);
+    color: var(--ui-ink-soft);
+    background: var(--ui-subtle);
+    border: 1px solid rgba(11, 31, 42, 0.06);
+    box-shadow: none;
   }
 
   .admin-studio-shell .studio-nav__count--alert {
-    background: #CC470A !important;
+    background: var(--ui-coral) !important;
+    border-color: var(--ui-coral) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 3px 10px rgba(204, 71, 10, 0.36) !important;
+    box-shadow: 0 2px 6px rgba(204, 71, 10, 0.32) !important;
   }
 
   .admin-studio-shell .studio-nav__item:hover {
-    background: linear-gradient(145deg, #FFFFFF 0%, #E7F1F6 100%);
-    border-color: #FFFFFF;
-    color: #011621;
+    background: #FFFFFF;
+    border-color: rgba(8, 99, 130, 0.28);
+    color: var(--ui-ocean);
     transform: translateY(-2px);
-    box-shadow:
-      -8px -8px 18px #FFFFFF,
-      8px 10px 20px rgba(2, 32, 46, 0.14);
-  }
-
-  .admin-studio-shell .studio-nav__item:hover svg {
-    color: #011621;
+    box-shadow: var(--ui-shadow-md);
   }
 
   .admin-studio-shell .studio-nav__item.is-active {
-    background: var(--neo-black-grad);
-    border-color: #02202E;
+    background: linear-gradient(155deg, #086382 0%, #054A63 100%);
+    border-color: #054A63;
     color: #FFFFFF;
-    box-shadow: var(--neo-black-shadow);
+    box-shadow: 0 2px 6px rgba(5, 74, 99, 0.18), 0 10px 22px -8px rgba(5, 74, 99, 0.45);
   }
 
   .admin-studio-shell .studio-nav__item.is-active svg {
-    color: #8CE2EC;
+    background: rgba(255, 255, 255, 0.16);
+    color: #FFFFFF;
   }
 
   .admin-studio-shell .studio-nav__item.is-active .studio-nav__count {
-    background: rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.22);
+    border-color: transparent;
+    color: #FFFFFF;
+  }
+
+  .admin-studio-shell .studio-sidebar__foot {
+    border-top: 1px solid var(--ui-border);
+    padding-top: 1.25rem;
+  }
+
+  .admin-studio-shell .studio-signout-btn {
+    height: 46px;
+    border-radius: 13px;
+    border: 1px solid var(--ui-border);
+    background: #FFFFFF;
+    color: var(--ui-ink-soft);
+    font-size: 0.94rem;
+    font-weight: 600;
+    box-shadow: var(--ui-shadow-xs);
+  }
+
+  .admin-studio-shell .studio-signout-btn:hover {
+    background: #FFF3EE;
+    border-color: rgba(204, 71, 10, 0.26);
+    color: var(--ui-coral);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. MOBILE HORIZONTAL DRAGGING MENU BAR WITH CRISP ICONS & SCROLL CUE
+      (Clean Apple-style sticky-feel bar — never overshadows the cover photo!)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .admin-studio-shell .studio-mobile-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.9rem clamp(0.85rem, 3.5vw, 1.5rem) 0.85rem;
+    gap: 0.72rem;
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--ui-border);
+    box-shadow: 0 4px 16px -10px rgba(11, 31, 42, 0.10);
+  }
+
+  .admin-studio-shell .studio-mobile-scroll-wrap {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+  }
+
+  /* Subtle fade edge on the right when more tabs are draggable */
+  .admin-studio-shell .studio-mobile-scroll-wrap.has-more-right::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 54px;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.92) 64%, #FFFFFF 100%);
+    z-index: 2;
+  }
+
+  .admin-studio-shell .studio-mobile-scroll-wrap.has-more-left::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 24px;
+    pointer-events: none;
+    background: linear-gradient(270deg, rgba(255, 255, 255, 0) 0%, #FFFFFF 100%);
+    z-index: 2;
+  }
+
+  .admin-studio-shell .studio-mobile-tabs,
+  .admin-studio-shell .studio-mobile-tabs--scroll {
+    width: 100%;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 4px 44px 4px 4px;
+    border-radius: 16px;
+    background: #F1F5F8;
+    border: 1px solid rgba(11, 31, 42, 0.06);
+    box-shadow: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .admin-studio-shell .studio-mobile-tabs--scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .admin-studio-shell .studio-mobile-tab {
+    position: relative;
+    flex: 0 0 auto;
+    height: 42px;
+    min-height: 42px;
+    padding: 0 0.95rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ui-ink-soft);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    box-shadow: none;
+    transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  .admin-studio-shell .studio-mobile-tab[hidden] {
+    display: none !important;
+  }
+
+  .admin-studio-shell .studio-mobile-tab svg {
+    width: 17px;
+    height: 17px;
+    color: var(--ui-ocean-mid);
+    stroke-width: 2;
+    flex-shrink: 0;
+  }
+
+  .admin-studio-shell .studio-mobile-tab.is-active {
+    background: var(--ui-ocean);
+    border-color: var(--ui-ocean);
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(5, 74, 99, 0.18), 0 6px 14px -4px rgba(5, 74, 99, 0.36);
+  }
+
+  .admin-studio-shell .studio-mobile-tab.is-active svg {
+    color: #BFE8F0;
+  }
+
+  .admin-studio-shell .mob-count-pill {
+    position: static;
+    min-width: 19px;
+    height: 19px;
+    padding-inline: 5px;
+    font-size: 0.72rem;
+    background: var(--ui-coral);
     color: #FFFFFF;
     box-shadow: none;
   }
 
-  .admin-studio-shell .studio-sidebar__foot {
-    border-top: 1px solid var(--neo-border-subtle);
-    padding-top: 1.5rem;
-  }
-
-  .admin-studio-shell .studio-signout-btn {
-    height: 50px;
-    border-radius: 16px;
-    border: 1px solid var(--neo-border);
-    background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-    color: var(--neo-ink);
-    font-size: 0.96rem;
-    font-weight: 600;
-    box-shadow: var(--neo-raise-sm);
-  }
-
-  .admin-studio-shell .studio-signout-btn:hover {
-    background: var(--neo-black-grad);
-    color: #FFFFFF;
-    box-shadow: var(--neo-black-shadow);
-  }
-}
-
-/* --------------------------------------------------------------------------
-   3. NEOMORPHIC MOBILE STUDIO BAR (MILK WHITE + PITCH BLACK, ZERO BREAKAGE)
-   -------------------------------------------------------------------------- */
-@media (max-width: 1023px) {
-  .admin-studio-shell .studio-mobile-bar {
-    padding: 1.25rem clamp(1rem, 4vw, 1.75rem) 1.2rem;
-    gap: 1.05rem;
-    background: var(--neo-bg);
-    border-bottom: 1px solid var(--neo-border-subtle);
-    box-shadow: 0 10px 24px -16px rgba(2, 32, 46, 0.15);
-  }
-
-  .admin-studio-shell .studio-mobile-tabs {
-    padding: 7px;
-    gap: 0.5rem;
-    border-radius: 20px;
-    background: var(--neo-surface-lo);
-    border: 1px solid rgba(255, 255, 255, 0.75);
-    box-shadow: var(--neo-inset);
-  }
-
-  .admin-studio-shell .studio-mobile-tab {
-    height: 46px;
-    padding: 0 1.1rem;
-    border-radius: 14px;
-    background: transparent;
-    color: var(--neo-ink);
-    font-size: 0.96rem;
-    font-weight: 600;
-    gap: 0.48rem;
-  }
-
-  .admin-studio-shell .studio-mobile-tab svg {
-    width: 18px;
-    height: 18px;
-    color: var(--neo-ink);
-    stroke-width: 2;
-  }
-
-  .admin-studio-shell .studio-mobile-tab.is-active {
-    background: var(--neo-black-grad);
-    color: #FFFFFF;
-    box-shadow: 0 6px 14px rgba(2, 32, 46, 0.32);
-  }
-
-  .admin-studio-shell .studio-mobile-tab.is-active svg {
-    color: #8CE2EC;
-  }
-
-  .admin-studio-shell .mob-count-pill {
-    background: var(--neo-ink);
-    color: #FFFFFF;
-  }
-
   .admin-studio-shell .studio-mobile-tab.is-active .mob-count-pill {
     background: #FFFFFF;
-    color: #02202E;
+    color: var(--ui-ocean);
+  }
+
+  /* Tactile Scroll-Right Affordance Button (Makes extra tabs immediately obvious!) */
+  .admin-studio-shell .studio-mobile-scroll-hint {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 3;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid var(--ui-border-strong);
+    background: #FFFFFF;
+    color: var(--ui-ocean);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(11, 31, 42, 0.14);
+  }
+
+  .admin-studio-shell .studio-mobile-scroll-hint[hidden] {
+    display: none !important;
+  }
+
+  .admin-studio-shell .studio-mobile-scroll-hint svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .admin-studio-shell .studio-mobile-utils {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
   }
 
   .admin-studio-shell .studio-mobile-util {
-    height: 40px;
-    padding: 0 1.05rem;
-    border-radius: 14px;
-    border: 1px solid var(--neo-border);
-    background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-    color: var(--neo-ink);
-    font-size: 0.9rem;
+    height: 36px;
+    padding: 0 0.9rem;
+    border-radius: 10px;
+    border: 1px solid var(--ui-border);
+    background: #FFFFFF;
+    color: var(--ui-ocean);
+    font-size: 0.85rem;
     font-weight: 600;
-    box-shadow: var(--neo-raise-sm);
+    box-shadow: var(--ui-shadow-xs);
+  }
+
+  .admin-studio-shell .studio-mobile-util svg {
+    color: var(--ui-ocean-mid);
   }
 
   .admin-studio-shell .studio-mobile-util--out {
-    background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-    border-color: var(--neo-border);
-    color: var(--neo-ink);
+    background: #FFF6F2;
+    border-color: rgba(204, 71, 10, 0.22);
+    color: var(--ui-coral);
+  }
+
+  .admin-studio-shell .studio-mobile-util--out svg {
+    color: var(--ui-coral);
   }
 }
 
 /* --------------------------------------------------------------------------
-   4. SPACIOUS, BREATHING WORKSPACE CANVAS & LARGER TYPOGRAPHY
+   4. SPACIOUS WORKSPACE CANVAS & CRISP READABLE TYPOGRAPHY
    -------------------------------------------------------------------------- */
 .admin-studio-shell .studio-canvas {
-  background: var(--neo-bg);
-  padding: clamp(2rem, 3.8vw, 3.25rem) clamp(1.15rem, 4.2vw, 3.75rem) clamp(4.5rem, 8vw, 7rem);
+  background: var(--ui-canvas);
+  padding: clamp(1.65rem, 3.4vw, 3rem) clamp(1rem, 4vw, 3.5rem) clamp(4.5rem, 8vw, 7rem);
 }
 
 .admin-studio-shell .studio-canvas__inner {
@@ -15350,36 +15501,36 @@ body.reader-theme-dark .writing-card--editorial:hover {
 }
 
 .admin-studio-shell .studio-page-head {
-  gap: 1.5rem 2.25rem;
-  margin-bottom: clamp(2rem, 3.4vw, 2.85rem);
+  gap: 1.25rem 2rem;
+  margin-bottom: clamp(1.65rem, 3vw, 2.5rem);
 }
 
 .admin-studio-shell .studio-kicker {
-  color: var(--neo-ink-soft);
-  font-size: clamp(0.84rem, 1vw, 0.94rem);
+  color: var(--ui-coral);
+  font-size: clamp(0.82rem, 0.98vw, 0.92rem);
   font-weight: 700;
-  letter-spacing: 0.14em;
-  margin-bottom: 0.55rem;
+  letter-spacing: 0.13em;
+  margin-bottom: 0.45rem;
 }
 
 .admin-studio-shell .studio-page-title {
-  color: var(--neo-ink);
-  font-size: clamp(2.15rem, 3.6vw, 3.25rem);
+  color: var(--ui-ink);
+  font-size: clamp(2rem, 3.4vw, 3.05rem);
   font-weight: 600;
-  line-height: 1.08;
+  line-height: 1.1;
   letter-spacing: -0.025em;
 }
 
 /* --------------------------------------------------------------------------
-   5. NEOMORPHIC METRIC TILES (SEPARATE RAISED MILK-WHITE BLOCKS!)
+   5. MODERN DROP-SHADOW METRIC TILES (PURE WHITE, HIGH-CONTRAST INK)
    -------------------------------------------------------------------------- */
 .admin-studio-shell .studio-metrics {
   background: transparent;
   border: 0;
   box-shadow: none;
   border-radius: 0;
-  gap: clamp(1rem, 2vw, 1.5rem);
-  margin-bottom: clamp(2rem, 3.4vw, 2.85rem);
+  gap: clamp(0.85rem, 1.8vw, 1.35rem);
+  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
   overflow: visible;
 }
 
@@ -15390,298 +15541,315 @@ body.reader-theme-dark .writing-card--editorial:hover {
 }
 
 .admin-studio-shell .studio-metric {
-  padding: clamp(1.35rem, 2.4vw, 1.85rem) clamp(1.3rem, 2.2vw, 1.75rem);
-  border-radius: 24px;
-  border: 1px solid var(--neo-border);
-  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-  box-shadow: var(--neo-raise-md);
+  padding: clamp(1.2rem, 2.2vw, 1.65rem) clamp(1.15rem, 2vw, 1.55rem);
+  border-radius: 20px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-card);
+  box-shadow: var(--ui-shadow-sm);
 }
 
 .admin-studio-shell .studio-metric + .studio-metric {
-  border-left: 1px solid var(--neo-border);
-  border-top: 1px solid var(--neo-border);
+  border-left: 1px solid var(--ui-border);
+  border-top: 1px solid var(--ui-border);
 }
 
 .admin-studio-shell .studio-metric__label {
-  color: var(--neo-ink-soft);
-  font-size: clamp(0.92rem, 1.05vw, 1rem);
+  color: var(--ui-ink-soft);
+  font-size: clamp(0.88rem, 1vw, 0.96rem);
   font-weight: 600;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.55rem;
 }
 
 .admin-studio-shell .studio-metric__val {
-  color: var(--neo-ink);
-  font-size: clamp(2.3rem, 3.4vw, 3.05rem);
+  color: var(--ui-ink);
+  font-size: clamp(2.15rem, 3.2vw, 2.85rem);
   font-weight: 600;
   line-height: 1.05;
 }
 
 .admin-studio-shell .studio-dot--live {
-  background: #02202E;
+  background: #0F766E;
 }
 
 .admin-studio-shell .studio-dot--draft {
-  background: #4A7182;
+  background: var(--ui-coral);
 }
 
 /* --------------------------------------------------------------------------
-   6. NEOMORPHIC SURFACE CARDS, FEATURED BARS, TOKEN BAR & SETTINGS STACK
+   6. MODERN ELEVATED SURFACE CARDS, FEATURED BARS & SETTINGS STACK
    -------------------------------------------------------------------------- */
 .admin-studio-shell .studio-settings-stack {
   display: flex;
   flex-direction: column;
-  gap: clamp(1.85rem, 3.2vw, 2.6rem);
+  gap: clamp(1.5rem, 2.8vw, 2.25rem);
 }
 
 .admin-studio-shell .studio-surface-card,
 .admin-studio-shell .studio-featured-bar,
 .admin-studio-shell .book-token-bar,
 .admin-studio-shell .studio-info-banner {
-  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-  border: 1px solid var(--neo-border);
-  border-radius: 28px;
-  box-shadow: var(--neo-raise-lg);
-  color: var(--neo-ink);
+  background: var(--ui-card);
+  border: 1px solid var(--ui-border);
+  border-radius: 22px;
+  box-shadow: var(--ui-shadow-md);
+  color: var(--ui-ink);
 }
 
 .admin-studio-shell .studio-surface-card {
-  padding: clamp(1.65rem, 3.5vw, 3.1rem);
+  padding: clamp(1.45rem, 3.2vw, 2.75rem);
 }
 
 .admin-studio-shell .studio-featured-bar {
-  padding: clamp(1.4rem, 2.6vw, 1.95rem) clamp(1.4rem, 2.8vw, 2.25rem);
-  margin-bottom: clamp(1.85rem, 3vw, 2.5rem);
-  gap: 1.35rem 2rem;
+  padding: clamp(1.25rem, 2.4vw, 1.75rem) clamp(1.25rem, 2.6vw, 2rem);
+  margin-bottom: clamp(1.5rem, 2.6vw, 2.2rem);
+  gap: 1.2rem 1.75rem;
 }
 
 .admin-studio-shell .studio-featured-bar__star {
-  width: 50px;
-  height: 50px;
-  border-radius: 16px;
-  background: var(--neo-black-grad);
-  color: #FFFFFF;
-  font-size: 1.35rem;
-  box-shadow: var(--neo-black-shadow);
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: #FFF1E8;
+  border: 1px solid rgba(204, 71, 10, 0.18);
+  color: var(--ui-coral);
+  font-size: 1.28rem;
+  box-shadow: none;
 }
 
 .admin-studio-shell .studio-featured-bar__title {
-  color: var(--neo-ink);
-  font-size: clamp(1.12rem, 1.35vw, 1.28rem);
+  color: var(--ui-ink);
+  font-size: clamp(1.06rem, 1.25vw, 1.2rem);
   font-weight: 700;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.2rem;
 }
 
 .admin-studio-shell .studio-featured-bar__sub {
-  color: var(--neo-ink-soft);
-  font-size: clamp(0.94rem, 1.05vw, 1.02rem);
-  line-height: 1.58;
+  color: var(--ui-ink-soft);
+  font-size: clamp(0.92rem, 1.02vw, 0.98rem);
+  line-height: 1.55;
 }
 
 .admin-studio-shell .studio-featured-bar__label {
-  color: var(--neo-ink);
-  font-size: 0.98rem;
-  font-weight: 700;
+  color: var(--ui-ink);
+  font-size: 0.94rem;
+  font-weight: 600;
 }
 
 .admin-studio-shell .studio-stepper {
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  background: var(--neo-surface-lo);
-  box-shadow: var(--neo-inset);
+  border-radius: 12px;
+  border: 1px solid var(--ui-border-strong);
+  background: #FFFFFF;
+  box-shadow: var(--ui-shadow-xs);
 }
 
 .admin-studio-shell .studio-stepper__btn {
-  width: 46px;
-  height: 46px;
-  color: var(--neo-ink);
-  font-size: 1.25rem;
-  font-weight: 700;
+  width: 42px;
+  height: 42px;
+  color: var(--ui-ink);
+  font-size: 1.18rem;
+  font-weight: 600;
   background: transparent;
 }
 
 .admin-studio-shell .studio-stepper__btn:hover {
-  background: rgba(2, 32, 46, 0.08);
-  color: #011621;
+  background: var(--ui-subtle);
+  color: var(--ui-ocean);
 }
 
 .admin-studio-shell .studio-stepper__input {
-  width: 52px;
-  height: 46px;
-  color: var(--neo-ink);
-  font-size: 1.08rem;
+  width: 48px;
+  height: 42px;
+  color: var(--ui-ink);
+  font-size: 1.02rem;
   font-weight: 700;
   background: transparent;
-  border-inline: 1px solid rgba(2, 32, 46, 0.08);
+  border-inline: 1px solid var(--ui-border);
 }
 
 .admin-studio-shell .book-token-bar {
-  padding: 1.35rem 1.75rem;
-  margin-bottom: 2rem;
+  padding: 1.25rem 1.55rem;
+  margin-bottom: 1.75rem;
 }
 
 .admin-studio-shell .book-token-bar strong,
 .admin-studio-shell .book-token-bar div {
-  color: var(--neo-ink) !important;
-  font-size: 0.98rem !important;
-  line-height: 1.6;
+  color: var(--ui-ink) !important;
+  font-size: 0.95rem !important;
+  line-height: 1.58;
 }
 
 .admin-studio-shell .studio-card-heading {
-  color: var(--neo-ink);
-  font-size: clamp(1.38rem, 1.9vw, 1.75rem);
+  color: var(--ui-ink);
+  font-size: clamp(1.32rem, 1.8vw, 1.65rem);
   font-weight: 600;
-  margin-bottom: 0.65rem;
+  margin-bottom: 0.55rem;
 }
 
 .admin-studio-shell .studio-card-sub,
 .admin-studio-shell .studio-steps-list {
-  color: var(--neo-ink-soft);
-  font-size: clamp(0.98rem, 1.08vw, 1.0625rem);
-  line-height: 1.72;
-  margin-bottom: 1.75rem;
+  color: var(--ui-ink-soft);
+  font-size: clamp(0.96rem, 1.05vw, 1.03125rem);
+  line-height: 1.7;
+  margin-bottom: 1.55rem;
 }
 
 /* --------------------------------------------------------------------------
-   7. SEARCH BAR, SEGMENTED FILTERS & ALL BUTTONS (PITCH BLACK & MILK WHITE)
+   7. SEARCH BAR, SEGMENTED FILTERS & BUTTONS (CRISP APPLE-LIKE DROP SHADOWS)
    -------------------------------------------------------------------------- */
 .admin-studio-shell .studio-controls {
-  gap: 1.15rem 1.5rem;
-  margin-bottom: clamp(1.85rem, 3vw, 2.5rem);
+  gap: 1rem 1.25rem;
+  margin-bottom: clamp(1.65rem, 2.8vw, 2.25rem);
 }
 
 .admin-studio-shell .studio-search {
-  height: 58px;
-  padding: 0 1.25rem 0 3.35rem;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: var(--neo-surface-lo);
-  color: var(--neo-ink);
-  font-size: 1.05rem;
-  box-shadow: var(--neo-inset);
+  height: 52px;
+  padding: 0 1.15rem 0 3.1rem;
+  border-radius: 14px;
+  border: 1px solid var(--ui-border-strong);
+  background: #FFFFFF;
+  color: var(--ui-ink);
+  font-size: 1rem;
+  box-shadow: var(--ui-shadow-xs);
 }
 
 .admin-studio-shell .studio-search::placeholder {
-  color: var(--neo-ink-muted);
+  color: var(--ui-ink-muted);
 }
 
 .admin-studio-shell .studio-search:focus {
   outline: none;
-  border-color: var(--neo-ink);
-  background: #F3F8FB;
+  border-color: var(--ui-ocean-mid);
+  box-shadow: 0 0 0 3px rgba(8, 99, 130, 0.13);
 }
 
 .admin-studio-shell .studio-search-icon {
-  width: 21px;
-  height: 21px;
-  left: 1.15rem;
-  color: var(--neo-ink);
+  width: 19px;
+  height: 19px;
+  left: 1.05rem;
+  color: var(--ui-ink-muted);
 }
 
 .admin-studio-shell .studio-segmented {
-  padding: 6px;
-  border-radius: 18px;
-  background: var(--neo-surface-lo);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: var(--neo-inset);
-  gap: 0.35rem;
+  padding: 4px;
+  border-radius: 14px;
+  background: #EBF1F5;
+  border: 1px solid rgba(11, 31, 42, 0.06);
+  box-shadow: none;
+  gap: 0.25rem;
 }
 
 .admin-studio-shell .studio-seg-btn {
-  height: 46px;
-  padding: 0 1.25rem;
-  border-radius: 13px;
-  color: var(--neo-ink-soft);
-  font-size: 0.98rem;
+  height: 42px;
+  padding: 0 1.1rem;
+  border-radius: 10px;
+  color: var(--ui-ink-soft);
+  font-size: 0.94rem;
   font-weight: 600;
 }
 
 .admin-studio-shell .studio-seg-btn:hover {
-  color: var(--neo-ink);
+  color: var(--ui-ink);
 }
 
 .admin-studio-shell .studio-seg-btn.is-active {
-  background: var(--neo-black-grad);
-  color: #FFFFFF;
-  box-shadow: 0 6px 14px rgba(2, 32, 46, 0.30);
+  background: #FFFFFF;
+  color: var(--ui-ocean);
+  box-shadow: 0 1px 3px rgba(11, 31, 42, 0.10), 0 4px 10px -4px rgba(11, 31, 42, 0.12);
 }
 
 .admin-studio-shell .quiz-subs-filter-select {
-  height: 58px;
-  padding: 0 1.25rem;
-  border-radius: 18px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: var(--neo-surface-lo);
-  color: var(--neo-ink);
-  font-size: 1rem;
+  height: 52px;
+  padding: 0 1.1rem;
+  border-radius: 14px;
+  border: 1px solid var(--ui-border-strong);
+  background: #FFFFFF;
+  color: var(--ui-ink);
+  font-size: 0.96rem;
   font-weight: 600;
-  box-shadow: var(--neo-inset);
+  box-shadow: var(--ui-shadow-xs);
 }
 
-/* Primary & Secondary Buttons Inside Admin & Member Dashboards */
-.admin-studio-shell .btn--coral,
+/* Primary Coral Action CTAs */
+.admin-studio-shell .btn--coral {
+  background: var(--ui-coral) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--ui-coral) !important;
+  box-shadow: 0 2px 4px rgba(204, 71, 10, 0.16), 0 8px 20px -8px rgba(204, 71, 10, 0.45) !important;
+  font-size: 0.98rem;
+  font-weight: 600;
+  min-height: 46px;
+  padding: 0.72rem 1.5rem;
+  border-radius: 13px;
+}
+
+.admin-studio-shell .btn--coral:hover {
+  background: var(--ui-coral-hover) !important;
+  border-color: var(--ui-coral-hover) !important;
+  transform: translateY(-1px);
+}
+
+/* Primary Ocean Action Buttons */
 .admin-studio-shell .btn--ocean,
 .admin-studio-shell .studio-btn--primary {
-  background: var(--neo-black-grad) !important;
+  background: var(--ui-ocean) !important;
   color: #FFFFFF !important;
-  border: 1px solid #02202E !important;
-  box-shadow: var(--neo-black-shadow) !important;
-  font-size: 1rem;
+  border: 1px solid var(--ui-ocean) !important;
+  box-shadow: 0 2px 4px rgba(5, 74, 99, 0.16), 0 8px 18px -8px rgba(5, 74, 99, 0.40) !important;
+  font-size: 0.96rem;
   font-weight: 600;
-  min-height: 48px;
-  padding: 0.78rem 1.65rem;
-  border-radius: 16px;
+  min-height: 44px;
+  padding: 0.65rem 1.35rem;
+  border-radius: 12px;
 }
 
-.admin-studio-shell .btn--coral:hover,
 .admin-studio-shell .btn--ocean:hover,
 .admin-studio-shell .studio-btn--primary:hover {
-  background: linear-gradient(145deg, #075570 0%, #022433 100%) !important;
-  transform: translateY(-2px);
+  background: var(--ui-ocean-mid) !important;
+  border-color: var(--ui-ocean-mid) !important;
+  transform: translateY(-1px);
 }
 
 .admin-studio-shell .studio-btn--subtle,
 .admin-studio-shell .studio-ghost-btn,
 .admin-studio-shell .admin-act-btn {
-  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-  color: var(--neo-ink);
-  border: 1px solid var(--neo-border);
-  box-shadow: var(--neo-raise-sm);
-  font-size: 0.98rem;
+  background: #FFFFFF;
+  color: var(--ui-ink);
+  border: 1px solid var(--ui-border-strong);
+  box-shadow: var(--ui-shadow-xs);
+  font-size: 0.94rem;
   font-weight: 600;
-  min-height: 46px;
-  padding: 0.68rem 1.35rem;
-  border-radius: 15px;
+  min-height: 44px;
+  padding: 0.62rem 1.2rem;
+  border-radius: 12px;
 }
 
 .admin-studio-shell .studio-btn--subtle:hover,
 .admin-studio-shell .studio-ghost-btn:hover,
 .admin-studio-shell .admin-act-btn:hover {
-  background: linear-gradient(145deg, #FFFFFF 0%, #E7F1F6 100%);
-  color: #011621;
-  transform: translateY(-1px);
-  box-shadow: var(--neo-raise-md);
+  background: var(--ui-subtle);
+  border-color: rgba(8, 99, 130, 0.28);
+  color: var(--ui-ocean);
 }
 
 /* --------------------------------------------------------------------------
-   8. SPACIOUS, UNCROWDED FORMS, INPUTS, SUBPANELS & EDITOR TOOLBARS
+   8. SPACIOUS, CRYSTAL-CLEAR FORMS, INPUTS & SUBPANELS
    -------------------------------------------------------------------------- */
 .admin-studio-shell .studio-form-grid {
-  gap: clamp(1.85rem, 3vw, 2.5rem);
+  gap: clamp(1.65rem, 2.8vw, 2.25rem);
 }
 
 .admin-studio-shell .form-grid--2 {
-  gap: 1.5rem 2rem;
+  gap: 1.35rem 1.75rem;
 }
 
 .admin-studio-shell .field {
-  gap: 0.65rem;
+  gap: 0.55rem;
 }
 
 .admin-studio-shell .field label {
-  color: var(--neo-ink);
-  font-size: clamp(0.98rem, 1.08vw, 1.0625rem);
+  color: var(--ui-ink);
+  font-size: clamp(0.95rem, 1.04vw, 1.02rem);
   font-weight: 600;
-  letter-spacing: -0.005em;
 }
 
 .admin-studio-shell input[type="text"],
@@ -15691,183 +15859,181 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell input[type="date"],
 .admin-studio-shell select,
 .admin-studio-shell .book-token-bar__input {
-  height: 56px;
-  padding: 0 1.25rem;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: var(--neo-surface-lo);
-  color: var(--neo-ink);
-  font-size: 1.0625rem;
-  box-shadow: var(--neo-inset);
-  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+  height: 50px;
+  padding: 0 1.05rem;
+  border-radius: 12px;
+  border: 1px solid #C9D7DF;
+  background: #FFFFFF;
+  color: var(--ui-ink);
+  font-size: 1rem;
+  box-shadow: var(--ui-shadow-xs);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .admin-studio-shell input:focus,
 .admin-studio-shell select:focus,
 .admin-studio-shell textarea:focus {
   outline: none;
-  border-color: var(--neo-ink);
-  background: #F3F8FB;
-  box-shadow:
-    inset 2px 2px 5px rgba(2, 32, 46, 0.08),
-    0 0 0 3px rgba(2, 32, 46, 0.10);
+  border-color: var(--ui-ocean-mid);
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(8, 99, 130, 0.14);
 }
 
 .admin-studio-shell .editor-textarea {
-  min-height: 280px;
-  padding: 1.4rem 1.5rem;
-  border-radius: 0 0 18px 18px !important;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: var(--neo-surface-lo) !important;
-  color: var(--neo-ink) !important;
-  font-size: 1.125rem !important;
-  line-height: 1.85 !important;
-  box-shadow: var(--neo-inset);
+  min-height: 270px;
+  padding: 1.3rem 1.35rem;
+  border-radius: 0 0 14px 14px !important;
+  border: 1px solid #C9D7DF;
+  border-top: 0;
+  background: #FFFFFF !important;
+  color: var(--ui-ink) !important;
+  font-size: 1.08rem !important;
+  line-height: 1.82 !important;
+  box-shadow: none;
 }
 
 .admin-studio-shell .editor-toolbar-bar {
-  padding: 0.9rem 1.1rem;
-  border-radius: 18px 18px 0 0;
-  border: 1px solid var(--neo-border);
-  border-bottom: 1px solid var(--neo-border-subtle);
-  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-  box-shadow: var(--neo-raise-sm);
-  gap: 0.65rem;
+  padding: 0.78rem 0.95rem;
+  border-radius: 14px 14px 0 0;
+  border: 1px solid #C9D7DF;
+  background: #F6F9FB;
+  box-shadow: none;
+  gap: 0.55rem;
 }
 
 .admin-studio-shell .editor-fmt-btns {
-  gap: 0.5rem;
+  gap: 0.42rem;
 }
 
 .admin-studio-shell .editor-fmt-btn {
-  min-height: 40px;
-  padding: 0.42rem 0.95rem;
-  border-radius: 12px;
-  border: 1px solid var(--neo-border);
-  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-  color: var(--neo-ink);
-  font-size: 0.94rem;
+  min-height: 36px;
+  padding: 0.36rem 0.82rem;
+  border-radius: 9px;
+  border: 1px solid var(--ui-border-strong);
+  background: #FFFFFF;
+  color: var(--ui-ink);
+  font-size: 0.9rem;
   font-weight: 600;
-  box-shadow: var(--neo-raise-sm);
+  box-shadow: var(--ui-shadow-xs);
 }
 
 .admin-studio-shell .editor-fmt-btn:hover {
-  background: #FFFFFF;
-  color: #011621;
+  background: #EAF4F8;
+  border-color: var(--ui-ocean-mid);
+  color: var(--ui-ocean);
 }
 
 .admin-studio-shell .editor-fmt-btn.is-active {
-  background: var(--neo-black-grad);
-  border-color: #02202E;
+  background: var(--ui-ocean);
+  border-color: var(--ui-ocean);
   color: #FFFFFF;
-  box-shadow: 0 5px 12px rgba(2, 32, 46, 0.28);
+  box-shadow: 0 2px 6px rgba(5, 74, 99, 0.25);
 }
 
 .admin-studio-shell .editor-word-stats {
-  color: var(--neo-ink-soft);
-  font-size: 0.94rem;
-  padding-top: 0.45rem;
+  color: var(--ui-ink-muted);
+  font-size: 0.9rem;
+  padding-top: 0.4rem;
 }
 
-/* Calm Neomorphic Subpanels (Featured, Series, Bilingual, Spacing, Quiz, Cover) */
 .admin-studio-shell .studio-subpanel,
 .admin-studio-shell .admin-cover-uploader,
 .admin-studio-shell .bk-cover-text-box,
 .admin-studio-shell .book-page-editor-card,
 .admin-studio-shell .qb-card {
-  background: var(--neo-bg) !important;
-  border: 1px solid var(--neo-border) !important;
-  border-radius: 22px !important;
-  padding: clamp(1.35rem, 2.6vw, 2.05rem) !important;
-  box-shadow: var(--neo-raise-md) !important;
+  background: #F9FBFC !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 18px !important;
+  padding: clamp(1.2rem, 2.4vw, 1.85rem) !important;
+  box-shadow: var(--ui-shadow-xs) !important;
 }
 
 .admin-studio-shell .studio-subpanel__title {
-  color: var(--neo-ink);
-  font-size: clamp(1.1rem, 1.3vw, 1.24rem);
+  color: var(--ui-ink);
+  font-size: clamp(1.06rem, 1.25vw, 1.18rem);
   font-weight: 700;
-  margin-bottom: 0.35rem;
+  margin-bottom: 0.3rem;
 }
 
 .admin-studio-shell .studio-subpanel__opt {
-  color: var(--neo-ink-muted);
+  color: var(--ui-ink-muted);
   font-weight: 500;
 }
 
 .admin-studio-shell .studio-subpanel__desc,
 .admin-studio-shell .upload-note,
 .admin-studio-shell .upload-rule-note {
-  color: var(--neo-ink-soft);
-  font-size: 0.98rem;
-  line-height: 1.62;
+  color: var(--ui-ink-soft);
+  font-size: 0.95rem;
+  line-height: 1.6;
 }
 
 .admin-studio-shell .studio-subpanel__pill,
 .admin-studio-shell .series-pill-preview,
 .admin-studio-shell .bilingual-badge {
-  background: var(--neo-surface-lo);
-  color: var(--neo-ink);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  box-shadow: var(--neo-inset-sm);
-  font-size: 0.86rem;
+  background: #EAF4F8;
+  color: var(--ui-ocean);
+  border: 1px solid rgba(8, 99, 130, 0.16);
+  box-shadow: none;
+  font-size: 0.84rem;
   font-weight: 700;
-  padding: 0.38rem 0.9rem;
+  padding: 0.34rem 0.82rem;
 }
 
 .admin-studio-shell .studio-subpanel__body {
-  padding-top: 1.5rem;
-  margin-top: 1.25rem;
-  border-top: 1px solid var(--neo-border-subtle);
+  padding-top: 1.35rem;
+  margin-top: 1.15rem;
+  border-top: 1px solid var(--ui-border);
 }
 
 .admin-studio-shell .studio-switch__track {
-  background: var(--neo-surface-lo);
-  box-shadow: var(--neo-inset-sm);
+  background: #D5E1E8;
+  box-shadow: none;
 }
 
 .admin-studio-shell .studio-switch input:checked + .studio-switch__track {
-  background: #02202E;
+  background: var(--ui-ocean);
 }
 
 .admin-studio-shell .studio-switch__text {
-  color: var(--neo-ink);
-  font-size: 0.98rem;
+  color: var(--ui-ink);
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
 .admin-studio-shell .spacing-grid {
-  gap: 1.35rem 1.85rem;
+  gap: 1.2rem 1.65rem;
 }
 
 .admin-studio-shell .spacing-ctrl {
-  padding: 1.15rem 1.25rem;
-  border-radius: 16px;
-  background: var(--neo-surface-lo);
-  box-shadow: var(--neo-inset-sm);
+  padding: 1rem 1.15rem;
+  border-radius: 13px;
+  background: #FFFFFF;
+  border: 1px solid var(--ui-border);
+  box-shadow: none;
 }
 
 .admin-studio-shell .spacing-ctrl__top {
-  font-size: 0.98rem;
-  color: var(--neo-ink);
+  font-size: 0.94rem;
+  color: var(--ui-ink);
 }
 
 .admin-studio-shell input[type="range"] {
-  accent-color: #02202E;
+  accent-color: var(--ui-ocean);
 }
 
 /* --------------------------------------------------------------------------
-   9. ALL ADMIN & MEMBER DASHBOARD CARDS (WRITINGS, BOOKS, COMMENTS,
-      USERS, BADGES, CATEGORIES, QUIZ ANSWERS) — PURE NEOMORPHIC MILK-WHITE
+   9. ADMIN & MEMBER CARDS + OVERFLOW-PROOF WRITING CARD ACTION BAR!
    -------------------------------------------------------------------------- */
 .admin-studio-shell .studio-list,
 .admin-studio-shell .books-admin-grid,
 .admin-studio-shell .users-grid,
 .admin-studio-shell .cat-mgr-grid {
-  gap: clamp(1.5rem, 2.6vw, 2.15rem);
+  gap: clamp(1.35rem, 2.4vw, 1.95rem);
 }
 
 .admin-studio-shell .thread-stack {
-  gap: clamp(1.4rem, 2.4vw, 1.95rem);
+  gap: clamp(1.25rem, 2.2vw, 1.75rem);
 }
 
 .admin-studio-shell .studio-wcard,
@@ -15876,224 +16042,341 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell .user-card,
 .admin-studio-shell .badge-catalog-item,
 .admin-studio-shell .admin-empty {
-  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%) !important;
-  border: 1px solid var(--neo-border) !important;
-  border-radius: 26px !important;
-  box-shadow: var(--neo-raise-lg) !important;
-  color: var(--neo-ink) !important;
+  background: #FFFFFF !important;
+  border: 1px solid var(--ui-border) !important;
+  border-radius: 22px !important;
+  box-shadow: var(--ui-shadow-md) !important;
+  color: var(--ui-ink) !important;
+  overflow: hidden;
+}
+
+.admin-studio-shell .studio-wcard:hover,
+.admin-studio-shell .book-admin-card:hover {
+  border-color: rgba(8, 99, 130, 0.22) !important;
+  box-shadow: var(--ui-shadow-lg) !important;
 }
 
 .admin-studio-shell .book-admin-card,
 .admin-studio-shell .studio-thread-card,
 .admin-studio-shell .user-card {
-  padding: clamp(1.45rem, 2.6vw, 2rem) !important;
+  padding: clamp(1.35rem, 2.4vw, 1.85rem) !important;
 }
 
 .admin-studio-shell .studio-wcard__title,
+.admin-studio-shell .studio-wcard__title a,
 .admin-studio-shell .book-admin-card__title,
 .admin-studio-shell .studio-thread-card__writing,
 .admin-studio-shell .user-card__name,
 .admin-studio-shell .badge-catalog-item__name,
 .admin-studio-shell .qsub-question {
-  color: var(--neo-ink) !important;
-  font-size: clamp(1.24rem, 1.55vw, 1.48rem);
+  color: var(--ui-ink) !important;
+  font-size: clamp(1.22rem, 1.5vw, 1.44rem);
 }
 
 .admin-studio-shell .studio-wcard__desc,
+.admin-studio-shell .studio-wcard__excerpt,
 .admin-studio-shell .book-admin-card__meta,
 .admin-studio-shell .studio-thread-card__sub,
 .admin-studio-shell .user-card__email,
 .admin-studio-shell .badge-catalog-item__meta {
-  color: var(--neo-ink-soft) !important;
-  font-size: 0.98rem;
-  line-height: 1.64;
+  color: var(--ui-ink-soft) !important;
+  font-size: 0.96rem;
+  line-height: 1.62;
 }
 
-.admin-studio-shell .qsub-answer,
-.admin-studio-shell .thread-comment-box {
-  background: var(--neo-surface-lo);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  box-shadow: var(--neo-inset-sm);
-  color: var(--neo-ink);
-  font-size: 1.02rem;
-  line-height: 1.72;
-  padding: 1.15rem 1.3rem;
-  border-radius: 16px;
+.admin-studio-shell .studio-wcard__tile {
+  background: #F5F8FA;
+  border: 1px solid rgba(11, 31, 42, 0.06);
+  border-radius: 13px;
 }
 
-.admin-studio-shell .qsub-tag,
-.admin-studio-shell .eco-tag,
-.admin-studio-shell .thread-pill {
-  background: var(--neo-surface-lo) !important;
-  color: var(--neo-ink) !important;
-  border: 1px solid rgba(2, 32, 46, 0.14) !important;
-  font-weight: 700;
-  font-size: 0.8rem;
+.admin-studio-shell .studio-wcard__tile-label {
+  color: var(--ui-ink-muted);
 }
 
-.admin-studio-shell .thread-pill--new,
-.admin-studio-shell .eco-tag--live {
-  background: var(--neo-ink) !important;
+.admin-studio-shell .studio-wcard__tile-val {
+  color: var(--ui-ink);
+}
+
+/* FIX OVERFLOWING DELETE BUTTON ON MOBILE & ALL SCREEN SIZES! */
+.admin-studio-shell .studio-wcard__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-studio-shell .studio-wcard__pill {
+  height: 44px;
+  min-height: 44px;
+  padding: 0 1.1rem;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+
+.admin-studio-shell .studio-wcard__pill--primary {
+  flex: 1 1 132px;
+  background: var(--ui-ocean) !important;
+  border: 1px solid var(--ui-ocean) !important;
   color: #FFFFFF !important;
-  border-color: var(--neo-ink) !important;
+  box-shadow: 0 2px 4px rgba(5, 74, 99, 0.14), 0 6px 14px -6px rgba(5, 74, 99, 0.36) !important;
 }
 
-/* Neomorphic Icon Actions (Star Feature, Delete, Move, Badge Delete, Category Pills) */
+.admin-studio-shell .studio-wcard__pill--primary:hover {
+  background: var(--ui-ocean-mid) !important;
+}
+
+.admin-studio-shell .studio-wcard__pill--muted {
+  flex: 0 1 auto;
+  background: #F1F5F8 !important;
+  border: 1px solid var(--ui-border-strong) !important;
+  color: var(--ui-ink) !important;
+  box-shadow: none !important;
+}
+
+.admin-studio-shell .studio-wcard__pill--muted:hover {
+  background: #E5EEF3 !important;
+  color: var(--ui-ocean) !important;
+}
+
 .admin-studio-shell .studio-wcard__feat-btn,
 .admin-studio-shell .studio-wcard__icon-del,
 .admin-studio-shell .qb-icon-btn {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
-  border: 1px solid var(--neo-border);
-  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-  color: var(--neo-ink);
-  box-shadow: var(--neo-raise-sm);
+  border-radius: 12px;
+  border: 1px solid var(--ui-border-strong);
+  background: #FFFFFF;
+  color: var(--ui-ink-soft);
+  box-shadow: var(--ui-shadow-xs);
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  padding: 0;
+}
+
+.admin-studio-shell .studio-wcard__feat-btn svg,
+.admin-studio-shell .studio-wcard__icon-del svg {
+  width: 18px;
+  height: 18px;
+}
+
+.admin-studio-shell .studio-wcard__feat-btn:hover {
+  background: #EAF4F8;
+  border-color: var(--ui-ocean-mid);
+  color: var(--ui-ocean);
 }
 
 .admin-studio-shell .studio-wcard__feat-btn.is-featured {
-  background: var(--neo-black-grad);
-  border-color: #02202E;
+  background: var(--ui-coral);
+  border-color: var(--ui-coral);
   color: #FFFFFF;
-  box-shadow: var(--neo-black-shadow);
+  box-shadow: 0 4px 12px -4px rgba(204, 71, 10, 0.45);
+}
+
+.admin-studio-shell .studio-wcard__icon-del {
+  background: #FFF5F1;
+  border-color: rgba(204, 71, 10, 0.24);
+  color: var(--ui-coral);
 }
 
 .admin-studio-shell .studio-wcard__icon-del:hover,
 .admin-studio-shell .qb-icon-btn--del:hover {
-  background: var(--neo-black-grad);
+  background: var(--ui-coral);
+  border-color: var(--ui-coral);
   color: #FFFFFF;
+}
+
+/* On mobile phones, cleanly stack text buttons on Row 1 and icon buttons on Row 2 -> ZERO overflow! */
+@media (max-width: 540px) {
+  .admin-studio-shell .studio-wcard__actions .studio-wcard__pill--primary {
+    order: 1;
+    flex: 1 1 54%;
+  }
+  .admin-studio-shell .studio-wcard__actions .studio-wcard__pill--muted {
+    order: 2;
+    flex: 1 1 38%;
+  }
+  .admin-studio-shell .studio-wcard__actions .studio-wcard__feat-btn {
+    order: 3;
+    width: 42px;
+    height: 42px;
+  }
+  .admin-studio-shell .studio-wcard__actions .studio-wcard__icon-del {
+    order: 4;
+    width: 42px;
+    height: 42px;
+    margin-left: auto;
+  }
+}
+
+.admin-studio-shell .qsub-answer,
+.admin-studio-shell .thread-comment-box {
+  background: #F6F9FB;
+  border: 1px solid var(--ui-border);
+  box-shadow: none;
+  color: var(--ui-ink);
+  font-size: 1rem;
+  line-height: 1.7;
+  padding: 1.1rem 1.25rem;
+  border-radius: 14px;
+}
+
+.admin-studio-shell .qsub-tag,
+.admin-studio-shell .eco-tag,
+.admin-studio-shell .thread-pill {
+  background: #EEF4F7 !important;
+  color: var(--ui-ocean) !important;
+  border: 1px solid rgba(8, 99, 130, 0.14) !important;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.admin-studio-shell .thread-pill--new {
+  background: var(--ui-coral) !important;
+  color: #FFFFFF !important;
+  border-color: var(--ui-coral) !important;
+}
+
+.admin-studio-shell .eco-tag--live {
+  background: #E7F6F0 !important;
+  color: #0F766E !important;
+  border-color: rgba(15, 118, 110, 0.22) !important;
 }
 
 .admin-studio-shell .badge-del-btn {
-  padding: 0.44rem 0.95rem;
-  border-radius: 12px;
-  border: 1px solid var(--neo-border);
-  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-  color: var(--neo-ink);
-  font-size: 0.86rem;
+  padding: 0.4rem 0.88rem;
+  border-radius: 10px;
+  border: 1px solid rgba(204, 71, 10, 0.24);
+  background: #FFF5F1;
+  color: var(--ui-coral);
+  font-size: 0.84rem;
   font-weight: 700;
-  box-shadow: var(--neo-raise-sm);
-}
-
-.admin-studio-shell .badge-del-btn:hover {
-  background: var(--neo-black-grad);
-  border-color: #02202E;
-  color: #FFFFFF;
-}
-
-/* Custom Categories Manager Pills & Inputs */
-.admin-studio-shell .cat-add-row {
-  gap: 0.85rem;
-  margin-bottom: 1.65rem;
-}
-
-.admin-studio-shell .cat-add-row input {
-  height: 54px;
-  font-size: 1.02rem;
-}
-
-.admin-studio-shell .cat-pill-list {
-  gap: 0.8rem;
-}
-
-.admin-studio-shell .cat-mgr-pill {
-  padding: 0.56rem 0.72rem 0.56rem 1.1rem;
-  border-radius: 15px;
-  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
-  border: 1px solid var(--neo-border);
-  color: var(--neo-ink);
-  font-size: 0.96rem;
-  font-weight: 600;
-  box-shadow: var(--neo-raise-sm);
-}
-
-.admin-studio-shell .cat-mgr-pill__del {
-  width: 26px;
-  height: 26px;
-  background: var(--neo-surface-lo);
-  color: var(--neo-ink);
-  box-shadow: var(--neo-inset-sm);
-}
-
-.admin-studio-shell .cat-mgr-pill__del:hover {
-  background: #02202E;
-  color: #FFFFFF;
   box-shadow: none;
 }
 
-/* Book Page Tabs & Mode Switcher Inside Book Editor */
+.admin-studio-shell .badge-del-btn:hover {
+  background: var(--ui-coral);
+  border-color: var(--ui-coral);
+  color: #FFFFFF;
+}
+
+.admin-studio-shell .cat-add-row {
+  gap: 0.75rem;
+  margin-bottom: 1.45rem;
+}
+
+.admin-studio-shell .cat-add-row input {
+  height: 48px;
+  font-size: 0.98rem;
+}
+
+.admin-studio-shell .cat-pill-list {
+  gap: 0.65rem;
+}
+
+.admin-studio-shell .cat-mgr-pill {
+  padding: 0.48rem 0.62rem 0.48rem 0.95rem;
+  border-radius: 999px;
+  background: #F2F7FA;
+  border: 1px solid rgba(8, 99, 130, 0.14);
+  color: var(--ui-ink);
+  font-size: 0.92rem;
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.admin-studio-shell .cat-mgr-pill__del {
+  width: 24px;
+  height: 24px;
+  background: #FFFFFF;
+  color: var(--ui-ink-soft);
+  border: 1px solid var(--ui-border);
+  box-shadow: none;
+}
+
+.admin-studio-shell .cat-mgr-pill__del:hover {
+  background: var(--ui-coral);
+  border-color: var(--ui-coral);
+  color: #FFFFFF;
+}
+
 .admin-studio-shell .book-page-lang-tabs {
-  padding: 5px;
-  border-radius: 14px;
-  background: var(--neo-surface-lo);
-  box-shadow: var(--neo-inset-sm);
+  padding: 4px;
+  border-radius: 12px;
+  background: #EBF1F5;
+  box-shadow: none;
 }
 
 .admin-studio-shell .book-page-lang-tab {
-  padding: 0.42rem 0.98rem;
-  border-radius: 10px;
-  color: var(--neo-ink-soft);
-  font-size: 0.9rem;
+  padding: 0.38rem 0.9rem;
+  border-radius: 9px;
+  color: var(--ui-ink-soft);
+  font-size: 0.88rem;
   font-weight: 600;
 }
 
 .admin-studio-shell .book-page-lang-tab.is-active {
-  background: var(--neo-black-grad);
+  background: var(--ui-ocean);
   color: #FFFFFF;
-  box-shadow: 0 4px 10px rgba(2, 32, 46, 0.28);
+  box-shadow: 0 2px 6px rgba(5, 74, 99, 0.22);
 }
 
 .admin-studio-shell .book-page-editor-card__num {
-  color: var(--neo-ink);
-  font-size: 0.94rem;
+  color: var(--ui-ink);
+  font-size: 0.92rem;
 }
 
-/* Member Dashboard Headings & Links Inside account.html */
 .admin-studio-shell .member-section-title {
-  color: var(--neo-ink);
-  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+  color: var(--ui-ink);
+  font-size: clamp(1.42rem, 2.1vw, 1.85rem);
 }
 
 .admin-studio-shell .member-section-link {
-  color: var(--neo-ink);
-  font-size: 0.96rem;
+  color: var(--ui-ocean-mid);
+  font-size: 0.94rem;
   font-weight: 600;
 }
 
-/* Neomorphic Confirm Delete Modal on admin.html */
+/* Clean Drop-Shadow Confirm Delete Modal */
 #admin-delete-modal .admin-modal__box {
-  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  border-radius: 26px;
-  padding: 2.25rem;
-  color: #02202E;
-  box-shadow:
-    0 24px 60px rgba(2, 32, 46, 0.32),
-    inset 1px 1px 1px #FFFFFF;
+  background: #FFFFFF;
+  border: 1px solid rgba(11, 31, 42, 0.10);
+  border-radius: 22px;
+  padding: 2rem;
+  color: #0B1F2A;
+  box-shadow: 0 24px 60px -16px rgba(11, 31, 42, 0.28);
 }
 
 #admin-delete-modal .admin-modal__box h3 {
-  color: #02202E;
-  font-size: 1.55rem;
+  color: #0B1F2A;
+  font-size: 1.45rem;
 }
 
 #admin-delete-modal .admin-act-btn {
-  min-height: 46px;
-  padding: 0.65rem 1.35rem;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
-  color: #02202E;
-  font-size: 0.96rem;
+  min-height: 44px;
+  padding: 0.6rem 1.25rem;
+  border-radius: 12px;
+  border: 1px solid rgba(11, 31, 42, 0.16);
+  background: #FFFFFF;
+  color: #0B1F2A;
+  font-size: 0.94rem;
   font-weight: 600;
-  box-shadow: -4px -4px 9px #FFFFFF, 4px 4px 10px rgba(2, 32, 46, 0.10);
+  box-shadow: 0 1px 2px rgba(11, 31, 42, 0.05);
 }
 
 #admin-delete-modal .admin-act-btn--danger {
-  background: linear-gradient(145deg, #05445C 0%, #02202E 60%, #01151F 100%);
-  border-color: #02202E;
+  background: #CC470A;
+  border-color: #CC470A;
   color: #FFFFFF;
+  box-shadow: 0 6px 16px -6px rgba(204, 71, 10, 0.45);
 }
+
 /* ==========================================================================
    v75 — WIDER WRITING READER + LARGER DEFAULT TEXT + PROGRESSIVE WIDTH
          SCALING ON A+ (UP TO EXACT WEBSITE CONTAINER BOX),
@@ -16204,13 +16487,13 @@ body.page-writing-reader[data-reader-size="6xl"] .reader-article { font-size: cl
   width: 60px;
   height: 60px;
   border-radius: 18px;
-  background: linear-gradient(145deg, #064E67 0%, #02202E 100%);
+  background: linear-gradient(145deg, #064E67 0%, #054A63 100%);
   color: #FFFFFF;
   font-size: 1.55rem;
   display: grid;
   place-items: center;
   margin-bottom: 0.35rem;
-  box-shadow: 0 12px 26px -10px rgba(2, 32, 46, 0.45);
+  box-shadow: 0 12px 26px -10px rgba(5, 74, 99, 0.45);
 }
 
 .reader-access-gate__kicker {
@@ -16275,11 +16558,11 @@ body.reader-theme-dark .reader-access-gate__desc {
   color: #B6B1A8;
 }
 
-/* 3. MEMBER DASHBOARD: PRIVATE SHARED WITH YOU GRID */
+/* 3. MEMBER DASHBOARD: PRIVATE SHARED WITH YOU GRID (MODERN DROP-SHADOW) */
 .member-private-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.15rem;
+  gap: 1.05rem;
 }
 
 @media (min-width: 680px) {
@@ -16292,71 +16575,72 @@ body.reader-theme-dark .reader-access-gate__desc {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.55rem;
-  padding: 1.4rem 1.55rem;
-  border-radius: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
-  box-shadow: -6px -6px 14px #FFFFFF, 6px 6px 15px rgba(2, 32, 46, 0.10);
+  gap: 0.5rem;
+  padding: 1.35rem 1.5rem;
+  border-radius: 18px;
+  border: 1px solid rgba(11, 31, 42, 0.09);
+  background: #FFFFFF;
+  box-shadow: 0 1px 3px rgba(11, 31, 42, 0.05), 0 8px 20px -10px rgba(11, 31, 42, 0.08);
   text-decoration: none;
-  color: #02202E;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  color: #0B1F2A;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .member-private-card:hover {
   transform: translateY(-2px);
-  box-shadow: -8px -8px 18px #FFFFFF, 8px 10px 20px rgba(2, 32, 46, 0.14);
+  border-color: rgba(8, 99, 130, 0.28);
+  box-shadow: 0 4px 10px rgba(11, 31, 42, 0.06), 0 14px 28px -12px rgba(11, 31, 42, 0.14);
 }
 
 .member-private-card strong {
   font-family: var(--font-writing-head);
-  font-size: 1.2rem;
+  font-size: 1.18rem;
   line-height: 1.3;
-  color: #02202E;
+  color: #0B1F2A;
 }
 
 .member-private-card > span:last-child {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  color: #456878;
+  color: #435D6B;
 }
 
-/* 4. ADMIN NEOMORPHIC ACCESS & PRIVACY PICKER & QUICK ACCESS MODAL */
+/* 4. ADMIN ACCESS & PRIVACY PICKER & QUICK ACCESS MODAL (MODERN DROP-SHADOW) */
 .access-mode-tabs {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 0.85rem;
-  margin-top: 1rem;
+  gap: 0.75rem;
+  margin-top: 0.95rem;
 }
 
 .access-mode-opt {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
-  padding: 0.95rem 1.15rem;
-  border-radius: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
-  color: #02202E;
-  font-size: 0.96rem;
+  gap: 0.65rem;
+  padding: 0.85rem 1.05rem;
+  border-radius: 13px;
+  border: 1px solid rgba(11, 31, 42, 0.14);
+  background: #FFFFFF;
+  color: #0B1F2A;
+  font-size: 0.94rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: -4px -4px 9px #FFFFFF, 4px 4px 10px rgba(2, 32, 46, 0.09);
-  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+  box-shadow: 0 1px 2px rgba(11, 31, 42, 0.04);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
 .access-mode-opt input[type="radio"] {
-  width: 18px;
-  height: 18px;
-  accent-color: #02202E;
+  width: 17px;
+  height: 17px;
+  accent-color: #054A63;
   flex-shrink: 0;
 }
 
 .access-mode-opt.is-active {
-  background: linear-gradient(145deg, #05445C 0%, #02202E 58%, #01151F 100%);
-  border-color: #02202E;
+  background: #054A63;
+  border-color: #054A63;
   color: #FFFFFF;
-  box-shadow: -4px -4px 10px #FFFFFF, 5px 7px 16px rgba(2, 32, 46, 0.34);
+  box-shadow: 0 6px 16px -6px rgba(5, 74, 99, 0.42);
 }
 
 .access-mode-opt.is-active input[type="radio"] {
@@ -16364,22 +16648,22 @@ body.reader-theme-dark .reader-access-gate__desc {
 }
 
 .access-users-picker {
-  margin-top: 1.25rem;
+  margin-top: 1.15rem;
   display: flex;
   flex-direction: column;
-  gap: 0.95rem;
+  gap: 0.85rem;
 }
 
 .access-users-picker__top {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.7rem;
 }
 
 .access-users-picker__manual {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
+  gap: 0.6rem;
 }
 
 .access-users-picker__manual input {
@@ -16392,31 +16676,32 @@ body.reader-theme-dark .reader-access-gate__desc {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.85rem;
-  border-radius: 18px;
-  background: #E0EBF0;
-  box-shadow: inset 4px 4px 9px rgba(2, 32, 46, 0.10), inset -4px -4px 9px #FFFFFF;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: #F1F5F8;
+  border: 1px solid rgba(11, 31, 42, 0.08);
+  box-shadow: none;
 }
 
 .access-user-row {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding: 0.75rem 1rem;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.8);
-  background: linear-gradient(145deg, #F6FAFC 0%, #E4EEF3 100%);
-  color: #02202E;
+  gap: 0.8rem;
+  padding: 0.7rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid rgba(11, 31, 42, 0.09);
+  background: #FFFFFF;
+  color: #0B1F2A;
   cursor: pointer;
-  box-shadow: -3px -3px 7px #FFFFFF, 3px 3px 8px rgba(2, 32, 46, 0.08);
-  transition: background 0.18s, color 0.18s;
+  box-shadow: 0 1px 2px rgba(11, 31, 42, 0.04);
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
 }
 
 .access-user-row input[type="checkbox"] {
-  width: 20px;
-  height: 20px;
-  accent-color: #02202E;
+  width: 19px;
+  height: 19px;
+  accent-color: #054A63;
   flex-shrink: 0;
 }
 
@@ -16425,57 +16710,58 @@ body.reader-theme-dark .reader-access-gate__desc {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.08rem;
 }
 
 .access-user-row__info strong {
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   color: inherit;
 }
 
 .access-user-row__info span {
-  font-size: 0.84rem;
-  opacity: 0.76;
+  font-size: 0.83rem;
+  opacity: 0.78;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .access-user-row__role {
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 700;
-  padding: 0.24rem 0.65rem;
+  padding: 0.22rem 0.62rem;
   border-radius: var(--radius-pill);
-  background: rgba(2, 32, 46, 0.08);
-  color: inherit;
+  background: #EAF4F8;
+  color: #054A63;
   flex-shrink: 0;
 }
 
 .access-user-row.is-selected {
-  background: linear-gradient(145deg, #05445C 0%, #02202E 58%, #01151F 100%);
-  border-color: #02202E;
+  background: #054A63;
+  border-color: #054A63;
   color: #FFFFFF;
 }
 
 .access-user-row.is-selected .access-user-row__role {
-  background: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.20);
+  color: #FFFFFF;
 }
 
 .access-users-empty {
-  padding: 1.25rem;
+  padding: 1.15rem;
   text-align: center;
   font-size: 0.92rem;
-  color: #456878;
+  color: #435D6B;
 }
 
 #admin-access-modal .admin-modal__box--access {
   max-width: 580px;
   width: min(580px, calc(100vw - 2rem));
-  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  border-radius: 26px;
-  padding: clamp(1.5rem, 3.2vw, 2.25rem);
-  color: #02202E;
-  box-shadow: 0 28px 70px rgba(2, 32, 46, 0.34), inset 1px 1px 1px #FFFFFF;
+  background: #FFFFFF;
+  border: 1px solid rgba(11, 31, 42, 0.10);
+  border-radius: 22px;
+  padding: clamp(1.45rem, 3vw, 2.15rem);
+  color: #0B1F2A;
+  box-shadow: 0 28px 70px -16px rgba(11, 31, 42, 0.30);
 }
 
 .acc-modal__head {
@@ -16487,45 +16773,47 @@ body.reader-theme-dark .reader-access-gate__desc {
 
 .acc-modal__head h3 {
   margin: 0;
-  font-size: 1.5rem;
-  color: #02202E;
+  font-size: 1.45rem;
+  color: #0B1F2A;
 }
 
 .acc-modal__item-title {
-  margin: 0.55rem 0 0.25rem;
-  font-size: 1.02rem;
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1rem;
   font-weight: 600;
-  color: #1B4252;
+  color: #435D6B;
 }
 
 #admin-access-modal .access-users-picker input[type="text"],
 #admin-access-modal .access-users-picker input[type="email"] {
   height: 46px;
   padding: 0 1rem;
-  border-radius: 13px;
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  background: #E0EBF0;
-  color: #02202E;
-  font-size: 0.96rem;
-  box-shadow: inset 3px 3px 7px rgba(2, 32, 46, 0.10), inset -3px -3px 7px #FFFFFF;
+  border-radius: 12px;
+  border: 1px solid #C9D7DF;
+  background: #FFFFFF;
+  color: #0B1F2A;
+  font-size: 0.95rem;
+  box-shadow: 0 1px 2px rgba(11, 31, 42, 0.04);
 }
 
 #admin-access-modal .studio-btn--primary,
 #admin-access-modal .admin-act-btn--danger {
-  background: linear-gradient(145deg, #05445C 0%, #02202E 58%, #01151F 100%);
-  border-color: #02202E;
+  background: #054A63;
+  border-color: #054A63;
   color: #FFFFFF;
-  border-radius: 13px;
-  min-height: 46px;
+  border-radius: 12px;
+  min-height: 44px;
   padding: 0 1.25rem;
+  box-shadow: 0 6px 16px -6px rgba(5, 74, 99, 0.40);
 }
 
 #admin-access-modal .admin-act-btn {
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 1.25rem;
-  border-radius: 13px;
+  border-radius: 12px;
   font-weight: 600;
 }
+
 /* ==========================================================================
    v76 — EDITORIAL PODCAST & ARTICLE AUDIO STREAMING PLAYERS (/api/audio/...)
    ========================================================================== */
