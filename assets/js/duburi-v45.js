@@ -485,12 +485,12 @@ cb.textContent='Copied ✓';setTimeout(function(){cb.textContent='Copy Summary';
 const sanctuaryEl=document.querySelector('[data-sanctuary-switcher]');
 if(sanctuaryEl){
 const slides=[
-{kicker:'Flagship Series · Ready Now',title:'Law of Change',href:'courses.html'},
-{kicker:'Reading Sanctuary · Published',title:'Qalban Shaakirah',href:'library.html'},
-{kicker:'Duburi Studio · Official',title:'The Flesh & Khuda',href:'studio.html'}
+{title:'Courses',sub:'Self-paced learning built for deep understanding.',href:'courses.html'},
+{title:'Writings',sub:'Stories and meaningful writing—yours to read or listen to.',href:'writings.html'},
+{title:'Books',sub:'Read page by page, or listen as audiobooks.',href:'library.html'}
 ];
-const kickerEl=sanctuaryEl.querySelector('[data-sanctuary-kicker]');
 const titleEl=sanctuaryEl.querySelector('[data-sanctuary-title]');
+const subEl=sanctuaryEl.querySelector('[data-sanctuary-sub]');
 const linkEl=sanctuaryEl.querySelector('[data-sanctuary-link]');
 const stepBtns=sanctuaryEl.querySelectorAll('[data-sanctuary-idx]');
 const dotEls=sanctuaryEl.querySelectorAll('[data-sanctuary-dot]');
@@ -500,8 +500,8 @@ const s=slides[idx];if(!s){return;}cur=idx;
 stepBtns.forEach(function(b,i){b.classList.toggle('is-active',i===idx);b.setAttribute('aria-selected',String(i===idx));});
 dotEls.forEach(function(d,i){d.classList.toggle('is-active',i===idx);});
 const apply=function(){
-if(kickerEl){kickerEl.textContent=s.kicker;}
 if(titleEl){titleEl.textContent=s.title;}
+if(subEl){subEl.textContent=s.sub;}
 if(linkEl){linkEl.setAttribute('href',s.href);linkEl.classList.remove('is-fading');}
 };
 if(anim&&!prefersReducedMotion&&linkEl){linkEl.classList.add('is-fading');setTimeout(apply,200);}else{apply();}
@@ -1088,4 +1088,56 @@ window.addEventListener('storage', syncHeaderAccountNav);
   }
 
   document.addEventListener('DOMContentLoaded', initMobileStudioScroll);
+})();
+/* ==========================================================================
+   v85 — LIVE HOMEPAGE D1 TOTAL COUNTS (COURSES, WRITINGS, BOOKS)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  async function initHomepageD1Counts() {
+    const wrap = document.querySelector('[data-sanctuary-stats]');
+    if (!wrap) return;
+    const cEl = wrap.querySelector('[data-stat-courses]');
+    const wEl = wrap.querySelector('[data-stat-writings]');
+    const bEl = wrap.querySelector('[data-stat-books]');
+
+    function applyCounts(courses, writings, books) {
+      if (cEl && Number.isFinite(Number(courses))) cEl.textContent = String(Number(courses));
+      if (wEl && Number.isFinite(Number(writings))) wEl.textContent = String(Number(writings));
+      if (bEl && Number.isFinite(Number(books))) bEl.textContent = String(Number(books));
+    }
+
+    // 1. Fetch real live totals from D1 via GET /api/stats
+    try {
+      const res = await fetch('/api/stats', { headers: { 'Accept': 'application/json' } });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok) {
+          applyCounts(data.courses, data.writings, data.books);
+          return;
+        }
+      }
+    } catch (_) {}
+
+    // 2. Fallback for local/static preview when Worker D1 isn't running
+    let localWritings = 0;
+    let localBooks = 1;
+    try {
+      const wRaw = localStorage.getItem('duburi_writings_v38_items');
+      if (wRaw) {
+        const wArr = JSON.parse(wRaw);
+        if (Array.isArray(wArr)) localWritings = wArr.filter(w => w && w.status !== 'draft').length;
+      }
+      const bRaw = localStorage.getItem('duburi_books_v57_store');
+      if (bRaw) {
+        const bArr = JSON.parse(bRaw);
+        if (Array.isArray(bArr)) localBooks = bArr.filter(b => b && b.status !== 'draft').length;
+      }
+    } catch (_) {}
+    applyCounts(6, localWritings, localBooks);
+  }
+
+  document.addEventListener('DOMContentLoaded', initHomepageD1Counts);
 })();

@@ -2088,6 +2088,50 @@ async function handleSyncUserRole(request, env, rawEmail) {
   return jsonResponse({ ok: true, email, role: roleSlug, is_blocked: Boolean(blocked) }, 200, request);
 }
 
+
+/* ==========================================================================
+   PUBLIC HOMEPAGE STATS ENDPOINT (GET /api/stats — REAL D1 COUNTS)
+   ========================================================================== */
+async function handlePublicStats(request, env) {
+  let coursesCount = 6; // Default static catalog count on courses.html
+  let writingsCount = 0;
+  let booksCount = 0;
+
+  if (env.DB) {
+    try {
+      await ensureSchema(env.DB);
+      const [wRow, bRow] = await Promise.all([
+        env.DB.prepare("SELECT COUNT(*) AS cnt FROM writings WHERE status = 'published'").first(),
+        env.DB.prepare("SELECT COUNT(*) AS cnt FROM books WHERE status = 'published'").first()
+      ]);
+      writingsCount = Number(wRow && wRow.cnt) || 0;
+      booksCount = Number(bRow && bRow.cnt) || 0;
+
+      // Optional dynamic courses table support if added later in D1
+      try {
+        const cTbl = await env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'courses' LIMIT 1").first();
+        if (cTbl) {
+          const cRow = await env.DB.prepare("SELECT COUNT(*) AS cnt FROM courses WHERE status = 'published'").first();
+          const cVal = Number(cRow && cRow.cnt);
+          if (Number.isFinite(cVal) && cVal > 0) coursesCount = cVal;
+        }
+      } catch (_) {}
+    } catch (_) {}
+  }
+
+  return jsonResponse(
+    {
+      ok: true,
+      courses: coursesCount,
+      writings: writingsCount,
+      books: booksCount
+    },
+    200,
+    request,
+    { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' }
+  );
+}
+
 /* ==========================================================================
    MAIN WORKER ROUTER
    ========================================================================== */
@@ -2127,6 +2171,11 @@ export default {
       const userRoleMatch = pathname.match(/^\/api\/users\/([^/]+)\/role$/);
       if (userRoleMatch && (request.method === 'PATCH' || request.method === 'PUT')) {
         return await handleSyncUserRole(request, env, userRoleMatch[1]);
+      }
+
+      // --- PUBLIC D1 COUNTS FOR HOMEPAGE CARD ---
+      if (pathname === '/api/stats' && request.method === 'GET') {
+        return await handlePublicStats(request, env);
       }
 
       // --- HEALTH CHECK ---

@@ -554,9 +554,40 @@
     };
   }
 
+  const BOOK_SESSION_CACHE_KEY = 'duburi_book_cache_v84';
+
   async function apiGetBook(slugOrId, allowDraft) {
+    const cacheKey = String(slugOrId || '').trim().toLowerCase();
+    // Instant cached load for repeat opens (non-admin reader view) while refreshing silently in background
+    if (!allowDraft && cacheKey) {
+      try {
+        const raw = sessionStorage.getItem(BOOK_SESSION_CACHE_KEY + ':' + cacheKey);
+        if (raw) {
+          const cached = JSON.parse(raw);
+          if (cached && cached.book && (Date.now() - (cached.ts || 0)) < 180000) {
+            // Refresh silently in background so any admin edits show on next load
+            fetch('/api/books/' + encodeURIComponent(slugOrId), {
+              credentials: 'include',
+              headers: workerAuthHeaders({ 'Accept': 'application/json' })
+            }).then(r => r.ok ? r.json() : null).then(d => {
+              if (d && d.ok && d.book) {
+                try {
+                  sessionStorage.setItem(
+                    BOOK_SESSION_CACHE_KEY + ':' + cacheKey,
+                    JSON.stringify({ ts: Date.now(), source: 'd1', book: d.book, pages: Array.isArray(d.pages) ? d.pages : [] })
+                  );
+                } catch (_) {}
+              }
+            }).catch(() => {});
+            return { source: cached.source || 'd1', book: cached.book, pages: Array.isArray(cached.pages) ? cached.pages : [] };
+          }
+        }
+      } catch (_) {}
+    }
+
     try {
       const res = await fetch('/api/books/' + encodeURIComponent(slugOrId), {
+        credentials: 'include',
         headers: workerAuthHeaders({ 'Accept': 'application/json' })
       });
       if (res.ok) {
@@ -564,7 +595,11 @@
         if (ct.includes('application/json')) {
           const data = await res.json();
           if (data && data.ok && data.book) {
-            return { source: 'd1', book: data.book, pages: Array.isArray(data.pages) ? data.pages : [] };
+            const payload = { source: 'd1', book: data.book, pages: Array.isArray(data.pages) ? data.pages : [] };
+            if (!allowDraft && cacheKey) {
+              try { sessionStorage.setItem(BOOK_SESSION_CACHE_KEY + ':' + cacheKey, JSON.stringify(Object.assign({ ts: Date.now() }, payload))); } catch (_) {}
+            }
+            return payload;
           }
         }
       }
@@ -582,6 +617,11 @@
   }
 
   async function apiSaveBook(bookPayload) {
+    try {
+      Object.keys(sessionStorage).forEach(function (k) {
+        if (k.startsWith(BOOK_SESSION_CACHE_KEY + ':')) sessionStorage.removeItem(k);
+      });
+    } catch (_) {}
     const isEdit = Boolean(bookPayload.id);
     const endpoint = isEdit ? ('/api/books/' + encodeURIComponent(bookPayload.id)) : '/api/books';
     const method = isEdit ? 'PUT' : 'POST';
@@ -1251,6 +1291,13 @@
     const shellEl = document.getElementById('book-physical-shell');
     if (!viewport || !stageEl || !shellEl) return;
 
+    function revealBookReader() {
+      const sk = document.getElementById('book-loading-skeleton');
+      if (sk) sk.remove();
+      document.body.classList.remove('is-book-loading');
+      document.body.classList.add('is-book-ready');
+    }
+
     // Resolve slug from ?slug=... or /books/:slug
     const params = new URLSearchParams(window.location.search);
     let slug = params.get('slug') || '';
@@ -1262,6 +1309,7 @@
     const loaded = await apiGetBook(slug || DUMMY_BOOK.slug, false);
     if (!loaded || !loaded.book) {
       stageEl.innerHTML = '<div style="padding:2rem;text-align:center;"><h2>Book not found</h2><p><a href="library.html">Return to Books &rarr;</a></p></div>';
+      revealBookReader();
       return;
     }
 
@@ -1285,6 +1333,7 @@
       const bTitleGate = book.title_en || book.title_bn || 'Duburi Book';
       document.title = bTitleGate + ' — Duburi Books';
 
+      revealBookReader();
       if (bookAccess.reason === 'private_restricted') {
         shellEl.classList.add('book-shell--gated');
         stageEl.innerHTML =
@@ -1653,7 +1702,11 @@
               );
             }).join('') +
           '</div>';
-        mobileSheetEls = Array.from(stageEl.querySelectorAll('.book-sheet'));
+        mobileSheetEls = Array.from(stageEl.querySelectorAll('.book-sheet')).map(function (el) {
+          el._shadeFront = el.querySelector('.book-turn-shade--front');
+          el._shadowEl = el.querySelector('.book-sheet__shadow');
+          return el;
+        });
       } else {
         stageEl.innerHTML =
           '<div class="book-desktop-deck">' +
@@ -1756,35 +1809,34 @@
     function syncRestingDeck() {
       if (isMobile) {
         mobileSheetEls.forEach(function (el, idx) {
-          el.style.setProperty('--turn-sin', '0');
-          el.style.setProperty('--curl-y', '50%');
+          if (el._shadeFront) el._shadeFront.style.opacity = '0';
           if (idx === currentPos) {
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '20';
             el.style.transform = 'translateZ(2px) rotateY(0deg)';
             el.style.pointerEvents = 'auto';
-            el.style.setProperty('--sheet-shadow', '0');
+            if (el._shadowEl) el._shadowEl.style.opacity = '0';
           } else if (idx === currentPos + 1) {
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '10';
             el.style.transform = 'translateZ(0px) rotateY(0deg)';
             el.style.pointerEvents = 'none';
-            el.style.setProperty('--sheet-shadow', '0.42');
+            if (el._shadowEl) el._shadowEl.style.opacity = '0.36';
           } else if (idx === currentPos - 1) {
             el.classList.add('is-visible');
             el.style.opacity = '0';
             el.style.zIndex = '30';
             el.style.transform = 'translateZ(4px) rotateY(-96deg)';
             el.style.pointerEvents = 'none';
-            el.style.setProperty('--sheet-shadow', '0');
+            if (el._shadowEl) el._shadowEl.style.opacity = '0';
           } else {
             el.classList.remove('is-visible');
             el.style.opacity = '0';
             el.style.zIndex = '1';
             el.style.pointerEvents = 'none';
-            el.style.setProperty('--sheet-shadow', '0');
+            if (el._shadowEl) el._shadowEl.style.opacity = '0';
           }
         });
       } else {
@@ -2170,50 +2222,45 @@
         const curEl = mobileSheetEls[turn.fromPos];
         const nxtEl = mobileSheetEls[turn.fromPos + 1];
         const prvEl = mobileSheetEls[turn.fromPos - 1];
-        const yPct = Math.round(turn.curlY * 100) + '%';
-        const tiltDeg = (turn.curlY - 0.5) * -3.0 * sinP;
+        const tiltDeg = (turn.curlY - 0.5) * -2.6 * sinP;
+        const shadeOp = (sinP * 0.66).toFixed(3);
 
         if (turn.dir === 1) {
-          // FORWARD (Right-to-Left): TRUE 3D physical page flip hinged on left spine (0deg -> -96deg)
-          // Projected right edge tracks finger 1:1 while lifting toward viewer with real 3D perspective!
           if (prvEl) {
             prvEl.style.opacity = '0';
             prvEl.style.transform = 'translateZ(4px) rotateY(-96deg)';
           }
           if (curEl) {
-            const angle = -Math.pow(clamped, 0.72) * 96;
-            const edgeFade = clamped > 0.88 ? Math.max(0, 1 - (clamped - 0.88) / 0.12) : 1;
+            const angle = -Math.pow(clamped, 0.76) * 96;
+            const edgeFade = clamped > 0.86 ? Math.max(0, 1 - (clamped - 0.86) / 0.14) : 1;
             curEl.style.opacity = edgeFade.toFixed(3);
             curEl.style.transform =
-              'translateZ(2px) rotateY(' + angle.toFixed(3) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
-            curEl.style.setProperty('--turn-sin', sinP.toFixed(4));
-            curEl.style.setProperty('--curl-y', yPct);
-            curEl.style.setProperty('--sheet-shadow', '0');
+              'translateZ(2px) rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
+            if (curEl._shadeFront) curEl._shadeFront.style.opacity = shadeOp;
+            if (curEl._shadowEl) curEl._shadowEl.style.opacity = '0';
           }
           if (nxtEl) {
             nxtEl.style.opacity = '1';
             nxtEl.style.transform = 'translateZ(0px) rotateY(0deg)';
-            nxtEl.style.setProperty('--turn-sin', '0');
-            nxtEl.style.setProperty('--sheet-shadow', ((1 - clamped) * 0.52).toFixed(3));
+            if (nxtEl._shadeFront) nxtEl._shadeFront.style.opacity = '0';
+            if (nxtEl._shadowEl) nxtEl._shadowEl.style.opacity = ((1 - clamped) * 0.42).toFixed(3);
           }
         } else {
-          // BACKWARD (Left-to-Right): Previous page physically flips back OVER current page (-96deg -> 0deg)
           if (prvEl) {
             const rev = 1 - clamped;
-            const angle = -Math.pow(rev, 0.72) * 96;
-            const edgeFade = clamped < 0.12 ? Math.min(1, clamped / 0.12) : 1;
+            const angle = -Math.pow(rev, 0.76) * 96;
+            const edgeFade = clamped < 0.14 ? Math.min(1, clamped / 0.14) : 1;
             prvEl.style.opacity = edgeFade.toFixed(3);
             prvEl.style.transform =
-              'translateZ(4px) rotateY(' + angle.toFixed(3) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
-            prvEl.style.setProperty('--turn-sin', sinP.toFixed(4));
-            prvEl.style.setProperty('--curl-y', yPct);
-            prvEl.style.setProperty('--sheet-shadow', '0');
+              'translateZ(4px) rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
+            if (prvEl._shadeFront) prvEl._shadeFront.style.opacity = shadeOp;
+            if (prvEl._shadowEl) prvEl._shadowEl.style.opacity = '0';
           }
           if (curEl) {
             curEl.style.opacity = '1';
             curEl.style.transform = 'translateZ(2px) rotateY(0deg)';
-            curEl.style.setProperty('--turn-sin', '0');
-            curEl.style.setProperty('--sheet-shadow', (clamped * 0.52).toFixed(3));
+            if (curEl._shadeFront) curEl._shadeFront.style.opacity = '0';
+            if (curEl._shadowEl) curEl._shadowEl.style.opacity = (clamped * 0.42).toFixed(3);
           }
         }
       } else {
@@ -2258,7 +2305,7 @@
       const startY = turn.curlY;
       const endP = commit ? 1 : 0;
       const dist = Math.abs(endP - startP);
-      const duration = Math.max(200, Math.min(420, Math.round(dist * 360 + 110)));
+      const duration = Math.max(150, Math.min(255, Math.round(dist * 190 + 65)));
       const t0 = performance.now();
 
       if (playAudio !== false) {
@@ -2269,7 +2316,7 @@
       function step(now) {
         if (!turn) return;
         const t = Math.min(1, (now - t0) / duration);
-        const eased = 1 - Math.pow(1 - t, 3);
+        const eased = 1 - Math.pow(1 - t, 2.2);
         renderTurnFrame(startP + (endP - startP) * eased, startY + (0.5 - startY) * eased);
 
         if (t < 1) {
@@ -2898,6 +2945,7 @@
     renderDogEarPopover();
     layoutBookDimensions();
     mountPersistentDeck();
+    requestAnimationFrame(revealBookReader);
   }
 
   /* ========================================================================

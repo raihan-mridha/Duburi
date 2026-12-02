@@ -4333,14 +4333,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             );
           })() +
           '<p id="reader-excerpt" class="reader-excerpt">' + escHtml(initialView.excerpt) + '</p>' +
-          '<div id="reader-top-listen-wrap" class="reader-top-listen-wrap" hidden>' +
-            '<button type="button" id="reader-top-listen-btn" class="reader-top-listen-btn" aria-label="Listen to this writing">' +
-              '<span class="reader-listen-ic" aria-hidden="true">' +
-                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>' +
-              '</span>' +
-              '<span id="reader-top-listen-label">Listen</span>' +
-            '</button>' +
-          '</div>' +
         '</header>' +
         '<figure class="reader-cover">' +
           '<img src="' + coverSrc + '" width="1280" height="680" alt="' + escHtml(initialView.title) + '">' +
@@ -4455,9 +4447,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     const curEl = audDock.querySelector('#dfa-cur');
     const durEl = audDock.querySelector('#dfa-dur');
     const titleEl = audDock.querySelector('#dfa-title');
-    const topListenWrap = document.getElementById('reader-top-listen-wrap');
-    const topListenBtn = document.getElementById('reader-top-listen-btn');
-    const topListenLbl = document.getElementById('reader-top-listen-label');
 
     function getActiveWritingAudioUrl() {
       const primIsBn = getPrimaryLang(writing) === 'bn';
@@ -4477,18 +4466,11 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         playBtn.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
         playBtn.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio');
       }
-      if (topListenLbl) {
-        topListenLbl.textContent = playing
-          ? (activeLang === 'bn' ? 'শুনছেন...' : 'Listening...')
-          : (activeLang === 'bn' ? 'শুনুন' : 'Listen');
-      }
-      if (topListenBtn) topListenBtn.classList.toggle('is-playing', playing);
     }
 
     function refreshWritingAudioForLang() {
       const src = getActiveWritingAudioUrl();
       const hasAud = Boolean(src);
-      if (topListenWrap) topListenWrap.hidden = !hasAud;
       audDock.hidden = !hasAud;
       if (!hasAud) {
         if (audEl) { audEl.pause(); audEl.removeAttribute('src'); audEl.load(); }
@@ -4524,16 +4506,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       syncWritingAudioState();
     }
 
-    if (topListenBtn) {
-      topListenBtn.addEventListener('click', function () {
-        if (audEl && !audEl.paused) {
-          audExpanded = true;
-          syncWritingAudioState();
-        } else {
-          oneTapPlayAndExpand();
-        }
-      });
-    }
     if (fabBtn) fabBtn.addEventListener('click', oneTapPlayAndExpand);
     if (minBtn) {
       minBtn.addEventListener('click', function () {

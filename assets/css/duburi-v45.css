@@ -2139,9 +2139,9 @@ a.film-play-ring {
 
 .sanctuary-glass__sub {
   font-size: 0.875rem;
-  line-height: 1.4;
-  color: rgba(226, 244, 249, 0.84);
-  margin: 0;
+  line-height: 1.42;
+  color: rgba(226, 244, 249, 0.86);
+  margin: 0.34rem 0 0;
 }
 
 .sanctuary-glass__arrow {
@@ -3341,7 +3341,7 @@ body {
 /* Smooth Anchor Offset + Clean Scroll Feel */
 html {
   scroll-behavior: smooth;
-  overscroll-behavior-y: none;
+  overscroll-behavior-y: auto;
 }
 
 [id] {
@@ -17519,30 +17519,101 @@ body.reader-theme-dark .rf-mode-ic {
        with crisp, sleek Deep-Ocean editorial pills that match Duburi's theme!) */
 .eco-stage__actions .btn--coral,
 .home-featured-head__cta .btn--coral {
-  background: linear-gradient(145deg, #075975 0%, #033346 100%);
+  background: linear-gradient(145deg, #E25814 0%, #CC470A 58%, #B43B06 100%);
   color: #FFFFFF;
-  border: 1px solid rgba(5, 74, 99, 0.18);
-  padding: 0.76rem 1.48rem;
+  border: 1px solid rgba(180, 59, 6, 0.18);
+  padding: 0.78rem 1.52rem;
   font-size: 0.95rem;
   font-weight: 600;
   letter-spacing: 0.015em;
   border-radius: var(--radius-pill);
   box-shadow:
-    0 2px 5px rgba(3, 42, 58, 0.12),
-    0 10px 22px -10px rgba(3, 42, 58, 0.42);
+    0 2px 5px rgba(180, 59, 6, 0.14),
+    0 10px 22px -10px rgba(180, 59, 6, 0.40);
   transition: transform 0.25s var(--ease-wave), background 0.22s ease, box-shadow 0.25s ease;
 }
 
 .eco-stage__actions .btn--coral:hover,
 .home-featured-head__cta .btn--coral:hover {
-  background: linear-gradient(145deg, #096A8A 0%, #054A63 100%);
+  background: linear-gradient(145deg, #EB621D 0%, #D44B0D 58%, #BD4008 100%);
   transform: translateY(-2px);
   box-shadow:
-    0 4px 8px rgba(3, 42, 58, 0.16),
-    0 14px 26px -10px rgba(3, 42, 58, 0.50);
+    0 4px 8px rgba(180, 59, 6, 0.18),
+    0 14px 26px -10px rgba(180, 59, 6, 0.48);
 }
 
 .eco-stage__actions .btn--coral:active,
 .home-featured-head__cta .btn--coral:active {
   transform: translateY(0) scale(0.985);
+}
+/* ==========================================================================
+   v84 — GLOBAL FIX FOR SQUARE MOBILE TAP-HIGHLIGHT / FOCUS BOXES ACROSS
+         THE ENTIRE WEBSITE (100% ROUNDED INTERACTIONS, ZERO BLUE RECTANGLES!)
+   ========================================================================== */
+*,
+*::before,
+*::after {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary,
+[role="button"],
+[role="tab"],
+[tabindex] {
+  -webkit-tap-highlight-color: transparent !important;
+  touch-action: manipulation;
+}
+
+/* Prevent ugly browser-default rectangular focus boxes on tap/click while
+   preserving clean rounded keyboard focus rings (:focus-visible) */
+a:focus:not(:focus-visible),
+button:focus:not(:focus-visible),
+summary:focus:not(:focus-visible),
+[role="tab"]:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible) {
+  outline: none !important;
+}
+
+button:focus-visible,
+a.btn:focus-visible,
+.eco-tab:focus-visible,
+.home-feat-tab:focus-visible,
+.topic-word:focus-visible,
+.book-mob-nav-btn:focus-visible,
+.rf-btn:focus-visible,
+.studio-mobile-tab:focus-visible,
+.studio-seg-btn:focus-visible,
+.wc-cta-btn:focus-visible,
+.wc-fav-btn:focus-visible,
+.book-neo-read-btn:focus-visible {
+  outline: 2px solid rgba(5, 74, 99, 0.42);
+  outline-offset: 2px;
+}
+
+/* Clip rounded pill containers cleanly so active/hover fills stay strictly rounded */
+.eco-tabs,
+.eco-tab,
+.home-feat-tabs,
+.home-feat-tab,
+.btn,
+.wc-cta-btn,
+.book-neo-read-btn,
+.reader-top-listen-btn,
+.dfa-fab,
+.book-mob-nav-btn {
+  overflow: hidden;
+  -webkit-mask-image: -webkit-radial-gradient(white, black);
+}
+
+/* Subtle rounded press feedback on pill tabs when tapped on touchscreens */
+.eco-tab:active:not([aria-selected="true"]),
+.home-feat-tab:active:not(.is-active) {
+  background: rgba(5, 74, 99, 0.08);
+  border-radius: var(--radius-pill);
 }
