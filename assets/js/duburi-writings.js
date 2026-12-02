@@ -1424,6 +1424,15 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
   }
 
+  function resolveWorkerAudioSrc(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s) || s.startsWith('/api/audio/')) return s;
+    let clean = s.replace(/^\/+/, '');
+    if (clean.startsWith('media/')) clean = clean.slice('media/'.length);
+    return '/api/audio/' + clean.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+
   function getSafeRedirect() {
     const params = new URLSearchParams(window.location.search);
     const r = params.get('redirect') || '';
@@ -1433,6 +1442,101 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       return r;
     }
     return '';
+  }
+
+
+  /* ========================================================================
+     CONTENT ACCESS CONTROL: LOGIN-REQUIRED FULL VIEW & PRIVATE USER ACCESS
+     ======================================================================== */
+  function normalizeAllowedUsers(raw) {
+    let arr = raw;
+    if (typeof raw === 'string') {
+      try { arr = JSON.parse(raw); } catch (_) { arr = raw.split(','); }
+    }
+    if (!Array.isArray(arr)) return [];
+    return Array.from(new Set(
+      arr.map(x => String(x || '').trim().toLowerCase()).filter(Boolean)
+    ));
+  }
+
+  function isPrivateItem(item) {
+    return Boolean(item && item.access_level === 'private');
+  }
+
+  function canSeeWritingPreview(w, sess) {
+    if (!w) return false;
+    if (!isPrivateItem(w)) return true;
+    if (!sess || !sess.email) return false;
+    const role = String(sess.role || '').toLowerCase();
+    if (role === 'admin') return true;
+    const email = String(sess.email).trim().toLowerCase();
+    if (w.author_email && String(w.author_email).trim().toLowerCase() === email) return true;
+    return normalizeAllowedUsers(w.allowed_users).includes(email);
+  }
+
+  function checkWritingReadAccess(w, sess) {
+    if (!sess || !sess.email) {
+      return { allowed: false, reason: 'login_required' };
+    }
+    const role = String(sess.role || '').toLowerCase();
+    if (role === 'admin') return { allowed: true, reason: 'admin' };
+    const email = String(sess.email).trim().toLowerCase();
+    if (w && w.author_email && String(w.author_email).trim().toLowerCase() === email) {
+      return { allowed: true, reason: 'author' };
+    }
+    if (!isPrivateItem(w)) return { allowed: true, reason: 'member' };
+    const allowedList = normalizeAllowedUsers(w.allowed_users);
+    if (allowedList.includes(email)) return { allowed: true, reason: 'granted' };
+    return { allowed: false, reason: 'private_restricted' };
+  }
+
+  function renderAccessChecklistHtml(usersList, selectedEmails, searchTerm) {
+    const selSet = new Set(normalizeAllowedUsers(selectedEmails));
+    const q = String(searchTerm || '').trim().toLowerCase();
+
+    const byEmail = {};
+    (Array.isArray(usersList) ? usersList : []).forEach(function (u) {
+      if (!u || !u.email) return;
+      const em = String(u.email).trim().toLowerCase();
+      if (u.role === 'admin') return;
+      byEmail[em] = { email: em, name: u.name || em, role: u.role || 'user', registered: true };
+    });
+    selSet.forEach(function (em) {
+      if (!byEmail[em]) {
+        byEmail[em] = { email: em, name: em, role: 'invited', registered: false };
+      }
+    });
+
+    const items = Object.values(byEmail)
+      .filter(function (u) {
+        if (!q) return true;
+        return (u.name.toLowerCase().includes(q) || u.email.includes(q));
+      })
+      .sort(function (a, b) {
+        const aOn = selSet.has(a.email) ? 0 : 1;
+        const bOn = selSet.has(b.email) ? 0 : 1;
+        if (aOn !== bOn) return aOn - bOn;
+        return a.name.localeCompare(b.name);
+      });
+
+    if (!items.length) {
+      return '<div class="access-users-empty">No matching users found. You can also grant access to any email above.</div>';
+    }
+
+    return items.map(function (u) {
+      const checked = selSet.has(u.email);
+      const roleLabel = u.registered ? getRoleLabel(u.role) : 'Invited Email';
+      return (
+        '<label class="access-user-row' + (checked ? ' is-selected' : '') + '">' +
+          '<input type="checkbox" value="' + escHtml(u.email) + '"' + (checked ? ' checked' : '') + '>' +
+          '<span class="access-user-row__info">' +
+            '<strong>' + escHtml(u.name) + '</strong>' +
+            '<span>' + escHtml(u.email) + '</span>' +
+          '</span>' +
+          '<span class="access-user-row__role">' + escHtml(roleLabel) + '</span>' +
+        '</label>'
+      );
+    }).join('');
   }
 
   /* ---- LOCAL USERS STORE (with clean sample members for instant preview) ---- */
@@ -2360,6 +2464,115 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
 
+
+  /* ========================================================================
+     CUSTOM CATEGORIES STORE (WRITINGS & BOOKS — LocalStorage + Cloudflare D1)
+     ======================================================================== */
+  const CUSTOM_CATS_KEY = 'duburi_categories_v73';
+  const DEFAULT_WRITING_CATEGORIES = ['Reflections', 'Stories', 'Tazkiyah', 'Qalban Shaakirah', 'Parenting the Nafs', 'Ramadan', 'Guidance'];
+  const DEFAULT_BOOK_CATEGORIES = ['Reflections', 'Tazkiyah', 'Short Stories', 'Study Guides', 'Islamic History', 'Manga & Art'];
+
+  function readCustomCategories() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_CATS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) || {};
+        const w = Array.isArray(parsed.writing) && parsed.writing.length
+          ? Array.from(new Set(parsed.writing.map(s => String(s || '').trim()).filter(Boolean)))
+          : DEFAULT_WRITING_CATEGORIES.slice();
+        const b = Array.isArray(parsed.book) && parsed.book.length
+          ? Array.from(new Set(parsed.book.map(s => String(s || '').trim()).filter(Boolean)))
+          : DEFAULT_BOOK_CATEGORIES.slice();
+        return { writing: w, book: b };
+      }
+    } catch (_) {}
+    const seeded = {
+      writing: DEFAULT_WRITING_CATEGORIES.slice(),
+      book: DEFAULT_BOOK_CATEGORIES.slice()
+    };
+    try { localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(seeded)); } catch (_) {}
+    return seeded;
+  }
+
+  function writeCustomCategories(store) {
+    try { localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(store)); } catch (_) {}
+    window.dispatchEvent(new CustomEvent('duburi:categories-updated', { detail: store }));
+  }
+
+  async function syncCategoriesFromWorker() {
+    try {
+      const res = await fetch('/api/categories', { headers: { 'Accept': 'application/json' } });
+      if (res.ok && (res.headers.get('Content-Type') || '').toLowerCase().includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.writing) && Array.isArray(data.book)) {
+          const merged = {
+            writing: data.writing.length ? data.writing : DEFAULT_WRITING_CATEGORIES.slice(),
+            book: data.book.length ? data.book : DEFAULT_BOOK_CATEGORIES.slice()
+          };
+          writeCustomCategories(merged);
+          return merged;
+        }
+      }
+    } catch (_) {}
+    return readCustomCategories();
+  }
+
+  async function addCustomCategory(kind, name) {
+    const clean = String(name || '').trim().slice(0, 48);
+    if (!clean) throw new Error('Please enter a category name.');
+    const k = kind === 'book' ? 'book' : 'writing';
+    const cur = readCustomCategories();
+    if (cur[k].some(x => x.toLowerCase() === clean.toLowerCase())) {
+      throw new Error('"' + clean + '" already exists.');
+    }
+    cur[k].push(clean);
+    writeCustomCategories(cur);
+
+    const tok = getWorkerApiTokenSafe();
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
+      await fetch('/api/categories', {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify({ kind: k, name: clean })
+      }).catch(() => {});
+    } catch (_) {}
+    return cur;
+  }
+
+  async function removeCustomCategory(kind, name) {
+    const k = kind === 'book' ? 'book' : 'writing';
+    const cur = readCustomCategories();
+    if (cur[k].length <= 1) {
+      throw new Error('At least one category must remain.');
+    }
+    cur[k] = cur[k].filter(x => x !== name);
+    writeCustomCategories(cur);
+
+    const tok = getWorkerApiTokenSafe();
+    try {
+      const headers = {};
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
+      await fetch('/api/categories?kind=' + encodeURIComponent(k) + '&name=' + encodeURIComponent(name), {
+        method: 'DELETE',
+        headers: headers
+      }).catch(() => {});
+    } catch (_) {}
+    return cur;
+  }
+
+  function populateCategorySelectEl(selectEl, list, preferredValue) {
+    if (!selectEl) return;
+    const prev = preferredValue != null ? String(preferredValue) : selectEl.value;
+    const items = Array.isArray(list) && list.length ? list.slice() : ['Reflections'];
+    if (prev && !items.includes(prev)) items.push(prev);
+    selectEl.innerHTML = items.map(c =>
+      '<option value="' + escHtml(c) + '">' + escHtml(c) + '</option>'
+    ).join('');
+    if (prev && items.includes(prev)) selectEl.value = prev;
+  }
+
   /* ========================================================================
      OPEN-ENDED QUIZ SUBMISSIONS STORE (LocalStorage + Cloudflare Worker D1)
      ======================================================================== */
@@ -2651,6 +2864,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       formatting: sanitizeFormatting(payload.formatting),
       quiz: Array.isArray(payload.quiz) ? payload.quiz : [],
       featured: Boolean(payload.featured),
+      access_level: payload.access_level === 'private' ? 'private' : 'members',
+      allowed_users: normalizeAllowedUsers(payload.allowed_users),
       author_id: payload.author_id || sess.id || 'u-admin-primary',
       author_name: payload.author_name || sess.name || CFG.ADMIN_NAME || 'Duburi',
       author_email: payload.author_email || sess.email || CFG.ADMIN_EMAIL || 'admin@duburi.org',
@@ -3131,7 +3346,11 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   function writingCardHtml(w, staffMode, allWritings, savedIds) {
     const href = 'writing.html?slug=' + encodeURIComponent(w.slug);
     const prog = getWritingProgress(w.slug);
-    const ctaText = prog ? ('Continue (' + prog.percent + '%) &rarr;') : 'Read More &rarr;';
+    const cardSess = getSession();
+    const isPriv = isPrivateItem(w);
+    const ctaText = !cardSess
+      ? 'Sign In to Read &rarr;'
+      : (prog ? ('Continue (' + prog.percent + '%) &rarr;') : 'Read More &rarr;');
     const coverSrc = getCoverSrc(w);
     const sInfo = getSeriesInfo(w, allWritings || [w]);
     const isBi = hasBilingualVersion(w);
@@ -3162,8 +3381,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
               '<span class="wc-cat-pill">' + escHtml(w.category) + '</span>' +
               seriesHtml +
             '</div>' +
-            ((isBi || staffMode)
+            ((isBi || isPriv || staffMode)
               ? '<div class="wc-hero__top-right">' +
+                  (isPriv ? '<span class="wc-glass-pill wc-glass-pill--private" title="Private shared writing">&#128274; Private</span>' : '') +
                   (isBi ? '<span class="wc-glass-pill" title="Available in both English and বাংলা">EN &middot; বাংলা</span>' : '') +
                   (staffMode ? '<a href="admin.html?edit=' + encodeURIComponent(w.id) + '" class="wc-glass-pill wc-glass-pill--edit">Edit &#9998;</a>' : '') +
                 '</div>'
@@ -3257,6 +3477,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         const cancelBtn = document.getElementById('qc-cancel-btn');
         const form = document.getElementById('qc-form');
         const signOutBtn = document.getElementById('qc-signout-btn');
+        const qcCatSel = document.getElementById('qc-category');
+        if (qcCatSel) {
+          populateCategorySelectEl(qcCatSel, readCustomCategories().writing, qcCatSel.value);
+          syncCategoriesFromWorker().then(c => populateCategorySelectEl(qcCatSel, c.writing, qcCatSel.value));
+          window.addEventListener('duburi:categories-updated', () => populateCategorySelectEl(qcCatSel, readCustomCategories().writing, qcCatSel.value));
+        }
         const qcCoverInput = document.getElementById('qc-cover-file');
         const qcCoverStatus = document.getElementById('qc-cover-status');
         const qcCoverReset = document.getElementById('qc-cover-reset');
@@ -3435,7 +3661,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
     function renderFilters() {
       if (!filterHost) return;
-      const cats = Array.from(new Set(writings.map(w => w.category).filter(Boolean)));
+      const customWCats = readCustomCategories().writing.filter(c => !DEFAULT_WRITING_CATEGORIES.includes(c));
+      const cats = Array.from(new Set(writings.map(w => w.category).filter(Boolean).concat(customWCats)));
       const btns = ['<button type="button" class="topic-word' + (!currentSeries && currentFilter === 'all' ? ' is-active' : '') + '" data-wcat="all">All</button>']
         .concat(cats.map(c =>
           '<button type="button" class="topic-word' + (!currentSeries && currentFilter === c ? ' is-active' : '') + '" data-wcat="' + escHtml(c) + '">' + escHtml(c) + '</button>'
@@ -3490,7 +3717,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           fetchWritings(false),
           getSession() ? fetchSavedWritingIds() : Promise.resolve([])
         ]);
-        writings = wRes;
+        writings = (wRes || []).filter(w => canSeeWritingPreview(w, getSession()));
         savedWritingIds = sRes;
         populateQcSeriesList();
         renderFilters();
@@ -3576,6 +3803,84 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
     if (!writing) {
       shell.innerHTML = '<div class="empty-sanctuary"><h1>Writing not found</h1><p>This piece may have been moved or unpublished.</p><a href="writings.html" class="btn btn--coral" style="margin-top:1.25rem;">Return to Writings &rarr;</a></div>';
+      return;
+    }
+
+    const accessCheck = checkWritingReadAccess(writing, sess);
+    if (!accessCheck.allowed) {
+      const gateReturn = 'writing.html?slug=' + encodeURIComponent(writing.slug);
+      const signInHref = 'account.html?redirect=' + encodeURIComponent(gateReturn);
+      const signUpHref = 'account.html?tab=signup&redirect=' + encodeURIComponent(gateReturn);
+      const coverSrcGate = getCoverSrc(writing);
+      const authGateInfo = resolveWritingAuthor(writing);
+      document.title = writing.title + ' — Duburi';
+
+      if (accessCheck.reason === 'private_restricted') {
+        shell.innerHTML =
+          '<div class="reader-topbar">' +
+            '<a href="writings.html" class="reader-back">&larr; Back to Writings</a>' +
+          '</div>' +
+          '<div class="reader-access-gate reader-access-gate--private">' +
+            '<div class="reader-access-gate__icon" aria-hidden="true">&#128274;</div>' +
+            '<span class="reader-access-gate__kicker">Private Edition &middot; Restricted Access</span>' +
+            '<h1 class="reader-access-gate__title">This writing is private.</h1>' +
+            '<p class="reader-access-gate__desc">This piece has been shared privately with selected Duburi readers only. Your signed-in account (<strong>' + escHtml(sess.email) + '</strong>) does not currently have access to view it.</p>' +
+            '<div class="reader-access-gate__actions">' +
+              '<a href="writings.html" class="btn btn--ocean">&larr; Browse Available Writings</a>' +
+              '<a href="account.html" class="btn btn--ghost-ocean">Open My Dashboard</a>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      if (isPrivateItem(writing)) {
+        shell.innerHTML =
+          '<div class="reader-topbar">' +
+            '<a href="writings.html" class="reader-back">&larr; Back to Writings</a>' +
+          '</div>' +
+          '<div class="reader-access-gate reader-access-gate--private">' +
+            '<div class="reader-access-gate__icon" aria-hidden="true">&#128274;</div>' +
+            '<span class="reader-access-gate__kicker">Private Writing &middot; Account Required</span>' +
+            '<h1 class="reader-access-gate__title">Sign in to check access.</h1>' +
+            '<p class="reader-access-gate__desc">This writing is restricted to invited members. Sign in with your authorized Duburi account to read it.</p>' +
+            '<div class="reader-access-gate__actions">' +
+              '<a href="' + signInHref + '" class="btn btn--coral">Sign In &rarr;</a>' +
+              '<a href="' + signUpHref + '" class="btn btn--ocean">Create Free Account</a>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      shell.innerHTML =
+        '<div class="reader-topbar">' +
+          '<a href="writings.html" class="reader-back">&larr; Back to Writings</a>' +
+        '</div>' +
+        '<article class="reader-preview-locked">' +
+          '<div class="reader-meta-row">' +
+            '<span class="writing-card__topic">' + escHtml(writing.category) + '</span>' +
+            '<span>&middot;</span>' +
+            '<time datetime="' + escHtml(writing.published_at) + '">' + escHtml(formatDate(writing.published_at)) + '</time>' +
+            '<span>&middot;</span>' +
+            '<span>' + escHtml(calcReadTime(writing.body)) + '</span>' +
+          '</div>' +
+          '<h1 class="reader-title">' + escHtml(writing.title) + '</h1>' +
+          (writing.bn_subtitle ? '<p class="reader-bn">' + escHtml(writing.bn_subtitle) + '</p>' : '') +
+          '<div class="reader-preview-byline">By <strong>' + escHtml(authGateInfo.name) + '</strong></div>' +
+          '<figure class="reader-cover reader-cover--preview">' +
+            '<img src="' + escHtml(coverSrcGate) + '" alt="' + escHtml(writing.title) + '">' +
+          '</figure>' +
+          (writing.excerpt ? '<p class="reader-preview-excerpt">' + escHtml(writing.excerpt) + '</p>' : '') +
+          '<div class="reader-access-gate">' +
+            '<div class="reader-access-gate__icon" aria-hidden="true">&#128274;</div>' +
+            '<span class="reader-access-gate__kicker">Member Reading Sanctuary</span>' +
+            '<h2 class="reader-access-gate__title">Create an account or sign in to read the full writing.</h2>' +
+            '<p class="reader-access-gate__desc">You are viewing the preview. Sign in to unlock full writings, physical 3D books, saved bookmarks, and reflection quizzes &mdash; free for all Duburi readers.</p>' +
+            '<div class="reader-access-gate__actions">' +
+              '<a href="' + signInHref + '" class="btn btn--coral">Sign In to Read &rarr;</a>' +
+              '<a href="' + signUpHref + '" class="btn btn--ocean">Create Free Account</a>' +
+            '</div>' +
+          '</div>' +
+        '</article>';
       return;
     }
 
@@ -4192,7 +4497,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
     const moreHost = document.getElementById('reader-more-writings');
     if (moreHost) {
-      const others = all.filter(w => w.id !== writing.id && w.status === 'published').slice(0, 2);
+      const others = all.filter(w => w.id !== writing.id && w.status === 'published' && canSeeWritingPreview(w, sess)).slice(0, 2);
       if (others.length) {
         moreHost.innerHTML =
           '<div class="reader-more">' +
@@ -4456,6 +4761,50 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         }
       }
 
+      // Private Writings & Private Books Explicitly Shared With This Member
+      const privSec = document.getElementById('member-private-section');
+      const privList = document.getElementById('member-private-list');
+      if (privSec && privList && sess && sess.email) {
+        const myEmail = String(sess.email).trim().toLowerCase();
+        const myPrivWritings = pubWritings.filter(w =>
+          isPrivateItem(w) && (sess.role === 'admin' || normalizeAllowedUsers(w.allowed_users).includes(myEmail))
+        );
+        let myPrivBooks = [];
+        try {
+          const bRaw = localStorage.getItem('duburi_books_v57_store');
+          const bArr = bRaw ? JSON.parse(bRaw) : [];
+          if (Array.isArray(bArr)) {
+            myPrivBooks = bArr.filter(b =>
+              b && b.status !== 'draft' && isPrivateItem(b) &&
+              (sess.role === 'admin' || normalizeAllowedUsers(b.allowed_users).includes(myEmail))
+            );
+          }
+        } catch (_) {}
+
+        const cards = []
+          .concat(myPrivWritings.map(w =>
+            '<a href="writing.html?slug=' + encodeURIComponent(w.slug) + '" class="member-private-card">' +
+              '<span class="eco-tag eco-tag--live">&#128274; Private Writing</span>' +
+              '<strong>' + escHtml(w.title) + '</strong>' +
+              '<span>' + escHtml(w.category) + ' &middot; Open &rarr;</span>' +
+            '</a>'
+          ))
+          .concat(myPrivBooks.map(b =>
+            '<a href="book.html?slug=' + encodeURIComponent(b.slug) + '" class="member-private-card">' +
+              '<span class="eco-tag eco-tag--live">&#128274; Private Book</span>' +
+              '<strong>' + escHtml(b.title_en || b.title_bn) + '</strong>' +
+              '<span>' + escHtml(b.category || 'Book') + ' &middot; Read Book &rarr;</span>' +
+            '</a>'
+          ));
+
+        if (cards.length) {
+          privSec.hidden = false;
+          privList.innerHTML = cards.join('');
+        } else {
+          privSec.hidden = true;
+        }
+      }
+
       // Overview Replies Preview (Latest 2)
       const ovReplies = document.getElementById('member-overview-replies');
       if (ovReplies) {
@@ -4685,6 +5034,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (!sess) {
         authGate.hidden = false;
         memberDash.hidden = true;
+        const reqAuthTab = (new URLSearchParams(window.location.search).get('tab') || '').toLowerCase();
+        if (reqAuthTab === 'signup') switchAuthTab('signup');
         return;
       }
       try {
@@ -4826,6 +5177,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     let userFilter = 'all';
     let userSearch = '';
     let editingId = null;
+    let editorAccessLevel = 'members';
+    let editorAllowedUsers = [];
+    let editorAccessSearch = '';
     let editorCoverData = '';
     let editorInlineMap = {};
     let editorQuizData = [];
@@ -4886,7 +5240,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         if ((view === 'comments' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'writings';
         if (view === 'users' && !canViewUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
         if (view === 'badges' && !canManageUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
-        if (view === 'settings' && sess.role !== 'admin') view = canWrite(sess.role) ? 'writings' : 'comments';
+        if ((view === 'settings' || view === 'categories') && sess.role !== 'admin') view = canWrite(sess.role) ? 'writings' : 'comments';
       }
       studio.querySelectorAll('[data-admin-nav]').forEach(function (b) {
         const navView = b.getAttribute('data-admin-nav');
@@ -4943,6 +5297,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       setTxt('ukpi-staff', staffCount);
       setTxt('ukpi-blocked', blockedCount);
       setTxt('nav-count-badges', readBadges().length);
+      const curCats = readCustomCategories();
+      setTxt('nav-count-categories', curCats.writing.length + curCats.book.length);
       const settings = readSiteSettings();
       const featPubCount = writings.filter(w => w.status === 'published' && w.featured).length;
       const deskIn = document.getElementById('home-featured-desktop');
@@ -5035,6 +5391,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                 '<span class="studio-wcard__dot" aria-hidden="true">&middot;</span>' +
                 '<time datetime="' + escHtml(w.published_at) + '">' + escHtml(formatDate(w.published_at)) + '</time>' +
                 (hasBilingualVersion(w) ? '<span class="writing-lang-pill">EN &middot; বাংলা</span>' : '') +
+                (isPrivateItem(w) ? '<span class="eco-tag eco-tag--live">&#128274; Private (' + normalizeAllowedUsers(w.allowed_users).length + ')</span>' : '') +
               '</div>' +
               (function () {
                 const si = getSeriesInfo(w, writings);
@@ -5068,6 +5425,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                 '<button type="button" class="studio-wcard__pill studio-wcard__pill--primary" data-edit-id="' + escHtml(w.id) + '">Edit Writing</button>' +
                 (allowFeature
                   ? '<button type="button" class="studio-wcard__feat-btn' + (w.featured ? ' is-featured' : '') + '" data-toggle-featured="' + escHtml(w.id) + '" aria-pressed="' + Boolean(w.featured) + '" title="' + (w.featured ? 'Remove from Homepage Featured' : 'Feature on Homepage') + '">' + (w.featured ? '&#9733;' : '&#9734;') + '</button>'
+                  : '') +
+                (allowFeature
+                  ? '<button type="button" class="studio-wcard__feat-btn' + (isPrivateItem(w) ? ' is-featured' : '') + '" data-manage-writing-access="' + escHtml(w.id) + '" title="' + (isPrivateItem(w) ? ('Private (' + normalizeAllowedUsers(w.allowed_users).length + ' users) — Manage Access') : 'Members Only — Manage Private Access') + '" aria-label="Manage user access">&#128274;</button>'
                   : '') +
                 '<button type="button" class="studio-wcard__pill studio-wcard__pill--muted" data-toggle-status="' + escHtml(w.id) + '">' + (isPub ? 'Unpublish' : 'Publish') + '</button>' +
                 (allowDel
@@ -5391,6 +5751,110 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }).join('');
     }
 
+        function renderAdminCategories() {
+      const store = readCustomCategories();
+      const wHost = document.getElementById('admin-writing-cats-list');
+      const bHost = document.getElementById('admin-book-cats-list');
+
+      const buildPills = function (kind, list) {
+        return list.map(function (name) {
+          return (
+            '<span class="cat-mgr-pill">' +
+              '<span>' + escHtml(name) + '</span>' +
+              '<button type="button" class="cat-mgr-pill__del" data-cat-del-kind="' + kind + '" data-cat-del-name="' + escHtml(name) + '" aria-label="Remove category ' + escHtml(name) + '" title="Delete category">&times;</button>' +
+            '</span>'
+          );
+        }).join('');
+      };
+
+      if (wHost) wHost.innerHTML = buildPills('writing', store.writing);
+      if (bHost) bHost.innerHTML = buildPills('book', store.book);
+      setTxt('nav-count-categories', store.writing.length + store.book.length);
+    }
+
+        function syncEditorAccessUI() {
+      const isPriv = editorAccessLevel === 'private';
+      const panel = document.getElementById('ed-access-panel');
+      const wrap = document.getElementById('ed-access-users-wrap');
+      const badge = document.getElementById('ed-access-badge');
+      const list = document.getElementById('ed-access-users-list');
+      if (panel) {
+        panel.querySelectorAll('[data-ed-acc-opt]').forEach(function (lbl) {
+          const val = lbl.getAttribute('data-ed-acc-opt');
+          const active = val === editorAccessLevel;
+          lbl.classList.toggle('is-active', active);
+          const r = lbl.querySelector('input[type="radio"]');
+          if (r) r.checked = active;
+        });
+      }
+      if (wrap) wrap.hidden = !isPriv;
+      if (badge) {
+        badge.textContent = isPriv
+          ? ('Private · ' + editorAllowedUsers.length + (editorAllowedUsers.length === 1 ? ' user' : ' users'))
+          : 'All Members';
+      }
+      if (list && isPriv) {
+        list.innerHTML = renderAccessChecklistHtml(allUsers.length ? allUsers : readLocalUsers(), editorAllowedUsers, editorAccessSearch);
+      }
+    }
+
+    let qmState = null;
+    function openQuickAccessModal(opts) {
+      const modal = document.getElementById('admin-access-modal');
+      if (!modal || !opts) return;
+      qmState = {
+        kind: opts.kind || 'Writing',
+        title: opts.title || 'Untitled',
+        level: opts.access_level === 'private' ? 'private' : 'members',
+        allowed: normalizeAllowedUsers(opts.allowed_users),
+        search: '',
+        onSave: opts.onSave || async function () {}
+      };
+      const kicker = document.getElementById('acc-modal-kicker');
+      const heading = document.getElementById('acc-modal-heading');
+      const itemTitle = document.getElementById('acc-modal-item-title');
+      const searchIn = document.getElementById('qm-access-user-search');
+      const manIn = document.getElementById('qm-access-manual-email');
+      if (kicker) kicker.textContent = qmState.kind + ' Access Control';
+      if (heading) heading.textContent = 'Who Can Read This ' + qmState.kind + '?';
+      if (itemTitle) itemTitle.textContent = qmState.title;
+      if (searchIn) searchIn.value = '';
+      if (manIn) manIn.value = '';
+      syncQuickAccessModalUI();
+      modal.hidden = false;
+    }
+
+    function syncQuickAccessModalUI() {
+      if (!qmState) return;
+      const modal = document.getElementById('admin-access-modal');
+      const wrap = document.getElementById('qm-access-users-wrap');
+      const pill = document.getElementById('acc-modal-pill');
+      const list = document.getElementById('qm-access-users-list');
+      const isPriv = qmState.level === 'private';
+      if (modal) {
+        modal.querySelectorAll('[data-qm-acc-opt]').forEach(function (lbl) {
+          const val = lbl.getAttribute('data-qm-acc-opt');
+          const active = val === qmState.level;
+          lbl.classList.toggle('is-active', active);
+          const r = lbl.querySelector('input[type="radio"]');
+          if (r) r.checked = active;
+        });
+      }
+      if (wrap) wrap.hidden = !isPriv;
+      if (pill) {
+        pill.textContent = isPriv
+          ? ('Private · ' + qmState.allowed.length + (qmState.allowed.length === 1 ? ' user' : ' users'))
+          : 'All Members';
+      }
+      if (list && isPriv) {
+        list.innerHTML = renderAccessChecklistHtml(allUsers.length ? allUsers : readLocalUsers(), qmState.allowed, qmState.search);
+      }
+    }
+
+    window.duburiOpenAccessModal = openQuickAccessModal;
+    window.duburiReadAllUsers = function () { return allUsers.length ? allUsers.slice() : readLocalUsers(); };
+    window.duburiRenderAccessChecklist = renderAccessChecklistHtml;
+
         function openEditor(writing) {
       editingId = writing ? writing.id : null;
       editorCoverData = writing && writing.cover_image && isSafeImageSrc(writing.cover_image) ? writing.cover_image : '';
@@ -5405,10 +5869,16 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       document.getElementById('ed-slug').value = writing ? writing.slug : '';
       document.getElementById('ed-title').value = writing ? writing.title : '';
       document.getElementById('ed-bn').value = writing ? (writing.bn_subtitle || '') : '';
-      document.getElementById('ed-category').value = writing ? (writing.category || 'Reflections') : 'Reflections';
+      populateCategorySelectEl(document.getElementById('ed-category'), readCustomCategories().writing, writing ? (writing.category || 'Reflections') : (readCustomCategories().writing[0] || 'Reflections'));
       document.getElementById('ed-status').value = writing ? (writing.status || 'published') : 'published';
       const featToggle = document.getElementById('ed-featured-toggle');
       if (featToggle) featToggle.checked = Boolean(writing && writing.featured);
+      editorAccessLevel = (writing && writing.access_level === 'private') ? 'private' : 'members';
+      editorAllowedUsers = writing ? normalizeAllowedUsers(writing.allowed_users) : [];
+      editorAccessSearch = '';
+      const edAccSearch = document.getElementById('ed-access-user-search');
+      if (edAccSearch) edAccSearch.value = '';
+      syncEditorAccessUI();
       document.getElementById('ed-date').value = writing ? (writing.published_at || todayIso()) : todayIso();
       document.getElementById('ed-excerpt').value = writing ? (writing.excerpt || '') : '';
       document.getElementById('ed-body').value = writing ? (writing.body || '') : '';
@@ -5605,6 +6075,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       renderAdminUsers();
       renderAdminBadges();
       renderAdminQuizSubmissions();
+      populateCategorySelectEl(document.getElementById('ed-category'), readCustomCategories().writing);
+      renderAdminCategories();
       const curS = getSession();
       const admBadgesEl = document.getElementById('studio-admin-badges');
       if (admBadgesEl && curS) admBadgesEl.innerHTML = renderUserBadgesHtml(curS, { size: 'sm' });
@@ -6077,6 +6549,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
               series_total: document.getElementById('ed-series-total')?.value || '',
               status: document.getElementById('ed-status').value,
               featured: document.getElementById('ed-featured-toggle') ? Boolean(document.getElementById('ed-featured-toggle').checked) : undefined,
+              access_level: editorAccessLevel,
+              allowed_users: editorAccessLevel === 'private' ? editorAllowedUsers.slice() : [],
               published_at: document.getElementById('ed-date').value || todayIso(),
               excerpt: document.getElementById('ed-excerpt').value,
               body: document.getElementById('ed-body').value,
@@ -6277,7 +6751,185 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         });
       }
 
-      // Open-Ended Quiz Submissions Filters & Actions
+      // Writing Editor Access & Privacy Picker Bindings
+      const edAccPanel = document.getElementById('ed-access-panel');
+      if (edAccPanel) {
+        edAccPanel.addEventListener('change', function (e) {
+          if (e.target.name === 'ed-access-level') {
+            editorAccessLevel = e.target.value === 'private' ? 'private' : 'members';
+            syncEditorAccessUI();
+            return;
+          }
+          if (e.target.type === 'checkbox' && e.target.closest('#ed-access-users-list')) {
+            const em = String(e.target.value || '').trim().toLowerCase();
+            if (e.target.checked) {
+              if (!editorAllowedUsers.includes(em)) editorAllowedUsers.push(em);
+            } else {
+              editorAllowedUsers = editorAllowedUsers.filter(x => x !== em);
+            }
+            syncEditorAccessUI();
+          }
+        });
+        const edSearch = document.getElementById('ed-access-user-search');
+        if (edSearch) {
+          edSearch.addEventListener('input', function () {
+            editorAccessSearch = edSearch.value;
+            syncEditorAccessUI();
+          });
+        }
+        const edManBtn = document.getElementById('ed-access-manual-add');
+        const edManIn = document.getElementById('ed-access-manual-email');
+        if (edManBtn && edManIn) {
+          edManBtn.addEventListener('click', function () {
+            const em = String(edManIn.value || '').trim().toLowerCase();
+            if (!em || !em.includes('@')) { showToast('Enter a valid email address.', true); return; }
+            if (!editorAllowedUsers.includes(em)) editorAllowedUsers.push(em);
+            edManIn.value = '';
+            syncEditorAccessUI();
+            showToast('Granted access to ' + em);
+          });
+        }
+      }
+
+      // Quick Manage Access Modal Bindings
+      const accModal = document.getElementById('admin-access-modal');
+      if (accModal) {
+        accModal.addEventListener('change', function (e) {
+          if (!qmState) return;
+          if (e.target.name === 'qm-access-level') {
+            qmState.level = e.target.value === 'private' ? 'private' : 'members';
+            syncQuickAccessModalUI();
+            return;
+          }
+          if (e.target.type === 'checkbox' && e.target.closest('#qm-access-users-list')) {
+            const em = String(e.target.value || '').trim().toLowerCase();
+            if (e.target.checked) {
+              if (!qmState.allowed.includes(em)) qmState.allowed.push(em);
+            } else {
+              qmState.allowed = qmState.allowed.filter(x => x !== em);
+            }
+            syncQuickAccessModalUI();
+          }
+        });
+        document.getElementById('qm-access-user-search')?.addEventListener('input', function (e) {
+          if (!qmState) return;
+          qmState.search = e.target.value;
+          syncQuickAccessModalUI();
+        });
+        document.getElementById('qm-access-manual-add')?.addEventListener('click', function () {
+          if (!qmState) return;
+          const inp = document.getElementById('qm-access-manual-email');
+          const em = String(inp?.value || '').trim().toLowerCase();
+          if (!em || !em.includes('@')) { showToast('Enter a valid email address.', true); return; }
+          if (!qmState.allowed.includes(em)) qmState.allowed.push(em);
+          if (inp) inp.value = '';
+          syncQuickAccessModalUI();
+        });
+        document.getElementById('acc-modal-cancel')?.addEventListener('click', function () {
+          accModal.hidden = true;
+          qmState = null;
+        });
+        accModal.addEventListener('click', function (e) {
+          if (e.target === accModal) { accModal.hidden = true; qmState = null; }
+        });
+        document.getElementById('acc-modal-save')?.addEventListener('click', async function () {
+          if (!qmState) return;
+          const btn = document.getElementById('acc-modal-save');
+          if (btn) btn.disabled = true;
+          try {
+            await qmState.onSave(qmState.level, qmState.level === 'private' ? qmState.allowed.slice() : []);
+            accModal.hidden = true;
+            qmState = null;
+          } catch (err) {
+            showToast(err.message || 'Could not update access.', true);
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+      }
+
+      // Quick Manage Access click on Admin Writings cards
+      document.getElementById('admin-writings-list')?.addEventListener('click', function (e) {
+        const accBtn = e.target.closest('[data-manage-writing-access]');
+        if (!accBtn) return;
+        const wid = accBtn.getAttribute('data-manage-writing-access');
+        const w = writings.find(x => x.id === wid);
+        if (!w) return;
+        openQuickAccessModal({
+          kind: 'Writing',
+          title: w.title,
+          access_level: w.access_level,
+          allowed_users: w.allowed_users,
+          onSave: async function (lvl, allowed) {
+            await saveWriting(Object.assign({}, w, { access_level: lvl, allowed_users: allowed }));
+            await refreshData();
+            showToast(lvl === 'private'
+              ? ('Saved private access (' + allowed.length + ' selected ' + (allowed.length === 1 ? 'user' : 'users') + ').')
+              : 'Writing set to All Logged-In Members.');
+          }
+        });
+      });
+
+            // Custom Categories Manager (Writings & Books)
+      const wCatForm = document.getElementById('admin-add-wcat-form');
+      const wCatIn = document.getElementById('admin-new-wcat-input');
+      if (wCatForm && wCatIn) {
+        wCatForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          try {
+            await addCustomCategory('writing', wCatIn.value);
+            wCatIn.value = '';
+            renderAdminCategories();
+            populateCategorySelectEl(document.getElementById('ed-category'), readCustomCategories().writing);
+            showToast('Writing category added!');
+          } catch (err) {
+            showToast(err.message || 'Could not add category.', true);
+          }
+        });
+      }
+
+      const bCatForm = document.getElementById('admin-add-bcat-form');
+      const bCatIn = document.getElementById('admin-new-bcat-input');
+      if (bCatForm && bCatIn) {
+        bCatForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          try {
+            await addCustomCategory('book', bCatIn.value);
+            bCatIn.value = '';
+            renderAdminCategories();
+            showToast('Book category added!');
+          } catch (err) {
+            showToast(err.message || 'Could not add category.', true);
+          }
+        });
+      }
+
+      const catViewEl = studio.querySelector('[data-admin-view="categories"]');
+      if (catViewEl) {
+        catViewEl.addEventListener('click', async function (e) {
+          const delBtn = e.target.closest('[data-cat-del-kind]');
+          if (!delBtn) return;
+          const kind = delBtn.getAttribute('data-cat-del-kind');
+          const name = delBtn.getAttribute('data-cat-del-name');
+          try {
+            await removeCustomCategory(kind, name);
+            renderAdminCategories();
+            if (kind === 'writing') {
+              populateCategorySelectEl(document.getElementById('ed-category'), readCustomCategories().writing);
+            }
+            showToast('Category "' + name + '" removed.');
+          } catch (err) {
+            showToast(err.message || 'Could not remove category.', true);
+          }
+        });
+      }
+
+      syncCategoriesFromWorker().then(function () {
+        renderAdminCategories();
+        populateCategorySelectEl(document.getElementById('ed-category'), readCustomCategories().writing);
+      });
+
+            // Open-Ended Quiz Submissions Filters & Actions
       const qSubSearchIn = document.getElementById('admin-quiz-subs-search');
       if (qSubSearchIn) {
         qSubSearchIn.addEventListener('input', function () {
@@ -6506,8 +7158,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         fetchWritings(false),
         sess ? fetchSavedWritingIds() : Promise.resolve([])
       ]);
-      let featured = published.filter(w => Boolean(w.featured));
-      if (!featured.length) featured = published.slice();
+      const visiblePub = published.filter(w => canSeeWritingPreview(w, sess));
+      let featured = visiblePub.filter(w => Boolean(w.featured));
+      if (!featured.length) featured = visiblePub.slice();
 
       let lastCount = -1;
       const renderByViewport = function () {

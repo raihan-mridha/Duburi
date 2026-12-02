@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://duburi.org/sitemap.xml
+Sitemap: https://beta.duburi.org/sitemap.xml

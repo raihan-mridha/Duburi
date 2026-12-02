@@ -41,7 +41,7 @@
         <a href="courses.html">Courses</a>
         <div class="nav-dropdown" data-nav-dropdown>
           <button type="button" class="nav-dropdown__trigger" aria-expanded="false" aria-haspopup="true">
-            <span>Library</span>
+            <span>Read</span>
             <svg class="nav-dropdown__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -78,7 +78,7 @@
       <li><a href="courses.html">Courses &amp; Series <span class="arrow">&rarr;</span></a></li>
       <li class="mobile-dropdown" data-mobile-dropdown>
         <button type="button" class="mobile-dropdown__trigger" aria-expanded="false">
-          <span>Library</span>
+          <span>Read</span>
           <svg class="mobile-dropdown__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -221,6 +221,20 @@
     </section>
 
     
+    <!-- PODCAST AUDIO EPISODES (Streamed Publicly via Worker /api/audio/... from R2 MEDIA_BUCKET) -->
+    <section id="duburi-podcasts-section" class="section section--white duburi-podcasts-section" hidden>
+      <div class="container">
+        <div class="section-intro">
+          <span class="eyebrow eyebrow--coral reveal">Duburi Audio &middot; Podcasts</span>
+          <h2 class="h2" data-water-heading>Listen in stillness.</h2>
+          <p class="lead" data-water-prose>
+            Reflections and audio episodes streamed directly from the Duburi audio sanctuary.
+          </p>
+        </div>
+        <div id="duburi-podcasts-list" class="podcast-episodes-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
   <section class="section section--ocean ocean-canvas-wrap closing-cta">
     <canvas class="water-wave-canvas" aria-hidden="true"></canvas>
     <svg class="ocean-contour ocean-contour--top-right ocean-contour--on-ocean" viewBox="0 0 420 420" fill="none" aria-hidden="true">
@@ -288,6 +302,6 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js" defer></script>
+  <script src="assets/js/duburi-v45.js?v=76" defer></script>
 </body>
 </html>

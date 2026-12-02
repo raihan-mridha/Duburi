@@ -14,8 +14,11 @@ CREATE TABLE IF NOT EXISTS books (
   cover_title TEXT NOT NULL DEFAULT '',
   cover_subtitle TEXT NOT NULL DEFAULT '',
   cover_author TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'Reflections',
   formatting TEXT NOT NULL DEFAULT '',
   featured INTEGER NOT NULL DEFAULT 0,
+  access_level TEXT NOT NULL DEFAULT 'members',
+  allowed_users TEXT NOT NULL DEFAULT '[]',
   status TEXT NOT NULL DEFAULT 'published',
   created_at TEXT NOT NULL
 );
@@ -40,7 +43,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_book_pages_order ON book_pages(book_id, pa
 -- ==========================================================================
 -- Pre-Populated Dummy Test Book (Front Cover + 6 Rich Bilingual Pages + Back Cover)
 -- ==========================================================================
-INSERT OR IGNORE INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, cover_title, cover_subtitle, cover_author, featured, status, created_at) VALUES (
+INSERT OR IGNORE INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, cover_title, cover_subtitle, cover_author, category, featured, status, created_at) VALUES (
   'book-surface-to-depth',
   'from-the-surface-to-the-depth',
   'From the Surface to the Depth',
@@ -51,6 +54,7 @@ INSERT OR IGNORE INTO books (id, slug, title_en, title_bn, author_en, author_bn,
   'From the Surface to the Depth',
   'অগভীরতা থেকে গভীরতায়',
   'Duburi',
+  'Reflections',
   1,
   'published',
   '2026-12-01T00:00:00.000Z'
@@ -178,4 +182,12 @@ Treat your own heart with that same dignified patience. Whenever you slip, decli
 নিজের হৃদয়ের সঙ্গেও সেই মর্যাদাপূর্ণ ধৈর্য রাখুন। যখনই পা পিছলে যাবে, হতাশার আমন্ত্রণ ফিরিয়ে দিন। নতুন করে ওযু করুন, আশাবাদী হৃদয়ে *আস্তাগফিরুল্লাহ* বলুন এবং শান্তভাবে পরবর্তী ছোট্ট পদক্ষেপটি নিন।
 
 > আজ রাতেই পুরো জীবন বদলে ফেলতে হবে না। গতকালের চেয়ে কেবল এক স্তর গভীরে নামুন—অগভীরতা ছেড়ে গভীরতার প্রশান্ত আলোয়।'
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,
+  name TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(kind, name)
 );

@@ -2748,3 +2748,74 @@ body.page-book-reader[data-reader-size="3xl"] .book-page__body { font-size: 1.62
 body.page-book-reader[data-reader-size="4xl"] .book-page__body { font-size: 1.82rem;  line-height: 1.56; }
 body.page-book-reader[data-reader-size="5xl"] .book-page__body { font-size: 2.02rem;  line-height: 1.52; }
 body.page-book-reader[data-reader-size="6xl"] .book-page__body { font-size: 2.24rem;  line-height: 1.46; }
+/* ==========================================================================
+   v75 — FULL-SCREEN BOOK READER LOGIN & PRIVATE ACCESS GATE (book.html)
+   ========================================================================== */
+.book-shell--gated {
+  width: min(920px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+  transform: none !important;
+}
+
+.book-shell--gated .book-desk-shadow {
+  display: none;
+}
+
+.book-shell--gated .book-flip-stage {
+  width: 100% !important;
+  height: auto !important;
+  cursor: default;
+}
+
+.book-access-gate-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(1.5rem, 3.5vw, 2.75rem);
+  align-items: center;
+  justify-items: center;
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+@media (min-width: 780px) {
+  .book-access-gate-wrap {
+    grid-template-columns: 240px minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+.book-access-gate-preview {
+  width: min(210px, 56vw);
+}
+
+@media (min-width: 780px) {
+  .book-access-gate-preview {
+    width: 230px;
+  }
+}
+
+.book-access-gate-card {
+  width: 100%;
+  padding: clamp(1.75rem, 3.5vw, 2.75rem);
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(5, 74, 99, 0.14);
+  box-shadow: 0 22px 54px -22px rgba(2, 26, 38, 0.24);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.8rem;
+}
+
+.book-access-gate-card--only {
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+body.reader-theme-dark .book-access-gate-card {
+  background: rgba(26, 32, 36, 0.96);
+  border-color: rgba(232, 228, 220, 0.16);
+}

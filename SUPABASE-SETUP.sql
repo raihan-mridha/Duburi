@@ -395,3 +395,7 @@ create policy "Bookmarks self access"
   on public.bookmarks for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- v75: Member-Only Login Gate & Per-Content Private User Access Control
+alter table public.writings add column if not exists access_level text not null default 'members';
+alter table public.writings add column if not exists allowed_users jsonb not null default '[]'::jsonb;

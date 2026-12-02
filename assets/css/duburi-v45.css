@@ -14062,3 +14062,2589 @@ body.page-writing-reader.reader-theme-offwhite .reader-paper-section {
   height: 40px;
   font-size: 1.1rem;
 }
+/* ==========================================================================
+   v69 — COMPACT HALF-HEIGHT COVER BANNERS FOR WRITINGS & BOOKS PAGES
+         (Reveals Books & Writings Immediately Below Above-the-Fold!)
+   ========================================================================== */
+
+/* Shared Compact Wave Separator inside Half-Height Cover Banners */
+.writings-cover--compact .wave-separator,
+.books-hero-cover--compact .wave-separator {
+  height: clamp(26px, 3.2vw, 42px);
+}
+
+/* Tighten top padding of content section directly following compact banners */
+.writings-cover--compact + .section,
+.books-hero-cover--compact + .section {
+  padding-top: clamp(2.1rem, 3.6vw, 3.25rem);
+}
+
+/* 1. WRITINGS PAGE: HALF-HEIGHT FULL-BLEED OCEAN-DROP COVER BANNER */
+.page-hero.writings-cover--compact {
+  padding-top: clamp(1.85rem, 3.2vw, 2.85rem);
+  padding-bottom: 0;
+  background-color: #02202E;
+  background-image: url('../img/illus-writings-ocean-drop.svg?v=69');
+  background-size: cover;
+  background-position: 76% 52%;
+  background-repeat: no-repeat;
+  color: #FFFFFF;
+}
+
+.writings-cover--compact .water-wave-canvas {
+  z-index: 1;
+}
+
+.writings-cover__inner {
+  padding-bottom: clamp(2rem, 3.6vw, 3.1rem);
+}
+
+.writings-cover__copy {
+  max-width: min(56%, 36rem);
+  text-align: left;
+}
+
+.writings-cover__copy .motto-line {
+  margin-bottom: 0.75rem;
+}
+
+.writings-cover__quote {
+  font-size: clamp(1.75rem, 3.05vw, 2.7rem) !important;
+  line-height: 1.12 !important;
+  letter-spacing: -0.022em;
+  max-width: 19ch !important;
+  margin-bottom: 0.78rem !important;
+  color: #FFFFFF;
+  text-shadow: 0 3px 20px rgba(1, 16, 24, 0.45);
+}
+
+.writings-cover__lead {
+  font-size: clamp(0.92rem, 0.9rem + 0.16vw, 1.03125rem) !important;
+  line-height: 1.56 !important;
+  max-width: 40ch !important;
+  color: rgba(235, 247, 251, 0.90) !important;
+  margin: 0;
+  text-shadow: 0 2px 12px rgba(1, 16, 24, 0.40);
+}
+
+@media (max-width: 767px) {
+  .page-hero.writings-cover--compact {
+    padding-top: 1.5rem;
+    background-position: 78% 55%;
+  }
+  .writings-cover__inner {
+    padding-bottom: 1.65rem;
+  }
+  .writings-cover__copy {
+    max-width: 68%;
+  }
+  .writings-cover__quote {
+    font-size: clamp(1.42rem, 5.4vw, 1.85rem) !important;
+    line-height: 1.15 !important;
+  }
+  .writings-cover__lead {
+    font-size: 0.88rem !important;
+  }
+}
+
+/* 2. BOOKS PAGE: COMPACT HALF-HEIGHT LOWER-SHELF COVER BANNER
+      (Arabic Calligraphy + Short Quote Positioned Cleanly ABOVE the Open Book!) */
+.page-hero.books-hero-cover--compact {
+  padding-top: clamp(1.35rem, 2.3vw, 2.05rem);
+  padding-bottom: 0;
+  background-color: #02202E;
+  background-image: url('../img/illus-books-library-cover.svg?v=69');
+  background-size: cover;
+  background-position: center bottom;
+  background-repeat: no-repeat;
+}
+
+.books-hero-cover--compact .books-hero-inner {
+  padding-top: 0;
+  /* Leaves clean open-book showcase zone directly below the text with zero overlap! */
+  padding-bottom: clamp(5.8rem, 10vw, 8.2rem);
+}
+
+.books-hero-cover--compact .books-hero-arabic {
+  font-size: clamp(1.5rem, 2.75vw, 2.25rem);
+  line-height: 1.6;
+  margin-bottom: 0.25rem;
+}
+
+.books-hero-cover--compact .books-hero-divider {
+  width: 52px;
+  margin-bottom: clamp(0.65rem, 1.3vw, 1rem);
+}
+
+.books-hero-cover--compact .books-hero-quote {
+  font-size: clamp(1.65rem, 3.05vw, 2.65rem) !important;
+  line-height: 1.12 !important;
+  max-width: 24ch !important;
+  margin: 0 auto 0.55rem !important;
+}
+
+.books-hero-cover--compact .books-hero-sub {
+  font-size: clamp(0.75rem, 0.95vw, 0.86rem);
+  letter-spacing: 0.11em;
+}
+
+@media (max-width: 640px) {
+  .page-hero.books-hero-cover--compact {
+    padding-top: 1.25rem;
+    background-size: auto 100%;
+    background-position: center bottom;
+  }
+  .books-hero-cover--compact .books-hero-inner {
+    padding-bottom: 5.4rem;
+  }
+  .books-hero-cover--compact .books-hero-arabic {
+    font-size: clamp(1.42rem, 6.2vw, 1.8rem);
+    line-height: 1.55;
+  }
+  .books-hero-cover--compact .books-hero-quote {
+    font-size: clamp(1.42rem, 5.6vw, 1.85rem) !important;
+    max-width: 18ch !important;
+  }
+}
+/* ==========================================================================
+   v70 — DESKTOP-ONLY PROPORTION REFINEMENTS (ZERO MOBILE CHANGES!)
+   1. Books Cover (min-width: 768px): Slight height increase so subtitle sits
+      cleanly above the open book with zero overlap across all desktop widths.
+   2. Writings Cover (min-width: 768px): Water drop shifted cleanly below the
+      navbar (posY: 18%) & quote widened to 2 crisp lines reaching mid-screen.
+   3. Admin Studio (min-width: 1024px): Wider sidebar + higher lower white
+      dashboard panel shrinking the cover proportionally (preserving exact
+      uncropped aspect framing while revealing Editorial Dashboard & Total
+      Writings stats above the fold!).
+   ========================================================================== */
+
+@media (min-width: 768px) {
+  /* 1. BOOKS PAGE DESKTOP COVER: CLEAR SUBTITLE ABOVE OPEN BOOK */
+  .page-hero.books-hero-cover--compact {
+    padding-top: clamp(1.5rem, 2.35vw, 2.2rem);
+  }
+
+  .books-hero-cover--compact .books-hero-inner {
+    padding-bottom: clamp(7.6rem, 10.8vw, 13.5rem);
+  }
+
+  /* 2. WRITINGS PAGE DESKTOP COVER: DROP BELOW HEADER + 2-LINE WIDE QUOTE */
+  .page-hero.writings-cover--compact {
+    padding-top: clamp(2.15rem, 3.2vw, 3.1rem);
+    background-position: 76% 18%;
+  }
+
+  .writings-cover--compact .writings-cover__inner {
+    padding-bottom: clamp(2.45rem, 3.8vw, 3.55rem);
+  }
+
+  .writings-cover--compact .writings-cover__copy {
+    max-width: min(62%, 44rem);
+  }
+
+  .writings-cover--compact .writings-cover__quote {
+    font-size: clamp(1.9rem, 2.75vw, 2.75rem) !important;
+    line-height: 1.13 !important;
+    max-width: 31ch !important;
+  }
+
+  .writings-cover--compact .writings-cover__lead {
+    max-width: 52ch !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* 3. ADMIN STUDIO DESKTOP: WIDER SIDEBAR + PROPORTIONALLY SHRUNK COVER
+        SO TOTAL WRITINGS METRICS ARE VISIBLE ABOVE THE FOLD WITH ZERO CROP! */
+  .studio-workbench {
+    grid-template-columns: clamp(330px, 31vw, 600px) minmax(0, 1fr);
+  }
+
+  .studio-sidebar {
+    padding: 2.15rem clamp(1.65rem, 2.8vw, 2.85rem) 2rem;
+  }
+
+  /* Preserves the exact uncropped framing of the pomegranate & crown cover
+     while scaling cleanly down as the sidebar widens from the left */
+  .admin-hero-cover {
+    aspect-ratio: 2.385 / 1;
+    min-height: 0;
+    max-height: 555px;
+    background-size: cover;
+    background-position: center 46%;
+  }
+
+  /* Pull lower white dashboard panel higher up so Total Writings is clearly visible */
+  .studio-canvas {
+    padding-top: clamp(1.45rem, 2.2vw, 2rem);
+  }
+
+  .studio-page-head {
+    margin-bottom: clamp(1.15rem, 1.8vw, 1.65rem);
+  }
+}
+/* ==========================================================================
+   v71 — WRITING PREVIEW 2-LINE EXCERPT & LARGER LOWER ICONS,
+         ADMIN 3-BOX SIDEBAR GRID, BIGGER STUDIO BRAND & COVER IDENTITY,
+         AND STRONGER ICONIC MOBILE ADMIN BAR
+   ========================================================================== */
+
+/* 1. WRITING PREVIEW CARD: STRICT 2-LINE EXCERPT + LARGER, CRISP LOWER META */
+.writing-card--editorial .writing-card__desc {
+  -webkit-line-clamp: 2;
+  line-height: 1.72;
+  margin-bottom: 1.35rem;
+}
+
+.writing-card--editorial .wc-meta-block {
+  padding-top: 1.25rem;
+  gap: 0.95rem;
+  margin-bottom: 1.45rem;
+}
+
+.writing-card--editorial .writing-card__author {
+  gap: 0.88rem;
+  font-size: 1.02rem;
+  color: #4A6370;
+}
+
+.writing-card--editorial .wc-author-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  font-size: 1.12rem;
+}
+
+.writing-card--editorial .wc-author-avatar--logo svg {
+  width: 25px;
+  height: 25px;
+}
+
+.writing-card--editorial .writing-card__author .duburi-badge--sm {
+  font-size: 0.8rem;
+  padding: 0.24rem 0.68rem;
+  gap: 0.34rem;
+}
+
+.writing-card--editorial .writing-card__author .duburi-badge--sm svg {
+  width: 14px;
+  height: 14px;
+}
+
+.writing-card--editorial .wc-details-row {
+  gap: 0.65rem 1.75rem;
+  font-size: 0.98rem;
+  font-weight: 500;
+  color: #4A6370;
+}
+
+.writing-card--editorial .wc-detail-item {
+  gap: 0.56rem;
+}
+
+.writing-card--editorial .wc-detail-item svg {
+  width: 20px;
+  height: 20px;
+  color: #5C7785;
+}
+
+.writing-card--editorial .wc-fav-btn svg {
+  width: 24px;
+  height: 24px;
+}
+
+@media (min-width: 1100px) {
+  .home-featured-grid--3 .writing-card--editorial .writing-card__author {
+    font-size: 0.98rem;
+    gap: 0.8rem;
+  }
+  .home-featured-grid--3 .writing-card--editorial .wc-author-avatar {
+    width: 42px;
+    height: 42px;
+  }
+  .home-featured-grid--3 .writing-card--editorial .wc-author-avatar--logo svg {
+    width: 24px;
+    height: 24px;
+  }
+  .home-featured-grid--3 .writing-card--editorial .wc-details-row {
+    font-size: 0.95rem;
+    gap: 0.55rem 1.4rem;
+  }
+  .home-featured-grid--3 .writing-card--editorial .wc-detail-item svg {
+    width: 19px;
+    height: 19px;
+  }
+  .home-featured-grid--3 .writing-card--editorial .wc-fav-btn svg {
+    width: 23px;
+    height: 23px;
+  }
+}
+
+/* 2. ADMIN PANEL COVER IDENTITY: BIGGER LOGO, NAME, BADGE, EMAIL & EDIT BUTTON */
+.admin-hero-cover__inner {
+  padding: clamp(1.6rem, 3.2vw, 2.75rem) clamp(1.35rem, 4vw, 3.5rem);
+}
+
+.admin-hero-identity {
+  gap: clamp(1.05rem, 1.8vw, 1.55rem);
+  align-items: center;
+}
+
+.admin-logo-avatar {
+  width: clamp(60px, 5.4vw, 84px);
+  height: clamp(60px, 5.4vw, 84px);
+  border-radius: clamp(18px, 1.7vw, 24px);
+  border-width: 2px;
+}
+
+.admin-logo-avatar svg {
+  width: clamp(34px, 3.2vw, 48px);
+  height: clamp(34px, 3.2vw, 48px);
+}
+
+.identity-name-badges-row {
+  gap: 0.6rem 0.9rem;
+}
+
+.admin-hero-identity__name {
+  font-size: clamp(1.75rem, 2.9vw, 2.65rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.admin-hero-cover .duburi-badge-list--on-dark .duburi-badge {
+  font-size: clamp(0.84rem, 0.98vw, 0.96rem);
+  padding: 0.34rem 0.88rem;
+  gap: 0.4rem;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.admin-hero-cover .duburi-badge-list--on-dark .duburi-badge svg {
+  width: 15px;
+  height: 15px;
+}
+
+.admin-hero-subrow {
+  gap: 0.65rem 1.05rem;
+  margin-top: 0.45rem;
+}
+
+.admin-hero-identity__email {
+  font-size: clamp(0.95rem, 1.2vw, 1.15rem);
+  font-weight: 500;
+  margin-top: 0;
+}
+
+.admin-hero-edit-name {
+  font-size: clamp(0.84rem, 0.96vw, 0.94rem);
+  padding: 0.36rem 0.95rem;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* 3. ADMIN DESKTOP SIDEBAR: BIGGER DUBURI STUDIO BRAND + 3-BOX GRID MENU */
+@media (min-width: 1024px) {
+  .studio-sidebar {
+    gap: 1.85rem;
+    padding: 2rem clamp(1.35rem, 2.2vw, 2.25rem) 2rem;
+  }
+
+  .studio-sidebar__top {
+    gap: 1.45rem;
+    padding-bottom: 1.65rem;
+  }
+
+  .studio-sidebar__brand {
+    gap: 1.05rem;
+    padding-inline: 0.15rem;
+  }
+
+  .studio-sidebar__logo {
+    width: 58px;
+    height: 58px;
+    border-radius: 17px;
+    box-shadow: 0 12px 26px -10px rgba(2, 36, 51, 0.55);
+  }
+
+  .studio-sidebar__logo svg {
+    width: 34px;
+    height: 34px;
+  }
+
+  .studio-sidebar__brand-name {
+    font-size: clamp(1.38rem, 1.55vw, 1.68rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .studio-sidebar__brand-sub {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: #4D6A78;
+    margin-top: 0.18rem;
+  }
+
+  .studio-compose-cta {
+    height: 54px;
+    font-size: 1.02rem;
+    font-weight: 600;
+  }
+
+  .studio-nav-group {
+    gap: 0.65rem;
+  }
+
+  .studio-nav-label {
+    padding-inline: 0.2rem;
+    font-size: 0.74rem;
+    letter-spacing: 0.14em;
+    color: #6B8492;
+    margin-bottom: 0.1rem;
+  }
+
+  /* 3-Column Handcrafted Grid Box Menu (Replaces Vertical List!) */
+  .studio-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.68rem;
+  }
+
+  .studio-nav__item {
+    position: relative;
+    width: 100%;
+    min-height: 96px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 1.1rem 0.55rem 0.85rem;
+    border-radius: 16px;
+    border: 1.5px solid rgba(5, 74, 99, 0.10);
+    background: #F7FAFC;
+    color: #2E4A58;
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.24;
+    text-align: center;
+    text-decoration: none;
+    box-shadow: 0 2px 6px rgba(3, 42, 58, 0.03);
+    transition: transform 0.22s var(--ease-wave), background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
+  }
+
+  .studio-nav__item[hidden] {
+    display: none !important;
+  }
+
+  .studio-nav__left {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.52rem;
+    width: 100%;
+  }
+
+  .studio-nav__left span {
+    display: block;
+    width: 100%;
+    word-break: break-word;
+  }
+
+  .studio-nav__item svg {
+    width: 23px;
+    height: 23px;
+    color: #086382;
+  }
+
+  .studio-nav__count {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: #46606D;
+    background: #E6EFF4;
+    border-radius: var(--radius-pill);
+  }
+
+  .studio-nav__item:hover {
+    background: #FFFFFF;
+    border-color: rgba(5, 74, 99, 0.28);
+    color: #031F2C;
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -14px rgba(3, 42, 58, 0.26);
+  }
+
+  .studio-nav__item:hover svg {
+    color: #04364A;
+  }
+
+  .studio-nav__item.is-active {
+    background: linear-gradient(155deg, #06506A 0%, #032B3B 100%);
+    border-color: #032B3B;
+    color: #FFFFFF;
+    font-weight: 600;
+    box-shadow: 0 12px 26px -12px rgba(3, 40, 56, 0.52);
+  }
+
+  .studio-nav__item.is-active::before {
+    display: none;
+  }
+
+  .studio-nav__item.is-active svg {
+    color: #8CE2EC;
+  }
+
+  .studio-nav__item.is-active .studio-nav__count {
+    background: rgba(255, 255, 255, 0.20);
+    color: #FFFFFF;
+    box-shadow: none;
+  }
+
+  .studio-sidebar__foot {
+    padding-top: 1.25rem;
+  }
+
+  .studio-signout-btn {
+    justify-content: center;
+    padding: 0.88rem 1rem;
+    border-radius: 14px;
+    border: 1px solid rgba(5, 74, 99, 0.12);
+    background: #FAFBFD;
+    font-weight: 600;
+  }
+}
+
+/* 4. ADMIN MOBILE NAVIGATION BAR: TALLER, CRISP ICONS & STRONGER ACTIVE STATE */
+@media (max-width: 1023px) {
+  .studio-mobile-bar {
+    padding: 1.15rem clamp(1rem, 4vw, 2rem) 1.1rem;
+    gap: 0.95rem 1rem;
+    background: #FFFFFF;
+    border-bottom: 1.5px solid rgba(5, 74, 99, 0.11);
+    box-shadow: 0 8px 24px -16px rgba(3, 38, 54, 0.14);
+  }
+
+  .studio-mobile-tabs {
+    width: 100%;
+    padding: 5px;
+    gap: 0.36rem;
+    border-radius: 18px;
+    background: #EAF1F5;
+    border: 1px solid rgba(5, 74, 99, 0.12);
+  }
+
+  .studio-mobile-tab {
+    height: 44px;
+    padding: 0 1.05rem;
+    border-radius: 13px;
+    color: #365260;
+    font-size: 0.93rem;
+    font-weight: 600;
+    gap: 0.46rem;
+    white-space: nowrap;
+  }
+
+  .studio-mobile-tab svg {
+    width: 17px;
+    height: 17px;
+    color: #5C7785;
+    flex-shrink: 0;
+    transition: color 0.2s ease;
+  }
+
+  .studio-mobile-tab.is-active {
+    background: linear-gradient(155deg, #06506A 0%, #032B3B 100%);
+    color: #FFFFFF;
+    font-weight: 600;
+    box-shadow: 0 6px 16px -6px rgba(3, 40, 56, 0.48);
+  }
+
+  .studio-mobile-tab.is-active svg {
+    color: #8CE2EC;
+  }
+
+  .studio-mobile-utils {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 0.65rem;
+  }
+
+  .studio-mobile-util {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    height: 36px;
+    padding: 0 0.92rem;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(5, 74, 99, 0.16);
+    background: #F4F8FA;
+    color: #053A4E;
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .studio-mobile-util svg {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+  }
+
+  .studio-mobile-util--out {
+    background: #FFF6F2;
+    border-color: rgba(204, 71, 10, 0.22);
+    color: #A83705;
+    font-weight: 600;
+  }
+}
+/* ==========================================================================
+   v72 — ADMIN SIDEBAR -17.5% + EXACT POMEGRANATE/CROWN FRAMING &
+         PORTRAIT EDITORIAL WRITING PREVIEW CARD (BLACK BORDER, LOW SHADOW)
+   ========================================================================== */
+
+/* 1. ADMIN DESKTOP SIDEBAR (-17.5% WIDTH) + UNCROPPED CROWN & SEEDS COVER */
+@media (min-width: 1024px) {
+  .studio-workbench {
+    grid-template-columns: clamp(280px, 25.5vw, 490px) minmax(0, 1fr);
+  }
+
+  .studio-sidebar {
+    padding: 1.85rem clamp(1.1rem, 1.7vw, 1.75rem) 1.85rem;
+    gap: 1.65rem;
+  }
+
+  .studio-nav {
+    gap: 0.56rem;
+  }
+
+  .studio-nav__item {
+    min-height: 88px;
+    padding: 1rem 0.42rem 0.78rem;
+    font-size: 0.79rem;
+    border-radius: 14px;
+  }
+
+  .studio-nav__item svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  /* Mathematically framed for native 1672x941 AVIF:
+     - Preserves identical lower white panel height (~550px max cover height)
+     - background-position: center 44% keeps +4.9% headroom above crown tip
+       (zero top crop!) and keeps ALL bottom pomegranate seeds clearly visible
+       while trimming only the extra dark wood margin below the seeds */
+  .admin-hero-cover {
+    aspect-ratio: 2.60 / 1;
+    min-height: 0;
+    max-height: 550px;
+    background-size: cover;
+    background-position: center 44%;
+  }
+}
+
+/* 2. WRITING PREVIEW CARD: PORTRAIT EDITORIAL PROPORTIONS, HARD BLACK BORDER,
+      SUBTLE LOW SHADOW (READS LIKE A PUBLICATION, NOT A PUFFY COURSE CARD!) */
+.writing-card--editorial {
+  background: var(--paper-surface);
+  border: 1.5px solid #16181A;
+  border-radius: 20px;
+  padding: 13px;
+  box-shadow: 0 2px 6px rgba(10, 14, 18, 0.05);
+  transition: transform 0.3s var(--ease-wave), border-color 0.22s ease, box-shadow 0.3s ease;
+}
+
+.writing-card--editorial:hover {
+  transform: translateY(-2px);
+  border-color: #000000;
+  box-shadow: 0 7px 16px -6px rgba(10, 14, 18, 0.11);
+}
+
+.writing-card--editorial .wc-hero {
+  border-radius: 13px;
+}
+
+@media (min-width: 640px) {
+  .writing-card--editorial {
+    border-radius: 22px;
+    padding: 14px;
+  }
+  .writing-card--editorial .wc-hero {
+    border-radius: 14px;
+  }
+}
+
+/* Portrait Desktop Proportions Across Writings Feed, Featured Grid & Reader More */
+@media (min-width: 780px) {
+  .writings-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 392px));
+    justify-content: start;
+    gap: clamp(1.65rem, 2.4vw, 2.25rem);
+  }
+
+  .writing-card--editorial {
+    width: 100%;
+    max-width: 392px;
+  }
+
+  .writing-card--editorial .wc-hero {
+    min-height: 325px;
+  }
+
+  .writing-card--editorial .wc-content {
+    padding: 1.45rem 0.65rem 0.5rem;
+  }
+
+  .writing-card--editorial .writing-card__title {
+    font-size: clamp(1.38rem, 1.55vw, 1.66rem);
+  }
+
+  .writing-card--editorial .wc-cta-btn {
+    height: 48px;
+    font-size: 0.96rem;
+  }
+
+  .writing-card--editorial .wc-fav-btn {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+/* 3-Column Portrait Grid on Desktop Writings Feed (writings.html) */
+@media (min-width: 1080px) {
+  #writings-grid.writings-grid--2 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: clamp(1.5rem, 2.2vw, 2.05rem);
+  }
+
+  #writings-grid .writing-card--editorial {
+    max-width: 100%;
+  }
+
+  .home-featured-grid--3 .writing-card--editorial {
+    max-width: 100%;
+    padding: 13px;
+  }
+
+  .home-featured-grid--3 .writing-card--editorial .wc-hero {
+    min-height: 310px;
+  }
+}
+
+/* Crisp Editorial Dark-Mode Border & Subtle Shadow on writing.html */
+body.reader-theme-dark .writing-card--editorial {
+  background: #1B2125;
+  border: 1.5px solid rgba(232, 228, 220, 0.30);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.24);
+}
+
+body.reader-theme-dark .writing-card--editorial:hover {
+  border-color: rgba(232, 228, 220, 0.52);
+  box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.36);
+}
+/* ==========================================================================
+   v73 — SOFTER GRAY WRITING CARD BORDER + SUBTLE SHADOW,
+         TIGHTER GAP BELOW WRITINGS & BOOKS COVERS,
+         AND CUSTOM CATEGORIES MANAGER STYLES
+   ========================================================================== */
+
+/* 1. SOFTER EDITORIAL GRAY BORDER & SUBTLE GROUNDED SHADOW ON WRITING CARDS */
+.writing-card--editorial {
+  border: 1px solid #CFD6DB;
+  box-shadow:
+    0 2px 6px rgba(15, 34, 46, 0.045),
+    0 10px 24px -12px rgba(15, 34, 46, 0.085);
+}
+
+.writing-card--editorial:hover {
+  transform: translateY(-2px);
+  border-color: #ABB7BF;
+  box-shadow:
+    0 4px 12px rgba(15, 34, 46, 0.07),
+    0 16px 30px -12px rgba(15, 34, 46, 0.12);
+}
+
+body.reader-theme-dark .writing-card--editorial {
+  border: 1px solid rgba(232, 228, 220, 0.16);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+body.reader-theme-dark .writing-card--editorial:hover {
+  border-color: rgba(232, 228, 220, 0.30);
+  box-shadow: 0 8px 22px -6px rgba(0, 0, 0, 0.38);
+}
+
+/* 2. REDUCE HUGE GAP BELOW WRITINGS & BOOKS COVERS (BEAT .page-editorial SPECIFICITY!) */
+.page-editorial .writings-cover--compact + .section:not(.page-hero),
+.page-editorial .books-hero-cover--compact + .section:not(.page-hero) {
+  padding-top: clamp(1.35rem, 2.4vw, 2.25rem);
+}
+
+.writings-cover--compact + .section .quick-composer-wrap {
+  margin-bottom: clamp(1.65rem, 2.8vw, 2.35rem);
+}
+
+.books-hero-cover--compact + .section .section-intro {
+  margin-bottom: 0;
+}
+
+.books-toolbar {
+  margin-top: clamp(1.35rem, 2.4vw, 2rem);
+}
+
+.books-hero-cover--compact + .section .books-shelf-wrap {
+  margin-top: clamp(1.75rem, 3.2vw, 2.65rem);
+}
+
+/* 3. ADMIN CUSTOM CATEGORIES MANAGER (WRITINGS & BOOKS) */
+.cat-mgr-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+}
+
+@media (min-width: 860px) {
+  .cat-mgr-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+
+.cat-add-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  margin-bottom: 1.35rem;
+}
+
+.cat-add-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 46px;
+  padding: 0 1rem;
+  border-radius: 13px;
+  border: 1.5px solid rgba(5, 74, 99, 0.16);
+  background: #FAFBFD;
+  color: #05202C;
+  font-size: 0.94rem;
+}
+
+.cat-add-row input:focus {
+  outline: none;
+  border-color: #054A63;
+  background: #FFFFFF;
+}
+
+.cat-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.cat-mgr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.46rem 0.6rem 0.46rem 0.95rem;
+  border-radius: var(--radius-pill);
+  background: #EFF5F8;
+  border: 1px solid rgba(5, 74, 99, 0.14);
+  color: #042E3F;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.cat-mgr-pill__del {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(5, 74, 99, 0.08);
+  color: #46606D;
+  font-size: 1rem;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.18s, color 0.18s;
+}
+
+.cat-mgr-pill__del:hover {
+  background: #CC470A;
+  color: #FFFFFF;
+}
+/* ==========================================================================
+   v74 — PURE MILK-WHITE & PITCH-BLACK NEOMORPHIC ADMIN & MEMBER DASHBOARDS
+         - Strictly scoped ONLY to .admin-studio-shell (admin.html & account.html)
+           and #admin-delete-modal — ZERO impact on any other site page!
+         - Clean milk pure white (#F2F2F5) surfaces + authentic raised & inset
+           dual neomorphic shadows + hard dark pitch-black (#09090B) text & icons
+         - Spacious, calm, larger typography & breathing room across desktop & mobile
+         - Admin Cover cropped cleanly from bottom right up to ~3px below
+           the pomegranate fruit body with ZERO top crown crop
+   ========================================================================== */
+
+.admin-studio-shell {
+  --neo-bg: #F2F2F5;
+  --neo-surface: #F4F4F7;
+  --neo-surface-hi: #FAFAFC;
+  --neo-surface-lo: #EBEBF0;
+  --neo-ink: #09090B;
+  --neo-ink-soft: #3F3F46;
+  --neo-ink-muted: #52525B;
+  --neo-border: rgba(255, 255, 255, 0.85);
+  --neo-border-subtle: rgba(9, 9, 11, 0.08);
+  --neo-raise-lg:
+    -10px -10px 24px #FFFFFF,
+    10px 10px 24px rgba(10, 10, 14, 0.11),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.92);
+  --neo-raise-md:
+    -6px -6px 14px #FFFFFF,
+    6px 6px 15px rgba(10, 10, 14, 0.10),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.92);
+  --neo-raise-sm:
+    -4px -4px 9px #FFFFFF,
+    4px 4px 10px rgba(10, 10, 14, 0.09),
+    inset 1px 1px 0 rgba(255, 255, 255, 0.90);
+  --neo-inset:
+    inset 4px 4px 9px rgba(10, 10, 14, 0.10),
+    inset -4px -4px 9px #FFFFFF;
+  --neo-inset-sm:
+    inset 3px 3px 6px rgba(10, 10, 14, 0.09),
+    inset -3px -3px 6px #FFFFFF;
+  --neo-black-grad: linear-gradient(145deg, #1E1E22 0%, #060608 100%);
+  --neo-black-shadow:
+    -5px -5px 12px #FFFFFF,
+    6px 8px 18px rgba(0, 0, 0, 0.28),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.16);
+
+  background-color: var(--neo-bg) !important;
+  color: var(--neo-ink) !important;
+}
+
+.admin-studio-shell .studio-workbench {
+  background-color: var(--neo-bg);
+}
+
+/* --------------------------------------------------------------------------
+   1. ADMIN COVER PHOTO: EXACT BOTTOM CROP (~3px BELOW POMEGRANATE FRUIT BODY,
+      ZERO TOP CROWN CROP!) — DESKTOP ONLY, MOBILE STAYS UNTOUCHED
+   -------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .admin-studio-shell .admin-hero-cover {
+    aspect-ratio: 3.00 / 1;
+    min-height: 0;
+    max-height: 472px;
+    background-size: cover;
+    background-position: center 34%;
+  }
+
+  .admin-studio-shell .admin-hero-cover__inner {
+    padding: 1.55rem clamp(1.75rem, 3.6vw, 3.25rem);
+  }
+}
+
+/* Member Dashboard Hero Banner (account.html) -> Clean Matte Pitch Black */
+.admin-studio-shell .member-hero-banner {
+  background: linear-gradient(145deg, #18181C 0%, #08080A 100%);
+  color: #FFFFFF;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-studio-shell .member-avatar-squircle {
+  background: linear-gradient(145deg, #27272C 0%, #0E0E11 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+}
+
+.admin-studio-shell .member-role-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+}
+
+.admin-studio-shell .member-hero-banner .btn--coral {
+  background: #FFFFFF;
+  color: #09090B;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   2. NEOMORPHIC DESKTOP SIDEBAR (MILK WHITE + PITCH BLACK TILES & ICONS)
+   -------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .admin-studio-shell .studio-sidebar {
+    background: var(--neo-bg);
+    border-right: 1px solid rgba(9, 9, 11, 0.07);
+    box-shadow: 10px 0 30px -18px rgba(10, 10, 14, 0.14);
+    gap: 2.15rem;
+    padding: 2.2rem clamp(1.25rem, 1.9vw, 2rem) 2.2rem;
+  }
+
+  .admin-studio-shell .studio-sidebar__top {
+    gap: 1.65rem;
+    padding-bottom: 1.9rem;
+    border-bottom: 1px solid var(--neo-border-subtle);
+  }
+
+  .admin-studio-shell .studio-sidebar__logo {
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+    background: var(--neo-black-grad);
+    box-shadow: var(--neo-black-shadow);
+  }
+
+  .admin-studio-shell .studio-sidebar__brand-name {
+    color: var(--neo-ink);
+    font-size: clamp(1.45rem, 1.65vw, 1.78rem);
+    font-weight: 600;
+  }
+
+  .admin-studio-shell .studio-sidebar__brand-sub {
+    color: var(--neo-ink-soft);
+    font-size: 0.96rem;
+    font-weight: 600;
+  }
+
+  .admin-studio-shell .studio-compose-cta {
+    height: 56px;
+    border-radius: 18px;
+    background: var(--neo-black-grad);
+    color: #FFFFFF;
+    font-size: 1.05rem;
+    font-weight: 600;
+    box-shadow: var(--neo-black-shadow);
+    border: 0;
+  }
+
+  .admin-studio-shell .studio-compose-cta:hover {
+    background: linear-gradient(145deg, #27272B 0%, #09090B 100%);
+    transform: translateY(-2px);
+    box-shadow:
+      -6px -6px 14px #FFFFFF,
+      8px 12px 22px rgba(0, 0, 0, 0.34);
+  }
+
+  .admin-studio-shell .studio-nav-group {
+    gap: 0.85rem;
+  }
+
+  .admin-studio-shell .studio-nav-label {
+    color: var(--neo-ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    opacity: 0.72;
+    padding-inline: 0.25rem;
+  }
+
+  /* Calm, spacious 2-col on medium laptops, 3-col on wide desktop so tile labels breathe */
+  .admin-studio-shell .studio-nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  @media (min-width: 1480px) {
+    .admin-studio-shell .studio-nav {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.82rem;
+    }
+  }
+
+  .admin-studio-shell .studio-nav__item {
+    min-height: 102px;
+    padding: 1.15rem 0.65rem 0.9rem;
+    border-radius: 18px;
+    border: 1px solid var(--neo-border);
+    background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+    color: var(--neo-ink);
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.25;
+    box-shadow: var(--neo-raise-md);
+    transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease, color 0.22s ease;
+  }
+
+  .admin-studio-shell .studio-nav__item svg {
+    width: 24px;
+    height: 24px;
+    color: var(--neo-ink);
+    stroke-width: 2;
+  }
+
+  .admin-studio-shell .studio-nav__count {
+    top: 8px;
+    right: 8px;
+    min-width: 24px;
+    height: 24px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--neo-ink);
+    background: var(--neo-bg);
+    box-shadow: var(--neo-inset-sm);
+  }
+
+  .admin-studio-shell .studio-nav__count--alert {
+    background: var(--neo-ink) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.26) !important;
+  }
+
+  .admin-studio-shell .studio-nav__item:hover {
+    background: linear-gradient(145deg, #FFFFFF 0%, #EFEFF3 100%);
+    border-color: #FFFFFF;
+    color: #000000;
+    transform: translateY(-2px);
+    box-shadow:
+      -8px -8px 18px #FFFFFF,
+      8px 10px 20px rgba(10, 10, 14, 0.14);
+  }
+
+  .admin-studio-shell .studio-nav__item:hover svg {
+    color: #000000;
+  }
+
+  .admin-studio-shell .studio-nav__item.is-active {
+    background: var(--neo-black-grad);
+    border-color: #09090B;
+    color: #FFFFFF;
+    box-shadow: var(--neo-black-shadow);
+  }
+
+  .admin-studio-shell .studio-nav__item.is-active svg {
+    color: #FFFFFF;
+  }
+
+  .admin-studio-shell .studio-nav__item.is-active .studio-nav__count {
+    background: rgba(255, 255, 255, 0.18);
+    color: #FFFFFF;
+    box-shadow: none;
+  }
+
+  .admin-studio-shell .studio-sidebar__foot {
+    border-top: 1px solid var(--neo-border-subtle);
+    padding-top: 1.5rem;
+  }
+
+  .admin-studio-shell .studio-signout-btn {
+    height: 50px;
+    border-radius: 16px;
+    border: 1px solid var(--neo-border);
+    background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+    color: var(--neo-ink);
+    font-size: 0.96rem;
+    font-weight: 600;
+    box-shadow: var(--neo-raise-sm);
+  }
+
+  .admin-studio-shell .studio-signout-btn:hover {
+    background: var(--neo-black-grad);
+    color: #FFFFFF;
+    box-shadow: var(--neo-black-shadow);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   3. NEOMORPHIC MOBILE STUDIO BAR (MILK WHITE + PITCH BLACK, ZERO BREAKAGE)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1023px) {
+  .admin-studio-shell .studio-mobile-bar {
+    padding: 1.25rem clamp(1rem, 4vw, 1.75rem) 1.2rem;
+    gap: 1.05rem;
+    background: var(--neo-bg);
+    border-bottom: 1px solid var(--neo-border-subtle);
+    box-shadow: 0 10px 24px -16px rgba(10, 10, 14, 0.15);
+  }
+
+  .admin-studio-shell .studio-mobile-tabs {
+    padding: 7px;
+    gap: 0.5rem;
+    border-radius: 20px;
+    background: var(--neo-surface-lo);
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow: var(--neo-inset);
+  }
+
+  .admin-studio-shell .studio-mobile-tab {
+    height: 46px;
+    padding: 0 1.1rem;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--neo-ink);
+    font-size: 0.96rem;
+    font-weight: 600;
+    gap: 0.48rem;
+  }
+
+  .admin-studio-shell .studio-mobile-tab svg {
+    width: 18px;
+    height: 18px;
+    color: var(--neo-ink);
+    stroke-width: 2;
+  }
+
+  .admin-studio-shell .studio-mobile-tab.is-active {
+    background: var(--neo-black-grad);
+    color: #FFFFFF;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+  }
+
+  .admin-studio-shell .studio-mobile-tab.is-active svg {
+    color: #FFFFFF;
+  }
+
+  .admin-studio-shell .mob-count-pill {
+    background: var(--neo-ink);
+    color: #FFFFFF;
+  }
+
+  .admin-studio-shell .studio-mobile-tab.is-active .mob-count-pill {
+    background: #FFFFFF;
+    color: #09090B;
+  }
+
+  .admin-studio-shell .studio-mobile-util {
+    height: 40px;
+    padding: 0 1.05rem;
+    border-radius: 14px;
+    border: 1px solid var(--neo-border);
+    background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+    color: var(--neo-ink);
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: var(--neo-raise-sm);
+  }
+
+  .admin-studio-shell .studio-mobile-util--out {
+    background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+    border-color: var(--neo-border);
+    color: var(--neo-ink);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   4. SPACIOUS, BREATHING WORKSPACE CANVAS & LARGER TYPOGRAPHY
+   -------------------------------------------------------------------------- */
+.admin-studio-shell .studio-canvas {
+  background: var(--neo-bg);
+  padding: clamp(2rem, 3.8vw, 3.25rem) clamp(1.15rem, 4.2vw, 3.75rem) clamp(4.5rem, 8vw, 7rem);
+}
+
+.admin-studio-shell .studio-canvas__inner {
+  max-width: 1080px;
+}
+
+.admin-studio-shell .studio-page-head {
+  gap: 1.5rem 2.25rem;
+  margin-bottom: clamp(2rem, 3.4vw, 2.85rem);
+}
+
+.admin-studio-shell .studio-kicker {
+  color: var(--neo-ink-soft);
+  font-size: clamp(0.84rem, 1vw, 0.94rem);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  margin-bottom: 0.55rem;
+}
+
+.admin-studio-shell .studio-page-title {
+  color: var(--neo-ink);
+  font-size: clamp(2.15rem, 3.6vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+/* --------------------------------------------------------------------------
+   5. NEOMORPHIC METRIC TILES (SEPARATE RAISED MILK-WHITE BLOCKS!)
+   -------------------------------------------------------------------------- */
+.admin-studio-shell .studio-metrics {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  gap: clamp(1rem, 2vw, 1.5rem);
+  margin-bottom: clamp(2rem, 3.4vw, 2.85rem);
+  overflow: visible;
+}
+
+@media (min-width: 760px) {
+  .admin-studio-shell .studio-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.admin-studio-shell .studio-metric {
+  padding: clamp(1.35rem, 2.4vw, 1.85rem) clamp(1.3rem, 2.2vw, 1.75rem);
+  border-radius: 24px;
+  border: 1px solid var(--neo-border);
+  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+  box-shadow: var(--neo-raise-md);
+}
+
+.admin-studio-shell .studio-metric + .studio-metric {
+  border-left: 1px solid var(--neo-border);
+  border-top: 1px solid var(--neo-border);
+}
+
+.admin-studio-shell .studio-metric__label {
+  color: var(--neo-ink-soft);
+  font-size: clamp(0.92rem, 1.05vw, 1rem);
+  font-weight: 600;
+  margin-bottom: 0.7rem;
+}
+
+.admin-studio-shell .studio-metric__val {
+  color: var(--neo-ink);
+  font-size: clamp(2.3rem, 3.4vw, 3.05rem);
+  font-weight: 600;
+  line-height: 1.05;
+}
+
+.admin-studio-shell .studio-dot--live {
+  background: #09090B;
+}
+
+.admin-studio-shell .studio-dot--draft {
+  background: #71717A;
+}
+
+/* --------------------------------------------------------------------------
+   6. NEOMORPHIC SURFACE CARDS, FEATURED BARS, TOKEN BAR & SETTINGS STACK
+   -------------------------------------------------------------------------- */
+.admin-studio-shell .studio-settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.85rem, 3.2vw, 2.6rem);
+}
+
+.admin-studio-shell .studio-surface-card,
+.admin-studio-shell .studio-featured-bar,
+.admin-studio-shell .book-token-bar,
+.admin-studio-shell .studio-info-banner {
+  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+  border: 1px solid var(--neo-border);
+  border-radius: 28px;
+  box-shadow: var(--neo-raise-lg);
+  color: var(--neo-ink);
+}
+
+.admin-studio-shell .studio-surface-card {
+  padding: clamp(1.65rem, 3.5vw, 3.1rem);
+}
+
+.admin-studio-shell .studio-featured-bar {
+  padding: clamp(1.4rem, 2.6vw, 1.95rem) clamp(1.4rem, 2.8vw, 2.25rem);
+  margin-bottom: clamp(1.85rem, 3vw, 2.5rem);
+  gap: 1.35rem 2rem;
+}
+
+.admin-studio-shell .studio-featured-bar__star {
+  width: 50px;
+  height: 50px;
+  border-radius: 16px;
+  background: var(--neo-black-grad);
+  color: #FFFFFF;
+  font-size: 1.35rem;
+  box-shadow: var(--neo-black-shadow);
+}
+
+.admin-studio-shell .studio-featured-bar__title {
+  color: var(--neo-ink);
+  font-size: clamp(1.12rem, 1.35vw, 1.28rem);
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.admin-studio-shell .studio-featured-bar__sub {
+  color: var(--neo-ink-soft);
+  font-size: clamp(0.94rem, 1.05vw, 1.02rem);
+  line-height: 1.58;
+}
+
+.admin-studio-shell .studio-featured-bar__label {
+  color: var(--neo-ink);
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.admin-studio-shell .studio-stepper {
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: var(--neo-surface-lo);
+  box-shadow: var(--neo-inset);
+}
+
+.admin-studio-shell .studio-stepper__btn {
+  width: 46px;
+  height: 46px;
+  color: var(--neo-ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+  background: transparent;
+}
+
+.admin-studio-shell .studio-stepper__btn:hover {
+  background: rgba(9, 9, 11, 0.08);
+  color: #000000;
+}
+
+.admin-studio-shell .studio-stepper__input {
+  width: 52px;
+  height: 46px;
+  color: var(--neo-ink);
+  font-size: 1.08rem;
+  font-weight: 700;
+  background: transparent;
+  border-inline: 1px solid rgba(9, 9, 11, 0.08);
+}
+
+.admin-studio-shell .book-token-bar {
+  padding: 1.35rem 1.75rem;
+  margin-bottom: 2rem;
+}
+
+.admin-studio-shell .book-token-bar strong,
+.admin-studio-shell .book-token-bar div {
+  color: var(--neo-ink) !important;
+  font-size: 0.98rem !important;
+  line-height: 1.6;
+}
+
+.admin-studio-shell .studio-card-heading {
+  color: var(--neo-ink);
+  font-size: clamp(1.38rem, 1.9vw, 1.75rem);
+  font-weight: 600;
+  margin-bottom: 0.65rem;
+}
+
+.admin-studio-shell .studio-card-sub,
+.admin-studio-shell .studio-steps-list {
+  color: var(--neo-ink-soft);
+  font-size: clamp(0.98rem, 1.08vw, 1.0625rem);
+  line-height: 1.72;
+  margin-bottom: 1.75rem;
+}
+
+/* --------------------------------------------------------------------------
+   7. SEARCH BAR, SEGMENTED FILTERS & ALL BUTTONS (PITCH BLACK & MILK WHITE)
+   -------------------------------------------------------------------------- */
+.admin-studio-shell .studio-controls {
+  gap: 1.15rem 1.5rem;
+  margin-bottom: clamp(1.85rem, 3vw, 2.5rem);
+}
+
+.admin-studio-shell .studio-search {
+  height: 58px;
+  padding: 0 1.25rem 0 3.35rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: var(--neo-surface-lo);
+  color: var(--neo-ink);
+  font-size: 1.05rem;
+  box-shadow: var(--neo-inset);
+}
+
+.admin-studio-shell .studio-search::placeholder {
+  color: var(--neo-ink-muted);
+}
+
+.admin-studio-shell .studio-search:focus {
+  outline: none;
+  border-color: var(--neo-ink);
+  background: #F6F6F9;
+}
+
+.admin-studio-shell .studio-search-icon {
+  width: 21px;
+  height: 21px;
+  left: 1.15rem;
+  color: var(--neo-ink);
+}
+
+.admin-studio-shell .studio-segmented {
+  padding: 6px;
+  border-radius: 18px;
+  background: var(--neo-surface-lo);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: var(--neo-inset);
+  gap: 0.35rem;
+}
+
+.admin-studio-shell .studio-seg-btn {
+  height: 46px;
+  padding: 0 1.25rem;
+  border-radius: 13px;
+  color: var(--neo-ink-soft);
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+.admin-studio-shell .studio-seg-btn:hover {
+  color: var(--neo-ink);
+}
+
+.admin-studio-shell .studio-seg-btn.is-active {
+  background: var(--neo-black-grad);
+  color: #FFFFFF;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.26);
+}
+
+.admin-studio-shell .quiz-subs-filter-select {
+  height: 58px;
+  padding: 0 1.25rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: var(--neo-surface-lo);
+  color: var(--neo-ink);
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: var(--neo-inset);
+}
+
+/* Primary & Secondary Buttons Inside Admin & Member Dashboards */
+.admin-studio-shell .btn--coral,
+.admin-studio-shell .btn--ocean,
+.admin-studio-shell .studio-btn--primary {
+  background: var(--neo-black-grad) !important;
+  color: #FFFFFF !important;
+  border: 1px solid #09090B !important;
+  box-shadow: var(--neo-black-shadow) !important;
+  font-size: 1rem;
+  font-weight: 600;
+  min-height: 48px;
+  padding: 0.78rem 1.65rem;
+  border-radius: 16px;
+}
+
+.admin-studio-shell .btn--coral:hover,
+.admin-studio-shell .btn--ocean:hover,
+.admin-studio-shell .studio-btn--primary:hover {
+  background: linear-gradient(145deg, #27272C 0%, #09090B 100%) !important;
+  transform: translateY(-2px);
+}
+
+.admin-studio-shell .studio-btn--subtle,
+.admin-studio-shell .studio-ghost-btn,
+.admin-studio-shell .admin-act-btn {
+  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+  color: var(--neo-ink);
+  border: 1px solid var(--neo-border);
+  box-shadow: var(--neo-raise-sm);
+  font-size: 0.98rem;
+  font-weight: 600;
+  min-height: 46px;
+  padding: 0.68rem 1.35rem;
+  border-radius: 15px;
+}
+
+.admin-studio-shell .studio-btn--subtle:hover,
+.admin-studio-shell .studio-ghost-btn:hover,
+.admin-studio-shell .admin-act-btn:hover {
+  background: linear-gradient(145deg, #FFFFFF 0%, #EFEFF3 100%);
+  color: #000000;
+  transform: translateY(-1px);
+  box-shadow: var(--neo-raise-md);
+}
+
+/* --------------------------------------------------------------------------
+   8. SPACIOUS, UNCROWDED FORMS, INPUTS, SUBPANELS & EDITOR TOOLBARS
+   -------------------------------------------------------------------------- */
+.admin-studio-shell .studio-form-grid {
+  gap: clamp(1.85rem, 3vw, 2.5rem);
+}
+
+.admin-studio-shell .form-grid--2 {
+  gap: 1.5rem 2rem;
+}
+
+.admin-studio-shell .field {
+  gap: 0.65rem;
+}
+
+.admin-studio-shell .field label {
+  color: var(--neo-ink);
+  font-size: clamp(0.98rem, 1.08vw, 1.0625rem);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+.admin-studio-shell input[type="text"],
+.admin-studio-shell input[type="email"],
+.admin-studio-shell input[type="password"],
+.admin-studio-shell input[type="number"]:not(.studio-stepper__input),
+.admin-studio-shell input[type="date"],
+.admin-studio-shell select,
+.admin-studio-shell .book-token-bar__input {
+  height: 56px;
+  padding: 0 1.25rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: var(--neo-surface-lo);
+  color: var(--neo-ink);
+  font-size: 1.0625rem;
+  box-shadow: var(--neo-inset);
+  transition: border-color 0.2s, background-color 0.2s, box-shadow 0.2s;
+}
+
+.admin-studio-shell input:focus,
+.admin-studio-shell select:focus,
+.admin-studio-shell textarea:focus {
+  outline: none;
+  border-color: var(--neo-ink);
+  background: #F7F7FA;
+  box-shadow:
+    inset 2px 2px 5px rgba(10, 10, 14, 0.08),
+    0 0 0 3px rgba(9, 9, 11, 0.10);
+}
+
+.admin-studio-shell .editor-textarea {
+  min-height: 280px;
+  padding: 1.4rem 1.5rem;
+  border-radius: 0 0 18px 18px !important;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: var(--neo-surface-lo) !important;
+  color: var(--neo-ink) !important;
+  font-size: 1.125rem !important;
+  line-height: 1.85 !important;
+  box-shadow: var(--neo-inset);
+}
+
+.admin-studio-shell .editor-toolbar-bar {
+  padding: 0.9rem 1.1rem;
+  border-radius: 18px 18px 0 0;
+  border: 1px solid var(--neo-border);
+  border-bottom: 1px solid var(--neo-border-subtle);
+  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+  box-shadow: var(--neo-raise-sm);
+  gap: 0.65rem;
+}
+
+.admin-studio-shell .editor-fmt-btns {
+  gap: 0.5rem;
+}
+
+.admin-studio-shell .editor-fmt-btn {
+  min-height: 40px;
+  padding: 0.42rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--neo-border);
+  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+  color: var(--neo-ink);
+  font-size: 0.94rem;
+  font-weight: 600;
+  box-shadow: var(--neo-raise-sm);
+}
+
+.admin-studio-shell .editor-fmt-btn:hover {
+  background: #FFFFFF;
+  color: #000000;
+}
+
+.admin-studio-shell .editor-fmt-btn.is-active {
+  background: var(--neo-black-grad);
+  border-color: #09090B;
+  color: #FFFFFF;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.25);
+}
+
+.admin-studio-shell .editor-word-stats {
+  color: var(--neo-ink-soft);
+  font-size: 0.94rem;
+  padding-top: 0.45rem;
+}
+
+/* Calm Neomorphic Subpanels (Featured, Series, Bilingual, Spacing, Quiz, Cover) */
+.admin-studio-shell .studio-subpanel,
+.admin-studio-shell .admin-cover-uploader,
+.admin-studio-shell .bk-cover-text-box,
+.admin-studio-shell .book-page-editor-card,
+.admin-studio-shell .qb-card {
+  background: var(--neo-bg) !important;
+  border: 1px solid var(--neo-border) !important;
+  border-radius: 22px !important;
+  padding: clamp(1.35rem, 2.6vw, 2.05rem) !important;
+  box-shadow: var(--neo-raise-md) !important;
+}
+
+.admin-studio-shell .studio-subpanel__title {
+  color: var(--neo-ink);
+  font-size: clamp(1.1rem, 1.3vw, 1.24rem);
+  font-weight: 700;
+  margin-bottom: 0.35rem;
+}
+
+.admin-studio-shell .studio-subpanel__opt {
+  color: var(--neo-ink-muted);
+  font-weight: 500;
+}
+
+.admin-studio-shell .studio-subpanel__desc,
+.admin-studio-shell .upload-note,
+.admin-studio-shell .upload-rule-note {
+  color: var(--neo-ink-soft);
+  font-size: 0.98rem;
+  line-height: 1.62;
+}
+
+.admin-studio-shell .studio-subpanel__pill,
+.admin-studio-shell .series-pill-preview,
+.admin-studio-shell .bilingual-badge {
+  background: var(--neo-surface-lo);
+  color: var(--neo-ink);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: var(--neo-inset-sm);
+  font-size: 0.86rem;
+  font-weight: 700;
+  padding: 0.38rem 0.9rem;
+}
+
+.admin-studio-shell .studio-subpanel__body {
+  padding-top: 1.5rem;
+  margin-top: 1.25rem;
+  border-top: 1px solid var(--neo-border-subtle);
+}
+
+.admin-studio-shell .studio-switch__track {
+  background: var(--neo-surface-lo);
+  box-shadow: var(--neo-inset-sm);
+}
+
+.admin-studio-shell .studio-switch input:checked + .studio-switch__track {
+  background: #09090B;
+}
+
+.admin-studio-shell .studio-switch__text {
+  color: var(--neo-ink);
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+
+.admin-studio-shell .spacing-grid {
+  gap: 1.35rem 1.85rem;
+}
+
+.admin-studio-shell .spacing-ctrl {
+  padding: 1.15rem 1.25rem;
+  border-radius: 16px;
+  background: var(--neo-surface-lo);
+  box-shadow: var(--neo-inset-sm);
+}
+
+.admin-studio-shell .spacing-ctrl__top {
+  font-size: 0.98rem;
+  color: var(--neo-ink);
+}
+
+.admin-studio-shell input[type="range"] {
+  accent-color: #09090B;
+}
+
+/* --------------------------------------------------------------------------
+   9. ALL ADMIN & MEMBER DASHBOARD CARDS (WRITINGS, BOOKS, COMMENTS,
+      USERS, BADGES, CATEGORIES, QUIZ ANSWERS) — PURE NEOMORPHIC MILK-WHITE
+   -------------------------------------------------------------------------- */
+.admin-studio-shell .studio-list,
+.admin-studio-shell .books-admin-grid,
+.admin-studio-shell .users-grid,
+.admin-studio-shell .cat-mgr-grid {
+  gap: clamp(1.5rem, 2.6vw, 2.15rem);
+}
+
+.admin-studio-shell .thread-stack {
+  gap: clamp(1.4rem, 2.4vw, 1.95rem);
+}
+
+.admin-studio-shell .studio-wcard,
+.admin-studio-shell .book-admin-card,
+.admin-studio-shell .studio-thread-card,
+.admin-studio-shell .user-card,
+.admin-studio-shell .badge-catalog-item,
+.admin-studio-shell .admin-empty {
+  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%) !important;
+  border: 1px solid var(--neo-border) !important;
+  border-radius: 26px !important;
+  box-shadow: var(--neo-raise-lg) !important;
+  color: var(--neo-ink) !important;
+}
+
+.admin-studio-shell .book-admin-card,
+.admin-studio-shell .studio-thread-card,
+.admin-studio-shell .user-card {
+  padding: clamp(1.45rem, 2.6vw, 2rem) !important;
+}
+
+.admin-studio-shell .studio-wcard__title,
+.admin-studio-shell .book-admin-card__title,
+.admin-studio-shell .studio-thread-card__writing,
+.admin-studio-shell .user-card__name,
+.admin-studio-shell .badge-catalog-item__name,
+.admin-studio-shell .qsub-question {
+  color: var(--neo-ink) !important;
+  font-size: clamp(1.24rem, 1.55vw, 1.48rem);
+}
+
+.admin-studio-shell .studio-wcard__desc,
+.admin-studio-shell .book-admin-card__meta,
+.admin-studio-shell .studio-thread-card__sub,
+.admin-studio-shell .user-card__email,
+.admin-studio-shell .badge-catalog-item__meta {
+  color: var(--neo-ink-soft) !important;
+  font-size: 0.98rem;
+  line-height: 1.64;
+}
+
+.admin-studio-shell .qsub-answer,
+.admin-studio-shell .thread-comment-box {
+  background: var(--neo-surface-lo);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: var(--neo-inset-sm);
+  color: var(--neo-ink);
+  font-size: 1.02rem;
+  line-height: 1.72;
+  padding: 1.15rem 1.3rem;
+  border-radius: 16px;
+}
+
+.admin-studio-shell .qsub-tag,
+.admin-studio-shell .eco-tag,
+.admin-studio-shell .thread-pill {
+  background: var(--neo-surface-lo) !important;
+  color: var(--neo-ink) !important;
+  border: 1px solid rgba(9, 9, 11, 0.14) !important;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.admin-studio-shell .thread-pill--new,
+.admin-studio-shell .eco-tag--live {
+  background: var(--neo-ink) !important;
+  color: #FFFFFF !important;
+  border-color: var(--neo-ink) !important;
+}
+
+/* Neomorphic Icon Actions (Star Feature, Delete, Move, Badge Delete, Category Pills) */
+.admin-studio-shell .studio-wcard__feat-btn,
+.admin-studio-shell .studio-wcard__icon-del,
+.admin-studio-shell .qb-icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--neo-border);
+  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+  color: var(--neo-ink);
+  box-shadow: var(--neo-raise-sm);
+}
+
+.admin-studio-shell .studio-wcard__feat-btn.is-featured {
+  background: var(--neo-black-grad);
+  border-color: #09090B;
+  color: #FFFFFF;
+  box-shadow: var(--neo-black-shadow);
+}
+
+.admin-studio-shell .studio-wcard__icon-del:hover,
+.admin-studio-shell .qb-icon-btn--del:hover {
+  background: var(--neo-black-grad);
+  color: #FFFFFF;
+}
+
+.admin-studio-shell .badge-del-btn {
+  padding: 0.44rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--neo-border);
+  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+  color: var(--neo-ink);
+  font-size: 0.86rem;
+  font-weight: 700;
+  box-shadow: var(--neo-raise-sm);
+}
+
+.admin-studio-shell .badge-del-btn:hover {
+  background: var(--neo-black-grad);
+  border-color: #09090B;
+  color: #FFFFFF;
+}
+
+/* Custom Categories Manager Pills & Inputs */
+.admin-studio-shell .cat-add-row {
+  gap: 0.85rem;
+  margin-bottom: 1.65rem;
+}
+
+.admin-studio-shell .cat-add-row input {
+  height: 54px;
+  font-size: 1.02rem;
+}
+
+.admin-studio-shell .cat-pill-list {
+  gap: 0.8rem;
+}
+
+.admin-studio-shell .cat-mgr-pill {
+  padding: 0.56rem 0.72rem 0.56rem 1.1rem;
+  border-radius: 15px;
+  background: linear-gradient(145deg, var(--neo-surface-hi) 0%, var(--neo-surface-lo) 100%);
+  border: 1px solid var(--neo-border);
+  color: var(--neo-ink);
+  font-size: 0.96rem;
+  font-weight: 600;
+  box-shadow: var(--neo-raise-sm);
+}
+
+.admin-studio-shell .cat-mgr-pill__del {
+  width: 26px;
+  height: 26px;
+  background: var(--neo-surface-lo);
+  color: var(--neo-ink);
+  box-shadow: var(--neo-inset-sm);
+}
+
+.admin-studio-shell .cat-mgr-pill__del:hover {
+  background: #09090B;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+/* Book Page Tabs & Mode Switcher Inside Book Editor */
+.admin-studio-shell .book-page-lang-tabs {
+  padding: 5px;
+  border-radius: 14px;
+  background: var(--neo-surface-lo);
+  box-shadow: var(--neo-inset-sm);
+}
+
+.admin-studio-shell .book-page-lang-tab {
+  padding: 0.42rem 0.98rem;
+  border-radius: 10px;
+  color: var(--neo-ink-soft);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.admin-studio-shell .book-page-lang-tab.is-active {
+  background: var(--neo-black-grad);
+  color: #FFFFFF;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.admin-studio-shell .book-page-editor-card__num {
+  color: var(--neo-ink);
+  font-size: 0.94rem;
+}
+
+/* Member Dashboard Headings & Links Inside account.html */
+.admin-studio-shell .member-section-title {
+  color: var(--neo-ink);
+  font-size: clamp(1.5rem, 2.2vw, 1.95rem);
+}
+
+.admin-studio-shell .member-section-link {
+  color: var(--neo-ink);
+  font-size: 0.96rem;
+  font-weight: 600;
+}
+
+/* Neomorphic Confirm Delete Modal on admin.html */
+#admin-delete-modal .admin-modal__box {
+  background: linear-gradient(145deg, #FAFAFC 0%, #ECECF0 100%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 26px;
+  padding: 2.25rem;
+  color: #09090B;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.28),
+    inset 1px 1px 1px #FFFFFF;
+}
+
+#admin-delete-modal .admin-modal__box h3 {
+  color: #09090B;
+  font-size: 1.55rem;
+}
+
+#admin-delete-modal .admin-act-btn {
+  min-height: 46px;
+  padding: 0.65rem 1.35rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(145deg, #FAFAFC 0%, #EAEAEF 100%);
+  color: #09090B;
+  font-size: 0.96rem;
+  font-weight: 600;
+  box-shadow: -4px -4px 9px #FFFFFF, 4px 4px 10px rgba(10, 10, 14, 0.10);
+}
+
+#admin-delete-modal .admin-act-btn--danger {
+  background: linear-gradient(145deg, #1E1E22 0%, #050507 100%);
+  border-color: #09090B;
+  color: #FFFFFF;
+}
+/* ==========================================================================
+   v75 — WIDER WRITING READER + LARGER DEFAULT TEXT + PROGRESSIVE WIDTH
+         SCALING ON A+ (UP TO EXACT WEBSITE CONTAINER BOX),
+         PLUS LOGIN/PRIVATE READING GATES & NEOMORPHIC USER ACCESS PICKER
+   ========================================================================== */
+
+/* 1. WIDER, COMFORTABLE WRITING PAGE & PROGRESSIVE WIDTH EXPANSION WITH TEXT SIZE */
+.page-writing-reader .reader-shell {
+  width: 100%;
+  max-width: 900px;
+  margin-inline: auto;
+  padding-inline: clamp(0.25rem, 1.5vw, 1rem);
+  transition: max-width 0.32s var(--ease-wave);
+}
+
+.page-writing-reader .reader-article {
+  max-width: 100% !important;
+  width: 100%;
+}
+
+.page-writing-reader .reader-cover img {
+  max-height: 520px;
+  width: 100%;
+  object-fit: cover;
+}
+
+/* Larger Default Writing Font Size + Harmonious 9-Step Scale */
+body.page-writing-reader[data-reader-size="sm"]  .reader-article { font-size: clamp(1.04rem, 1rem + 0.25vw, 1.125rem);  line-height: 1.84; }
+body.page-writing-reader[data-reader-size="md"]  .reader-article { font-size: clamp(1.16rem, 1.1rem + 0.3vw, 1.28125rem); line-height: 1.88; }
+body.page-writing-reader[data-reader-size="lg"]  .reader-article { font-size: clamp(1.26rem, 1.2rem + 0.35vw, 1.40625rem); line-height: 1.86; }
+body.page-writing-reader[data-reader-size="xl"]  .reader-article { font-size: clamp(1.38rem, 1.3rem + 0.4vw, 1.5625rem);  line-height: 1.82; }
+body.page-writing-reader[data-reader-size="2xl"] .reader-article { font-size: clamp(1.56rem, 1.45rem + 0.45vw, 1.78rem);  line-height: 1.76; }
+body.page-writing-reader[data-reader-size="3xl"] .reader-article { font-size: clamp(1.76rem, 1.62rem + 0.5vw, 2.05rem);   line-height: 1.70; }
+body.page-writing-reader[data-reader-size="4xl"] .reader-article { font-size: clamp(1.98rem, 1.82rem + 0.55vw, 2.32rem);  line-height: 1.64; }
+body.page-writing-reader[data-reader-size="5xl"] .reader-article { font-size: clamp(2.22rem, 2.02rem + 0.6vw, 2.62rem);   line-height: 1.58; }
+body.page-writing-reader[data-reader-size="6xl"] .reader-article { font-size: clamp(2.48rem, 2.24rem + 0.65vw, 2.92rem);  line-height: 1.52; }
+
+/* Progressive Container Width Expansion as Reader Increases Text Size
+   (Never overflows outside the website's .container border box!) */
+@media (min-width: 900px) {
+  body.page-writing-reader[data-reader-size="sm"]  .reader-shell { max-width: 820px; }
+  body.page-writing-reader[data-reader-size="md"]  .reader-shell { max-width: 900px; }
+  body.page-writing-reader[data-reader-size="lg"]  .reader-shell { max-width: 980px; }
+  body.page-writing-reader[data-reader-size="xl"]  .reader-shell { max-width: 1080px; }
+  body.page-writing-reader[data-reader-size="2xl"] .reader-shell { max-width: 1180px; }
+  body.page-writing-reader[data-reader-size="3xl"] .reader-shell { max-width: 1260px; }
+  body.page-writing-reader[data-reader-size="4xl"] .reader-shell,
+  body.page-writing-reader[data-reader-size="5xl"] .reader-shell,
+  body.page-writing-reader[data-reader-size="6xl"] .reader-shell { max-width: 100%; }
+}
+
+/* 2. WRITING PREVIEW & LOGIN / PRIVATE ACCESS GATE */
+.wc-glass-pill--private {
+  background: rgba(12, 14, 18, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+  color: #FFFFFF !important;
+}
+
+.reader-preview-locked {
+  display: flex;
+  flex-direction: column;
+}
+
+.reader-preview-byline {
+  font-family: var(--font-sans);
+  font-size: 0.98rem;
+  color: var(--paper-muted);
+  margin-bottom: 1.6rem;
+}
+
+.reader-preview-byline strong {
+  color: var(--paper-ink);
+}
+
+.reader-cover--preview {
+  margin-bottom: 1.75rem;
+}
+
+.reader-preview-excerpt {
+  font-family: var(--font-writing-body);
+  font-size: clamp(1.16rem, 1.1rem + 0.3vw, 1.32rem);
+  line-height: 1.82;
+  color: var(--paper-ink);
+  margin: 0 0 2rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px dashed var(--paper-line);
+}
+
+.reader-access-gate {
+  margin-top: 0.5rem;
+  padding: clamp(2rem, 4.5vw, 3.25rem) clamp(1.5rem, 3.5vw, 2.75rem);
+  border-radius: 26px;
+  background: #FFFFFF;
+  border: 1px solid rgba(5, 74, 99, 0.14);
+  box-shadow: 0 18px 46px -22px rgba(3, 38, 54, 0.14);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.reader-access-gate--private {
+  margin-top: 1.5rem;
+}
+
+.reader-access-gate__icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #064E67 0%, #02202E 100%);
+  color: #FFFFFF;
+  font-size: 1.55rem;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.35rem;
+  box-shadow: 0 12px 26px -10px rgba(2, 32, 46, 0.45);
+}
+
+.reader-access-gate__kicker {
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #B8420A;
+}
+
+.reader-access-gate__title {
+  font-family: var(--font-writing-head);
+  font-size: clamp(1.55rem, 2.8vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1.2;
+  color: #041D29;
+  margin: 0;
+  max-width: 24ch;
+}
+
+.reader-access-gate__desc {
+  font-family: var(--font-sans);
+  font-size: clamp(0.98rem, 1.05vw, 1.0625rem);
+  line-height: 1.7;
+  color: #4D6673;
+  max-width: 48ch;
+  margin: 0 0 0.65rem;
+}
+
+.reader-access-gate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+}
+
+.btn--ghost-ocean {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.85rem 1.5rem;
+  border-radius: var(--radius-pill);
+  border: 1.5px solid rgba(5, 74, 99, 0.24);
+  background: transparent;
+  color: #053A4E;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+body.reader-theme-dark .reader-access-gate {
+  background: #1B2125;
+  border-color: rgba(232, 228, 220, 0.16);
+}
+
+body.reader-theme-dark .reader-access-gate__title {
+  color: #F4EFE6;
+}
+
+body.reader-theme-dark .reader-access-gate__desc {
+  color: #B6B1A8;
+}
+
+/* 3. MEMBER DASHBOARD: PRIVATE SHARED WITH YOU GRID */
+.member-private-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.15rem;
+}
+
+@media (min-width: 680px) {
+  .member-private-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.member-private-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 1.4rem 1.55rem;
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(145deg, #FAFAFC 0%, #EBEBF0 100%);
+  box-shadow: -6px -6px 14px #FFFFFF, 6px 6px 15px rgba(10, 10, 14, 0.10);
+  text-decoration: none;
+  color: #09090B;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.member-private-card:hover {
+  transform: translateY(-2px);
+  box-shadow: -8px -8px 18px #FFFFFF, 8px 10px 20px rgba(10, 10, 14, 0.14);
+}
+
+.member-private-card strong {
+  font-family: var(--font-writing-head);
+  font-size: 1.2rem;
+  line-height: 1.3;
+  color: #09090B;
+}
+
+.member-private-card > span:last-child {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #52525B;
+}
+
+/* 4. ADMIN NEOMORPHIC ACCESS & PRIVACY PICKER & QUICK ACCESS MODAL */
+.access-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.85rem;
+  margin-top: 1rem;
+}
+
+.access-mode-opt {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.95rem 1.15rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  background: linear-gradient(145deg, #FAFAFC 0%, #EBEBF0 100%);
+  color: #09090B;
+  font-size: 0.96rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: -4px -4px 9px #FFFFFF, 4px 4px 10px rgba(10, 10, 14, 0.09);
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+
+.access-mode-opt input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #09090B;
+  flex-shrink: 0;
+}
+
+.access-mode-opt.is-active {
+  background: linear-gradient(145deg, #1E1E22 0%, #060608 100%);
+  border-color: #09090B;
+  color: #FFFFFF;
+  box-shadow: -4px -4px 10px #FFFFFF, 5px 7px 16px rgba(0, 0, 0, 0.28);
+}
+
+.access-mode-opt.is-active input[type="radio"] {
+  accent-color: #FFFFFF;
+}
+
+.access-users-picker {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+}
+
+.access-users-picker__top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.access-users-picker__manual {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.access-users-picker__manual input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.access-users-checklist {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.85rem;
+  border-radius: 18px;
+  background: #EBEBF0;
+  box-shadow: inset 4px 4px 9px rgba(10, 10, 14, 0.10), inset -4px -4px 9px #FFFFFF;
+}
+
+.access-user-row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.75rem 1rem;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: linear-gradient(145deg, #FAFAFC 0%, #EFEFF4 100%);
+  color: #09090B;
+  cursor: pointer;
+  box-shadow: -3px -3px 7px #FFFFFF, 3px 3px 8px rgba(10, 10, 14, 0.08);
+  transition: background 0.18s, color 0.18s;
+}
+
+.access-user-row input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #09090B;
+  flex-shrink: 0;
+}
+
+.access-user-row__info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.access-user-row__info strong {
+  font-size: 0.96rem;
+  color: inherit;
+}
+
+.access-user-row__info span {
+  font-size: 0.84rem;
+  opacity: 0.76;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.access-user-row__role {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.24rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: rgba(9, 9, 11, 0.08);
+  color: inherit;
+  flex-shrink: 0;
+}
+
+.access-user-row.is-selected {
+  background: linear-gradient(145deg, #1E1E22 0%, #09090B 100%);
+  border-color: #09090B;
+  color: #FFFFFF;
+}
+
+.access-user-row.is-selected .access-user-row__role {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.access-users-empty {
+  padding: 1.25rem;
+  text-align: center;
+  font-size: 0.92rem;
+  color: #52525B;
+}
+
+#admin-access-modal .admin-modal__box--access {
+  max-width: 580px;
+  width: min(580px, calc(100vw - 2rem));
+  background: linear-gradient(145deg, #FAFAFC 0%, #ECECF0 100%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 26px;
+  padding: clamp(1.5rem, 3.2vw, 2.25rem);
+  color: #09090B;
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), inset 1px 1px 1px #FFFFFF;
+}
+
+.acc-modal__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.acc-modal__head h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #09090B;
+}
+
+.acc-modal__item-title {
+  margin: 0.55rem 0 0.25rem;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #3F3F46;
+}
+
+#admin-access-modal .access-users-picker input[type="text"],
+#admin-access-modal .access-users-picker input[type="email"] {
+  height: 46px;
+  padding: 0 1rem;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  background: #EBEBF0;
+  color: #09090B;
+  font-size: 0.96rem;
+  box-shadow: inset 3px 3px 7px rgba(10, 10, 14, 0.10), inset -3px -3px 7px #FFFFFF;
+}
+
+#admin-access-modal .studio-btn--primary,
+#admin-access-modal .admin-act-btn--danger {
+  background: linear-gradient(145deg, #1E1E22 0%, #050507 100%);
+  border-color: #09090B;
+  color: #FFFFFF;
+  border-radius: 13px;
+  min-height: 46px;
+  padding: 0 1.25rem;
+}
+
+#admin-access-modal .admin-act-btn {
+  min-height: 46px;
+  padding: 0 1.25rem;
+  border-radius: 13px;
+  font-weight: 600;
+}
+/* ==========================================================================
+   v76 — EDITORIAL PODCAST & ARTICLE AUDIO STREAMING PLAYERS (/api/audio/...)
+   ========================================================================== */
+.podcast-episodes-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  margin-top: clamp(2rem, 3.6vw, 2.75rem);
+}
+
+@media (min-width: 780px) {
+  .podcast-episodes-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.podcast-ep-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(5, 74, 99, 0.12);
+  border-radius: 22px;
+  padding: clamp(1.35rem, 2.6vw, 1.85rem);
+  box-shadow: 0 4px 18px -10px rgba(3, 38, 54, 0.10);
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.podcast-ep-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.podcast-ep-card__badge {
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #054A63;
+  background: #EAF4F8;
+  padding: 0.28rem 0.72rem;
+  border-radius: var(--radius-pill);
+}
+
+.podcast-ep-card__meta {
+  font-size: 0.82rem;
+  color: #5C7481;
+  font-variant-numeric: tabular-nums;
+}
+
+.podcast-ep-card__title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.25rem, 1.8vw, 1.52rem);
+  font-weight: 500;
+  line-height: 1.25;
+  color: #041D29;
+  margin: 0;
+}
+
+.podcast-ep-card__player,
+.reader-audio-box__player {
+  width: 100%;
+  height: 44px;
+  border-radius: 999px;
+}
+
+.podcast-ep-card__foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.podcast-ep-card__link,
+.reader-audio-box__link {
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #06526D;
+  text-decoration: none;
+}
+
+.podcast-ep-card__link:hover,
+.reader-audio-box__link:hover {
+  color: #CC470A;
+  text-decoration: underline;
+}
+
+.reader-audio-box {
+  margin: 0 0 2rem;
+  padding: 1.1rem 1.25rem;
+  border-radius: 18px;
+  background: #F4F7F9;
+  border: 1px solid rgba(5, 74, 99, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.reader-audio-box__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.reader-audio-box__label {
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #053244;
+}
+
+body.reader-theme-dark .reader-audio-box {
+  background: #1E252A;
+  border-color: rgba(232, 228, 220, 0.14);
+}
+
+body.reader-theme-dark .reader-audio-box__label,
+body.reader-theme-dark .reader-audio-box__link {
+  color: #E8E4DC;
+}

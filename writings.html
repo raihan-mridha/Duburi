@@ -41,7 +41,7 @@
         <a href="courses.html">Courses</a>
         <div class="nav-dropdown is-active" data-nav-dropdown>
           <button type="button" class="nav-dropdown__trigger" aria-expanded="false" aria-haspopup="true">
-            <span>Library</span>
+            <span>Read</span>
             <svg class="nav-dropdown__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -78,7 +78,7 @@
       <li><a href="courses.html">Courses &amp; Series <span class="arrow">&rarr;</span></a></li>
       <li class="mobile-dropdown is-open" data-mobile-dropdown>
         <button type="button" class="mobile-dropdown__trigger" aria-expanded="true">
-          <span>Library</span>
+          <span>Read</span>
           <svg class="mobile-dropdown__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -103,28 +103,18 @@
 
   <main id="main-content">
 
-    <!-- COLORFUL EDITORIAL WRITINGS COVER -->
-    <section class="section--ocean writings-cover ocean-canvas-wrap page-hero" style="padding-bottom: 0;">
+    <!-- COMPACT HALF-HEIGHT WRITINGS COVER (FULL-BLEED OCEAN DROP BACKGROUND) -->
+    <section class="section--ocean writings-cover writings-cover--compact ocean-canvas-wrap page-hero" style="padding-bottom: 0;">
       <canvas class="water-wave-canvas" aria-hidden="true"></canvas>
-      <svg class="ocean-contour ocean-contour--top-right ocean-contour--on-ocean" viewBox="0 0 420 420" fill="none" aria-hidden="true">
-        <circle cx="210" cy="210" r="195" stroke="currentColor" stroke-width="1"/>
-        <circle cx="210" cy="210" r="152" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8"/>
-        <circle cx="210" cy="210" r="108" stroke="currentColor" stroke-width="1"/>
-        <circle cx="210" cy="210" r="64" stroke="currentColor" stroke-width="1.2"/>
-        <path d="M15 210h390M210 15v390" stroke="currentColor" stroke-width="0.7" opacity="0.45"/>
-      </svg>
-      <div class="container" style="padding-bottom: clamp(4.25rem, 7.5vw, 6.5rem);">
-        <div class="writings-hero-stack">
+      <div class="container writings-cover__inner">
+        <div class="writings-cover__copy">
           <p class="motto-line reveal">
             <span class="motto-line__dot" aria-hidden="true"></span>
             <span>Duburi Library &middot; Writings</span>
           </p>
-          <h1 class="h1 writings-hero-quote" data-water-heading>&ldquo;What we know is a drop, and what we don&rsquo;t know is an ocean.&rdquo;</h1>
-          <figure class="writings-hero-medallion reveal reveal-delay-1">
-            <img src="assets/img/illus-writings-ocean-drop.svg" width="440" height="440" decoding="async" alt="Sculptural circular illustration of a deep ocean water drop popping upward from calm layered ocean depths">
-          </figure>
-          <p class="lead writings-hero-lead" data-water-prose>
-            Unhurried essays, Tazkiyah notes, and reflective series written to linger long after you finish reading.
+          <h1 class="h1 writings-cover__quote" data-water-heading>&ldquo;What we know is a drop, and what we don&rsquo;t know is an ocean.&rdquo;</h1>
+          <p class="lead writings-cover__lead" data-water-prose>
+            Unhurried essays, Tazkiyah notes, and reflective series written to linger.
           </p>
         </div>
       </div>
@@ -392,6 +382,6 @@
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
   <script src="assets/js/duburi-v45.js" defer></script>
-  <script src="assets/js/duburi-writings.js?v=45" defer></script>
+  <script src="assets/js/duburi-writings.js?v=75" defer></script>
 </body>
 </html>

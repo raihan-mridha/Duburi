@@ -36,7 +36,7 @@
         <a href="courses.html">Courses</a>
         <div class="nav-dropdown" data-nav-dropdown>
           <button type="button" class="nav-dropdown__trigger" aria-expanded="false" aria-haspopup="true">
-            <span>Library</span>
+            <span>Read</span>
             <svg class="nav-dropdown__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
@@ -73,7 +73,7 @@
       <li><a href="courses.html">Courses &amp; Series <span class="arrow">&rarr;</span></a></li>
       <li class="mobile-dropdown" data-mobile-dropdown>
         <button type="button" class="mobile-dropdown__trigger" aria-expanded="false">
-          <span>Library</span>
+          <span>Read</span>
           <svg class="mobile-dropdown__chev" viewBox="0 0 16 16" fill="none" aria-hidden="true">
             <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
@@ -212,6 +212,17 @@
                   <span>Books</span>
                 </span>
                 <span id="nav-count-books" class="studio-nav__count">0</span>
+              </button>
+
+              <button type="button" class="studio-nav__item" data-admin-nav="categories" data-requires-perm="settings">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
+                    <line x1="7" y1="7" x2="7.01" y2="7"/>
+                  </svg>
+                  <span>Categories</span>
+                </span>
+                <span id="nav-count-categories" class="studio-nav__count">0</span>
               </button>
             </nav>
           </div>
@@ -356,18 +367,54 @@
           <!-- CLEAN MOBILE / TABLET STUDIO NAVIGATION BAR (AUTO-HIDDEN ON DESKTOP) -->
           <div class="studio-mobile-bar" role="navigation" aria-label="Mobile studio navigation">
             <div class="studio-mobile-tabs studio-mobile-tabs--scroll">
-              <button type="button" class="studio-mobile-tab is-active" data-admin-nav="writings" data-nav-filter="all" data-requires-perm="write">Writings</button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="editor" data-requires-perm="write">Compose</button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="books" data-requires-perm="write">Books</button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="comments" data-requires-perm="comments">Comments <span id="mob-comments-dot" class="mob-count-pill" hidden>0</span></button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="users" data-requires-perm="view-users">Users</button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="badges" data-requires-perm="badges">Badges</button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="quiz-submissions" data-requires-perm="comments">Quiz Answers <span id="mob-quiz-dot" class="mob-count-pill" hidden>0</span></button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="settings" data-requires-perm="settings">Settings</button>
+              <button type="button" class="studio-mobile-tab is-active" data-admin-nav="writings" data-nav-filter="all" data-requires-perm="write">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>
+                <span>Writings</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="editor" data-requires-perm="write">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
+                <span>Compose</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="books" data-requires-perm="write">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg>
+                <span>Books</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="categories" data-requires-perm="settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                <span>Categories</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="comments" data-requires-perm="comments">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span>Comments</span>
+                <span id="mob-comments-dot" class="mob-count-pill" hidden>0</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="users" data-requires-perm="view-users">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span>Users</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="badges" data-requires-perm="badges">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="5.5"/><path d="M8.5 13.5 7 22l5-2.6L17 22l-1.5-8.5"/></svg>
+                <span>Badges</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="quiz-submissions" data-requires-perm="comments">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span>Quiz Answers</span>
+                <span id="mob-quiz-dot" class="mob-count-pill" hidden>0</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="settings" data-requires-perm="settings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+                <span>Settings</span>
+              </button>
             </div>
             <div class="studio-mobile-utils">
-              <a href="writings.html" class="studio-mobile-util" aria-label="View live writings">Live &#8599;</a>
-              <button type="button" class="studio-mobile-util studio-mobile-util--out js-admin-signout">Sign Out</button>
+              <a href="writings.html" class="studio-mobile-util" aria-label="View live writings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                <span>Live Site</span>
+              </a>
+              <button type="button" class="studio-mobile-util studio-mobile-util--out js-admin-signout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Sign Out</span>
+              </button>
             </div>
           </div>
 
@@ -481,7 +528,7 @@
                       </div>
                     </div>
 
-                    <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
+                    <div class="form-grid form-grid--2">
                       <div class="field">
                         <label for="ed-category">Category</label>
                         <select id="ed-category">
@@ -529,31 +576,66 @@
                       </div>
                     </div>
 
-                    <!-- SERIES / MULTI-PART GROUPING (OPTIONAL) -->
-                    <div class="studio-subpanel">
+                    <!-- ACCESS & PRIVACY CONTROL (MEMBERS vs PRIVATE SELECTED USERS) -->
+                    <div id="ed-access-panel" class="studio-subpanel studio-subpanel--access" data-requires-perm="settings">
                       <div class="studio-subpanel__head">
                         <div>
-                          <div class="studio-subpanel__title">Series / Multi-Part Grouping <span class="studio-subpanel__opt">(Optional)</span></div>
-                          <p class="studio-subpanel__desc">Group multi-part stories, course notes, or essays into a Series so readers automatically see &ldquo;Part 2 of 4&rdquo; and move smoothly between parts.</p>
+                          <div class="studio-subpanel__title">Reading Access &amp; Privacy</div>
+                          <p class="studio-subpanel__desc">Guests only see previews and must sign in to read. Choose whether all logged-in members or only selected private users can read this writing.</p>
                         </div>
-                        <span id="ed-series-preview-pill" class="series-pill-preview" hidden></span>
+                        <span id="ed-access-badge" class="studio-subpanel__pill">All Members</span>
                       </div>
-                      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
-                        <div class="field">
-                          <label for="ed-series-name">Series Name</label>
-                          <input id="ed-series-name" type="text" list="ed-series-datalist" placeholder="e.g., Qalban Shaakirah">
-                          <datalist id="ed-series-datalist"></datalist>
+
+                      <div class="access-mode-tabs" role="radiogroup" aria-label="Writing access level">
+                        <label class="access-mode-opt is-active" data-ed-acc-opt="members">
+                          <input type="radio" name="ed-access-level" value="members" checked>
+                          <span>All Logged-In Members</span>
+                        </label>
+                        <label class="access-mode-opt" data-ed-acc-opt="private">
+                          <input type="radio" name="ed-access-level" value="private">
+                          <span>&#128274; Private (Selected Users Only)</span>
+                        </label>
+                      </div>
+
+                      <div id="ed-access-users-wrap" class="access-users-picker" hidden>
+                        <div class="access-users-picker__top">
+                          <input id="ed-access-user-search" type="text" placeholder="Search registered users by name or email...">
+                          <div class="access-users-picker__manual">
+                            <input id="ed-access-manual-email" type="email" placeholder="Or grant by email (e.g., student@email.com)">
+                            <button type="button" id="ed-access-manual-add" class="studio-btn studio-btn--primary">+ Grant</button>
+                          </div>
                         </div>
-                        <div class="field">
-                          <label for="ed-series-part">Part Number</label>
-                          <input id="ed-series-part" type="number" min="1" max="99" placeholder="e.g., 1, 2, 3">
-                        </div>
-                        <div class="field">
-                          <label for="ed-series-total">Total Parts (Optional)</label>
-                          <input id="ed-series-total" type="number" min="1" max="99" placeholder="Auto-counted if blank">
-                        </div>
+                        <div id="ed-access-users-list" class="access-users-checklist" aria-live="polite"></div>
                       </div>
                     </div>
+
+                                        <!-- SERIES / MULTI-PART GROUPING (OPTIONAL — COLLAPSIBLE FOR CALM WORKSPACE) -->
+                    <details id="ed-series-panel" class="studio-subpanel studio-subpanel--collapsible">
+                      <summary class="studio-subpanel__summary">
+                        <div>
+                          <div class="studio-subpanel__title">Series / Multi-Part Grouping <span class="studio-subpanel__opt">(Optional)</span></div>
+                          <p class="studio-subpanel__desc">Group multi-part essays or stories into a Series so readers move smoothly between parts.</p>
+                        </div>
+                        <span id="ed-series-preview-pill" class="series-pill-preview" hidden></span>
+                      </summary>
+                      <div class="studio-subpanel__body">
+                        <div class="form-grid form-grid--2">
+                          <div class="field">
+                            <label for="ed-series-name">Series Name</label>
+                            <input id="ed-series-name" type="text" list="ed-series-datalist" placeholder="e.g., Qalban Shaakirah">
+                            <datalist id="ed-series-datalist"></datalist>
+                          </div>
+                          <div class="field">
+                            <label for="ed-series-part">Part Number</label>
+                            <input id="ed-series-part" type="number" min="1" max="99" placeholder="e.g., 1, 2, 3">
+                          </div>
+                          <div class="field">
+                            <label for="ed-series-total">Total Parts (Optional)</label>
+                            <input id="ed-series-total" type="number" min="1" max="99" placeholder="Auto-counted if blank">
+                          </div>
+                        </div>
+                      </div>
+                    </details>
 
                     <div class="field">
                       <label for="ed-excerpt">Short Preview (Shown on the Writings Card)</label>
@@ -813,7 +895,18 @@
                         </div>
                       </div>
 
-                      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="bk-category">Book Category</label>
+                          <select id="bk-category">
+                            <option value="Reflections">Reflections</option>
+                            <option value="Tazkiyah">Tazkiyah</option>
+                            <option value="Short Stories">Short Stories</option>
+                            <option value="Study Guides">Study Guides</option>
+                            <option value="Islamic History">Islamic History</option>
+                            <option value="Manga &amp; Art">Manga &amp; Art</option>
+                          </select>
+                        </div>
                         <div class="field">
                           <label for="bk-author-en">Author Name (English)</label>
                           <input id="bk-author-en" type="text" value="Duburi" placeholder="Author name">
@@ -862,7 +955,7 @@
                                   <button type="button" id="bk-cover-clear-btn" class="editor-fmt-btn">Clear Cover Text</button>
                                 </div>
                               </div>
-                              <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.65rem;">
+                              <div class="form-grid form-grid--2" style="gap: 1rem;">
                                 <input id="bk-cover-title" type="text" placeholder="Cover Title (empty = none)">
                                 <input id="bk-cover-subtitle" type="text" placeholder="Cover Subtitle / বাংলা (optional)">
                                 <input id="bk-cover-author" type="text" placeholder="Cover Author (empty = none)">
@@ -887,7 +980,40 @@
                         </div>
                       </div>
 
-                      <!-- MANUAL PAGE-BY-PAGE MANAGER (NO AUTO-PAGINATION) -->
+                      <!-- BOOK ACCESS & PRIVACY CONTROL (MEMBERS vs PRIVATE SELECTED USERS) -->
+                      <div id="bk-access-panel" class="studio-subpanel studio-subpanel--access" data-requires-perm="settings">
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Book Access &amp; Privacy</div>
+                            <p class="studio-subpanel__desc">Guests only see the 3D cover preview and must sign in to open the book. Restrict to selected users for private editions.</p>
+                          </div>
+                          <span id="bk-access-badge" class="studio-subpanel__pill">All Members</span>
+                        </div>
+
+                        <div class="access-mode-tabs" role="radiogroup" aria-label="Book access level">
+                          <label class="access-mode-opt is-active" data-bk-acc-opt="members">
+                            <input type="radio" name="bk-access-level" value="members" checked>
+                            <span>All Logged-In Members</span>
+                          </label>
+                          <label class="access-mode-opt" data-bk-acc-opt="private">
+                            <input type="radio" name="bk-access-level" value="private">
+                            <span>&#128274; Private (Selected Users Only)</span>
+                          </label>
+                        </div>
+
+                        <div id="bk-access-users-wrap" class="access-users-picker" hidden>
+                          <div class="access-users-picker__top">
+                            <input id="bk-access-user-search" type="text" placeholder="Search registered users by name or email...">
+                            <div class="access-users-picker__manual">
+                              <input id="bk-access-manual-email" type="email" placeholder="Or grant by email (e.g., student@email.com)">
+                              <button type="button" id="bk-access-manual-add" class="studio-btn studio-btn--primary">+ Grant</button>
+                            </div>
+                          </div>
+                          <div id="bk-access-users-list" class="access-users-checklist" aria-live="polite"></div>
+                        </div>
+                      </div>
+
+                                            <!-- MANUAL PAGE-BY-PAGE MANAGER (NO AUTO-PAGINATION) -->
                       <div class="book-pages-mgr">
                         <div class="book-pages-mgr__head">
                           <div>
@@ -1058,7 +1184,7 @@
                     </div>
 
                     <form id="admin-badge-form" class="form-grid studio-form-grid" style="margin-top:1.75rem;">
-                      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                      <div class="form-grid form-grid--2">
                         <div class="field">
                           <label for="badge-name">Badge Full Name</label>
                           <input id="badge-name" type="text" required maxlength="36" placeholder="e.g., Discovering Level 1">
@@ -1130,6 +1256,38 @@
                 </div>
 
                 <div id="admin-quiz-subs-list" class="thread-stack"></div>
+              </div>
+
+              <!-- VIEW: CUSTOM CATEGORIES MANAGER (WRITINGS & BOOKS) -->
+              <div data-admin-view="categories" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Taxonomy &amp; Filters</span>
+                    <h2 class="studio-page-title">Custom Categories</h2>
+                  </div>
+                </div>
+
+                <div class="cat-mgr-grid">
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">Writing Categories</h3>
+                    <p class="studio-card-sub">Categories available when publishing essays or reflections. Readers can filter writings by these topics on the Writings page.</p>
+                    <form id="admin-add-wcat-form" class="cat-add-row">
+                      <input id="admin-new-wcat-input" type="text" maxlength="48" required placeholder="e.g., Poetry, Quranic Reflections, Seerah...">
+                      <button type="submit" class="btn btn--coral btn--sm">+ Add</button>
+                    </form>
+                    <div id="admin-writing-cats-list" class="cat-pill-list" aria-live="polite"></div>
+                  </div>
+
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">Book Categories</h3>
+                    <p class="studio-card-sub">Categories available when adding books. Visitors can filter physical books by these categories on the Books page.</p>
+                    <form id="admin-add-bcat-form" class="cat-add-row">
+                      <input id="admin-new-bcat-input" type="text" maxlength="48" required placeholder="e.g., Biography, Fiqh, Novel, Manga...">
+                      <button type="submit" class="btn btn--coral btn--sm">+ Add</button>
+                    </form>
+                    <div id="admin-book-cats-list" class="cat-pill-list" aria-live="polite"></div>
+                  </div>
+                </div>
               </div>
 
               <!-- VIEW 6: ADMIN PROFILE, NAME CHANGE, BACKUP & GLOBAL CLOUD SYNC -->
@@ -1213,7 +1371,48 @@
       </div>
     </section>
 
-    <!-- CLEAN CONFIRMATION MODAL (REUSED FOR DELETE WRITING / DELETE COMMENT / REMOVE USER) -->
+    <!-- QUICK MANAGE CONTENT ACCESS MODAL (WRITINGS & BOOKS) -->
+    <div id="admin-access-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="acc-modal-heading" hidden>
+      <div class="admin-modal__box admin-modal__box--access">
+        <div class="acc-modal__head">
+          <div>
+            <span id="acc-modal-kicker" class="studio-kicker" style="margin-bottom:0.25rem;">Access Control</span>
+            <h3 id="acc-modal-heading">Manage Access</h3>
+          </div>
+          <span id="acc-modal-pill" class="studio-subpanel__pill">All Members</span>
+        </div>
+        <p id="acc-modal-item-title" class="acc-modal__item-title"></p>
+
+        <div class="access-mode-tabs" role="radiogroup" aria-label="Content access level">
+          <label class="access-mode-opt is-active" data-qm-acc-opt="members">
+            <input type="radio" name="qm-access-level" value="members" checked>
+            <span>All Logged-In Members</span>
+          </label>
+          <label class="access-mode-opt" data-qm-acc-opt="private">
+            <input type="radio" name="qm-access-level" value="private">
+            <span>&#128274; Private (Selected Users)</span>
+          </label>
+        </div>
+
+        <div id="qm-access-users-wrap" class="access-users-picker" hidden>
+          <div class="access-users-picker__top">
+            <input id="qm-access-user-search" type="text" placeholder="Search users by name or email...">
+            <div class="access-users-picker__manual">
+              <input id="qm-access-manual-email" type="email" placeholder="Add user email manually...">
+              <button type="button" id="qm-access-manual-add" class="studio-btn studio-btn--primary">+ Grant</button>
+            </div>
+          </div>
+          <div id="qm-access-users-list" class="access-users-checklist"></div>
+        </div>
+
+        <div class="admin-modal__actions">
+          <button type="button" id="acc-modal-cancel" class="admin-act-btn">Cancel</button>
+          <button type="button" id="acc-modal-save" class="admin-act-btn admin-act-btn--danger">Save Access</button>
+        </div>
+      </div>
+    </div>
+
+        <!-- CLEAN CONFIRMATION MODAL (REUSED FOR DELETE WRITING / DELETE COMMENT / REMOVE USER) -->
     <div id="admin-delete-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="del-modal-heading" hidden>
       <div class="admin-modal__box">
         <h3 id="del-modal-heading">Confirm Action</h3>
@@ -1269,7 +1468,7 @@
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
   <script src="assets/js/duburi-v45.js" defer></script>
-  <script src="assets/js/duburi-writings.js?v=45" defer></script>
-  <script src="assets/js/duburi-books.js?v=68" defer></script>
+  <script src="assets/js/duburi-writings.js?v=75" defer></script>
+  <script src="assets/js/duburi-books.js?v=75" defer></script>
 </body>
 </html>

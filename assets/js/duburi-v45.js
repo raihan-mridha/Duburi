@@ -961,3 +961,84 @@ if (document.readyState === 'loading') {
 }
 window.addEventListener('storage', syncHeaderAccountNav);
 })();
+/* ==========================================================================
+   v76 — PUBLIC PODCAST AUDIO DELIVERY VIA WORKER ROUTE (/api/audio/...)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  function toWorkerAudioUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^https?:\/\//i.test(s) || s.startsWith('/api/audio/')) return s;
+    let clean = s.replace(/^\/+/, '');
+    if (clean.startsWith('media/')) clean = clean.slice('media/'.length);
+    return '/api/audio/' + clean.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+
+  window.duburiAudioUrl = toWorkerAudioUrl;
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatBytes(bytes) {
+    const n = Number(bytes) || 0;
+    if (n <= 0) return '';
+    if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + ' KB';
+    return (n / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function hydrateR2AudioElements() {
+    document.querySelectorAll('[data-r2-audio]').forEach(function (el) {
+      const key = el.getAttribute('data-r2-audio');
+      const streamUrl = toWorkerAudioUrl(key);
+      if (!streamUrl) return;
+      if (el.tagName === 'AUDIO' || el.tagName === 'SOURCE') {
+        el.setAttribute('src', streamUrl);
+      } else if (el.tagName === 'A') {
+        el.setAttribute('href', streamUrl);
+      }
+    });
+  }
+
+  async function initPodcastEpisodesFeed() {
+    const section = document.getElementById('duburi-podcasts-section');
+    const host = document.getElementById('duburi-podcasts-list');
+    if (!section || !host) return;
+    try {
+      const res = await fetch('/api/audio', { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) return;
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (!ct.includes('application/json')) return;
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.episodes) || !data.episodes.length) return;
+
+      host.innerHTML = data.episodes.map(function (ep) {
+        const streamUrl = toWorkerAudioUrl(ep.url || ep.key);
+        const sizeTxt = formatBytes(ep.size);
+        return (
+          '<article class="podcast-ep-card">' +
+            '<div class="podcast-ep-card__head">' +
+              '<span class="podcast-ep-card__badge">Audio Episode</span>' +
+              (sizeTxt ? '<span class="podcast-ep-card__meta">' + esc(sizeTxt) + '</span>' : '') +
+            '</div>' +
+            '<h3 class="podcast-ep-card__title">' + esc(ep.title || 'Podcast Episode') + '</h3>' +
+            '<audio class="podcast-ep-card__player" controls preload="metadata" src="' + esc(streamUrl) + '">Your browser does not support audio playback.</audio>' +
+            '<div class="podcast-ep-card__foot">' +
+              '<a href="' + esc(streamUrl) + '" class="podcast-ep-card__link" target="_blank" rel="noopener">Direct Audio Stream &#8599;</a>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('');
+      section.hidden = false;
+    } catch (_) {}
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    hydrateR2AudioElements();
+    initPodcastEpisodesFeed();
+  });
+})();

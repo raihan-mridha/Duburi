@@ -14,17 +14,45 @@ const ALLOWED_IMAGE_TYPES = {
   'image/webp': 'webp'
 };
 
+const MAX_AUDIO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB for podcast audio episodes
+
 const ALLOWED_AUDIO_TYPES = {
   'audio/mpeg': 'mp3',
   'audio/mp3': 'mp3',
+  'audio/mp4': 'm4a',
+  'audio/x-m4a': 'm4a',
+  'audio/m4a': 'm4a',
+  'audio/aac': 'aac',
   'audio/ogg': 'ogg',
   'audio/wav': 'wav',
-  'audio/webm': 'webm'
+  'audio/x-wav': 'wav',
+  'audio/webm': 'webm',
+  'audio/flac': 'flac'
+};
+
+const AUDIO_EXT_TO_MIME = {
+  mp3: 'audio/mpeg',
+  m4a: 'audio/mp4',
+  aac: 'audio/aac',
+  ogg: 'audio/ogg',
+  wav: 'audio/wav',
+  webm: 'audio/webm',
+  flac: 'audio/flac'
 };
 
 const BLOCKED_STATIC_PATHS = [
   '/src/',
+  '/.git/',
+  '/.git',
+  '/.github/',
+  '/.wrangler/',
+  '/.wrangler',
+  '/.assetsignore',
+  '/.gitignore',
+  '/.dev.vars',
   '/wrangler.jsonc',
+  '/wrangler.toml',
+  '/readme-deploy.txt',
   '/supabase-setup.sql',
   '/d1-books-schema.sql'
 ];
@@ -183,6 +211,8 @@ async function ensureSchema(db) {
       quiz TEXT NOT NULL DEFAULT '[]',
       audio_url TEXT NOT NULL DEFAULT '',
       alt_audio_url TEXT NOT NULL DEFAULT '',
+      access_level TEXT NOT NULL DEFAULT 'members',
+      allowed_users TEXT NOT NULL DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'published',
       likes INTEGER NOT NULL DEFAULT 0,
       dislikes INTEGER NOT NULL DEFAULT 0,
@@ -221,8 +251,11 @@ async function ensureSchema(db) {
       cover_title TEXT NOT NULL DEFAULT '',
       cover_subtitle TEXT NOT NULL DEFAULT '',
       cover_author TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'Reflections',
       formatting TEXT NOT NULL DEFAULT '',
       featured INTEGER NOT NULL DEFAULT 0,
+      access_level TEXT NOT NULL DEFAULT 'members',
+      allowed_users TEXT NOT NULL DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'published',
       created_at TEXT NOT NULL
     )`,
@@ -253,7 +286,15 @@ async function ensureSchema(db) {
       is_reviewed INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     )`,
-    `CREATE INDEX IF NOT EXISTS idx_quiz_subs_created ON quiz_submissions(created_at DESC)`
+    `CREATE INDEX IF NOT EXISTS idx_quiz_subs_created ON quiz_submissions(created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS categories (
+      id TEXT PRIMARY KEY,
+      kind TEXT NOT NULL,
+      name TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE(kind, name)
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_categories_kind ON categories(kind, created_at ASC)`
   ];
 
   await db.batch(statements.map((sql) => db.prepare(sql)));
@@ -261,8 +302,13 @@ async function ensureSchema(db) {
     `ALTER TABLE books ADD COLUMN cover_title TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN cover_subtitle TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN cover_author TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE books ADD COLUMN category TEXT NOT NULL DEFAULT 'Reflections'`,
     `ALTER TABLE books ADD COLUMN formatting TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN featured INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE books ADD COLUMN access_level TEXT NOT NULL DEFAULT 'members'`,
+    `ALTER TABLE books ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
+    `ALTER TABLE writings ADD COLUMN access_level TEXT NOT NULL DEFAULT 'members'`,
+    `ALTER TABLE writings ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
     `ALTER TABLE book_pages ADD COLUMN page_type TEXT NOT NULL DEFAULT 'text'`,
     `ALTER TABLE book_pages ADD COLUMN full_image_url TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE book_pages ADD COLUMN full_image_fit TEXT NOT NULL DEFAULT 'cover'`,
@@ -275,7 +321,7 @@ async function ensureSchema(db) {
   schemaInitialized = true;
 }
 
-const DUMMY_BOOK_SEED = {"id": "book-surface-to-depth", "slug": "from-the-surface-to-the-depth", "title_en": "From the Surface to the Depth", "title_bn": "অগভীরতা থেকে গভীরতায়", "author_en": "Duburi", "author_bn": "ডুবুরি এডিটোরিয়াল", "cover_url": "assets/img/illus-writing-cover.webp", "cover_title": "From the Surface to the Depth", "cover_subtitle": "অগভীরতা থেকে গভীরতায়", "cover_author": "Duburi", "featured": true, "status": "published", "created_at": "2026-12-01T00:00:00.000Z", "pages": [{"page_number": 1, "content_en": "## Chapter I · The Noise of the Surface\n\nThere is a quiet exhaustion that does not come from heavy labor. It comes from spending entire weeks skimming across the surface of our own lives—checking, reacting, hurrying from one small urgency to the next while the heart never gets a single silent minute to settle.\n\nWe recite prayers at the speed of our notifications. We carry good intentions, yet leave them no stillness in which to take root.\n\n> The ocean is restless only where the wind meets its skin. Descend a few quiet fathoms, and the storm above loses its voice.\n\nThis short volume is an invitation to step beneath the hurry—one deliberate page, one honest pause, and one sincere breath at a time.", "content_bn": "## অধ্যায় ১ · উপরিভাগের কোলাহল\n\nএক ধরনের নীরব ক্লান্তি আছে, যা কেবল কায়িক পরিশ্রম থেকে আসে না। এটি আসে সপ্তাহের পর সপ্তাহ নিজের জীবনের উপরিভাগ ছুঁয়ে ভেসে থাকার কারণে—এক ব্যস্ততা থেকে আরেক ব্যস্ততায় ছুটতে ছুটতে হৃদয় কখনো এক মিনিট স্থির হয়ে বসার সুযোগ পায় না।\n\nআমরা নামাজ পড়ি নোটিফিকেশনের গতিতে। আমাদের ভেতর ভালো নিয়ত থাকে, কিন্তু সেগুলো শিকড় গাড়ার মতো নীরবতা পায় না।\n\n> সমুদ্র অশান্ত থাকে কেবল তার উপরিভাগেই, যেখানে বাতাস আছড়ে পড়ে। কয়েক হাত গভীরে নামলেই ওপরের ঝড় তার শব্দ হারিয়ে ফেলে।\n\nএই ছোট্ট বইটি সেই তাড়াহুড়োর নিচে নেমে আসার একটি শান্ত আহ্বান—একটি করে পৃষ্ঠা, একটি করে সৎ বিরতি, এবং একটি করে সচেতন নিঃশ্বাসের মাধ্যমে।"}, {"page_number": 2, "content_en": "## Chapter II · Learning to Pause Before Dawn\n\nBefore the street wakes and before the first screen lights up, there is a narrow window of mercy. In those quiet minutes around Fajr, the soul is still unguarded by pride or noise.\n\nYou do not need an elaborate schedule to begin. Start with **ten protected minutes** where your first spoken words belong solely to Allah.\n\nRead a single page of the Qur’an slowly enough to notice how your chest responds. Sit with one verse until it stops feeling like text on paper and begins to sound like guidance addressed directly to your heart.", "content_bn": "## অধ্যায় ২ · ফজরের আগে থেমে দাঁড়ানো\n\nরাস্তা জেগে ওঠার আগে এবং ফোনের পর্দা জ্বলে ওঠার আগে রহমতের এক সংক্ষিপ্ত জানালা খোলা থাকে। ফজরের সেই নীরব মুহূর্তগুলোতে অন্তর তখনো অহংকার বা কোলাহলের আবরণে ঢাকা পড়ে না।\n\nশুরু করার জন্য জটিল কোনো রুটিনের প্রয়োজন নেই। কেবল **দশটি সুরক্ষিত মিনিট** দিয়ে শুরু করুন, যেখানে আপনার দিনের প্রথম সচেতন শব্দগুলো কেবল আল্লাহর জন্যই থাকবে।\n\nকুরআনের একটি পৃষ্ঠা এতটা ধীরে পড়ুন যেন বুঝতে পারেন আপনার হৃদয় কীভাবে সাড়া দিচ্ছে। একটি আয়াতের সামনে থেমে থাকুন, যতক্ষণ না তা কেবল কাগজের লেখা না থেকে সরাসরি আপনার অন্তরের পথনির্দেশ হয়ে ওঠে।"}, {"page_number": 3, "content_en": "## Chapter III · The Hidden Stitching of Sincerity\n\nAn old bookbinder once pointed to the linen thread hidden deep inside a book’s spine. Once the cloth cover is pressed over it, no reader ever sees those stitches—yet if the craftsman grows careless with what is unseen, the entire volume falls apart the moment it is opened.\n\nSo it is with *ikhlas*—sincerity. Public moments may attract admiration, but it is the **unseen acts of devotion** that hold a believer’s life together when hardship arrives.\n\n> A lamp lit before dawn does not ask who noticed its glow. It burns steadily because its oil was poured for the One who never sleeps.", "content_bn": "## অধ্যায় ৩ · ইখলাসের অদৃশ্য সেলাই\n\nএক প্রবীণ বই বাঁধাইকার একবার একটি বইয়ের মেরুদণ্ডের ভেতর লুকানো সুতার সেলাই দেখিয়েছিলেন। ওপরে কাপড়ের মলাট বসে গেলে কোনো পাঠক আর সেই সেলাই দেখতে পায় না—অথচ কারিগর যদি সেই অদৃশ্য সেলাইয়ে অবহেলা করেন, তবে বইটি খুলতেই পুরোটা খুলে পড়ে যায়।\n\n*ইখলাস* বা আন্তরিকতাও ঠিক তেমনই। প্রকাশ্য কাজ হয়তো মানুষের প্রশংসা আনে, কিন্তু কঠিন সময়ে মুমিনের জীবনকে শক্তভাবে ধরে রাখে সেই **অদৃশ্য ইবাদতগুলোই**।\n\n> ভোরের আগে জ্বলা প্রদীপ কখনো জিজ্ঞেস করে না কে তার আলো দেখল। তা স্থিরভাবে জ্বলে ওঠে সেই মহান রবের জন্য, যিনি কখনো ঘুমান না।"}, {"page_number": 4, "content_en": "## Chapter IV · Gratitude Inside Ordinary Days\n\nWe often wait for dramatic relief before saying *Alhamdulillah* with our whole heart. Yet the Prophet ﷺ asked Allah for *qalban shaakirah*—a deeply grateful heart that sees mercy inside ordinary afternoons.\n\nNotice three quiet gifts today that never asked for applause: the steady rhythm of your breathing, the unseen harms turned away from your home, and the fact that your heart still longs to return to its Lord.\n\nGratitude does not deny sorrow; it simply refuses to let temporary heaviness erase the memory of a Lord who has carried you through every storm thus far.", "content_bn": "## অধ্যায় ৪ · সাধারণ দিনের মাঝে কৃতজ্ঞতা\n\nআমরা প্রায়ই পূর্ণ হৃদয়ে *আলহামদুলিল্লাহ* বলার জন্য বড় কোনো সুখবরের অপেক্ষা করি। অথচ নবী ﷺ আল্লাহর কাছে চেয়েছিলেন *ক্বলবান শাকেরা*—এমন এক কৃতজ্ঞ হৃদয়, যা সাধারণ বিকেলের ভেতরেও আল্লাহর মমতা দেখতে পায়।\n\nআজকের দিনের এমন তিনটি নীরব নেয়ামত খেয়াল করুন যা কখনো করতালি চায়নি: আপনার শ্বাস-প্রশ্বাসের শান্ত ছন্দ, আপনার ঘর থেকে অদৃশ্যভাবে সরে যাওয়া বহু বিপদ, আর রবের দিকে ফিরে যাওয়ার জন্য আপনার হৃদয়ের ভেতরের সেই নীরব ব্যাকুলতা।\n\nকৃতজ্ঞতা কখনো দুঃখকে অস্বীকার করে না; বরং সাময়িক ভার যেন আপনাকে সেই মহান রবকে ভুলিয়ে না দেয়, যিনি প্রতিটি ঝড়ের ভেতর দিয়ে আপনাকে এতদূর বয়ে এনেছেন।"}, {"page_number": 5, "content_en": "## Chapter V · Parenting the Nafs With Patience\n\nPerfectionism disguises itself as high ambition, yet it quietly destroys consistency. We promise ourselves sudden transformation overnight, burn out by Thursday, and conclude that we are incapable of change.\n\nProphetic wisdom teaches gradualism. A compassionate parent does not abandon a child the first time they stumble, nor demand a marathon on the first morning.\n\nChoose one **modest daily anchor** you can keep even on your hardest day—two unhurried rak’ahs, five minutes of evening *adhkar*, or one honest pause before reacting in anger. Guard that small rhythm until it becomes who you are.", "content_bn": "## অধ্যায় ৫ · ধৈর্যের সাথে নাফসের পরিচর্যা\n\nনিখুঁত হওয়ার মোহ অনেক সময় উচ্চাকাঙ্ক্ষার ছদ্মবেশে আসে, অথচ নীরবে তা আমাদের ধারাবাহিকতাকে ভেঙে দেয়। আমরা রাতারাতি পুরো জীবন বদলে ফেলার প্রতিজ্ঞা করি, দু-তিন দিনেই ক্লান্ত হয়ে পড়ি, আর তারপর ভেবে নিই—আমাদের দ্বারা বোধহয় আর বদলানো সম্ভব নয়।\n\nনববী প্রজ্ঞা আমাদের শেখায় ক্রমান্বয়ে এগিয়ে চলার শিল্প। একজন মমতাময় অভিভাবক সন্তান প্রথমবার হোঁচট খেলেই তাকে ছেড়ে দেন না, আবার প্রথম দিনেই তাকে দৌড় প্রতিযোগিতায় নামিয়ে দেন না।\n\nএমন একটি **ছোট্ট দৈনন্দিন আমল** বেছে নিন, যা আপনার সবচেয়ে ব্যস্ত ও কঠিন দিনেও ধরে রাখতে পারবেন—দুই রাকাত ধীরস্থির নামাজ, সন্ধ্যার পাঁচ মিনিটের আজকার, কিংবা রাগের মুহূর্তে নিজেকে সামলে নেওয়ার একটি সৎ বিরতি।"}, {"page_number": 6, "content_en": "## Chapter VI · Letting the Seed Settle\n\nA farmer does not dig up his field every afternoon to check whether the seed has turned into a tree. He softens the soil, waters it faithfully, shields it from harsh winds, and trusts the unseen work Allah performs beneath the earth.\n\nTreat your own heart with that same dignified patience. Whenever you slip, decline the invitation to despair. Make fresh wudu, whisper *Astaghfirullah* with genuine hope, and take the very next calm step forward.\n\n> You do not need to repair your entire life tonight. Only step one layer deeper than yesterday—from the surface, into the depth.", "content_bn": "## অধ্যায় ৬ · বীজটিকে শিকড় গাড়তে দিন\n\nএকজন কৃষক প্রতিদিন বিকেলে মাটি খুঁড়ে দেখেন না তাঁর রোপণ করা বীজটি গাছ হলো কি না। তিনি যত্ন করে মাটি নরম করেন, নিয়মিত পানি দেন, ঝোড়ো বাতাস থেকে আগলে রাখেন এবং মাটির নিচে আল্লাহর অদৃশ্য কাজের ওপর ভরসা রাখেন।\n\nনিজের হৃদয়ের সঙ্গেও সেই মর্যাদাপূর্ণ ধৈর্য রাখুন। যখনই পা পিছলে যাবে, হতাশার আমন্ত্রণ ফিরিয়ে দিন। নতুন করে ওযু করুন, আশাবাদী হৃদয়ে *আস্তাগফিরুল্লাহ* বলুন এবং শান্তভাবে পরবর্তী ছোট্ট পদক্ষেপটি নিন।\n\n> আজ রাতেই পুরো জীবন বদলে ফেলতে হবে না। গতকালের চেয়ে কেবল এক স্তর গভীরে নামুন—অগভীরতা ছেড়ে গভীরতার প্রশান্ত আলোয়।"}]};
+const DUMMY_BOOK_SEED = {"id": "book-surface-to-depth", "slug": "from-the-surface-to-the-depth", "title_en": "From the Surface to the Depth", "title_bn": "অগভীরতা থেকে গভীরতায়", "author_en": "Duburi", "author_bn": "ডুবুরি এডিটোরিয়াল", "cover_url": "assets/img/illus-writing-cover.webp", "cover_title": "From the Surface to the Depth", "cover_subtitle": "অগভীরতা থেকে গভীরতায়", "cover_author": "Duburi", "category": "Reflections", "featured": true, "status": "published", "created_at": "2026-12-01T00:00:00.000Z", "pages": [{"page_number": 1, "content_en": "## Chapter I · The Noise of the Surface\n\nThere is a quiet exhaustion that does not come from heavy labor. It comes from spending entire weeks skimming across the surface of our own lives—checking, reacting, hurrying from one small urgency to the next while the heart never gets a single silent minute to settle.\n\nWe recite prayers at the speed of our notifications. We carry good intentions, yet leave them no stillness in which to take root.\n\n> The ocean is restless only where the wind meets its skin. Descend a few quiet fathoms, and the storm above loses its voice.\n\nThis short volume is an invitation to step beneath the hurry—one deliberate page, one honest pause, and one sincere breath at a time.", "content_bn": "## অধ্যায় ১ · উপরিভাগের কোলাহল\n\nএক ধরনের নীরব ক্লান্তি আছে, যা কেবল কায়িক পরিশ্রম থেকে আসে না। এটি আসে সপ্তাহের পর সপ্তাহ নিজের জীবনের উপরিভাগ ছুঁয়ে ভেসে থাকার কারণে—এক ব্যস্ততা থেকে আরেক ব্যস্ততায় ছুটতে ছুটতে হৃদয় কখনো এক মিনিট স্থির হয়ে বসার সুযোগ পায় না।\n\nআমরা নামাজ পড়ি নোটিফিকেশনের গতিতে। আমাদের ভেতর ভালো নিয়ত থাকে, কিন্তু সেগুলো শিকড় গাড়ার মতো নীরবতা পায় না।\n\n> সমুদ্র অশান্ত থাকে কেবল তার উপরিভাগেই, যেখানে বাতাস আছড়ে পড়ে। কয়েক হাত গভীরে নামলেই ওপরের ঝড় তার শব্দ হারিয়ে ফেলে।\n\nএই ছোট্ট বইটি সেই তাড়াহুড়োর নিচে নেমে আসার একটি শান্ত আহ্বান—একটি করে পৃষ্ঠা, একটি করে সৎ বিরতি, এবং একটি করে সচেতন নিঃশ্বাসের মাধ্যমে।"}, {"page_number": 2, "content_en": "## Chapter II · Learning to Pause Before Dawn\n\nBefore the street wakes and before the first screen lights up, there is a narrow window of mercy. In those quiet minutes around Fajr, the soul is still unguarded by pride or noise.\n\nYou do not need an elaborate schedule to begin. Start with **ten protected minutes** where your first spoken words belong solely to Allah.\n\nRead a single page of the Qur’an slowly enough to notice how your chest responds. Sit with one verse until it stops feeling like text on paper and begins to sound like guidance addressed directly to your heart.", "content_bn": "## অধ্যায় ২ · ফজরের আগে থেমে দাঁড়ানো\n\nরাস্তা জেগে ওঠার আগে এবং ফোনের পর্দা জ্বলে ওঠার আগে রহমতের এক সংক্ষিপ্ত জানালা খোলা থাকে। ফজরের সেই নীরব মুহূর্তগুলোতে অন্তর তখনো অহংকার বা কোলাহলের আবরণে ঢাকা পড়ে না।\n\nশুরু করার জন্য জটিল কোনো রুটিনের প্রয়োজন নেই। কেবল **দশটি সুরক্ষিত মিনিট** দিয়ে শুরু করুন, যেখানে আপনার দিনের প্রথম সচেতন শব্দগুলো কেবল আল্লাহর জন্যই থাকবে।\n\nকুরআনের একটি পৃষ্ঠা এতটা ধীরে পড়ুন যেন বুঝতে পারেন আপনার হৃদয় কীভাবে সাড়া দিচ্ছে। একটি আয়াতের সামনে থেমে থাকুন, যতক্ষণ না তা কেবল কাগজের লেখা না থেকে সরাসরি আপনার অন্তরের পথনির্দেশ হয়ে ওঠে।"}, {"page_number": 3, "content_en": "## Chapter III · The Hidden Stitching of Sincerity\n\nAn old bookbinder once pointed to the linen thread hidden deep inside a book’s spine. Once the cloth cover is pressed over it, no reader ever sees those stitches—yet if the craftsman grows careless with what is unseen, the entire volume falls apart the moment it is opened.\n\nSo it is with *ikhlas*—sincerity. Public moments may attract admiration, but it is the **unseen acts of devotion** that hold a believer’s life together when hardship arrives.\n\n> A lamp lit before dawn does not ask who noticed its glow. It burns steadily because its oil was poured for the One who never sleeps.", "content_bn": "## অধ্যায় ৩ · ইখলাসের অদৃশ্য সেলাই\n\nএক প্রবীণ বই বাঁধাইকার একবার একটি বইয়ের মেরুদণ্ডের ভেতর লুকানো সুতার সেলাই দেখিয়েছিলেন। ওপরে কাপড়ের মলাট বসে গেলে কোনো পাঠক আর সেই সেলাই দেখতে পায় না—অথচ কারিগর যদি সেই অদৃশ্য সেলাইয়ে অবহেলা করেন, তবে বইটি খুলতেই পুরোটা খুলে পড়ে যায়।\n\n*ইখলাস* বা আন্তরিকতাও ঠিক তেমনই। প্রকাশ্য কাজ হয়তো মানুষের প্রশংসা আনে, কিন্তু কঠিন সময়ে মুমিনের জীবনকে শক্তভাবে ধরে রাখে সেই **অদৃশ্য ইবাদতগুলোই**।\n\n> ভোরের আগে জ্বলা প্রদীপ কখনো জিজ্ঞেস করে না কে তার আলো দেখল। তা স্থিরভাবে জ্বলে ওঠে সেই মহান রবের জন্য, যিনি কখনো ঘুমান না।"}, {"page_number": 4, "content_en": "## Chapter IV · Gratitude Inside Ordinary Days\n\nWe often wait for dramatic relief before saying *Alhamdulillah* with our whole heart. Yet the Prophet ﷺ asked Allah for *qalban shaakirah*—a deeply grateful heart that sees mercy inside ordinary afternoons.\n\nNotice three quiet gifts today that never asked for applause: the steady rhythm of your breathing, the unseen harms turned away from your home, and the fact that your heart still longs to return to its Lord.\n\nGratitude does not deny sorrow; it simply refuses to let temporary heaviness erase the memory of a Lord who has carried you through every storm thus far.", "content_bn": "## অধ্যায় ৪ · সাধারণ দিনের মাঝে কৃতজ্ঞতা\n\nআমরা প্রায়ই পূর্ণ হৃদয়ে *আলহামদুলিল্লাহ* বলার জন্য বড় কোনো সুখবরের অপেক্ষা করি। অথচ নবী ﷺ আল্লাহর কাছে চেয়েছিলেন *ক্বলবান শাকেরা*—এমন এক কৃতজ্ঞ হৃদয়, যা সাধারণ বিকেলের ভেতরেও আল্লাহর মমতা দেখতে পায়।\n\nআজকের দিনের এমন তিনটি নীরব নেয়ামত খেয়াল করুন যা কখনো করতালি চায়নি: আপনার শ্বাস-প্রশ্বাসের শান্ত ছন্দ, আপনার ঘর থেকে অদৃশ্যভাবে সরে যাওয়া বহু বিপদ, আর রবের দিকে ফিরে যাওয়ার জন্য আপনার হৃদয়ের ভেতরের সেই নীরব ব্যাকুলতা।\n\nকৃতজ্ঞতা কখনো দুঃখকে অস্বীকার করে না; বরং সাময়িক ভার যেন আপনাকে সেই মহান রবকে ভুলিয়ে না দেয়, যিনি প্রতিটি ঝড়ের ভেতর দিয়ে আপনাকে এতদূর বয়ে এনেছেন।"}, {"page_number": 5, "content_en": "## Chapter V · Parenting the Nafs With Patience\n\nPerfectionism disguises itself as high ambition, yet it quietly destroys consistency. We promise ourselves sudden transformation overnight, burn out by Thursday, and conclude that we are incapable of change.\n\nProphetic wisdom teaches gradualism. A compassionate parent does not abandon a child the first time they stumble, nor demand a marathon on the first morning.\n\nChoose one **modest daily anchor** you can keep even on your hardest day—two unhurried rak’ahs, five minutes of evening *adhkar*, or one honest pause before reacting in anger. Guard that small rhythm until it becomes who you are.", "content_bn": "## অধ্যায় ৫ · ধৈর্যের সাথে নাফসের পরিচর্যা\n\nনিখুঁত হওয়ার মোহ অনেক সময় উচ্চাকাঙ্ক্ষার ছদ্মবেশে আসে, অথচ নীরবে তা আমাদের ধারাবাহিকতাকে ভেঙে দেয়। আমরা রাতারাতি পুরো জীবন বদলে ফেলার প্রতিজ্ঞা করি, দু-তিন দিনেই ক্লান্ত হয়ে পড়ি, আর তারপর ভেবে নিই—আমাদের দ্বারা বোধহয় আর বদলানো সম্ভব নয়।\n\nনববী প্রজ্ঞা আমাদের শেখায় ক্রমান্বয়ে এগিয়ে চলার শিল্প। একজন মমতাময় অভিভাবক সন্তান প্রথমবার হোঁচট খেলেই তাকে ছেড়ে দেন না, আবার প্রথম দিনেই তাকে দৌড় প্রতিযোগিতায় নামিয়ে দেন না।\n\nএমন একটি **ছোট্ট দৈনন্দিন আমল** বেছে নিন, যা আপনার সবচেয়ে ব্যস্ত ও কঠিন দিনেও ধরে রাখতে পারবেন—দুই রাকাত ধীরস্থির নামাজ, সন্ধ্যার পাঁচ মিনিটের আজকার, কিংবা রাগের মুহূর্তে নিজেকে সামলে নেওয়ার একটি সৎ বিরতি।"}, {"page_number": 6, "content_en": "## Chapter VI · Letting the Seed Settle\n\nA farmer does not dig up his field every afternoon to check whether the seed has turned into a tree. He softens the soil, waters it faithfully, shields it from harsh winds, and trusts the unseen work Allah performs beneath the earth.\n\nTreat your own heart with that same dignified patience. Whenever you slip, decline the invitation to despair. Make fresh wudu, whisper *Astaghfirullah* with genuine hope, and take the very next calm step forward.\n\n> You do not need to repair your entire life tonight. Only step one layer deeper than yesterday—from the surface, into the depth.", "content_bn": "## অধ্যায় ৬ · বীজটিকে শিকড় গাড়তে দিন\n\nএকজন কৃষক প্রতিদিন বিকেলে মাটি খুঁড়ে দেখেন না তাঁর রোপণ করা বীজটি গাছ হলো কি না। তিনি যত্ন করে মাটি নরম করেন, নিয়মিত পানি দেন, ঝোড়ো বাতাস থেকে আগলে রাখেন এবং মাটির নিচে আল্লাহর অদৃশ্য কাজের ওপর ভরসা রাখেন।\n\nনিজের হৃদয়ের সঙ্গেও সেই মর্যাদাপূর্ণ ধৈর্য রাখুন। যখনই পা পিছলে যাবে, হতাশার আমন্ত্রণ ফিরিয়ে দিন। নতুন করে ওযু করুন, আশাবাদী হৃদয়ে *আস্তাগফিরুল্লাহ* বলুন এবং শান্তভাবে পরবর্তী ছোট্ট পদক্ষেপটি নিন।\n\n> আজ রাতেই পুরো জীবন বদলে ফেলতে হবে না। গতকালের চেয়ে কেবল এক স্তর গভীরে নামুন—অগভীরতা ছেড়ে গভীরতার প্রশান্ত আলোয়।"}]};
 
 async function seedDummyBookIfEmpty(db) {
   try {
@@ -323,6 +369,8 @@ function hydrateWritingRow(row) {
     quiz: parseJsonSafe(row.quiz, []),
     audio_url: row.audio_url || '',
     alt_audio_url: row.alt_audio_url || '',
+    access_level: row.access_level === 'private' ? 'private' : 'members',
+    allowed_users: parseJsonSafe(row.allowed_users, []),
     status: row.status === 'draft' ? 'draft' : 'published',
     likes: Number(row.likes) || 0,
     dislikes: Number(row.dislikes) || 0,
@@ -475,6 +523,11 @@ async function handleUpsertWriting(request, env, existingId = null) {
   const altAudioUrl = String(payload.alt_audio_url != null ? payload.alt_audio_url : (existing?.alt_audio_url || '')).trim();
   const status = (payload.status || existing?.status) === 'draft' ? 'draft' : 'published';
   const publishedAt = String(payload.published_at || existing?.published_at || todayIso()).trim();
+  const accessLevel = (payload.access_level || existing?.access_level) === 'private' ? 'private' : 'members';
+  const allowedUsersList = Array.isArray(payload.allowed_users)
+    ? Array.from(new Set(payload.allowed_users.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)))
+    : parseJsonSafe(existing?.allowed_users, []);
+  const allowedUsersStr = JSON.stringify(allowedUsersList);
   const createdAt = existing?.created_at || now;
   const likes = existing ? Number(existing.likes || 0) : (Number(payload.likes) || 0);
   const dislikes = existing ? Number(existing.dislikes || 0) : (Number(payload.dislikes) || 0);
@@ -485,12 +538,14 @@ async function handleUpsertWriting(request, env, existingId = null) {
       primary_lang, alt_lang, alt_title, alt_excerpt, alt_body,
       series_name, series_slug, series_part, series_total,
       excerpt, body, cover_image, inline_images, audio_url, alt_audio_url,
+      access_level, allowed_users,
       status, likes, dislikes, published_at, created_at, updated_at
     ) VALUES (
       ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?,
       ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?,
+      ?, ?,
       ?, ?, ?, ?, ?, ?
     )
     ON CONFLICT(id) DO UPDATE SET
@@ -513,6 +568,8 @@ async function handleUpsertWriting(request, env, existingId = null) {
       inline_images = excluded.inline_images,
       audio_url = excluded.audio_url,
       alt_audio_url = excluded.alt_audio_url,
+      access_level = excluded.access_level,
+      allowed_users = excluded.allowed_users,
       status = excluded.status,
       published_at = excluded.published_at,
       updated_at = excluded.updated_at
@@ -522,6 +579,7 @@ async function handleUpsertWriting(request, env, existingId = null) {
       primaryLang, altLang, altTitle, altExcerpt, altBody,
       seriesName, seriesSlug, seriesPart, seriesTotal,
       excerpt, body, coverImage, JSON.stringify(inlineImagesObj), audioUrl, altAudioUrl,
+      accessLevel, allowedUsersStr,
       status, likes, dislikes, publishedAt, createdAt, now
     )
     .run();
@@ -682,23 +740,28 @@ async function handleMediaUpload(request, env) {
       return errorResponse('Missing "file" field in multipart form upload.', 400, request);
     }
     const reqFolder = String(formData.get('folder') || 'covers').trim().toLowerCase();
-    if (['covers', 'inline', 'audio', 'books'].includes(reqFolder)) folder = reqFolder;
+    if (['covers', 'inline', 'audio', 'podcasts', 'books'].includes(reqFolder)) folder = reqFolder;
     mime = String(file.type || '').toLowerCase();
     const rawName = String(file.name || 'asset');
     baseName = makeSlug(rawName.replace(/\.[^.]+$/, ''), 'asset').slice(0, 42);
-    if (!mime) {
-      if (rawName.toLowerCase().endsWith('.avif')) mime = 'image/avif';
-      else if (rawName.toLowerCase().endsWith('.webp')) mime = 'image/webp';
-      else if (rawName.toLowerCase().endsWith('.mp3')) mime = 'audio/mpeg';
-      else if (rawName.toLowerCase().endsWith('.ogg')) mime = 'audio/ogg';
-      else if (rawName.toLowerCase().endsWith('.wav')) mime = 'audio/wav';
+    if (!mime || mime === 'application/octet-stream') {
+      const lowerName = rawName.toLowerCase();
+      if (lowerName.endsWith('.avif')) mime = 'image/avif';
+      else if (lowerName.endsWith('.webp')) mime = 'image/webp';
+      else if (lowerName.endsWith('.mp3')) mime = 'audio/mpeg';
+      else if (lowerName.endsWith('.m4a')) mime = 'audio/mp4';
+      else if (lowerName.endsWith('.aac')) mime = 'audio/aac';
+      else if (lowerName.endsWith('.ogg')) mime = 'audio/ogg';
+      else if (lowerName.endsWith('.wav')) mime = 'audio/wav';
+      else if (lowerName.endsWith('.webm')) mime = 'audio/webm';
+      else if (lowerName.endsWith('.flac')) mime = 'audio/flac';
     }
     fileBytes = await file.arrayBuffer();
   } else {
     mime = contentTypeHeader.split(';')[0].trim();
     const url = new URL(request.url);
     const reqFolder = (url.searchParams.get('folder') || 'covers').toLowerCase();
-    if (['covers', 'inline', 'audio', 'books'].includes(reqFolder)) folder = reqFolder;
+    if (['covers', 'inline', 'audio', 'podcasts', 'books'].includes(reqFolder)) folder = reqFolder;
     baseName = makeSlug(url.searchParams.get('name') || 'asset', 'asset').slice(0, 42);
     fileBytes = await request.arrayBuffer();
   }
@@ -706,34 +769,43 @@ async function handleMediaUpload(request, env) {
   if (!fileBytes || fileBytes.byteLength === 0) {
     return errorResponse('Uploaded file is empty.', 400, request);
   }
-  if (fileBytes.byteLength > MAX_UPLOAD_BYTES) {
-    return errorResponse('File exceeds the 5 MB limit.', 413, request);
-  }
 
+  const isAudioUpload = Boolean(ALLOWED_AUDIO_TYPES[mime]);
   const ext = ALLOWED_IMAGE_TYPES[mime] || ALLOWED_AUDIO_TYPES[mime];
   if (!ext) {
     return errorResponse(
-      'Unsupported file type. Only AVIF/WebP images and MP3/OGG/WAV/WebM audio are allowed.',
+      'Unsupported file type. Only AVIF/WebP images and MP3/M4A/AAC/OGG/WAV/WebM/FLAC audio are allowed.',
       415,
       request
     );
   }
 
+  const maxLimit = isAudioUpload ? MAX_AUDIO_UPLOAD_BYTES : MAX_UPLOAD_BYTES;
+  if (fileBytes.byteLength > maxLimit) {
+    return errorResponse(
+      isAudioUpload ? 'Audio file exceeds the 50 MB limit.' : 'Image file exceeds the 5 MB limit.',
+      413,
+      request
+    );
+  }
+
   const key = `${folder}/${Date.now().toString(36)}-${baseName}.${ext}`;
+  const storedMime = isAudioUpload ? (AUDIO_EXT_TO_MIME[ext] || mime) : mime;
   await env.MEDIA_BUCKET.put(key, fileBytes, {
     httpMetadata: {
-      contentType: mime,
+      contentType: storedMime,
       cacheControl: 'public, max-age=31536000, immutable'
     }
   });
 
+  const publicUrl = isAudioUpload ? ('/api/audio/' + encodeAudioKeyPath(key)) : ('/media/' + key);
   return jsonResponse(
     {
       ok: true,
       key,
-      contentType: mime,
+      contentType: storedMime,
       size: fileBytes.byteLength,
-      url: '/media/' + key
+      url: publicUrl
     },
     201,
     request
@@ -790,6 +862,194 @@ async function handleMediaDelete(request, env, key) {
 }
 
 /* ==========================================================================
+   PUBLIC PODCAST & AUDIO STREAMING VIA /api/audio/* (R2 MEDIA_BUCKET)
+   - Keeps R2 Public Development URL disabled
+   - Full HTTP Range (206 Partial Content) + HEAD + Audio Content-Type + CORS
+   ========================================================================== */
+function inferAudioContentType(key, metaContentType) {
+  const m = String(metaContentType || '').split(';')[0].trim().toLowerCase();
+  if (m && m.startsWith('audio/')) return m === 'audio/mp3' ? 'audio/mpeg' : m;
+  const extMatch = String(key || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  const ext = extMatch ? extMatch[1] : '';
+  return AUDIO_EXT_TO_MIME[ext] || '';
+}
+
+function encodeAudioKeyPath(key) {
+  return String(key || '')
+    .split('/')
+    .filter(Boolean)
+    .map((seg) => encodeURIComponent(seg))
+    .join('/');
+}
+
+function formatEpisodeTitleFromKey(key) {
+  const base = String(key || '').split('/').pop() || 'Episode';
+  return base
+    .replace(/\.[^.]+$/, '')
+    .replace(/^[a-z0-9]{6,10}-(?=[a-z])/i, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase()) || 'Podcast Episode';
+}
+
+function parseHttpByteRange(rangeHeader, totalSize) {
+  if (!rangeHeader || !Number.isFinite(totalSize) || totalSize <= 0) return null;
+  const match = String(rangeHeader).trim().match(/^bytes=(\d*)-(\d*)$/i);
+  if (!match) return { invalid: true };
+  const startRaw = match[1];
+  const endRaw = match[2];
+
+  let start = 0;
+  let end = totalSize - 1;
+
+  if (startRaw === '' && endRaw === '') return { invalid: true };
+  if (startRaw === '') {
+    const suffix = parseInt(endRaw, 10);
+    if (!Number.isFinite(suffix) || suffix <= 0) return { invalid: true };
+    start = Math.max(0, totalSize - suffix);
+    end = totalSize - 1;
+  } else {
+    start = parseInt(startRaw, 10);
+    end = endRaw !== '' ? parseInt(endRaw, 10) : totalSize - 1;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= totalSize || end < start) {
+      return { invalid: true };
+    }
+    if (end >= totalSize) end = totalSize - 1;
+  }
+
+  return { invalid: false, start, end, length: end - start + 1 };
+}
+
+async function resolveAudioObjectMeta(bucket, rawKey) {
+  let cleanKey = '';
+  try {
+    cleanKey = decodeURIComponent(String(rawKey || '')).replace(/^\/+/, '');
+  } catch (_) {
+    return null;
+  }
+  if (!cleanKey || cleanKey.includes('..') || cleanKey.includes('\\')) return null;
+
+  const candidates = [cleanKey];
+  if (!cleanKey.includes('/')) {
+    candidates.push('podcasts/' + cleanKey);
+    candidates.push('audio/' + cleanKey);
+  } else if (cleanKey.startsWith('media/')) {
+    candidates.push(cleanKey.slice('media/'.length));
+  }
+
+  for (const cand of candidates) {
+    const head = await bucket.head(cand);
+    if (head) return { key: cand, head };
+  }
+  return null;
+}
+
+async function handleAudioList(request, env, url) {
+  if (!env.MEDIA_BUCKET) {
+    return errorResponse('R2 bucket binding (MEDIA_BUCKET) is not connected.', 503, request);
+  }
+  const reqPrefix = String(url.searchParams.get('prefix') || '').replace(/^\/+/, '');
+  if (reqPrefix.includes('..')) {
+    return errorResponse('Invalid prefix.', 400, request);
+  }
+
+  const listOpts = { limit: 200 };
+  if (reqPrefix) listOpts.prefix = reqPrefix;
+
+  const listed = await env.MEDIA_BUCKET.list(listOpts);
+  const episodes = [];
+  for (const obj of listed.objects || []) {
+    const key = obj.key || '';
+    if (/^(covers|inline|books)\//i.test(key)) continue;
+    const contentType = inferAudioContentType(key, obj.httpMetadata && obj.httpMetadata.contentType);
+    if (!contentType) continue;
+    episodes.push({
+      key,
+      title: formatEpisodeTitleFromKey(key),
+      contentType,
+      size: obj.size || 0,
+      uploaded: obj.uploaded ? obj.uploaded.toISOString() : '',
+      url: '/api/audio/' + encodeAudioKeyPath(key)
+    });
+  }
+
+  episodes.sort((a, b) => String(b.uploaded || '').localeCompare(String(a.uploaded || '')));
+  return jsonResponse({ ok: true, count: episodes.length, episodes }, 200, request, {
+    'Cache-Control': 'public, max-age=60, stale-while-revalidate=300'
+  });
+}
+
+async function handleAudioStream(request, env, rawKey) {
+  if (!env.MEDIA_BUCKET) {
+    return errorResponse('R2 bucket binding (MEDIA_BUCKET) is not connected.', 503, request);
+  }
+
+  const resolved = await resolveAudioObjectMeta(env.MEDIA_BUCKET, rawKey);
+  if (!resolved) {
+    return new Response('Audio not found', {
+      status: 404,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Access-Control-Allow-Origin': '*'
+      }
+    });
+  }
+
+  const { key, head } = resolved;
+  const contentType = inferAudioContentType(key, head.httpMetadata && head.httpMetadata.contentType);
+  if (!contentType) {
+    return new Response('Unsupported audio object', { status: 415 });
+  }
+
+  const totalSize = Number(head.size) || 0;
+  const baseHeaders = new Headers();
+  head.writeHttpMetadata(baseHeaders);
+  baseHeaders.set('Content-Type', contentType);
+  baseHeaders.set('Content-Disposition', 'inline');
+  baseHeaders.set('Accept-Ranges', 'bytes');
+  baseHeaders.set('ETag', head.httpEtag);
+  baseHeaders.set('Access-Control-Allow-Origin', '*');
+  baseHeaders.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, ETag');
+  if (!baseHeaders.get('Cache-Control')) {
+    baseHeaders.set('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+  }
+
+  if (request.method === 'HEAD') {
+    baseHeaders.set('Content-Length', String(totalSize));
+    return new Response(null, { status: 200, headers: baseHeaders });
+  }
+
+  const rangeHeader = request.headers.get('Range');
+  if (rangeHeader) {
+    const parsedRange = parseHttpByteRange(rangeHeader, totalSize);
+    if (!parsedRange || parsedRange.invalid) {
+      baseHeaders.set('Content-Range', `bytes */${totalSize}`);
+      return new Response('Range Not Satisfiable', { status: 416, headers: baseHeaders });
+    }
+
+    const rangedObj = await env.MEDIA_BUCKET.get(key, {
+      range: { offset: parsedRange.start, length: parsedRange.length }
+    });
+    if (!rangedObj) {
+      return new Response('Audio not found', { status: 404 });
+    }
+
+    baseHeaders.set('Content-Range', `bytes ${parsedRange.start}-${parsedRange.end}/${totalSize}`);
+    baseHeaders.set('Content-Length', String(parsedRange.length));
+    return new Response(rangedObj.body, { status: 206, headers: baseHeaders });
+  }
+
+  const fullObj = await env.MEDIA_BUCKET.get(key);
+  if (!fullObj) {
+    return new Response('Audio not found', { status: 404 });
+  }
+  baseHeaders.set('Content-Length', String(totalSize));
+  return new Response(fullObj.body, { status: 200, headers: baseHeaders });
+}
+
+
+/* ==========================================================================
    WORKERS AI HANDLERS (Article Audio TTS Cached in R2 + Excerpt Helper)
    ========================================================================== */
 async function handleAiTts(request, env) {
@@ -811,7 +1071,7 @@ async function handleAiTts(request, env) {
     const existingAudio = await env.MEDIA_BUCKET.head(audioKey);
     if (existingAudio) {
       return jsonResponse(
-        { ok: true, cached: true, key: audioKey, url: '/media/' + audioKey },
+        { ok: true, cached: true, key: audioKey, url: '/api/audio/' + encodeAudioKeyPath(audioKey) },
         200,
         request
       );
@@ -879,12 +1139,12 @@ async function handleAiTts(request, env) {
       await ensureSchema(env.DB);
       const col = lang === 'bn' ? 'alt_audio_url' : 'audio_url';
       await env.DB.prepare(`UPDATE writings SET ${col} = ?, updated_at = ? WHERE id = ?`)
-        .bind('/media/' + audioKey, new Date().toISOString(), writingId)
+        .bind('/api/audio/' + encodeAudioKeyPath(audioKey), new Date().toISOString(), writingId)
         .run();
     }
 
     return jsonResponse(
-      { ok: true, cached: false, key: audioKey, url: '/media/' + audioKey },
+      { ok: true, cached: false, key: audioKey, url: '/api/audio/' + encodeAudioKeyPath(audioKey) },
       200,
       request
     );
@@ -938,8 +1198,11 @@ function hydrateBookRow(row) {
     cover_title: row.cover_title != null ? String(row.cover_title) : '',
     cover_subtitle: row.cover_subtitle != null ? String(row.cover_subtitle) : '',
     cover_author: row.cover_author != null ? String(row.cover_author) : '',
+    category: row.category || 'Reflections',
     formatting: parseJsonSafe(row.formatting, null),
     featured: Boolean(row.featured),
+    access_level: row.access_level === 'private' ? 'private' : 'members',
+    allowed_users: parseJsonSafe(row.allowed_users, []),
     status: row.status === 'draft' ? 'draft' : 'published',
     created_at: row.created_at || '',
     page_count: row.page_count != null ? Number(row.page_count) : undefined
@@ -1041,15 +1304,21 @@ async function handleUpsertBook(request, env, existingId = null) {
   const coverTitle = String(payload.cover_title != null ? payload.cover_title : (existing?.cover_title || '')).trim();
   const coverSubtitle = String(payload.cover_subtitle != null ? payload.cover_subtitle : (existing?.cover_subtitle || '')).trim();
   const coverAuthor = String(payload.cover_author != null ? payload.cover_author : (existing?.cover_author || '')).trim();
+  const category = String(payload.category != null ? payload.category : (existing?.category || 'Reflections')).trim() || 'Reflections';
   const formattingStr = payload.formatting !== undefined
     ? (payload.formatting && typeof payload.formatting === 'object' ? JSON.stringify(payload.formatting) : '')
     : (existing?.formatting || '');
 
   const featuredFlag = payload.featured !== undefined ? (payload.featured ? 1 : 0) : (existing?.featured ? 1 : 0);
+  const accessLevel = (payload.access_level || existing?.access_level) === 'private' ? 'private' : 'members';
+  const allowedUsersList = Array.isArray(payload.allowed_users)
+    ? Array.from(new Set(payload.allowed_users.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)))
+    : parseJsonSafe(existing?.allowed_users, []);
+  const allowedUsersStr = JSON.stringify(allowedUsersList);
   const stmts = [
     env.DB.prepare(`
-      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, cover_title, cover_subtitle, cover_author, formatting, featured, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, cover_title, cover_subtitle, cover_author, category, formatting, featured, access_level, allowed_users, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         slug = excluded.slug,
         title_en = excluded.title_en,
@@ -1060,10 +1329,13 @@ async function handleUpsertBook(request, env, existingId = null) {
         cover_title = excluded.cover_title,
         cover_subtitle = excluded.cover_subtitle,
         cover_author = excluded.cover_author,
+        category = excluded.category,
         formatting = excluded.formatting,
         featured = excluded.featured,
+        access_level = excluded.access_level,
+        allowed_users = excluded.allowed_users,
         status = excluded.status
-    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, coverTitle, coverSubtitle, coverAuthor, formattingStr, featuredFlag, status, createdAt)
+    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, featuredFlag, accessLevel, allowedUsersStr, status, createdAt)
   ];
 
   // Manual page-by-page replacement (supports Text + Resizable Inline Images & Full-Page Manga/Illustration!)
@@ -1197,6 +1469,78 @@ async function handleDeleteQuizSubmission(request, env, id) {
   return jsonResponse({ ok: true, deleted: id }, 200, request);
 }
 
+
+/* ==========================================================================
+   D1 CUSTOM CATEGORIES HANDLERS (WRITINGS & BOOKS)
+   ========================================================================== */
+const DEFAULT_WRITING_CATS = ['Reflections', 'Stories', 'Tazkiyah', 'Qalban Shaakirah', 'Parenting the Nafs', 'Ramadan', 'Guidance'];
+const DEFAULT_BOOK_CATS = ['Reflections', 'Tazkiyah', 'Short Stories', 'Study Guides', 'Islamic History', 'Manga & Art'];
+
+async function seedDefaultCategoriesIfEmpty(db) {
+  try {
+    const cntRow = await db.prepare('SELECT COUNT(*) AS cnt FROM categories').first();
+    if (cntRow && Number(cntRow.cnt) > 0) return;
+    const now = new Date().toISOString();
+    const stmts = [];
+    DEFAULT_WRITING_CATS.forEach((name, idx) => {
+      stmts.push(db.prepare('INSERT OR IGNORE INTO categories (id, kind, name, created_at) VALUES (?, ?, ?, ?)').bind('cat-w-' + idx, 'writing', name, now));
+    });
+    DEFAULT_BOOK_CATS.forEach((name, idx) => {
+      stmts.push(db.prepare('INSERT OR IGNORE INTO categories (id, kind, name, created_at) VALUES (?, ?, ?, ?)').bind('cat-b-' + idx, 'book', name, now));
+    });
+    await db.batch(stmts);
+  } catch (_) {}
+}
+
+async function handleListCategories(request, env) {
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+  await seedDefaultCategoriesIfEmpty(env.DB);
+
+  const res = await env.DB.prepare('SELECT * FROM categories ORDER BY created_at ASC, name ASC').all();
+  const writing = [];
+  const book = [];
+  (res.results || []).forEach((r) => {
+    if (r.kind === 'book') book.push(r.name);
+    else if (r.kind === 'writing') writing.push(r.name);
+  });
+  return jsonResponse({ ok: true, writing, book }, 200, request);
+}
+
+async function handleAddCategory(request, env) {
+  const auth = requireAdmin(request, env);
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+  await seedDefaultCategoriesIfEmpty(env.DB);
+
+  const p = await request.json().catch(() => null);
+  const kind = p && p.kind === 'book' ? 'book' : (p && p.kind === 'writing' ? 'writing' : '');
+  const name = String(p && p.name || '').trim().slice(0, 48);
+  if (!kind || !name) return errorResponse('kind ("writing" or "book") and name are required.', 400, request);
+
+  const id = 'cat-' + kind[0] + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5);
+  await env.DB.prepare('INSERT OR IGNORE INTO categories (id, kind, name, created_at) VALUES (?, ?, ?, ?)')
+    .bind(id, kind, name, new Date().toISOString())
+    .run();
+
+  return await handleListCategories(request, env);
+}
+
+async function handleDeleteCategory(request, env, url) {
+  const auth = requireAdmin(request, env);
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const kind = url.searchParams.get('kind') === 'book' ? 'book' : (url.searchParams.get('kind') === 'writing' ? 'writing' : '');
+  const name = String(url.searchParams.get('name') || '').trim();
+  if (!kind || !name) return errorResponse('kind and name query parameters are required.', 400, request);
+
+  await env.DB.prepare('DELETE FROM categories WHERE kind = ? AND name = ?').bind(kind, name).run();
+  return await handleListCategories(request, env);
+}
+
 /* ==========================================================================
    MAIN WORKER ROUTER
    ========================================================================== */
@@ -1206,8 +1550,8 @@ export default {
     const pathname = url.pathname;
     const lowerPath = pathname.toLowerCase();
 
-    // Never expose Worker source or configuration files as public static assets
-    if (BLOCKED_STATIC_PATHS.some((p) => lowerPath === p || lowerPath.startsWith(p))) {
+    // Never expose Worker source, git/wrangler state, SQL schemas, or non-public docs
+    if (lowerPath.endsWith('.sql') || BLOCKED_STATIC_PATHS.some((p) => lowerPath === p || lowerPath.startsWith(p))) {
       return new Response('Not Found', { status: 404 });
     }
 
@@ -1234,6 +1578,14 @@ export default {
           200,
           request
         );
+      }
+
+      // --- PUBLIC PODCAST & AUDIO STREAMING VIA /api/audio/* (R2 MEDIA_BUCKET) ---
+      if ((pathname === '/api/audio' || pathname === '/api/audio/') && request.method === 'GET') {
+        return await handleAudioList(request, env, url);
+      }
+      if (pathname.startsWith('/api/audio/') && (request.method === 'GET' || request.method === 'HEAD')) {
+        return await handleAudioStream(request, env, pathname.slice('/api/audio/'.length));
       }
 
       // --- R2 MEDIA STREAMING ---
@@ -1305,6 +1657,17 @@ export default {
       if (pathname.match(/^\/books\/[^/]+\/?$/) && (request.method === 'GET' || request.method === 'HEAD') && env.ASSETS) {
         const bookAssetUrl = new URL('/book.html', url.origin);
         return await env.ASSETS.fetch(new Request(bookAssetUrl.toString(), request));
+      }
+
+      // --- D1 CUSTOM CATEGORIES API (WRITINGS & BOOKS) ---
+      if (pathname === '/api/categories' && request.method === 'GET') {
+        return await handleListCategories(request, env);
+      }
+      if (pathname === '/api/categories' && request.method === 'POST') {
+        return await handleAddCategory(request, env);
+      }
+      if (pathname === '/api/categories' && request.method === 'DELETE') {
+        return await handleDeleteCategory(request, env, url);
       }
 
       // --- D1 OPEN-ENDED QUIZ SUBMISSIONS API ---

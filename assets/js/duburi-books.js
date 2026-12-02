@@ -19,7 +19,7 @@
       '<path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>' +
     '</svg>';
 
-  const DUMMY_BOOK = {"id": "book-surface-to-depth", "slug": "from-the-surface-to-the-depth", "title_en": "From the Surface to the Depth", "title_bn": "অগভীরতা থেকে গভীরতায়", "author_en": "Duburi", "author_bn": "ডুবুরি এডিটোরিয়াল", "cover_url": "assets/img/illus-writing-cover.webp", "cover_title": "From the Surface to the Depth", "cover_subtitle": "অগভীরতা থেকে গভীরতায়", "cover_author": "Duburi", "featured": true, "status": "published", "created_at": "2026-12-01T00:00:00.000Z", "pages": [{"page_number": 1, "content_en": "## Chapter I · The Noise of the Surface\n\nThere is a quiet exhaustion that does not come from heavy labor. It comes from spending entire weeks skimming across the surface of our own lives—checking, reacting, hurrying from one small urgency to the next while the heart never gets a single silent minute to settle.\n\nWe recite prayers at the speed of our notifications. We carry good intentions, yet leave them no stillness in which to take root.\n\n> The ocean is restless only where the wind meets its skin. Descend a few quiet fathoms, and the storm above loses its voice.\n\nThis short volume is an invitation to step beneath the hurry—one deliberate page, one honest pause, and one sincere breath at a time.", "content_bn": "## অধ্যায় ১ · উপরিভাগের কোলাহল\n\nএক ধরনের নীরব ক্লান্তি আছে, যা কেবল কায়িক পরিশ্রম থেকে আসে না। এটি আসে সপ্তাহের পর সপ্তাহ নিজের জীবনের উপরিভাগ ছুঁয়ে ভেসে থাকার কারণে—এক ব্যস্ততা থেকে আরেক ব্যস্ততায় ছুটতে ছুটতে হৃদয় কখনো এক মিনিট স্থির হয়ে বসার সুযোগ পায় না।\n\nআমরা নামাজ পড়ি নোটিফিকেশনের গতিতে। আমাদের ভেতর ভালো নিয়ত থাকে, কিন্তু সেগুলো শিকড় গাড়ার মতো নীরবতা পায় না।\n\n> সমুদ্র অশান্ত থাকে কেবল তার উপরিভাগেই, যেখানে বাতাস আছড়ে পড়ে। কয়েক হাত গভীরে নামলেই ওপরের ঝড় তার শব্দ হারিয়ে ফেলে।\n\nএই ছোট্ট বইটি সেই তাড়াহুড়োর নিচে নেমে আসার একটি শান্ত আহ্বান—একটি করে পৃষ্ঠা, একটি করে সৎ বিরতি, এবং একটি করে সচেতন নিঃশ্বাসের মাধ্যমে।"}, {"page_number": 2, "content_en": "## Chapter II · Learning to Pause Before Dawn\n\nBefore the street wakes and before the first screen lights up, there is a narrow window of mercy. In those quiet minutes around Fajr, the soul is still unguarded by pride or noise.\n\nYou do not need an elaborate schedule to begin. Start with **ten protected minutes** where your first spoken words belong solely to Allah.\n\nRead a single page of the Qur’an slowly enough to notice how your chest responds. Sit with one verse until it stops feeling like text on paper and begins to sound like guidance addressed directly to your heart.", "content_bn": "## অধ্যায় ২ · ফজরের আগে থেমে দাঁড়ানো\n\nরাস্তা জেগে ওঠার আগে এবং ফোনের পর্দা জ্বলে ওঠার আগে রহমতের এক সংক্ষিপ্ত জানালা খোলা থাকে। ফজরের সেই নীরব মুহূর্তগুলোতে অন্তর তখনো অহংকার বা কোলাহলের আবরণে ঢাকা পড়ে না।\n\nশুরু করার জন্য জটিল কোনো রুটিনের প্রয়োজন নেই। কেবল **দশটি সুরক্ষিত মিনিট** দিয়ে শুরু করুন, যেখানে আপনার দিনের প্রথম সচেতন শব্দগুলো কেবল আল্লাহর জন্যই থাকবে।\n\nকুরআনের একটি পৃষ্ঠা এতটা ধীরে পড়ুন যেন বুঝতে পারেন আপনার হৃদয় কীভাবে সাড়া দিচ্ছে। একটি আয়াতের সামনে থেমে থাকুন, যতক্ষণ না তা কেবল কাগজের লেখা না থেকে সরাসরি আপনার অন্তরের পথনির্দেশ হয়ে ওঠে।"}, {"page_number": 3, "content_en": "## Chapter III · The Hidden Stitching of Sincerity\n\nAn old bookbinder once pointed to the linen thread hidden deep inside a book’s spine. Once the cloth cover is pressed over it, no reader ever sees those stitches—yet if the craftsman grows careless with what is unseen, the entire volume falls apart the moment it is opened.\n\nSo it is with *ikhlas*—sincerity. Public moments may attract admiration, but it is the **unseen acts of devotion** that hold a believer’s life together when hardship arrives.\n\n> A lamp lit before dawn does not ask who noticed its glow. It burns steadily because its oil was poured for the One who never sleeps.", "content_bn": "## অধ্যায় ৩ · ইখলাসের অদৃশ্য সেলাই\n\nএক প্রবীণ বই বাঁধাইকার একবার একটি বইয়ের মেরুদণ্ডের ভেতর লুকানো সুতার সেলাই দেখিয়েছিলেন। ওপরে কাপড়ের মলাট বসে গেলে কোনো পাঠক আর সেই সেলাই দেখতে পায় না—অথচ কারিগর যদি সেই অদৃশ্য সেলাইয়ে অবহেলা করেন, তবে বইটি খুলতেই পুরোটা খুলে পড়ে যায়।\n\n*ইখলাস* বা আন্তরিকতাও ঠিক তেমনই। প্রকাশ্য কাজ হয়তো মানুষের প্রশংসা আনে, কিন্তু কঠিন সময়ে মুমিনের জীবনকে শক্তভাবে ধরে রাখে সেই **অদৃশ্য ইবাদতগুলোই**।\n\n> ভোরের আগে জ্বলা প্রদীপ কখনো জিজ্ঞেস করে না কে তার আলো দেখল। তা স্থিরভাবে জ্বলে ওঠে সেই মহান রবের জন্য, যিনি কখনো ঘুমান না।"}, {"page_number": 4, "content_en": "## Chapter IV · Gratitude Inside Ordinary Days\n\nWe often wait for dramatic relief before saying *Alhamdulillah* with our whole heart. Yet the Prophet ﷺ asked Allah for *qalban shaakirah*—a deeply grateful heart that sees mercy inside ordinary afternoons.\n\nNotice three quiet gifts today that never asked for applause: the steady rhythm of your breathing, the unseen harms turned away from your home, and the fact that your heart still longs to return to its Lord.\n\nGratitude does not deny sorrow; it simply refuses to let temporary heaviness erase the memory of a Lord who has carried you through every storm thus far.", "content_bn": "## অধ্যায় ৪ · সাধারণ দিনের মাঝে কৃতজ্ঞতা\n\nআমরা প্রায়ই পূর্ণ হৃদয়ে *আলহামদুলিল্লাহ* বলার জন্য বড় কোনো সুখবরের অপেক্ষা করি। অথচ নবী ﷺ আল্লাহর কাছে চেয়েছিলেন *ক্বলবান শাকেরা*—এমন এক কৃতজ্ঞ হৃদয়, যা সাধারণ বিকেলের ভেতরেও আল্লাহর মমতা দেখতে পায়।\n\nআজকের দিনের এমন তিনটি নীরব নেয়ামত খেয়াল করুন যা কখনো করতালি চায়নি: আপনার শ্বাস-প্রশ্বাসের শান্ত ছন্দ, আপনার ঘর থেকে অদৃশ্যভাবে সরে যাওয়া বহু বিপদ, আর রবের দিকে ফিরে যাওয়ার জন্য আপনার হৃদয়ের ভেতরের সেই নীরব ব্যাকুলতা।\n\nকৃতজ্ঞতা কখনো দুঃখকে অস্বীকার করে না; বরং সাময়িক ভার যেন আপনাকে সেই মহান রবকে ভুলিয়ে না দেয়, যিনি প্রতিটি ঝড়ের ভেতর দিয়ে আপনাকে এতদূর বয়ে এনেছেন।"}, {"page_number": 5, "content_en": "## Chapter V · Parenting the Nafs With Patience\n\nPerfectionism disguises itself as high ambition, yet it quietly destroys consistency. We promise ourselves sudden transformation overnight, burn out by Thursday, and conclude that we are incapable of change.\n\nProphetic wisdom teaches gradualism. A compassionate parent does not abandon a child the first time they stumble, nor demand a marathon on the first morning.\n\nChoose one **modest daily anchor** you can keep even on your hardest day—two unhurried rak’ahs, five minutes of evening *adhkar*, or one honest pause before reacting in anger. Guard that small rhythm until it becomes who you are.", "content_bn": "## অধ্যায় ৫ · ধৈর্যের সাথে নাফসের পরিচর্যা\n\nনিখুঁত হওয়ার মোহ অনেক সময় উচ্চাকাঙ্ক্ষার ছদ্মবেশে আসে, অথচ নীরবে তা আমাদের ধারাবাহিকতাকে ভেঙে দেয়। আমরা রাতারাতি পুরো জীবন বদলে ফেলার প্রতিজ্ঞা করি, দু-তিন দিনেই ক্লান্ত হয়ে পড়ি, আর তারপর ভেবে নিই—আমাদের দ্বারা বোধহয় আর বদলানো সম্ভব নয়।\n\nনববী প্রজ্ঞা আমাদের শেখায় ক্রমান্বয়ে এগিয়ে চলার শিল্প। একজন মমতাময় অভিভাবক সন্তান প্রথমবার হোঁচট খেলেই তাকে ছেড়ে দেন না, আবার প্রথম দিনেই তাকে দৌড় প্রতিযোগিতায় নামিয়ে দেন না।\n\nএমন একটি **ছোট্ট দৈনন্দিন আমল** বেছে নিন, যা আপনার সবচেয়ে ব্যস্ত ও কঠিন দিনেও ধরে রাখতে পারবেন—দুই রাকাত ধীরস্থির নামাজ, সন্ধ্যার পাঁচ মিনিটের আজকার, কিংবা রাগের মুহূর্তে নিজেকে সামলে নেওয়ার একটি সৎ বিরতি।"}, {"page_number": 6, "content_en": "## Chapter VI · Letting the Seed Settle\n\nA farmer does not dig up his field every afternoon to check whether the seed has turned into a tree. He softens the soil, waters it faithfully, shields it from harsh winds, and trusts the unseen work Allah performs beneath the earth.\n\nTreat your own heart with that same dignified patience. Whenever you slip, decline the invitation to despair. Make fresh wudu, whisper *Astaghfirullah* with genuine hope, and take the very next calm step forward.\n\n> You do not need to repair your entire life tonight. Only step one layer deeper than yesterday—from the surface, into the depth.", "content_bn": "## অধ্যায় ৬ · বীজটিকে শিকড় গাড়তে দিন\n\nএকজন কৃষক প্রতিদিন বিকেলে মাটি খুঁড়ে দেখেন না তাঁর রোপণ করা বীজটি গাছ হলো কি না। তিনি যত্ন করে মাটি নরম করেন, নিয়মিত পানি দেন, ঝোড়ো বাতাস থেকে আগলে রাখেন এবং মাটির নিচে আল্লাহর অদৃশ্য কাজের ওপর ভরসা রাখেন।\n\nনিজের হৃদয়ের সঙ্গেও সেই মর্যাদাপূর্ণ ধৈর্য রাখুন। যখনই পা পিছলে যাবে, হতাশার আমন্ত্রণ ফিরিয়ে দিন। নতুন করে ওযু করুন, আশাবাদী হৃদয়ে *আস্তাগফিরুল্লাহ* বলুন এবং শান্তভাবে পরবর্তী ছোট্ট পদক্ষেপটি নিন।\n\n> আজ রাতেই পুরো জীবন বদলে ফেলতে হবে না। গতকালের চেয়ে কেবল এক স্তর গভীরে নামুন—অগভীরতা ছেড়ে গভীরতার প্রশান্ত আলোয়।"}]};
+  const DUMMY_BOOK = {"id": "book-surface-to-depth", "slug": "from-the-surface-to-the-depth", "title_en": "From the Surface to the Depth", "title_bn": "অগভীরতা থেকে গভীরতায়", "author_en": "Duburi", "author_bn": "ডুবুরি এডিটোরিয়াল", "cover_url": "assets/img/illus-writing-cover.webp", "cover_title": "From the Surface to the Depth", "cover_subtitle": "অগভীরতা থেকে গভীরতায়", "cover_author": "Duburi", "category": "Reflections", "featured": true, "status": "published", "created_at": "2026-12-01T00:00:00.000Z", "pages": [{"page_number": 1, "content_en": "## Chapter I · The Noise of the Surface\n\nThere is a quiet exhaustion that does not come from heavy labor. It comes from spending entire weeks skimming across the surface of our own lives—checking, reacting, hurrying from one small urgency to the next while the heart never gets a single silent minute to settle.\n\nWe recite prayers at the speed of our notifications. We carry good intentions, yet leave them no stillness in which to take root.\n\n> The ocean is restless only where the wind meets its skin. Descend a few quiet fathoms, and the storm above loses its voice.\n\nThis short volume is an invitation to step beneath the hurry—one deliberate page, one honest pause, and one sincere breath at a time.", "content_bn": "## অধ্যায় ১ · উপরিভাগের কোলাহল\n\nএক ধরনের নীরব ক্লান্তি আছে, যা কেবল কায়িক পরিশ্রম থেকে আসে না। এটি আসে সপ্তাহের পর সপ্তাহ নিজের জীবনের উপরিভাগ ছুঁয়ে ভেসে থাকার কারণে—এক ব্যস্ততা থেকে আরেক ব্যস্ততায় ছুটতে ছুটতে হৃদয় কখনো এক মিনিট স্থির হয়ে বসার সুযোগ পায় না।\n\nআমরা নামাজ পড়ি নোটিফিকেশনের গতিতে। আমাদের ভেতর ভালো নিয়ত থাকে, কিন্তু সেগুলো শিকড় গাড়ার মতো নীরবতা পায় না।\n\n> সমুদ্র অশান্ত থাকে কেবল তার উপরিভাগেই, যেখানে বাতাস আছড়ে পড়ে। কয়েক হাত গভীরে নামলেই ওপরের ঝড় তার শব্দ হারিয়ে ফেলে।\n\nএই ছোট্ট বইটি সেই তাড়াহুড়োর নিচে নেমে আসার একটি শান্ত আহ্বান—একটি করে পৃষ্ঠা, একটি করে সৎ বিরতি, এবং একটি করে সচেতন নিঃশ্বাসের মাধ্যমে।"}, {"page_number": 2, "content_en": "## Chapter II · Learning to Pause Before Dawn\n\nBefore the street wakes and before the first screen lights up, there is a narrow window of mercy. In those quiet minutes around Fajr, the soul is still unguarded by pride or noise.\n\nYou do not need an elaborate schedule to begin. Start with **ten protected minutes** where your first spoken words belong solely to Allah.\n\nRead a single page of the Qur’an slowly enough to notice how your chest responds. Sit with one verse until it stops feeling like text on paper and begins to sound like guidance addressed directly to your heart.", "content_bn": "## অধ্যায় ২ · ফজরের আগে থেমে দাঁড়ানো\n\nরাস্তা জেগে ওঠার আগে এবং ফোনের পর্দা জ্বলে ওঠার আগে রহমতের এক সংক্ষিপ্ত জানালা খোলা থাকে। ফজরের সেই নীরব মুহূর্তগুলোতে অন্তর তখনো অহংকার বা কোলাহলের আবরণে ঢাকা পড়ে না।\n\nশুরু করার জন্য জটিল কোনো রুটিনের প্রয়োজন নেই। কেবল **দশটি সুরক্ষিত মিনিট** দিয়ে শুরু করুন, যেখানে আপনার দিনের প্রথম সচেতন শব্দগুলো কেবল আল্লাহর জন্যই থাকবে।\n\nকুরআনের একটি পৃষ্ঠা এতটা ধীরে পড়ুন যেন বুঝতে পারেন আপনার হৃদয় কীভাবে সাড়া দিচ্ছে। একটি আয়াতের সামনে থেমে থাকুন, যতক্ষণ না তা কেবল কাগজের লেখা না থেকে সরাসরি আপনার অন্তরের পথনির্দেশ হয়ে ওঠে।"}, {"page_number": 3, "content_en": "## Chapter III · The Hidden Stitching of Sincerity\n\nAn old bookbinder once pointed to the linen thread hidden deep inside a book’s spine. Once the cloth cover is pressed over it, no reader ever sees those stitches—yet if the craftsman grows careless with what is unseen, the entire volume falls apart the moment it is opened.\n\nSo it is with *ikhlas*—sincerity. Public moments may attract admiration, but it is the **unseen acts of devotion** that hold a believer’s life together when hardship arrives.\n\n> A lamp lit before dawn does not ask who noticed its glow. It burns steadily because its oil was poured for the One who never sleeps.", "content_bn": "## অধ্যায় ৩ · ইখলাসের অদৃশ্য সেলাই\n\nএক প্রবীণ বই বাঁধাইকার একবার একটি বইয়ের মেরুদণ্ডের ভেতর লুকানো সুতার সেলাই দেখিয়েছিলেন। ওপরে কাপড়ের মলাট বসে গেলে কোনো পাঠক আর সেই সেলাই দেখতে পায় না—অথচ কারিগর যদি সেই অদৃশ্য সেলাইয়ে অবহেলা করেন, তবে বইটি খুলতেই পুরোটা খুলে পড়ে যায়।\n\n*ইখলাস* বা আন্তরিকতাও ঠিক তেমনই। প্রকাশ্য কাজ হয়তো মানুষের প্রশংসা আনে, কিন্তু কঠিন সময়ে মুমিনের জীবনকে শক্তভাবে ধরে রাখে সেই **অদৃশ্য ইবাদতগুলোই**।\n\n> ভোরের আগে জ্বলা প্রদীপ কখনো জিজ্ঞেস করে না কে তার আলো দেখল। তা স্থিরভাবে জ্বলে ওঠে সেই মহান রবের জন্য, যিনি কখনো ঘুমান না।"}, {"page_number": 4, "content_en": "## Chapter IV · Gratitude Inside Ordinary Days\n\nWe often wait for dramatic relief before saying *Alhamdulillah* with our whole heart. Yet the Prophet ﷺ asked Allah for *qalban shaakirah*—a deeply grateful heart that sees mercy inside ordinary afternoons.\n\nNotice three quiet gifts today that never asked for applause: the steady rhythm of your breathing, the unseen harms turned away from your home, and the fact that your heart still longs to return to its Lord.\n\nGratitude does not deny sorrow; it simply refuses to let temporary heaviness erase the memory of a Lord who has carried you through every storm thus far.", "content_bn": "## অধ্যায় ৪ · সাধারণ দিনের মাঝে কৃতজ্ঞতা\n\nআমরা প্রায়ই পূর্ণ হৃদয়ে *আলহামদুলিল্লাহ* বলার জন্য বড় কোনো সুখবরের অপেক্ষা করি। অথচ নবী ﷺ আল্লাহর কাছে চেয়েছিলেন *ক্বলবান শাকেরা*—এমন এক কৃতজ্ঞ হৃদয়, যা সাধারণ বিকেলের ভেতরেও আল্লাহর মমতা দেখতে পায়।\n\nআজকের দিনের এমন তিনটি নীরব নেয়ামত খেয়াল করুন যা কখনো করতালি চায়নি: আপনার শ্বাস-প্রশ্বাসের শান্ত ছন্দ, আপনার ঘর থেকে অদৃশ্যভাবে সরে যাওয়া বহু বিপদ, আর রবের দিকে ফিরে যাওয়ার জন্য আপনার হৃদয়ের ভেতরের সেই নীরব ব্যাকুলতা।\n\nকৃতজ্ঞতা কখনো দুঃখকে অস্বীকার করে না; বরং সাময়িক ভার যেন আপনাকে সেই মহান রবকে ভুলিয়ে না দেয়, যিনি প্রতিটি ঝড়ের ভেতর দিয়ে আপনাকে এতদূর বয়ে এনেছেন।"}, {"page_number": 5, "content_en": "## Chapter V · Parenting the Nafs With Patience\n\nPerfectionism disguises itself as high ambition, yet it quietly destroys consistency. We promise ourselves sudden transformation overnight, burn out by Thursday, and conclude that we are incapable of change.\n\nProphetic wisdom teaches gradualism. A compassionate parent does not abandon a child the first time they stumble, nor demand a marathon on the first morning.\n\nChoose one **modest daily anchor** you can keep even on your hardest day—two unhurried rak’ahs, five minutes of evening *adhkar*, or one honest pause before reacting in anger. Guard that small rhythm until it becomes who you are.", "content_bn": "## অধ্যায় ৫ · ধৈর্যের সাথে নাফসের পরিচর্যা\n\nনিখুঁত হওয়ার মোহ অনেক সময় উচ্চাকাঙ্ক্ষার ছদ্মবেশে আসে, অথচ নীরবে তা আমাদের ধারাবাহিকতাকে ভেঙে দেয়। আমরা রাতারাতি পুরো জীবন বদলে ফেলার প্রতিজ্ঞা করি, দু-তিন দিনেই ক্লান্ত হয়ে পড়ি, আর তারপর ভেবে নিই—আমাদের দ্বারা বোধহয় আর বদলানো সম্ভব নয়।\n\nনববী প্রজ্ঞা আমাদের শেখায় ক্রমান্বয়ে এগিয়ে চলার শিল্প। একজন মমতাময় অভিভাবক সন্তান প্রথমবার হোঁচট খেলেই তাকে ছেড়ে দেন না, আবার প্রথম দিনেই তাকে দৌড় প্রতিযোগিতায় নামিয়ে দেন না।\n\nএমন একটি **ছোট্ট দৈনন্দিন আমল** বেছে নিন, যা আপনার সবচেয়ে ব্যস্ত ও কঠিন দিনেও ধরে রাখতে পারবেন—দুই রাকাত ধীরস্থির নামাজ, সন্ধ্যার পাঁচ মিনিটের আজকার, কিংবা রাগের মুহূর্তে নিজেকে সামলে নেওয়ার একটি সৎ বিরতি।"}, {"page_number": 6, "content_en": "## Chapter VI · Letting the Seed Settle\n\nA farmer does not dig up his field every afternoon to check whether the seed has turned into a tree. He softens the soil, waters it faithfully, shields it from harsh winds, and trusts the unseen work Allah performs beneath the earth.\n\nTreat your own heart with that same dignified patience. Whenever you slip, decline the invitation to despair. Make fresh wudu, whisper *Astaghfirullah* with genuine hope, and take the very next calm step forward.\n\n> You do not need to repair your entire life tonight. Only step one layer deeper than yesterday—from the surface, into the depth.", "content_bn": "## অধ্যায় ৬ · বীজটিকে শিকড় গাড়তে দিন\n\nএকজন কৃষক প্রতিদিন বিকেলে মাটি খুঁড়ে দেখেন না তাঁর রোপণ করা বীজটি গাছ হলো কি না। তিনি যত্ন করে মাটি নরম করেন, নিয়মিত পানি দেন, ঝোড়ো বাতাস থেকে আগলে রাখেন এবং মাটির নিচে আল্লাহর অদৃশ্য কাজের ওপর ভরসা রাখেন।\n\nনিজের হৃদয়ের সঙ্গেও সেই মর্যাদাপূর্ণ ধৈর্য রাখুন। যখনই পা পিছলে যাবে, হতাশার আমন্ত্রণ ফিরিয়ে দিন। নতুন করে ওযু করুন, আশাবাদী হৃদয়ে *আস্তাগফিরুল্লাহ* বলুন এবং শান্তভাবে পরবর্তী ছোট্ট পদক্ষেপটি নিন।\n\n> আজ রাতেই পুরো জীবন বদলে ফেলতে হবে না। গতকালের চেয়ে কেবল এক স্তর গভীরে নামুন—অগভীরতা ছেড়ে গভীরতার প্রশান্ত আলোয়।"}]};
 
   /* ========================================================================
      SHARED HELPERS
@@ -143,6 +143,73 @@
       if (clean) localStorage.setItem(WORKER_TOKEN_KEY, clean);
       else localStorage.removeItem(WORKER_TOKEN_KEY);
     } catch (_) {}
+  }
+
+  const SESSION_V44_KEY = 'duburi_session_v44';
+  const USERS_V44_KEY = 'duburi_users_v44';
+
+  function getActiveBookSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_V44_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || !s.email) return null;
+      if (s.expiresAt && Date.now() > s.expiresAt) return null;
+      return s;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function readAllUsersForBookAccess() {
+    if (typeof window.duburiReadAllUsers === 'function') {
+      return window.duburiReadAllUsers();
+    }
+    try {
+      const raw = localStorage.getItem(USERS_V44_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function normalizeBookAllowedUsers(raw) {
+    let arr = raw;
+    if (typeof raw === 'string') {
+      try { arr = JSON.parse(raw); } catch (_) { arr = raw.split(','); }
+    }
+    if (!Array.isArray(arr)) return [];
+    return Array.from(new Set(arr.map(x => String(x || '').trim().toLowerCase()).filter(Boolean)));
+  }
+
+  function isPrivateBook(b) {
+    return Boolean(b && b.access_level === 'private');
+  }
+
+  function canSeeBookPreview(b, sess) {
+    if (!b) return false;
+    if (!isPrivateBook(b)) return true;
+    if (!sess || !sess.email) return false;
+    if (String(sess.role || '').toLowerCase() === 'admin') return true;
+    return normalizeBookAllowedUsers(b.allowed_users).includes(String(sess.email).trim().toLowerCase());
+  }
+
+  function checkBookReadAccess(b, sess) {
+    if (!sess || !sess.email) {
+      return { allowed: false, reason: 'login_required' };
+    }
+    if (String(sess.role || '').toLowerCase() === 'admin') {
+      return { allowed: true, reason: 'admin' };
+    }
+    if (!isPrivateBook(b)) {
+      return { allowed: true, reason: 'member' };
+    }
+    const allowed = normalizeBookAllowedUsers(b.allowed_users);
+    if (allowed.includes(String(sess.email).trim().toLowerCase())) {
+      return { allowed: true, reason: 'granted' };
+    }
+    return { allowed: false, reason: 'private_restricted' };
   }
 
   const SAFE_BOOK_COLORS = new Set(['coral', 'ocean', 'emerald', 'gold', 'indigo', 'crimson', 'plum', 'slate']);
@@ -527,8 +594,11 @@
       cover_title: String(bookPayload.cover_title || '').trim(),
       cover_subtitle: String(bookPayload.cover_subtitle || '').trim(),
       cover_author: String(bookPayload.cover_author || '').trim(),
+      category: String(bookPayload.category || 'Reflections').trim() || 'Reflections',
       formatting: sanitizeBookFormatting(bookPayload.formatting),
       featured: bookPayload.featured !== undefined ? Boolean(bookPayload.featured) : (idx >= 0 ? Boolean(list[idx].featured) : true),
+      access_level: bookPayload.access_level === 'private' ? 'private' : (bookPayload.access_level === 'members' ? 'members' : (idx >= 0 && list[idx].access_level === 'private' ? 'private' : 'members')),
+      allowed_users: bookPayload.allowed_users !== undefined ? normalizeBookAllowedUsers(bookPayload.allowed_users) : (idx >= 0 ? normalizeBookAllowedUsers(list[idx].allowed_users) : []),
       status: bookPayload.status === 'draft' ? 'draft' : 'published',
       created_at: idx >= 0 ? list[idx].created_at : new Date().toISOString(),
       pages: pages,
@@ -603,6 +673,53 @@
   /* ========================================================================
      1. BOOKS PREVIEW PAGE: REALISTIC 3D PHYSICAL BOOKS (library.html)
      ======================================================================== */
+  const CUSTOM_CATS_KEY = 'duburi_categories_v73';
+  const DEFAULT_BOOK_CATEGORIES = ['Reflections', 'Tazkiyah', 'Short Stories', 'Study Guides', 'Islamic History', 'Manga & Art'];
+
+  function readBookCategories() {
+    try {
+      const raw = localStorage.getItem(CUSTOM_CATS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) || {};
+        if (Array.isArray(parsed.book) && parsed.book.length) {
+          return Array.from(new Set(parsed.book.map(s => String(s || '').trim()).filter(Boolean)));
+        }
+      }
+    } catch (_) {}
+    return DEFAULT_BOOK_CATEGORIES.slice();
+  }
+
+  async function fetchBookCategoriesLive() {
+    try {
+      const res = await fetch('/api/categories', { headers: { 'Accept': 'application/json' } });
+      if (res.ok && (res.headers.get('Content-Type') || '').toLowerCase().includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.book) && data.book.length) {
+          try {
+            const prev = JSON.parse(localStorage.getItem(CUSTOM_CATS_KEY) || '{}') || {};
+            prev.book = data.book;
+            if (Array.isArray(data.writing) && data.writing.length) prev.writing = data.writing;
+            localStorage.setItem(CUSTOM_CATS_KEY, JSON.stringify(prev));
+          } catch (_) {}
+          return data.book;
+        }
+      }
+    } catch (_) {}
+    return readBookCategories();
+  }
+
+  function populateBookCategorySelect(preferredValue) {
+    const sel = document.getElementById('bk-category');
+    if (!sel) return;
+    const prev = preferredValue != null ? String(preferredValue) : sel.value;
+    const items = readBookCategories();
+    if (prev && !items.includes(prev)) items.push(prev);
+    sel.innerHTML = items.map(c =>
+      '<option value="' + escHtml(c) + '">' + escHtml(c) + '</option>'
+    ).join('');
+    if (prev && items.includes(prev)) sel.value = prev;
+  }
+
   const BOOK_SITE_SETTINGS_KEY = 'duburi_site_settings_v49';
 
   function readBookHomeSettings() {
@@ -688,10 +805,10 @@
         '</a>' +
         '<a href="' + href + '" class="book-neo-read-btn" aria-label="Read ' + escHtml(ariaTitle) + '">' +
           '<span class="book-neo-read-btn__ic" aria-hidden="true">' + BOOK_ICON_SVG + '</span>' +
-          '<span class="book-neo-read-btn__label">Read</span>' +
+          '<span class="book-neo-read-btn__label">' + (getActiveBookSession() ? 'Read' : 'Sign In') + '</span>' +
           '<span class="book-neo-read-btn__pill" aria-hidden="true">&rarr;</span>' +
         '</a>' +
-        '<span class="book-3d-pages-hint">' + totalLeaves + ' pages</span>' +
+        '<span class="book-3d-pages-hint">' + (isPrivateBook(b) ? '&#128274; Private &middot; ' : '') + (b.category ? (escHtml(b.category) + ' &middot; ') : '') + totalLeaves + ' pages</span>' +
       '</div>'
     );
   }
@@ -707,7 +824,9 @@
 
     try {
       const res = await apiListBooks(false);
-      const published = (res.books && res.books.length) ? res.books : [DUMMY_BOOK];
+      const sess = getActiveBookSession();
+      const rawPub = (res.books && res.books.length) ? res.books : [DUMMY_BOOK];
+      const published = rawPub.filter(b => canSeeBookPreview(b, sess));
       let featured = published.filter(b => b.featured !== false);
       if (!featured.length) featured = published.slice();
 
@@ -740,9 +859,60 @@
   async function initBooksLibraryPage() {
     const shelf = document.getElementById('books-3d-shelf');
     if (!shelf) return;
-    const res = await apiListBooks(false);
-    const books = res.books && res.books.length ? res.books : [DUMMY_BOOK];
-    shelf.innerHTML = books.map(render3DBookCardHtml).join('');
+
+    const filterHost = document.getElementById('books-filters');
+    const countEl = document.getElementById('books-count');
+    const [res, customCats] = await Promise.all([
+      apiListBooks(false),
+      fetchBookCategoriesLive()
+    ]);
+    const libSess = getActiveBookSession();
+    const rawBooks = res.books && res.books.length ? res.books : [DUMMY_BOOK];
+    const books = rawBooks.filter(b => canSeeBookPreview(b, libSess));
+    let activeCat = 'all';
+
+    function getFilterCategories() {
+      const fromBooks = books.map(b => String(b.category || 'Reflections').trim()).filter(Boolean);
+      return Array.from(new Set(fromBooks.concat(customCats || readBookCategories())));
+    }
+
+    function renderBooksFilters() {
+      if (!filterHost) return;
+      const cats = getFilterCategories();
+      const btns = ['<button type="button" class="topic-word' + (activeCat === 'all' ? ' is-active' : '') + '" data-bcat="all">All</button>']
+        .concat(cats.map(function (c) {
+          return '<button type="button" class="topic-word' + (activeCat === c ? ' is-active' : '') + '" data-bcat="' + escHtml(c) + '">' + escHtml(c) + '</button>';
+        }));
+      filterHost.innerHTML = btns.join('');
+    }
+
+    function renderShelf() {
+      const filtered = activeCat === 'all'
+        ? books
+        : books.filter(b => String(b.category || 'Reflections').trim().toLowerCase() === activeCat.toLowerCase());
+
+      if (countEl) {
+        countEl.textContent = filtered.length + (filtered.length === 1 ? ' book' : ' books');
+      }
+      if (!filtered.length) {
+        shelf.innerHTML = '<div class="empty-sanctuary" style="grid-column:1/-1;"><p>No books in <strong>' + escHtml(activeCat) + '</strong> yet.</p></div>';
+        return;
+      }
+      shelf.innerHTML = filtered.map(render3DBookCardHtml).join('');
+    }
+
+    if (filterHost) {
+      filterHost.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-bcat]');
+        if (!btn) return;
+        activeCat = btn.getAttribute('data-bcat') || 'all';
+        renderBooksFilters();
+        renderShelf();
+      });
+    }
+
+    renderBooksFilters();
+    renderShelf();
   }
 
   /* ========================================================================
@@ -958,6 +1128,105 @@
     }
 
     const book = loaded.book;
+    const readerSess = getActiveBookSession();
+    const bookAccess = checkBookReadAccess(book, readerSess);
+
+    if (!bookAccess.allowed) {
+      ['book-prev-btn', 'book-next-btn', 'book-float-bar', 'book-page-status', 'book-stack-left', 'book-stack-right'].forEach(function (elId) {
+        const el = document.getElementById(elId);
+        if (el) el.hidden = true;
+      });
+      const mobNav = document.querySelector('.book-mobile-nav');
+      if (mobNav) mobNav.hidden = true;
+
+      const returnBookUrl = 'book.html?slug=' + encodeURIComponent(book.slug);
+      const signInHref = 'account.html?redirect=' + encodeURIComponent(returnBookUrl);
+      const signUpHref = 'account.html?tab=signup&redirect=' + encodeURIComponent(returnBookUrl);
+      const coverSrcGate = book.cover_url || DEFAULT_COVER;
+      const cpGate = resolveCoverPrint(book);
+      const bTitleGate = book.title_en || book.title_bn || 'Duburi Book';
+      document.title = bTitleGate + ' — Duburi Books';
+
+      if (bookAccess.reason === 'private_restricted') {
+        shellEl.classList.add('book-shell--gated');
+        stageEl.innerHTML =
+          '<div class="book-access-gate-card book-access-gate-card--only">' +
+            '<div class="reader-access-gate__icon" aria-hidden="true">&#128274;</div>' +
+            '<span class="reader-access-gate__kicker">Private Edition &middot; Restricted Access</span>' +
+            '<h1 class="reader-access-gate__title">This book is private.</h1>' +
+            '<p class="reader-access-gate__desc">This volume has been shared privately with selected members only. Your signed-in account (<strong>' + escHtml(readerSess.email) + '</strong>) does not currently have access.</p>' +
+            '<div class="reader-access-gate__actions">' +
+              '<a href="library.html" class="btn btn--ocean">&larr; Return to Books</a>' +
+              '<a href="account.html" class="btn btn--ghost-ocean">Open My Dashboard</a>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      if (isPrivateBook(book)) {
+        shellEl.classList.add('book-shell--gated');
+        stageEl.innerHTML =
+          '<div class="book-access-gate-card book-access-gate-card--only">' +
+            '<div class="reader-access-gate__icon" aria-hidden="true">&#128274;</div>' +
+            '<span class="reader-access-gate__kicker">Private Book &middot; Sign In Required</span>' +
+            '<h1 class="reader-access-gate__title">Sign in to check access.</h1>' +
+            '<p class="reader-access-gate__desc">This book is shared privately with invited Duburi readers. Sign in with your authorized account to open it.</p>' +
+            '<div class="reader-access-gate__actions">' +
+              '<a href="' + signInHref + '" class="btn btn--coral">Sign In &rarr;</a>' +
+              '<a href="' + signUpHref + '" class="btn btn--ocean">Create Free Account</a>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      const coverPrintGateHtml = cpGate.hasText
+        ? '<span class="book-3d__wash" aria-hidden="true"></span>' +
+          '<div class="book-3d__print">' +
+            '<div class="book-3d__print-top">' +
+              '<span class="book-3d__imprint">DUBURI EDITIONS</span>' +
+              '<span class="book-3d__rule" aria-hidden="true"></span>' +
+            '</div>' +
+            '<div class="book-3d__print-bottom">' +
+              (cpGate.title ? '<h3 class="book-3d__title">' + escHtml(cpGate.title) + '</h3>' : '') +
+              (cpGate.subtitle ? '<p class="book-3d__title-bn">' + escHtml(cpGate.subtitle) + '</p>' : '') +
+              (cpGate.author ? '<div class="book-3d__author">' + escHtml(cpGate.author) + '</div>' : '') +
+            '</div>' +
+          '</div>'
+        : '';
+
+      shellEl.classList.add('book-shell--gated');
+      stageEl.innerHTML =
+        '<div class="book-access-gate-wrap">' +
+          '<div class="book-access-gate-preview">' +
+            '<div class="book-3d-stage">' +
+              '<span class="book-3d-shadow" aria-hidden="true"></span>' +
+              '<div class="book-3d">' +
+                '<div class="book-3d__back-board" aria-hidden="true"></div>' +
+                '<div class="book-3d__headband" aria-hidden="true"></div>' +
+                '<div class="book-3d__pages-edge" aria-hidden="true"></div>' +
+                '<div class="book-3d__cover' + (cpGate.hasText ? '' : ' book-3d__cover--clean') + '">' +
+                  '<img class="book-3d__img" src="' + escHtml(coverSrcGate) + '" alt="' + escHtml(bTitleGate) + '">' +
+                  coverPrintGateHtml +
+                  '<span class="book-3d__spine" aria-hidden="true"></span>' +
+                  '<span class="book-3d__sheen" aria-hidden="true"></span>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="book-access-gate-card">' +
+            '<div class="reader-access-gate__icon" aria-hidden="true">&#128274;</div>' +
+            '<span class="reader-access-gate__kicker">Duburi Books Sanctuary</span>' +
+            '<h1 class="reader-access-gate__title">' + escHtml(bTitleGate) + '</h1>' +
+            '<p class="reader-access-gate__desc">You are viewing the book preview. Create a free account or sign in to open this full-screen interactive book, flip pages, and save bookmarks.</p>' +
+            '<div class="reader-access-gate__actions">' +
+              '<a href="' + signInHref + '" class="btn btn--coral">Sign In to Read &rarr;</a>' +
+              '<a href="' + signUpHref + '" class="btn btn--ocean">Create Free Account</a>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+
     const interiorPages = loaded.pages && loaded.pages.length ? loaded.pages : DUMMY_BOOK.pages;
     const totalPhysicalPages = interiorPages.length + 2;
     const hasBangla = Boolean(book.title_bn || interiorPages.some(p => p.content_bn && p.content_bn.trim()));
@@ -2227,6 +2496,35 @@
     // Each page: { id, page_type:'text'|'image', content_en, content_bn, full_image_url, full_image_fit, full_image_scale, activeTab:'en'|'bn', previewMode:false }
     let editingPages = [];
     let currentCoverUrl = '';
+    let bkAccessLevel = 'members';
+    let bkAllowedUsers = [];
+    let bkAccessSearch = '';
+
+    function syncBookAccessUI() {
+      const isPriv = bkAccessLevel === 'private';
+      const panel = document.getElementById('bk-access-panel');
+      const wrap = document.getElementById('bk-access-users-wrap');
+      const badge = document.getElementById('bk-access-badge');
+      const list = document.getElementById('bk-access-users-list');
+      if (panel) {
+        panel.querySelectorAll('[data-bk-acc-opt]').forEach(function (lbl) {
+          const val = lbl.getAttribute('data-bk-acc-opt');
+          const active = val === bkAccessLevel;
+          lbl.classList.toggle('is-active', active);
+          const r = lbl.querySelector('input[type="radio"]');
+          if (r) r.checked = active;
+        });
+      }
+      if (wrap) wrap.hidden = !isPriv;
+      if (badge) {
+        badge.textContent = isPriv
+          ? ('Private · ' + bkAllowedUsers.length + (bkAllowedUsers.length === 1 ? ' user' : ' users'))
+          : 'All Members';
+      }
+      if (list && isPriv && typeof window.duburiRenderAccessChecklist === 'function') {
+        list.innerHTML = window.duburiRenderAccessChecklist(readAllUsersForBookAccess(), bkAllowedUsers, bkAccessSearch);
+      }
+    }
 
     // Hidden shared AVIF/WebP file input for page inline/full-page image uploads
     let pageImgInput = document.getElementById('bk-page-img-file');
@@ -2669,6 +2967,7 @@
         document.getElementById('bk-slug').value = b.slug || '';
         document.getElementById('bk-title-en').value = b.title_en || '';
         document.getElementById('bk-title-bn').value = b.title_bn || '';
+        populateBookCategorySelect(b.category || 'Reflections');
         document.getElementById('bk-author-en').value = b.author_en || 'Duburi';
         document.getElementById('bk-author-bn').value = b.author_bn || '';
         document.getElementById('bk-cover-url').value = b.cover_url || '';
@@ -2682,6 +2981,11 @@
         document.getElementById('bk-status').value = b.status === 'draft' ? 'draft' : 'published';
         const bkFeatEl = document.getElementById('bk-featured-toggle');
         if (bkFeatEl) bkFeatEl.checked = b.featured !== false;
+        bkAccessLevel = b.access_level === 'private' ? 'private' : 'members';
+        bkAllowedUsers = normalizeBookAllowedUsers(b.allowed_users);
+        bkAccessSearch = '';
+        if (document.getElementById('bk-access-user-search')) document.getElementById('bk-access-user-search').value = '';
+        syncBookAccessUI();
         setBookSpacingInputs(b.formatting || null);
         const spPanel = document.getElementById('bk-spacing-panel');
         if (spPanel) spPanel.open = Boolean(sanitizeBookFormatting(b.formatting));
@@ -2706,6 +3010,7 @@
         if (editorForm) editorForm.reset();
         document.getElementById('bk-id').value = '';
         document.getElementById('bk-slug').value = '';
+        populateBookCategorySelect(readBookCategories()[0] || 'Reflections');
         document.getElementById('bk-author-en').value = 'Duburi';
         const ctInN = document.getElementById('bk-cover-title');
         const csInN = document.getElementById('bk-cover-subtitle');
@@ -2716,6 +3021,11 @@
         document.getElementById('bk-status').value = 'published';
         const bkFeatNew = document.getElementById('bk-featured-toggle');
         if (bkFeatNew) bkFeatNew.checked = true;
+        bkAccessLevel = 'members';
+        bkAllowedUsers = [];
+        bkAccessSearch = '';
+        if (document.getElementById('bk-access-user-search')) document.getElementById('bk-access-user-search').value = '';
+        syncBookAccessUI();
         setBookSpacingInputs(null);
         const spPanel = document.getElementById('bk-spacing-panel');
         if (spPanel) spPanel.open = false;
@@ -2747,6 +3057,8 @@
             '<div class="book-admin-card__body">' +
               '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
                 '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
+                '<span class="eco-tag eco-tag--info">' + escHtml(b.category || 'Reflections') + '</span>' +
+                (isPrivateBook(b) ? '<span class="eco-tag eco-tag--live">&#128274; Private (' + normalizeBookAllowedUsers(b.allowed_users).length + ')</span>' : '') +
                 '<span class="book-admin-card__meta">' + pCount + (pCount === 1 ? ' interior page' : ' interior pages') + '</span>' +
               '</div>' +
               '<h3 class="book-admin-card__title">' + escHtml(b.title_en || b.title_bn) + '</h3>' +
@@ -2755,6 +3067,7 @@
               '<div class="book-admin-card__actions">' +
                 '<button type="button" class="studio-btn studio-btn--primary" data-bk-edit="' + escHtml(b.id) + '">Edit Pages</button>' +
                 '<button type="button" class="studio-wcard__feat-btn studio-wcard__feat-btn--sm' + (isFeat ? ' is-featured' : '') + '" data-bk-feat="' + escHtml(b.id) + '" aria-pressed="' + isFeat + '" title="' + (isFeat ? 'Remove from Homepage Featured Books' : 'Feature on Homepage') + '">' + (isFeat ? '&#9733;' : '&#9734;') + '</button>' +
+                '<button type="button" class="studio-wcard__feat-btn studio-wcard__feat-btn--sm' + (isPrivateBook(b) ? ' is-featured' : '') + '" data-bk-access="' + escHtml(b.id) + '" title="' + (isPrivateBook(b) ? ('Private (' + normalizeBookAllowedUsers(b.allowed_users).length + ' users) — Manage Access') : 'Members Only — Manage Private Access') + '" aria-label="Manage book user access">&#128274;</button>' +
                 '<a href="book.html?slug=' + encodeURIComponent(b.slug) + '" class="studio-btn studio-btn--subtle" style="text-decoration:none;">Open Reader &#8599;</a>' +
                 '<button type="button" class="studio-wcard__icon-del studio-wcard__icon-del--sm" data-bk-del="' + escHtml(b.id) + '" aria-label="Delete book" title="Delete book">' +
                   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
@@ -2912,6 +3225,34 @@
 
     if (listHost) {
       listHost.addEventListener('click', async function (e) {
+        const accBtn = e.target.closest('[data-bk-access]');
+        if (accBtn && typeof window.duburiOpenAccessModal === 'function') {
+          const bid = accBtn.getAttribute('data-bk-access');
+          const b = books.find(x => x.id === bid);
+          if (b) {
+            const full = await apiGetBook(bid, true);
+            const curBook = (full && full.book) ? full.book : b;
+            const curPages = (full && Array.isArray(full.pages)) ? full.pages : (b.pages || []);
+            window.duburiOpenAccessModal({
+              kind: 'Book',
+              title: curBook.title_en || curBook.title_bn,
+              access_level: curBook.access_level,
+              allowed_users: curBook.allowed_users,
+              onSave: async function (lvl, allowed) {
+                await apiSaveBook(Object.assign({}, curBook, {
+                  access_level: lvl,
+                  allowed_users: allowed,
+                  pages: curPages
+                }));
+                await refreshBooks();
+                showToast(lvl === 'private'
+                  ? ('Saved private book access (' + allowed.length + ' selected ' + (allowed.length === 1 ? 'user' : 'users') + ').')
+                  : 'Book set to All Logged-In Members.');
+              }
+            });
+          }
+          return;
+        }
         const featBtn = e.target.closest('[data-bk-feat]');
         if (featBtn) {
           const bid = featBtn.getAttribute('data-bk-feat');
@@ -3246,8 +3587,11 @@
             cover_title: (document.getElementById('bk-cover-title')?.value || '').trim(),
             cover_subtitle: (document.getElementById('bk-cover-subtitle')?.value || '').trim(),
             cover_author: (document.getElementById('bk-cover-author')?.value || '').trim(),
+            category: (document.getElementById('bk-category')?.value || 'Reflections').trim() || 'Reflections',
             formatting: readBookEditorFormatting(),
             featured: document.getElementById('bk-featured-toggle') ? Boolean(document.getElementById('bk-featured-toggle').checked) : true,
+            access_level: bkAccessLevel,
+            allowed_users: bkAccessLevel === 'private' ? bkAllowedUsers.slice() : [],
             status: document.getElementById('bk-status').value,
             pages: editingPages.map(function (p, i) {
               return {
@@ -3270,6 +3614,41 @@
         } finally {
           if (btn) btn.disabled = false;
         }
+      });
+    }
+
+    populateBookCategorySelect();
+    window.addEventListener('duburi:categories-updated', function () { populateBookCategorySelect(); });
+    const bkAccPanel = document.getElementById('bk-access-panel');
+    if (bkAccPanel) {
+      bkAccPanel.addEventListener('change', function (e) {
+        if (e.target.name === 'bk-access-level') {
+          bkAccessLevel = e.target.value === 'private' ? 'private' : 'members';
+          syncBookAccessUI();
+          return;
+        }
+        if (e.target.type === 'checkbox' && e.target.closest('#bk-access-users-list')) {
+          const em = String(e.target.value || '').trim().toLowerCase();
+          if (e.target.checked) {
+            if (!bkAllowedUsers.includes(em)) bkAllowedUsers.push(em);
+          } else {
+            bkAllowedUsers = bkAllowedUsers.filter(x => x !== em);
+          }
+          syncBookAccessUI();
+        }
+      });
+      document.getElementById('bk-access-user-search')?.addEventListener('input', function (e) {
+        bkAccessSearch = e.target.value;
+        syncBookAccessUI();
+      });
+      document.getElementById('bk-access-manual-add')?.addEventListener('click', function () {
+        const inp = document.getElementById('bk-access-manual-email');
+        const em = String(inp?.value || '').trim().toLowerCase();
+        if (!em || !em.includes('@')) { showToast('Enter a valid email address.', true); return; }
+        if (!bkAllowedUsers.includes(em)) bkAllowedUsers.push(em);
+        if (inp) inp.value = '';
+        syncBookAccessUI();
+        showToast('Granted book access to ' + em);
       });
     }
 
