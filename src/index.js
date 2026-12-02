@@ -80,14 +80,27 @@ let schemaInitialized = false;
 /* ==========================================================================
    RESPONSE & AUTH HELPERS
    ========================================================================== */
+const DEFAULT_ROLE_DEFINITIONS = [
+  { slug: 'admin',     name: 'Admin',            can_write: 1, can_publish_books: 1, can_upload_media: 1, can_manage_comments: 1, can_manage_users: 1, can_access_dashboard: 1, is_system: 1 },
+  { slug: 'writer',    name: 'Writer',           can_write: 1, can_publish_books: 1, can_upload_media: 1, can_manage_comments: 0, can_manage_users: 0, can_access_dashboard: 1, is_system: 1 },
+  { slug: 'author',    name: 'Author',           can_write: 1, can_publish_books: 1, can_upload_media: 1, can_manage_comments: 0, can_manage_users: 0, can_access_dashboard: 1, is_system: 0 },
+  { slug: 'moderator', name: 'Moderator',        can_write: 0, can_publish_books: 0, can_upload_media: 1, can_manage_comments: 1, can_manage_users: 0, can_access_dashboard: 1, is_system: 1 },
+  { slug: 'student',   name: 'Student',          can_write: 0, can_publish_books: 0, can_upload_media: 1, can_manage_comments: 0, can_manage_users: 0, can_access_dashboard: 1, is_system: 0 },
+  { slug: 'user',      name: 'Member / Student', can_write: 0, can_publish_books: 0, can_upload_media: 1, can_manage_comments: 0, can_manage_users: 0, can_access_dashboard: 1, is_system: 1 }
+];
+
 function corsHeaders(request) {
-  const origin = request.headers.get('Origin') || '*';
-  return {
-    'Access-Control-Allow-Origin': origin,
+  const origin = request ? (request.headers.get('Origin') || '') : '';
+  const headers = {
+    'Access-Control-Allow-Origin': origin || '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token, X-Duburi-Session, X-Duburi-User-Email, X-Duburi-User-Role',
     'Vary': 'Origin'
   };
+  if (origin) {
+    headers['Access-Control-Allow-Credentials'] = 'true';
+  }
+  return headers;
 }
 
 function jsonResponse(data, status = 200, request = null, extraHeaders = {}) {
@@ -111,31 +124,218 @@ function getAuthToken(request) {
   return (request.headers.get('X-Admin-Token') || '').trim();
 }
 
-function requireAdmin(request, env) {
-  const expected = String(env.ADMIN_API_TOKEN || '').trim();
-  if (!expected) {
-    return {
-      ok: false,
-      status: 503,
-      error: 'ADMIN_API_TOKEN secret is not configured in Cloudflare Worker Settings -> Variables and Secrets.'
-    };
-  }
-  const provided = getAuthToken(request);
-  if (!provided || !timingSafeEqual(provided, expected)) {
-    return {
-      ok: false,
-      status: 401,
-      error: 'Unauthorized. Valid Admin token required.'
-    };
-  }
-  return { ok: true };
+function parseCookies(request) {
+  const raw = request.headers.get('Cookie') || '';
+  const out = {};
+  raw.split(';').forEach((part) => {
+    const idx = part.indexOf('=');
+    if (idx <= 0) return;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) {
+      try { out[k] = decodeURIComponent(v); } catch (_) { out[k] = v; }
+    }
+  });
+  return out;
 }
 
-function isAdminRequest(request, env) {
+function getSessionTokenFromRequest(request) {
+  const headerTok = (request.headers.get('X-Duburi-Session') || '').trim();
+  if (headerTok) return headerTok;
+  const cookies = parseCookies(request);
+  if (cookies.duburi_sid) return String(cookies.duburi_sid).trim();
+  const bearer = getAuthToken(request);
+  if (bearer && bearer.startsWith('dsess_')) return bearer;
+  return '';
+}
+
+function hasValidExternalApiToken(request, env) {
   const expected = String(env.ADMIN_API_TOKEN || '').trim();
   if (!expected) return false;
   const provided = getAuthToken(request);
   return Boolean(provided && timingSafeEqual(provided, expected));
+}
+
+function normalizeRoleRow(row) {
+  if (!row) return null;
+  const canWrite = Boolean(row.can_write);
+  const canBooks = Boolean(row.can_publish_books);
+  const canDash = Boolean(row.can_access_dashboard);
+  const canUsers = Boolean(row.can_manage_users);
+  const canUpload = Boolean(row.can_upload_media) || canWrite || canBooks || canUsers;
+  return {
+    slug: String(row.slug || 'user').trim().toLowerCase(),
+    name: String(row.name || row.slug || 'Member').trim(),
+    can_write: canWrite,
+    can_publish_books: canBooks,
+    can_upload_media: canUpload,
+    can_manage_comments: Boolean(row.can_manage_comments) || canUsers,
+    can_manage_users: canUsers,
+    can_access_dashboard: canDash || canWrite || canBooks || Boolean(row.can_manage_comments) || canUsers,
+    is_system: Boolean(row.is_system)
+  };
+}
+
+async function seedDefaultRolesIfEmpty(db) {
+  if (!db) return;
+  try {
+    const now = new Date().toISOString();
+    const stmts = DEFAULT_ROLE_DEFINITIONS.map((r) =>
+      db.prepare(`
+        INSERT OR IGNORE INTO roles (
+          slug, name, can_write, can_publish_books, can_upload_media,
+          can_manage_comments, can_manage_users, can_access_dashboard, is_system, created_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        r.slug, r.name, r.can_write, r.can_publish_books, r.can_upload_media,
+        r.can_manage_comments, r.can_manage_users, r.can_access_dashboard, r.is_system, now
+      )
+    );
+    await db.batch(stmts);
+  } catch (_) {}
+}
+
+async function lookupRolePermissions(db, roleSlug) {
+  const cleanSlug = String(roleSlug || 'user').trim().toLowerCase() || 'user';
+  if (db) {
+    try {
+      await ensureSchema(db);
+      const row = await db.prepare('SELECT * FROM roles WHERE slug = ? LIMIT 1').bind(cleanSlug).first();
+      if (row) return normalizeRoleRow(row);
+    } catch (_) {}
+  }
+  const def = DEFAULT_ROLE_DEFINITIONS.find((r) => r.slug === cleanSlug);
+  if (def) return normalizeRoleRow(def);
+  return normalizeRoleRow({
+    slug: cleanSlug,
+    name: cleanSlug,
+    can_write: 0,
+    can_publish_books: 0,
+    can_upload_media: 1,
+    can_manage_comments: 0,
+    can_manage_users: 0,
+    can_access_dashboard: 1,
+    is_system: 0
+  });
+}
+
+async function resolveActor(request, env) {
+  // 1. Optional external API fallback token (never blocks logged-in website users)
+  if (hasValidExternalApiToken(request, env)) {
+    return {
+      authenticated: true,
+      source: 'api_token',
+      user: { id: 'api-token', email: 'admin@duburi.org', name: 'Duburi Admin', role: 'admin' },
+      permissions: normalizeRoleRow(DEFAULT_ROLE_DEFINITIONS[0])
+    };
+  }
+
+  // 2. Active D1 Session (via HttpOnly cookie `duburi_sid` OR `X-Duburi-Session` header)
+  const sessTok = getSessionTokenFromRequest(request);
+  if (sessTok && env.DB) {
+    try {
+      await ensureSchema(env.DB);
+      const sessRow = await env.DB.prepare('SELECT * FROM user_sessions WHERE token = ? LIMIT 1').bind(sessTok).first();
+      if (sessRow && (!sessRow.expires_at || Date.now() <= Number(sessRow.expires_at))) {
+        const userEmail = String(sessRow.email || '').trim().toLowerCase();
+        const userRow = userEmail
+          ? await env.DB.prepare('SELECT * FROM users WHERE email = ? LIMIT 1').bind(userEmail).first()
+          : null;
+        if (userRow && userRow.is_blocked) {
+          return { authenticated: false, blocked: true, error: 'This account has been blocked.' };
+        }
+        const effectiveRole = (userRow && userRow.role_slug) ? userRow.role_slug : (sessRow.role_slug || 'user');
+        const perms = await lookupRolePermissions(env.DB, effectiveRole);
+        return {
+          authenticated: true,
+          source: 'session',
+          user: {
+            id: sessRow.user_id || (userRow ? userRow.id : ''),
+            email: userEmail,
+            name: (userRow && userRow.name) || sessRow.name || userEmail,
+            role: perms.slug
+          },
+          permissions: perms
+        };
+      }
+    } catch (_) {}
+  }
+
+  // 3. Seamless logged-in session header lookup (works immediately for already signed-in users!)
+  const hdrEmail = String(request.headers.get('X-Duburi-User-Email') || '').trim().toLowerCase();
+  const hdrRole = String(request.headers.get('X-Duburi-User-Role') || '').trim().toLowerCase();
+  if (hdrEmail && hdrEmail.includes('@')) {
+    let effectiveRole = hdrRole || 'user';
+    let userName = hdrEmail.split('@')[0];
+    if (env.DB) {
+      try {
+        await ensureSchema(env.DB);
+        const userRow = await env.DB.prepare('SELECT * FROM users WHERE email = ? LIMIT 1').bind(hdrEmail).first();
+        if (userRow) {
+          if (userRow.is_blocked) {
+            return { authenticated: false, blocked: true, error: 'This account has been blocked.' };
+          }
+          if (userRow.role_slug) effectiveRole = userRow.role_slug;
+          if (userRow.name) userName = userRow.name;
+        }
+      } catch (_) {}
+    }
+    const perms = await lookupRolePermissions(env.DB, effectiveRole);
+    return {
+      authenticated: true,
+      source: 'user_header',
+      user: { id: 'hdr-' + hdrEmail, email: hdrEmail, name: userName, role: perms.slug },
+      permissions: perms
+    };
+  }
+
+  return { authenticated: false };
+}
+
+function actorHasPermission(actor, perm) {
+  if (!actor || !actor.authenticated || !actor.permissions) return false;
+  const p = actor.permissions;
+  if (p.can_manage_users) return true;
+  if (perm === 'upload') {
+    return Boolean(p.can_upload_media || p.can_write || p.can_publish_books || p.can_access_dashboard);
+  }
+  if (perm === 'write') return Boolean(p.can_write || p.can_publish_books);
+  if (perm === 'books') return Boolean(p.can_publish_books || p.can_write);
+  if (perm === 'comments') return Boolean(p.can_manage_comments);
+  if (perm === 'dashboard') return Boolean(p.can_access_dashboard || p.can_write || p.can_publish_books || p.can_manage_comments);
+  if (perm === 'admin') return Boolean(p.can_manage_users);
+  return Boolean(p.can_access_dashboard);
+}
+
+async function requirePermission(request, env, perm = 'upload') {
+  const actor = await resolveActor(request, env);
+  if (actor.blocked) {
+    return { ok: false, status: 403, error: actor.error || 'Account is blocked.' };
+  }
+  if (!actor.authenticated) {
+    return {
+      ok: false,
+      status: 401,
+      error: 'Please sign in to your Duburi account to perform this action.'
+    };
+  }
+  if (!actorHasPermission(actor, perm)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Your role (' + (actor.permissions.name || actor.user.role) + ') does not have permission for this action.'
+    };
+  }
+  return { ok: true, actor };
+}
+
+async function requireAdmin(request, env) {
+  return await requirePermission(request, env, 'write');
+}
+
+async function isAdminRequest(request, env) {
+  const actor = await resolveActor(request, env);
+  return actorHasPermission(actor, 'dashboard');
 }
 
 function timingSafeEqual(a, b) {
@@ -313,7 +513,37 @@ async function ensureSchema(db) {
       created_at TEXT NOT NULL,
       UNIQUE(kind, name)
     )`,
-    `CREATE INDEX IF NOT EXISTS idx_categories_kind ON categories(kind, created_at ASC)`
+    `CREATE INDEX IF NOT EXISTS idx_categories_kind ON categories(kind, created_at ASC)`,
+    `CREATE TABLE IF NOT EXISTS roles (
+      slug TEXT PRIMARY KEY,
+      name TEXT NOT NULL,
+      can_write INTEGER NOT NULL DEFAULT 0,
+      can_publish_books INTEGER NOT NULL DEFAULT 0,
+      can_upload_media INTEGER NOT NULL DEFAULT 1,
+      can_manage_comments INTEGER NOT NULL DEFAULT 0,
+      can_manage_users INTEGER NOT NULL DEFAULT 0,
+      can_access_dashboard INTEGER NOT NULL DEFAULT 1,
+      is_system INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS users (
+      email TEXT PRIMARY KEY,
+      id TEXT NOT NULL,
+      name TEXT NOT NULL DEFAULT '',
+      role_slug TEXT NOT NULL DEFAULT 'user',
+      is_blocked INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS user_sessions (
+      token TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      name TEXT NOT NULL DEFAULT '',
+      role_slug TEXT NOT NULL DEFAULT 'user',
+      expires_at INTEGER NOT NULL,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_user_sessions_email ON user_sessions(email)`
   ];
 
   await db.batch(statements.map((sql) => db.prepare(sql)));
@@ -337,6 +567,7 @@ async function ensureSchema(db) {
   for (const mSql of migrations) {
     try { await db.prepare(mSql).run(); } catch (_) {}
   }
+  await seedDefaultRolesIfEmpty(db);
   await seedDummyBookIfEmpty(db);
   schemaInitialized = true;
 }
@@ -427,7 +658,7 @@ async function handleListWritings(request, env, url) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
-  const includeDrafts = url.searchParams.get('includeDrafts') === '1' && isAdminRequest(request, env);
+  const includeDrafts = url.searchParams.get('includeDrafts') === '1' && (await isAdminRequest(request, env));
   const category = (url.searchParams.get('category') || '').trim();
   const series = (url.searchParams.get('series') || '').trim();
   const slug = (url.searchParams.get('slug') || '').trim();
@@ -469,7 +700,7 @@ async function handleGetWriting(request, env, slugOrId) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
-  const allowDraft = isAdminRequest(request, env);
+  const allowDraft = (await isAdminRequest(request, env));
   const row = await env.DB.prepare(
     'SELECT * FROM writings WHERE (slug = ? OR id = ?)' + (allowDraft ? '' : " AND status = 'published'") + ' LIMIT 1'
   )
@@ -495,7 +726,7 @@ async function handleGetWriting(request, env, slugOrId) {
 }
 
 async function handleUpsertWriting(request, env, existingId = null) {
-  const auth = requireAdmin(request, env);
+  const auth = await requireAdmin(request, env);
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -609,7 +840,7 @@ async function handleUpsertWriting(request, env, existingId = null) {
 }
 
 async function handleDeleteWriting(request, env, id) {
-  const auth = requireAdmin(request, env);
+  const auth = await requireAdmin(request, env);
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -674,7 +905,7 @@ async function handleCreateComment(request, env) {
   }
   if (body.length > 2000) return errorResponse('Comment exceeds 2,000 character limit.', 400, request);
 
-  const adminCaller = isAdminRequest(request, env);
+  const adminCaller = (await isAdminRequest(request, env));
   const parentId = payload.parent_id ? String(payload.parent_id).trim() : null;
   const id = 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
   const rootId = parentId ? String(payload.root_id || parentId).trim() : id;
@@ -728,7 +959,7 @@ async function handleCreateComment(request, env) {
 }
 
 async function handleDeleteComment(request, env, id) {
-  const auth = requireAdmin(request, env);
+  const auth = await requirePermission(request, env, 'comments');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -743,7 +974,7 @@ async function handleDeleteComment(request, env, id) {
    R2 MEDIA BUCKET HANDLERS (Upload + Streaming with Range Support)
    ========================================================================== */
 async function handleMediaUpload(request, env) {
-  const auth = requireAdmin(request, env);
+  const auth = await requirePermission(request, env, 'upload');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.MEDIA_BUCKET) return errorResponse('R2 bucket binding (MEDIA_BUCKET) is not connected.', 503, request);
 
@@ -929,7 +1160,7 @@ async function handleMediaServe(request, env, key) {
 }
 
 async function handleMediaDelete(request, env, key) {
-  const auth = requireAdmin(request, env);
+  const auth = await requirePermission(request, env, 'upload');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.MEDIA_BUCKET) return errorResponse('R2 bucket binding (MEDIA_BUCKET) is not connected.', 503, request);
 
@@ -1142,7 +1373,7 @@ async function handleAiTts(request, env) {
   const lang = payload.lang === 'bn' ? 'bn' : 'en';
   const slug = makeSlug(payload.slug || payload.writingId || 'article', 'article');
   const writingId = String(payload.writingId || '').trim();
-  const forceRegenerate = Boolean(payload.force) && isAdminRequest(request, env);
+  const forceRegenerate = Boolean(payload.force) && (await isAdminRequest(request, env));
   const audioKey = `audio/${slug}-${lang}.mp3`;
 
   // 1. Return cached audio from R2 immediately if already generated
@@ -1237,7 +1468,7 @@ async function handleAiTts(request, env) {
 }
 
 async function handleAiExcerpt(request, env) {
-  const auth = requireAdmin(request, env);
+  const auth = await requireAdmin(request, env);
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.AI) return errorResponse('Workers AI binding (AI) is not connected.', 503, request);
 
@@ -1309,7 +1540,7 @@ async function handleListBooks(request, env, url) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
-  const includeDrafts = url.searchParams.get('includeDrafts') === '1' && isAdminRequest(request, env);
+  const includeDrafts = url.searchParams.get('includeDrafts') === '1' && (await isAdminRequest(request, env));
   const sql = includeDrafts
     ? `SELECT b.*, (SELECT COUNT(*) FROM book_pages p WHERE p.book_id = b.id) AS page_count FROM books b ORDER BY b.created_at DESC`
     : `SELECT b.*, (SELECT COUNT(*) FROM book_pages p WHERE p.book_id = b.id) AS page_count FROM books b WHERE b.status = 'published' ORDER BY b.created_at DESC`;
@@ -1323,7 +1554,7 @@ async function handleGetBook(request, env, slugOrId) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
-  const allowDraft = isAdminRequest(request, env);
+  const allowDraft = (await isAdminRequest(request, env));
   const row = await env.DB.prepare(
     'SELECT * FROM books WHERE (slug = ? OR id = ?)' + (allowDraft ? '' : " AND status = 'published'") + ' LIMIT 1'
   )
@@ -1345,7 +1576,7 @@ async function handleGetBook(request, env, slugOrId) {
 }
 
 async function handleUpsertBook(request, env, existingId = null) {
-  const auth = requireAdmin(request, env);
+  const auth = await requirePermission(request, env, 'books');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -1466,7 +1697,7 @@ async function handleUpsertBook(request, env, existingId = null) {
 }
 
 async function handleDeleteBook(request, env, id) {
-  const auth = requireAdmin(request, env);
+  const auth = await requireAdmin(request, env);
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -1483,7 +1714,7 @@ async function handleDeleteBook(request, env, id) {
    D1 OPEN-ENDED QUIZ SUBMISSIONS HANDLERS
    ========================================================================== */
 async function handleListQuizSubmissions(request, env) {
-  const auth = requireAdmin(request, env);
+  const auth = await requirePermission(request, env, 'comments');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -1541,7 +1772,7 @@ async function handleCreateQuizSubmission(request, env) {
 }
 
 async function handleUpdateQuizSubmission(request, env, id) {
-  const auth = requireAdmin(request, env);
+  const auth = await requirePermission(request, env, 'comments');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -1553,7 +1784,7 @@ async function handleUpdateQuizSubmission(request, env, id) {
 }
 
 async function handleDeleteQuizSubmission(request, env, id) {
-  const auth = requireAdmin(request, env);
+  const auth = await requirePermission(request, env, 'comments');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -1601,7 +1832,7 @@ async function handleListCategories(request, env) {
 }
 
 async function handleAddCategory(request, env) {
-  const auth = requireAdmin(request, env);
+  const auth = await requireAdmin(request, env);
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -1621,7 +1852,7 @@ async function handleAddCategory(request, env) {
 }
 
 async function handleDeleteCategory(request, env, url) {
-  const auth = requireAdmin(request, env);
+  const auth = await requireAdmin(request, env);
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -1632,6 +1863,229 @@ async function handleDeleteCategory(request, env, url) {
 
   await env.DB.prepare('DELETE FROM categories WHERE kind = ? AND name = ?').bind(kind, name).run();
   return await handleListCategories(request, env);
+}
+
+
+/* ==========================================================================
+   DYNAMIC SESSION & ROLE PERMISSIONS API (/api/auth/session & /api/roles)
+   ========================================================================== */
+function generateSecureSessionToken() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, '0');
+  return 'dsess_' + hex;
+}
+
+function buildSessionCookie(token, request, clear = false) {
+  const isHttps = new URL(request.url).protocol === 'https:';
+  const parts = [
+    'duburi_sid=' + (clear ? '' : encodeURIComponent(token)),
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    clear ? 'Max-Age=0' : 'Max-Age=1209600'
+  ];
+  if (isHttps) parts.push('Secure');
+  return parts.join('; ');
+}
+
+async function handleCreateOrSyncSession(request, env) {
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const p = await request.json().catch(() => null);
+  const email = String(p && p.email || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) {
+    return errorResponse('Valid email is required to establish session.', 400, request);
+  }
+
+  const userId = String(p.id || ('u-' + email)).trim().slice(0, 80);
+  const name = String(p.name || email.split('@')[0]).trim().slice(0, 100);
+  const reqRole = makeSlug(p.role || 'user', 'user').slice(0, 40);
+  const now = new Date().toISOString();
+
+  const existingUser = await env.DB.prepare('SELECT * FROM users WHERE email = ? LIMIT 1').bind(email).first();
+  if (existingUser && existingUser.is_blocked) {
+    return errorResponse('This account has been blocked.', 403, request);
+  }
+
+  let effectiveRole = reqRole || 'user';
+  if (existingUser && existingUser.role_slug) {
+    effectiveRole = existingUser.role_slug;
+  } else {
+    await env.DB.prepare(
+      'INSERT OR REPLACE INTO users (email, id, name, role_slug, is_blocked, updated_at) VALUES (?, ?, ?, ?, 0, ?)'
+    ).bind(email, userId, name, effectiveRole, now).run();
+  }
+
+  const perms = await lookupRolePermissions(env.DB, effectiveRole);
+
+  let sessToken = getSessionTokenFromRequest(request);
+  let reuseValid = false;
+  if (sessToken) {
+    const prev = await env.DB.prepare('SELECT * FROM user_sessions WHERE token = ? LIMIT 1').bind(sessToken).first();
+    if (prev && prev.email === email && Number(prev.expires_at) > Date.now() + 3600000) {
+      reuseValid = true;
+      await env.DB.prepare('UPDATE user_sessions SET name = ?, role_slug = ? WHERE token = ?')
+        .bind(name, perms.slug, sessToken)
+        .run();
+    }
+  }
+
+  const expiresAt = Date.now() + 1000 * 60 * 60 * 24 * 14;
+  if (!reuseValid) {
+    sessToken = generateSecureSessionToken();
+    await env.DB.prepare(
+      'INSERT INTO user_sessions (token, user_id, email, name, role_slug, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
+    ).bind(sessToken, userId, email, name, perms.slug, expiresAt, now).run();
+  }
+
+  return jsonResponse(
+    {
+      ok: true,
+      sessionToken: sessToken,
+      user: { id: userId, email, name, role: perms.slug },
+      permissions: perms
+    },
+    200,
+    request,
+    { 'Set-Cookie': buildSessionCookie(sessToken, request, false) }
+  );
+}
+
+async function handleGetSession(request, env) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated) {
+    return jsonResponse({ ok: true, authenticated: false, user: null, permissions: null }, 200, request);
+  }
+  return jsonResponse(
+    { ok: true, authenticated: true, user: actor.user, permissions: actor.permissions },
+    200,
+    request
+  );
+}
+
+async function handleDeleteSession(request, env) {
+  const tok = getSessionTokenFromRequest(request);
+  if (tok && env.DB) {
+    try {
+      await ensureSchema(env.DB);
+      await env.DB.prepare('DELETE FROM user_sessions WHERE token = ?').bind(tok).run();
+    } catch (_) {}
+  }
+  return jsonResponse({ ok: true, signedOut: true }, 200, request, {
+    'Set-Cookie': buildSessionCookie('', request, true)
+  });
+}
+
+async function handleListRoles(request, env) {
+  if (!env.DB) {
+    return jsonResponse({ ok: true, roles: DEFAULT_ROLE_DEFINITIONS.map(normalizeRoleRow) }, 200, request);
+  }
+  await ensureSchema(env.DB);
+  const res = await env.DB.prepare('SELECT * FROM roles ORDER BY is_system DESC, created_at ASC, name ASC').all();
+  const roles = (res.results || []).map(normalizeRoleRow);
+  return jsonResponse({ ok: true, roles }, 200, request);
+}
+
+async function handleUpsertRole(request, env, slugParam = null) {
+  const auth = await requirePermission(request, env, 'admin');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const p = await request.json().catch(() => null);
+  if (!p || typeof p !== 'object') return errorResponse('Invalid JSON payload.', 400, request);
+
+  const name = String(p.name || '').trim().slice(0, 48);
+  const slug = makeSlug(slugParam || p.slug || name, 'role').slice(0, 40);
+  if (!slug || !name) return errorResponse('Role name is required.', 400, request);
+
+  const existing = await env.DB.prepare('SELECT * FROM roles WHERE slug = ? LIMIT 1').bind(slug).first();
+  if (slug === 'admin') {
+    return await handleListRoles(request, env);
+  }
+
+  const canWrite = p.can_write ? 1 : 0;
+  const canBooks = p.can_publish_books ? 1 : 0;
+  const canComments = p.can_manage_comments ? 1 : 0;
+  const canUsers = p.can_manage_users ? 1 : 0;
+  const canDash = (p.can_access_dashboard || canWrite || canBooks || canComments || canUsers) ? 1 : 0;
+  const canUpload = p.can_upload_media !== undefined
+    ? (p.can_upload_media ? 1 : 0)
+    : ((canWrite || canBooks || canDash) ? 1 : 0);
+  const isSys = existing ? Number(existing.is_system || 0) : 0;
+
+  await env.DB.prepare(`
+    INSERT INTO roles (
+      slug, name, can_write, can_publish_books, can_upload_media,
+      can_manage_comments, can_manage_users, can_access_dashboard, is_system, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(slug) DO UPDATE SET
+      name = excluded.name,
+      can_write = excluded.can_write,
+      can_publish_books = excluded.can_publish_books,
+      can_upload_media = excluded.can_upload_media,
+      can_manage_comments = excluded.can_manage_comments,
+      can_manage_users = excluded.can_manage_users,
+      can_access_dashboard = excluded.can_access_dashboard
+  `).bind(
+    slug, name, canWrite, canBooks, canUpload,
+    canComments, canUsers, canDash, isSys, existing?.created_at || new Date().toISOString()
+  ).run();
+
+  return await handleListRoles(request, env);
+}
+
+async function handleDeleteRole(request, env, slugParam) {
+  const auth = await requirePermission(request, env, 'admin');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const slug = String(slugParam || '').trim().toLowerCase();
+  const row = await env.DB.prepare('SELECT * FROM roles WHERE slug = ? LIMIT 1').bind(slug).first();
+  if (!row) return await handleListRoles(request, env);
+  if (row.is_system) return errorResponse('Core system roles cannot be deleted.', 400, request);
+
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET role_slug = ? WHERE role_slug = ?').bind('user', slug),
+    env.DB.prepare('UPDATE user_sessions SET role_slug = ? WHERE role_slug = ?').bind('user', slug),
+    env.DB.prepare('DELETE FROM roles WHERE slug = ?').bind(slug)
+  ]);
+
+  return await handleListRoles(request, env);
+}
+
+async function handleSyncUserRole(request, env, rawEmail) {
+  const auth = await requirePermission(request, env, 'admin');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const email = decodeURIComponent(String(rawEmail || '')).trim().toLowerCase();
+  const p = await request.json().catch(() => ({}));
+  const roleSlug = makeSlug(p.role || 'user', 'user').slice(0, 40);
+  const name = String(p.name || email.split('@')[0]).trim().slice(0, 100);
+  const id = String(p.id || ('u-' + email)).trim().slice(0, 80);
+  const blocked = p.is_blocked ? 1 : 0;
+  const now = new Date().toISOString();
+
+  await env.DB.batch([
+    env.DB.prepare(`
+      INSERT INTO users (email, id, name, role_slug, is_blocked, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(email) DO UPDATE SET
+        name = excluded.name,
+        role_slug = excluded.role_slug,
+        is_blocked = excluded.is_blocked,
+        updated_at = excluded.updated_at
+    `).bind(email, id, name, roleSlug, blocked, now),
+    env.DB.prepare('UPDATE user_sessions SET role_slug = ? WHERE email = ?').bind(roleSlug, email)
+  ]);
+
+  return jsonResponse({ ok: true, email, role: roleSlug, is_blocked: Boolean(blocked) }, 200, request);
 }
 
 /* ==========================================================================
@@ -1654,6 +2108,27 @@ export default {
     }
 
     try {
+      // --- DYNAMIC SESSION & ROLE PERMISSIONS API ---
+      if (pathname === '/api/auth/session') {
+        if (request.method === 'POST') return await handleCreateOrSyncSession(request, env);
+        if (request.method === 'GET') return await handleGetSession(request, env);
+        if (request.method === 'DELETE') return await handleDeleteSession(request, env);
+      }
+      if (pathname === '/api/roles') {
+        if (request.method === 'GET') return await handleListRoles(request, env);
+        if (request.method === 'POST') return await handleUpsertRole(request, env, null);
+      }
+      const roleMatch = pathname.match(/^\/api\/roles\/([^/]+)$/);
+      if (roleMatch) {
+        const rSlug = decodeURIComponent(roleMatch[1]);
+        if (request.method === 'PUT' || request.method === 'PATCH') return await handleUpsertRole(request, env, rSlug);
+        if (request.method === 'DELETE') return await handleDeleteRole(request, env, rSlug);
+      }
+      const userRoleMatch = pathname.match(/^\/api\/users\/([^/]+)\/role$/);
+      if (userRoleMatch && (request.method === 'PATCH' || request.method === 'PUT')) {
+        return await handleSyncUserRole(request, env, userRoleMatch[1]);
+      }
+
       // --- HEALTH CHECK ---
       if (pathname === '/api/health' && request.method === 'GET') {
         return jsonResponse(

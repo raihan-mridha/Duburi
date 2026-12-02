@@ -1371,36 +1371,239 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     return merged;
   }
 
+  const ROLES_STORE_KEY = 'duburi_roles_v81';
+  const WORKER_SESSION_KEY = 'duburi_worker_session_v81';
+  const DEFAULT_ROLES_CATALOG = [
+    { slug: 'admin',     name: 'Admin',            can_write: true,  can_publish_books: true,  can_upload_media: true,  can_manage_comments: true,  can_manage_users: true,  can_access_dashboard: true,  is_system: true },
+    { slug: 'writer',    name: 'Writer',           can_write: true,  can_publish_books: true,  can_upload_media: true,  can_manage_comments: false, can_manage_users: false, can_access_dashboard: true,  is_system: true },
+    { slug: 'author',    name: 'Author',           can_write: true,  can_publish_books: true,  can_upload_media: true,  can_manage_comments: false, can_manage_users: false, can_access_dashboard: true,  is_system: false },
+    { slug: 'moderator', name: 'Moderator',        can_write: false, can_publish_books: false, can_upload_media: true,  can_manage_comments: true,  can_manage_users: false, can_access_dashboard: true,  is_system: true },
+    { slug: 'student',   name: 'Student',          can_write: false, can_publish_books: false, can_upload_media: true,  can_manage_comments: false, can_manage_users: false, can_access_dashboard: true,  is_system: false },
+    { slug: 'user',      name: 'Member / Student', can_write: false, can_publish_books: false, can_upload_media: true,  can_manage_comments: false, can_manage_users: false, can_access_dashboard: true,  is_system: true }
+  ];
+
+  function readRolesCatalog() {
+    try {
+      const raw = localStorage.getItem(ROLES_STORE_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) return arr;
+      }
+    } catch (_) {}
+    return DEFAULT_ROLES_CATALOG.map(r => Object.assign({}, r));
+  }
+
+  function writeRolesCatalog(list) {
+    try { localStorage.setItem(ROLES_STORE_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+
+  function findRoleDef(roleSlug) {
+    const slug = String(roleSlug || 'user').trim().toLowerCase();
+    const list = readRolesCatalog();
+    return list.find(r => r && r.slug === slug) || DEFAULT_ROLES_CATALOG.find(r => r.slug === slug) || null;
+  }
+
   function getRoleLabel(role) {
-    if (role === 'admin') return 'Admin';
-    if (role === 'moderator') return 'Moderator';
-    if (role === 'writer') return 'Writer';
-    return 'Student';
+    const def = findRoleDef(role);
+    if (def && def.name) return def.name;
+    const s = String(role || 'Student').trim();
+    return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
   function hasStudioAccess(role) {
-    return role === 'admin' || role === 'moderator' || role === 'writer';
+    const def = findRoleDef(role);
+    if (!def) return false;
+    return Boolean(def.can_manage_users || def.can_write || def.can_publish_books || def.can_manage_comments);
   }
 
   function canWrite(role) {
-    return role === 'admin' || role === 'writer';
+    const def = findRoleDef(role);
+    return Boolean(def && (def.can_manage_users || def.can_write || def.can_publish_books));
+  }
+
+  function canUploadMedia(role) {
+    const def = findRoleDef(role);
+    if (!def) return true;
+    return Boolean(def.can_upload_media || def.can_write || def.can_publish_books || def.can_access_dashboard || def.can_manage_users);
   }
 
   function canManageComments(role) {
-    return role === 'admin' || role === 'moderator';
+    const def = findRoleDef(role);
+    return Boolean(def && (def.can_manage_users || def.can_manage_comments));
   }
 
   function canDeleteWritings(role) {
-    return role === 'admin';
+    const def = findRoleDef(role);
+    return Boolean(def && def.can_manage_users);
   }
 
   function canViewUsers(role) {
-    return role === 'admin' || role === 'moderator';
+    const def = findRoleDef(role);
+    return Boolean(def && (def.can_manage_users || def.can_manage_comments));
   }
 
   function canManageUsers(role) {
-    return role === 'admin';
+    const def = findRoleDef(role);
+    return Boolean(def && def.can_manage_users);
   }
+
+  function getWorkerSessionToken() {
+    try { return (localStorage.getItem(WORKER_SESSION_KEY) || '').trim(); } catch (_) { return ''; }
+  }
+
+  function setWorkerSessionToken(tok) {
+    try {
+      const c = String(tok || '').trim();
+      if (c) localStorage.setItem(WORKER_SESSION_KEY, c);
+      else localStorage.removeItem(WORKER_SESSION_KEY);
+    } catch (_) {}
+  }
+
+  function buildDuburiAuthHeaders(extra) {
+    const h = Object.assign({}, extra || {});
+    const sess = getSession();
+    const wSessTok = getWorkerSessionToken();
+    const extTok = getWorkerApiTokenSafe();
+    if (wSessTok) h['X-Duburi-Session'] = wSessTok;
+    if (sess && sess.email) {
+      h['X-Duburi-User-Email'] = String(sess.email).trim().toLowerCase();
+      h['X-Duburi-User-Role'] = String(sess.role || 'user').trim().toLowerCase();
+    }
+    if (extTok) {
+      h['Authorization'] = 'Bearer ' + extTok;
+    } else if (wSessTok) {
+      h['Authorization'] = 'Bearer ' + wSessTok;
+    }
+    return h;
+  }
+
+  async function syncWorkerSession(sessInput) {
+    const sess = sessInput || getSession();
+    if (!sess || !sess.email) return null;
+    try {
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          id: sess.id || '',
+          email: sess.email,
+          name: sess.name || '',
+          role: sess.role || 'user'
+        })
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok && data.sessionToken) {
+          setWorkerSessionToken(data.sessionToken);
+          return data;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function clearWorkerSession() {
+    setWorkerSessionToken('');
+    try {
+      await fetch('/api/auth/session', { method: 'DELETE', credentials: 'include' }).catch(() => {});
+    } catch (_) {}
+  }
+
+  async function syncRolesFromWorker() {
+    try {
+      const res = await fetch('/api/roles', {
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.roles) && data.roles.length) {
+          writeRolesCatalog(data.roles);
+          return data.roles;
+        }
+      }
+    } catch (_) {}
+    return readRolesCatalog();
+  }
+
+  async function upsertRoleDef(rolePayload) {
+    const name = String(rolePayload && rolePayload.name || '').trim().slice(0, 40);
+    const slug = makeSlug(rolePayload.slug || name);
+    if (!name || !slug) throw new Error('Role name is required.');
+    const canWriteFlag = Boolean(rolePayload.can_write);
+    const canBooksFlag = Boolean(rolePayload.can_publish_books);
+    const canCommentsFlag = Boolean(rolePayload.can_manage_comments);
+    const canDashFlag = Boolean(rolePayload.can_access_dashboard || canWriteFlag || canBooksFlag || canCommentsFlag);
+    const canUploadFlag = rolePayload.can_upload_media !== undefined
+      ? Boolean(rolePayload.can_upload_media)
+      : (canWriteFlag || canBooksFlag || canDashFlag);
+
+    const list = readRolesCatalog();
+    const idx = list.findIndex(r => r.slug === slug);
+    const rec = {
+      slug: slug,
+      name: name,
+      can_write: canWriteFlag,
+      can_publish_books: canBooksFlag,
+      can_upload_media: canUploadFlag,
+      can_manage_comments: canCommentsFlag,
+      can_manage_users: idx >= 0 ? Boolean(list[idx].can_manage_users) : false,
+      can_access_dashboard: canDashFlag,
+      is_system: idx >= 0 ? Boolean(list[idx].is_system) : false
+    };
+    if (idx >= 0) list[idx] = rec;
+    else list.push(rec);
+    writeRolesCatalog(list);
+
+    try {
+      const res = await fetch('/api/roles/' + encodeURIComponent(slug), {
+        method: 'PUT',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(rec)
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.roles)) {
+          writeRolesCatalog(data.roles);
+          return data.roles;
+        }
+      }
+    } catch (_) {}
+    return list;
+  }
+
+  async function deleteCustomRoleDef(slug) {
+    const clean = String(slug || '').trim().toLowerCase();
+    const list = readRolesCatalog();
+    const target = list.find(r => r.slug === clean);
+    if (target && target.is_system) throw new Error('Core system roles cannot be deleted.');
+    const next = list.filter(r => r.slug !== clean);
+    writeRolesCatalog(next);
+
+    const users = readLocalUsers();
+    let changed = false;
+    users.forEach(function (u) {
+      if (u && u.role === clean) { u.role = 'user'; changed = true; }
+    });
+    if (changed) writeLocalUsers(users);
+
+    try {
+      await fetch('/api/roles/' + encodeURIComponent(clean), {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders()
+      }).catch(() => {});
+    } catch (_) {}
+    return next;
+  }
+
+  window.duburiAuthHeaders = buildDuburiAuthHeaders;
+  window.duburiSyncWorkerSession = syncWorkerSession;
 
   function formatDateTime(iso) {
     if (!iso) return '';
@@ -1448,9 +1651,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
   async function uploadWritingAudioToR2(file, slugHint, langCode) {
     validateAudioUploadFile(file);
-    const tok = getWorkerApiTokenSafe();
-    const headers = {};
-    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    if (!getWorkerSessionToken() && getSession()) {
+      await syncWorkerSession();
+    }
 
     try {
       const fd = new FormData();
@@ -1460,7 +1663,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       fd.append('lang', langCode === 'bn' ? 'bn' : 'en');
       const res = await fetch('/api/media/upload', {
         method: 'POST',
-        headers: headers,
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders(),
         body: fd
       });
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
@@ -1469,13 +1673,13 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         if (res.ok && data && data.ok && data.url) {
           return { source: 'r2', url: data.url };
         }
-        if (res.status === 401 || res.status === 503) {
-          throw new Error(data.error || 'Set your Worker Admin Token in Books -> Sync Token to upload audio to R2.');
+        if (res.status === 401 || res.status === 403 || res.status === 503) {
+          throw new Error(data.error || 'You do not have permission to upload audio to R2.');
         }
         if (!res.ok) throw new Error(data.error || 'R2 audio upload failed.');
       }
     } catch (err) {
-      if (err && /Token|R2|Unsupported|limit|Unauthorized/i.test(err.message)) throw err;
+      if (err && /permission|sign in|R2|Unsupported|limit|blocked/i.test(err.message)) throw err;
     }
 
     if (file.size <= 3.5 * 1024 * 1024) {
@@ -1840,6 +2044,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   function signOut() {
     localStorage.removeItem(SESSION_V44_KEY);
     localStorage.removeItem(SESSION_KEY);
+    clearWorkerSession();
     notifyNavSync();
   }
 
@@ -2178,7 +2383,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     if (!sess || !canManageUsers(sess.role)) {
       throw new Error('Only the primary Admin can change user roles.');
     }
-    if (!['user', 'writer', 'moderator'].includes(newRole)) {
+    const validSlugs = readRolesCatalog().map(r => r.slug).filter(s => s !== 'admin');
+    if (!validSlugs.includes(newRole)) {
       throw new Error('Invalid role selected.');
     }
 
@@ -2205,6 +2411,14 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     u.role = newRole;
     u.badges = syncRoleBadgesOnList(u.badges, newRole);
     writeLocalUsers(users);
+    try {
+      await fetch('/api/users/' + encodeURIComponent(u.email) + '/role', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ id: u.id, name: u.name, role: newRole, is_blocked: Boolean(u.is_blocked) })
+      }).catch(() => {});
+    } catch (_) {}
     notifyNavSync();
     return u;
   }
@@ -2595,11 +2809,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
     const tok = getWorkerApiTokenSafe();
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (tok) headers['Authorization'] = 'Bearer ' + tok;
       await fetch('/api/categories', {
         method: 'POST',
-        headers: headers,
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ kind: k, name: clean })
       }).catch(() => {});
     } catch (_) {}
@@ -2617,11 +2830,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
     const tok = getWorkerApiTokenSafe();
     try {
-      const headers = {};
-      if (tok) headers['Authorization'] = 'Bearer ' + tok;
       await fetch('/api/categories?kind=' + encodeURIComponent(k) + '&name=' + encodeURIComponent(name), {
         method: 'DELETE',
-        headers: headers
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders()
       }).catch(() => {});
     } catch (_) {}
     return cur;
@@ -2665,9 +2877,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     const local = readLocalQuizSubmissions();
     const tok = getWorkerApiTokenSafe();
     try {
-      const headers = { 'Accept': 'application/json' };
-      if (tok) headers['Authorization'] = 'Bearer ' + tok;
-      const res = await fetch('/api/quiz-submissions', { headers: headers });
+      const res = await fetch('/api/quiz-submissions', { credentials: 'include', headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' }) });
       if (res.ok && (res.headers.get('Content-Type') || '').toLowerCase().includes('application/json')) {
         const data = await res.json();
         if (data && data.ok && Array.isArray(data.submissions)) {
@@ -2693,11 +2903,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
     const tok = getWorkerApiTokenSafe();
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (tok) headers['Authorization'] = 'Bearer ' + tok;
       await fetch('/api/quiz-submissions/' + encodeURIComponent(subId), {
         method: 'PATCH',
-        headers: headers,
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({ is_reviewed: nextVal })
       }).catch(() => {});
     } catch (_) {}
@@ -2709,11 +2918,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     writeLocalQuizSubmissions(list);
     const tok = getWorkerApiTokenSafe();
     try {
-      const headers = {};
-      if (tok) headers['Authorization'] = 'Bearer ' + tok;
       await fetch('/api/quiz-submissions/' + encodeURIComponent(subId), {
         method: 'DELETE',
-        headers: headers
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders()
       }).catch(() => {});
     } catch (_) {}
     return true;
@@ -5761,7 +5969,55 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }).join('');
     }
 
-    function renderAdminUsers() {
+    function renderAdminRolesManager() {
+      const host = document.getElementById('admin-roles-list');
+      const pill = document.getElementById('admin-roles-count-pill');
+      const roles = readRolesCatalog();
+      if (pill) pill.textContent = '(' + roles.length + (roles.length === 1 ? ' role)' : ' roles)');
+      if (!host) return;
+
+      host.innerHTML = roles.map(function (r) {
+        const isAdm = r.slug === 'admin';
+        const disAttr = isAdm ? ' disabled' : '';
+        return (
+          '<div class="role-perm-card" data-role-slug="' + escHtml(r.slug) + '">' +
+            '<div class="role-perm-card__head">' +
+              '<div>' +
+                '<strong class="role-perm-card__name">' + escHtml(r.name) + '</strong>' +
+                '<span class="role-perm-card__slug">' + escHtml(r.slug) + (r.is_system ? ' &middot; Built-in' : ' &middot; Custom') + '</span>' +
+              '</div>' +
+              (!r.is_system
+                ? '<button type="button" class="badge-del-btn" data-role-del="' + escHtml(r.slug) + '">Delete</button>'
+                : '<span class="eco-tag">Core Role</span>') +
+            '</div>' +
+            '<div class="role-perm-chips">' +
+              '<label class="role-perm-chip' + (r.can_upload_media ? ' is-on' : '') + '">' +
+                '<input type="checkbox" data-role-perm="can_upload_media"' + (r.can_upload_media ? ' checked' : '') + disAttr + '>' +
+                '<span>Can Upload Media</span>' +
+              '</label>' +
+              '<label class="role-perm-chip' + (r.can_write ? ' is-on' : '') + '">' +
+                '<input type="checkbox" data-role-perm="can_write"' + (r.can_write ? ' checked' : '') + disAttr + '>' +
+                '<span>Write Articles</span>' +
+              '</label>' +
+              '<label class="role-perm-chip' + (r.can_publish_books ? ' is-on' : '') + '">' +
+                '<input type="checkbox" data-role-perm="can_publish_books"' + (r.can_publish_books ? ' checked' : '') + disAttr + '>' +
+                '<span>Publish Books</span>' +
+              '</label>' +
+              '<label class="role-perm-chip' + (r.can_manage_comments ? ' is-on' : '') + '">' +
+                '<input type="checkbox" data-role-perm="can_manage_comments"' + (r.can_manage_comments ? ' checked' : '') + disAttr + '>' +
+                '<span>Moderate Comments</span>' +
+              '</label>' +
+              '<label class="role-perm-chip' + (r.can_access_dashboard ? ' is-on' : '') + '">' +
+                '<input type="checkbox" data-role-perm="can_access_dashboard"' + (r.can_access_dashboard ? ' checked' : '') + disAttr + '>' +
+                '<span>Dashboard Access</span>' +
+              '</label>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+        function renderAdminUsers() {
       const host = document.getElementById('admin-users-list');
       if (!host) return;
       const sess = getSession();
@@ -5849,9 +6105,11 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                       '<label class="user-card__role-wrap">' +
                         '<span class="sr-only">Assign role for ' + escHtml(u.name) + '</span>' +
                         '<select class="user-role-select" data-user-role-select="' + escHtml(u.id) + '">' +
-                          '<option value="user"' + (u.role === 'user' ? ' selected' : '') + '>Student (Member)</option>' +
-                          '<option value="writer"' + (u.role === 'writer' ? ' selected' : '') + '>Writer (Author Badge)</option>' +
-                          '<option value="moderator"' + (u.role === 'moderator' ? ' selected' : '') + '>Moderator (Separated)</option>' +
+                          readRolesCatalog()
+                            .filter(function (r) { return r.slug !== 'admin'; })
+                            .map(function (r) {
+                              return '<option value="' + escHtml(r.slug) + '"' + (u.role === r.slug ? ' selected' : '') + '>' + escHtml(r.name) + (r.can_upload_media ? '' : ' (No Upload)') + '</option>';
+                            }).join('') +
                         '</select>' +
                       '</label>' +
                       badgeBox +
@@ -6370,6 +6628,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       updateMetrics();
       renderAdminList();
       renderAdminComments();
+      renderAdminRolesManager();
       renderAdminUsers();
       renderAdminBadges();
       renderAdminQuizSubmissions();
@@ -7206,6 +7465,93 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         });
       });
 
+            // Auto-establish Cloudflare Worker session cookie for logged-in users & load D1 roles
+      syncWorkerSession().then(function () {
+        syncRolesFromWorker().then(function () {
+          renderAdminRolesManager();
+          renderAdminUsers();
+        });
+      });
+
+      // Dynamic Roles & "Can Upload Media" Permissions Manager
+      const newRoleWrite = document.getElementById('new-role-write');
+      const newRoleBooks = document.getElementById('new-role-books');
+      const newRoleUpload = document.getElementById('new-role-upload');
+      const autoEnableNewRoleUpload = function () {
+        if ((newRoleWrite && newRoleWrite.checked) || (newRoleBooks && newRoleBooks.checked)) {
+          if (newRoleUpload) newRoleUpload.checked = true;
+        }
+      };
+      if (newRoleWrite) newRoleWrite.addEventListener('change', autoEnableNewRoleUpload);
+      if (newRoleBooks) newRoleBooks.addEventListener('change', autoEnableNewRoleUpload);
+
+      const createRoleForm = document.getElementById('admin-create-role-form');
+      if (createRoleForm) {
+        createRoleForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const nameIn = document.getElementById('new-role-name');
+          const name = String(nameIn?.value || '').trim();
+          if (!name) return;
+          try {
+            await upsertRoleDef({
+              name: name,
+              can_upload_media: Boolean(document.getElementById('new-role-upload')?.checked),
+              can_write: Boolean(document.getElementById('new-role-write')?.checked),
+              can_publish_books: Boolean(document.getElementById('new-role-books')?.checked),
+              can_manage_comments: Boolean(document.getElementById('new-role-comments')?.checked),
+              can_access_dashboard: Boolean(document.getElementById('new-role-dash')?.checked)
+            });
+            if (nameIn) nameIn.value = '';
+            renderAdminRolesManager();
+            renderAdminUsers();
+            showToast('Role "' + name + '" created with dynamic permissions!');
+          } catch (err) {
+            showToast(err.message || 'Could not create role.', true);
+          }
+        });
+      }
+
+      const rolesListEl = document.getElementById('admin-roles-list');
+      if (rolesListEl) {
+        rolesListEl.addEventListener('change', async function (e) {
+          const cb = e.target.closest('[data-role-perm]');
+          const card = e.target.closest('[data-role-slug]');
+          if (!cb || !card) return;
+          const slug = card.getAttribute('data-role-slug');
+          const permKey = cb.getAttribute('data-role-perm');
+          const roleObj = findRoleDef(slug);
+          if (!roleObj) return;
+          const updated = Object.assign({}, roleObj);
+          updated[permKey] = Boolean(cb.checked);
+          if ((permKey === 'can_write' || permKey === 'can_publish_books') && cb.checked) {
+            updated.can_upload_media = true;
+            updated.can_access_dashboard = true;
+          }
+          try {
+            await upsertRoleDef(updated);
+            renderAdminRolesManager();
+            renderAdminUsers();
+            showToast('Updated permissions for ' + updated.name + '.');
+          } catch (err) {
+            showToast(err.message || 'Could not update role.', true);
+          }
+        });
+
+        rolesListEl.addEventListener('click', async function (e) {
+          const delBtn = e.target.closest('[data-role-del]');
+          if (!delBtn) return;
+          const slug = delBtn.getAttribute('data-role-del');
+          try {
+            await deleteCustomRoleDef(slug);
+            renderAdminRolesManager();
+            renderAdminUsers();
+            showToast('Custom role deleted.');
+          } catch (err) {
+            showToast(err.message || 'Could not delete role.', true);
+          }
+        });
+      }
+
             // Custom Categories Manager (Writings & Books)
       const wCatForm = document.getElementById('admin-add-wcat-form');
       const wCatIn = document.getElementById('admin-new-wcat-input');
@@ -7525,6 +7871,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    if (getSession() && !getWorkerSessionToken()) { syncWorkerSession(); }
     initHomeFeaturedSection();
     initWritingsPage();
     initReaderPage();

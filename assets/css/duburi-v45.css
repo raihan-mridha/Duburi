@@ -17285,3 +17285,125 @@ body.reader-theme-dark .dfa-icon-btn {
   justify-content: space-between;
   gap: 0.75rem;
 }
+/* ==========================================================================
+   v81 — MOBILE-ONLY DASHBOARD MENU SPACING (20px TOP GAP) & SUBTLE ACTIVE
+         HIGHLIGHT + ADMIN ROLES & PERMISSIONS MANAGER UI
+   ========================================================================== */
+
+/* MOBILE ONLY (<= 1023px): 20px Gap Below Cover + Subtle Selected Menu Tab */
+@media (max-width: 1023px) {
+  .admin-studio-shell .studio-mobile-bar {
+    margin-top: 20px;
+    border-top: 1px solid var(--ui-border);
+  }
+
+  .admin-studio-shell .studio-mobile-tab.is-active {
+    background: #FFFFFF;
+    border-color: rgba(5, 74, 99, 0.24);
+    color: #054A63;
+    box-shadow: 0 1px 3px rgba(11, 31, 42, 0.08);
+  }
+
+  .admin-studio-shell .studio-mobile-tab.is-active svg {
+    color: #086382;
+  }
+
+  .admin-studio-shell .studio-mobile-tab.is-active .mob-count-pill {
+    background: #CC470A;
+    color: #FFFFFF;
+  }
+}
+
+/* ADMIN ROLES & UPLOAD PERMISSIONS MANAGER (Users & Roles View) */
+.roles-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-bottom: 1.35rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(11, 31, 42, 0.09);
+}
+
+.roles-create-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.roles-create-row input {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.roles-mgr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.role-perm-card {
+  padding: 1rem 1.15rem;
+  border-radius: 15px;
+  background: #FFFFFF;
+  border: 1px solid rgba(11, 31, 42, 0.09);
+  box-shadow: 0 1px 3px rgba(11, 31, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.role-perm-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.role-perm-card__name {
+  display: block;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #0B1F2A;
+}
+
+.role-perm-card__slug {
+  display: block;
+  font-size: 0.8rem;
+  color: #647C89;
+  margin-top: 0.1rem;
+}
+
+.role-perm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.role-perm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid rgba(11, 31, 42, 0.14);
+  background: #F5F8FA;
+  color: #365260;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.role-perm-chip input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #054A63;
+  cursor: pointer;
+}
+
+.role-perm-chip.is-on {
+  background: #EAF4F8;
+  border-color: rgba(8, 99, 130, 0.30);
+  color: #054A63;
+}

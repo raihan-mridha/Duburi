@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=80">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=81">
   <link rel="stylesheet" href="assets/css/duburi-books.css?v=80">
 </head>
 <body>
@@ -907,7 +907,7 @@
 
                   <div class="book-token-bar" data-requires-perm="settings">
                     <div style="font-size:0.86rem;color:#355260;">
-                      <strong>Cloudflare D1 &amp; R2 Sync Token:</strong> Enter your Worker <code>ADMIN_API_TOKEN</code> to save books to D1 and upload covers to R2.
+                      <strong>External API Token (Optional):</strong> Logged-in users upload to R2 &amp; D1 automatically via their active session. Only paste <code>ADMIN_API_TOKEN</code> if using external API tools.
                     </div>
                     <div style="display:flex;align-items:center;gap:0.5rem;flex:1 1 260px;max-width:380px;">
                       <input id="worker-admin-token-input" class="book-token-bar__input" type="password" placeholder="Paste ADMIN_API_TOKEN (optional locally)">
@@ -1209,7 +1209,34 @@
                   </div>
                 </div>
 
-                <div class="studio-controls">
+                <!-- DYNAMIC ROLE MANAGER & PERMISSIONS (INCLUDES "CAN UPLOAD MEDIA" TOGGLE) -->
+                <details id="admin-roles-manager" class="studio-subpanel studio-subpanel--collapsible" data-requires-perm="settings" style="margin-bottom:1.85rem;">
+                  <summary class="studio-subpanel__summary">
+                    <div>
+                      <div class="studio-subpanel__title">Roles &amp; Upload Permissions <span id="admin-roles-count-pill" class="studio-subpanel__opt">(6 roles)</span></div>
+                      <p class="studio-subpanel__desc">Create custom roles and toggle <strong>Can Upload Media</strong> or publishing permissions dynamically &mdash; no code edits needed.</p>
+                    </div>
+                    <span class="studio-subpanel__pill">Manage Roles</span>
+                  </summary>
+                  <div class="studio-subpanel__body">
+                    <form id="admin-create-role-form" class="roles-create-form">
+                      <div class="roles-create-row">
+                        <input id="new-role-name" type="text" required maxlength="40" placeholder="New role name (e.g., Guest Author, Editor, Scholar)">
+                        <button type="submit" class="btn btn--coral btn--sm">+ Create Role</button>
+                      </div>
+                      <div class="role-perm-chips">
+                        <label class="role-perm-chip"><input id="new-role-upload" type="checkbox" checked><span>Can Upload Media</span></label>
+                        <label class="role-perm-chip"><input id="new-role-write" type="checkbox" checked><span>Write Articles</span></label>
+                        <label class="role-perm-chip"><input id="new-role-books" type="checkbox" checked><span>Publish Books</span></label>
+                        <label class="role-perm-chip"><input id="new-role-comments" type="checkbox"><span>Moderate Comments</span></label>
+                        <label class="role-perm-chip"><input id="new-role-dash" type="checkbox" checked><span>Dashboard Access</span></label>
+                      </div>
+                    </form>
+                    <div id="admin-roles-list" class="roles-mgr-list" aria-live="polite"></div>
+                  </div>
+                </details>
+
+                                <div class="studio-controls">
                   <div class="studio-search-wrap">
                     <svg class="studio-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                       <circle cx="11" cy="11" r="8"/>
@@ -1535,7 +1562,7 @@
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
   <script src="assets/js/duburi-v45.js?v=80" defer></script>
-  <script src="assets/js/duburi-writings.js?v=80" defer></script>
-  <script src="assets/js/duburi-books.js?v=80" defer></script>
+  <script src="assets/js/duburi-writings.js?v=81" defer></script>
+  <script src="assets/js/duburi-books.js?v=81" defer></script>
 </body>
 </html>

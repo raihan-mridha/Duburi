@@ -474,16 +474,39 @@
   }
 
   function workerAuthHeaders(extra) {
+    if (typeof window.duburiAuthHeaders === 'function') {
+      return window.duburiAuthHeaders(extra);
+    }
     const h = Object.assign({}, extra || {});
-    const tok = getWorkerToken();
-    if (tok) h['Authorization'] = 'Bearer ' + tok;
+    let wSessTok = '';
+    try { wSessTok = (localStorage.getItem('duburi_worker_session_v81') || '').trim(); } catch (_) {}
+    const sess = getActiveBookSession();
+    const extTok = getWorkerToken();
+    if (wSessTok) h['X-Duburi-Session'] = wSessTok;
+    if (sess && sess.email) {
+      h['X-Duburi-User-Email'] = String(sess.email).trim().toLowerCase();
+      h['X-Duburi-User-Role'] = String(sess.role || 'user').trim().toLowerCase();
+    }
+    if (extTok) h['Authorization'] = 'Bearer ' + extTok;
+    else if (wSessTok) h['Authorization'] = 'Bearer ' + wSessTok;
     return h;
+  }
+
+  async function ensureBookWorkerSession() {
+    if (typeof window.duburiSyncWorkerSession === 'function') {
+      let hasTok = false;
+      try { hasTok = Boolean((localStorage.getItem('duburi_worker_session_v81') || '').trim()); } catch (_) {}
+      if (!hasTok && getActiveBookSession()) {
+        await window.duburiSyncWorkerSession();
+      }
+    }
   }
 
   async function apiListBooks(includeDrafts) {
     const qs = includeDrafts ? '?includeDrafts=1' : '';
     try {
       const res = await fetch('/api/books' + qs, {
+        credentials: 'include',
         headers: workerAuthHeaders({ 'Accept': 'application/json' })
       });
       if (res.ok) {
@@ -656,8 +679,10 @@
       fd.append('folder', folder);
       fd.append('slug', slug);
       if (o.pageNumber) fd.append('page_number', String(o.pageNumber));
+      await ensureBookWorkerSession();
       const res = await fetch('/api/media/upload', {
         method: 'POST',
+        credentials: 'include',
         headers: workerAuthHeaders(),
         body: fd
       });
@@ -667,13 +692,13 @@
         if (res.ok && data && data.ok && data.url) {
           return { source: 'r2', url: data.url };
         }
-        if (res.status === 401 || res.status === 503) {
-          throw new Error(data.error || 'Set your Worker Admin Token to upload to R2.');
+        if (res.status === 401 || res.status === 403 || res.status === 503) {
+          throw new Error(data.error || 'Please sign in with an authorized account to upload media to R2.');
         }
         if (!res.ok) throw new Error(data.error || 'R2 upload failed.');
       }
     } catch (err) {
-      if (err && /Token|R2|Unsupported|limit|Unauthorized/i.test(err.message)) throw err;
+      if (err && /permission|sign in|R2|Unsupported|limit|blocked|Unauthorized/i.test(err.message)) throw err;
     }
 
     // Fallback for local/static preview: convert to base64 Data URL
@@ -705,8 +730,10 @@
       fd.append('folder', 'audio');
       fd.append('slug', makeSlug(slugHint || 'book'));
       fd.append('lang', 'ch' + (parseInt(chNum, 10) || 1));
+      await ensureBookWorkerSession();
       const res = await fetch('/api/media/upload', {
         method: 'POST',
+        credentials: 'include',
         headers: workerAuthHeaders(),
         body: fd
       });
@@ -716,13 +743,13 @@
         if (res.ok && data && data.ok && data.url) {
           return { source: 'r2', url: data.url };
         }
-        if (res.status === 401 || res.status === 503) {
-          throw new Error(data.error || 'Set your Worker Admin Token to upload audio to R2.');
+        if (res.status === 401 || res.status === 403 || res.status === 503) {
+          throw new Error(data.error || 'Please sign in with an authorized account to upload audio to R2.');
         }
         if (!res.ok) throw new Error(data.error || 'R2 audio upload failed.');
       }
     } catch (err) {
-      if (err && /Token|R2|Unsupported|limit|Unauthorized/i.test(err.message)) throw err;
+      if (err && /permission|sign in|R2|Unsupported|limit|blocked|Unauthorized/i.test(err.message)) throw err;
     }
 
     if (file.size <= 3.5 * 1024 * 1024) {

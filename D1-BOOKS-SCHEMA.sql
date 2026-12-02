@@ -192,3 +192,35 @@ CREATE TABLE IF NOT EXISTS categories (
   created_at TEXT NOT NULL,
   UNIQUE(kind, name)
 );
+
+CREATE TABLE IF NOT EXISTS roles (
+  slug TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  can_write INTEGER NOT NULL DEFAULT 0,
+  can_publish_books INTEGER NOT NULL DEFAULT 0,
+  can_upload_media INTEGER NOT NULL DEFAULT 1,
+  can_manage_comments INTEGER NOT NULL DEFAULT 0,
+  can_manage_users INTEGER NOT NULL DEFAULT 0,
+  can_access_dashboard INTEGER NOT NULL DEFAULT 1,
+  is_system INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  email TEXT PRIMARY KEY,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  role_slug TEXT NOT NULL DEFAULT 'user',
+  is_blocked INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+  token TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  email TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
+  role_slug TEXT NOT NULL DEFAULT 'user',
+  expires_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
