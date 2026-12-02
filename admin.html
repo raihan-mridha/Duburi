@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=85">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=84">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=89">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=86">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -339,8 +339,8 @@
             <div class="studio-mobile-scroll-wrap" data-mob-scroll-wrap>
               <div class="studio-mobile-tabs studio-mobile-tabs--scroll" data-mob-scroll-track>
               <button type="button" class="studio-mobile-tab is-active" data-admin-nav="writings" data-nav-filter="all" data-requires-perm="write">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></svg>
-                <span>Writings</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>Dashboard</span>
               </button>
               <button type="button" class="studio-mobile-tab" data-admin-nav="editor" data-requires-perm="write">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
@@ -381,30 +381,20 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
               </button>
             </div>
-            <div class="studio-mobile-utils">
-              <a href="writings.html" class="studio-mobile-util" aria-label="View live writings">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                <span>Live Site</span>
-              </a>
-              <button type="button" class="studio-mobile-util studio-mobile-util--out js-admin-signout">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-                <span>Sign Out</span>
-              </button>
-            </div>
+
           </div>
 
           <!-- SPACIOUS EDITORIAL WORKSPACE CANVAS -->
           <div class="studio-canvas">
             <div class="studio-canvas__inner">
 
-              <!-- VIEW 1: WRITINGS OVERVIEW & MANAGEMENT -->
+              <!-- VIEW 1: ADMIN DASHBOARD & WRITINGS OVERVIEW -->
               <div data-admin-view="writings">
                 <div class="studio-page-head">
                   <div>
-                    <span class="studio-kicker">Writings Manager</span>
-                    <h1 class="studio-page-title">Editorial Dashboard</h1>
+                    <span class="studio-kicker">Admin Panel</span>
+                    <h1 class="studio-page-title">Admin Dashboard</h1>
                   </div>
-                  <button type="button" id="admin-new-btn" class="btn btn--coral studio-head-cta">+ New Writing</button>
                 </div>
 
                 <!-- CLEAN ARCHITECTURAL STAT TILES -->
@@ -628,7 +618,7 @@
                           <div class="upload-pill-row">
                             <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
                               <span>Upload AVIF / WebP</span>
-                              <input id="ed-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                              <input id="ed-cover-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
                             </label>
                             <button type="button" id="ed-cover-reset" class="studio-btn studio-btn--subtle" hidden>Reset to Default</button>
                           </div>
@@ -658,7 +648,7 @@
                           <button type="button" id="ed-mode-preview" class="editor-fmt-btn">Live Preview</button>
                         </div>
                       </div>
-                      <input id="ed-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                      <input id="ed-inline-img-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
                       <div id="ed-write-pane">
                         <textarea id="ed-body" class="editor-textarea" required placeholder="Write your full article here. Use the simple buttons above for Heading, Bold, Italic, Quote, or Image — no HTML needed."></textarea>
                       </div>
@@ -737,7 +727,7 @@
                               <button type="button" class="editor-fmt-btn" data-fmt="image">&#128247; Image</button>
                             </div>
                           </div>
-                          <input id="ed-alt-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                          <input id="ed-alt-inline-img-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
                           <textarea id="ed-alt-body" class="editor-textarea" placeholder="Write the full second-language edition here. Readers will be able to switch between English and বাংলা cleanly while reading."></textarea>
                           <div id="ed-alt-word-stats" class="editor-word-stats">0 words &middot; 1 min read</div>
                         </div>
@@ -960,7 +950,7 @@
                             <div class="upload-pill-row">
                               <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
                                 <span>Upload AVIF / WebP Cover</span>
-                                <input id="bk-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                                <input id="bk-cover-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
                               </label>
                             </div>
                             <input id="bk-cover-url" type="text" placeholder="Or paste .avif / .webp URL (e.g., /media/covers/...)" style="margin-top:0.35rem;">
@@ -1031,24 +1021,43 @@
                         </div>
                       </div>
 
-                                            <!-- MANUAL PAGE-BY-PAGE MANAGER (NO AUTO-PAGINATION) -->
+                                            <!-- FLEXIBLE BOOK PAGES & CHAPTER SYSTEM BUILDER -->
                       <div class="book-pages-mgr">
                         <div class="book-pages-mgr__head">
                           <div>
-                            <div class="studio-subpanel__title">Manual Book Pages <span id="book-pages-count-label" class="studio-subpanel__opt">(1 manual page)</span></div>
-                            <p class="studio-subpanel__desc">Write each physical page manually. Front &amp; Back Covers are generated automatically from your title, author, and cover image.</p>
+                            <div class="studio-subpanel__title">Book Pages &amp; Chapters <span id="book-pages-count-label" class="studio-subpanel__opt">(1 manual page)</span></div>
+                            <p class="studio-subpanel__desc">Organize longer books into Chapter Blocks (automatically generating a Page 1 Table of Contents), or use a flat page list for short books.</p>
                           </div>
-                          <div class="book-pages-mgr__btns">
+                          <div id="bk-flat-actions" class="book-pages-mgr__btns">
                             <label class="studio-btn studio-btn--subtle" style="cursor:pointer;" title="Select multiple .avif or .webp pages to upload to R2 in order">
                               <span id="bk-bulk-upload-label">&#128247; Bulk Upload Pages (.avif / .webp)</span>
-                              <input id="bk-bulk-pages-file" type="file" multiple accept=".avif,.webp,image/avif,image/webp" hidden>
+                              <input id="bk-bulk-pages-file" type="file" multiple accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
                             </label>
                             <button type="button" id="bk-add-page-btn" class="studio-btn studio-btn--primary">+ Add Page</button>
                           </div>
+                          <div id="bk-chapters-actions" class="book-pages-mgr__btns" hidden>
+                            <button type="button" id="bk-add-chapter-block-btn" class="studio-btn studio-btn--primary">+ Add Chapter</button>
+                          </div>
+                        </div>
+
+                        <!-- BOOK STRUCTURE MODE TOGGLE -->
+                        <div class="bk-org-mode-bar" role="radiogroup" aria-label="Book page organization mode">
+                          <button type="button" class="bk-org-mode-btn" role="radio" aria-checked="false" data-bk-org-mode="chapters">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                            <span>Organize by Chapters</span>
+                          </button>
+                          <button type="button" class="bk-org-mode-btn is-active" role="radio" aria-checked="true" data-bk-org-mode="flat">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                            <span>No Chapters (Standard Pages)</span>
+                          </button>
+                        </div>
+
+                        <div id="bk-toc-auto-note" class="bk-toc-auto-note" hidden>
+                          <strong>Page 1 is reserved automatically for the Table of Contents.</strong> Chapter 1 starts on Page 2, and every chapter&rsquo;s starting page updates automatically as you add or reorder pages.
                         </div>
                         <div id="bk-bulk-status" class="upload-note" hidden></div>
 
-                        <div id="book-pages-list" style="display:flex;flex-direction:column;gap:1.15rem;"></div>
+                        <div id="book-pages-list" style="display:flex;flex-direction:column;gap:1.25rem;"></div>
                       </div>
 
                       <!-- CHAPTER-BY-CHAPTER BOOK AUDIO UPLOADER (R2 /media/audio/...) -->
@@ -1528,8 +1537,8 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=85" defer></script>
-  <script src="assets/js/duburi-writings.js?v=85" defer></script>
-  <script src="assets/js/duburi-books.js?v=84" defer></script>
+  <script src="assets/js/duburi-v45.js?v=87" defer></script>
+  <script src="assets/js/duburi-writings.js?v=88" defer></script>
+  <script src="assets/js/duburi-books.js?v=88" defer></script>
 </body>
 </html>

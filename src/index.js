@@ -11,7 +11,10 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB max per media file
 
 const ALLOWED_IMAGE_TYPES = {
   'image/avif': 'avif',
-  'image/webp': 'webp'
+  'image/webp': 'webp',
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg'
 };
 
 const MAX_AUDIO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB for podcast audio episodes
@@ -43,7 +46,10 @@ const AUDIO_EXT_TO_MIME = {
 const MEDIA_EXT_TO_MIME = Object.assign(
   {
     avif: 'image/avif',
-    webp: 'image/webp'
+    webp: 'image/webp',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg'
   },
   AUDIO_EXT_TO_MIME
 );
@@ -471,6 +477,7 @@ async function ensureSchema(db) {
       cover_author TEXT NOT NULL DEFAULT '',
       category TEXT NOT NULL DEFAULT 'Reflections',
       formatting TEXT NOT NULL DEFAULT '',
+      chapters TEXT NOT NULL DEFAULT '[]',
       audio_chapters TEXT NOT NULL DEFAULT '[]',
       featured INTEGER NOT NULL DEFAULT 0,
       access_level TEXT NOT NULL DEFAULT 'members',
@@ -489,6 +496,8 @@ async function ensureSchema(db) {
       full_image_url TEXT NOT NULL DEFAULT '',
       full_image_fit TEXT NOT NULL DEFAULT 'cover',
       full_image_scale INTEGER NOT NULL DEFAULT 100,
+      chapter_id TEXT NOT NULL DEFAULT '',
+      audio_url TEXT NOT NULL DEFAULT '',
       FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
     )`,
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_book_pages_order ON book_pages(book_id, page_number)`,
@@ -553,7 +562,10 @@ async function ensureSchema(db) {
     `ALTER TABLE books ADD COLUMN cover_author TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN category TEXT NOT NULL DEFAULT 'Reflections'`,
     `ALTER TABLE books ADD COLUMN formatting TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE books ADD COLUMN chapters TEXT NOT NULL DEFAULT '[]'`,
     `ALTER TABLE books ADD COLUMN audio_chapters TEXT NOT NULL DEFAULT '[]'`,
+    `ALTER TABLE book_pages ADD COLUMN chapter_id TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE book_pages ADD COLUMN audio_url TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN featured INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE books ADD COLUMN access_level TEXT NOT NULL DEFAULT 'members'`,
     `ALTER TABLE books ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
@@ -995,7 +1007,7 @@ async function handleMediaUpload(request, env) {
       return errorResponse('Missing "file" field in multipart form upload.', 400, request);
     }
     const reqFolder = String(formData.get('folder') || reqUrl.searchParams.get('folder') || 'covers').trim().toLowerCase();
-    if (['covers', 'inline', 'audio', 'podcasts', 'books'].includes(reqFolder)) folder = reqFolder;
+    if (['writings', 'covers', 'books', 'courses', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
     reqSlug = String(formData.get('slug') || reqUrl.searchParams.get('slug') || '').trim();
     reqLang = String(formData.get('lang') || reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
     reqPageNum = String(formData.get('page_number') || formData.get('pageNumber') || reqUrl.searchParams.get('page_number') || '').trim();
@@ -1007,6 +1019,8 @@ async function handleMediaUpload(request, env) {
       const lowerName = rawName.toLowerCase();
       if (lowerName.endsWith('.avif')) mime = 'image/avif';
       else if (lowerName.endsWith('.webp')) mime = 'image/webp';
+      else if (lowerName.endsWith('.png')) mime = 'image/png';
+      else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) mime = 'image/jpeg';
       else if (lowerName.endsWith('.mp3')) mime = 'audio/mpeg';
       else if (lowerName.endsWith('.m4a')) mime = 'audio/mp4';
       else if (lowerName.endsWith('.aac')) mime = 'audio/aac';
@@ -1019,7 +1033,7 @@ async function handleMediaUpload(request, env) {
   } else {
     mime = contentTypeHeader.split(';')[0].trim();
     const reqFolder = (reqUrl.searchParams.get('folder') || 'covers').toLowerCase();
-    if (['covers', 'inline', 'audio', 'podcasts', 'books'].includes(reqFolder)) folder = reqFolder;
+    if (['writings', 'covers', 'books', 'courses', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
     reqSlug = String(reqUrl.searchParams.get('slug') || '').trim();
     reqLang = String(reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
     reqPageNum = String(reqUrl.searchParams.get('page_number') || reqUrl.searchParams.get('pageNumber') || '').trim();
@@ -1035,7 +1049,7 @@ async function handleMediaUpload(request, env) {
   const ext = ALLOWED_IMAGE_TYPES[mime] || ALLOWED_AUDIO_TYPES[mime];
   if (!ext) {
     return errorResponse(
-      'Unsupported file type. Only AVIF/WebP images and MP3/M4A/AAC/OGG/WAV/WebM/FLAC audio are allowed.',
+      'Unsupported file type. Only AVIF/WebP/PNG/JPG images and MP3/M4A/AAC/OGG/WAV/WebM/FLAC audio are allowed.',
       415,
       request
     );
@@ -1065,8 +1079,16 @@ async function handleMediaUpload(request, env) {
     } else {
       key = `books/${cleanSlug}/${baseName}-${ts}.${ext}`;
     }
+  } else if (folder === 'writings' || folder === 'inline') {
+    key = `writings/${cleanSlug}-${ts}.${ext}`;
   } else if (folder === 'covers') {
     key = `covers/${cleanSlug}-${ts}.${ext}`;
+  } else if (folder === 'courses') {
+    key = `courses/${cleanSlug}-${ts}.${ext}`;
+  } else if (folder === 'avatars') {
+    const actorUid = (auth && auth.actor && auth.actor.user && auth.actor.user.id) ? auth.actor.user.id : 'user';
+    const cleanUid = makeSlug(reqSlug || actorUid, 'user').slice(0, 48);
+    key = `avatars/${cleanUid}-${ts}.${ext}`;
   } else {
     key = `${folder}/${cleanSlug}-${ts}.${ext}`;
   }
@@ -1271,7 +1293,7 @@ async function handleAudioList(request, env, url) {
   const episodes = [];
   for (const obj of listed.objects || []) {
     const key = obj.key || '';
-    if (/^(covers|inline|books)\//i.test(key)) continue;
+    if (/^(writings|covers|inline|books|courses|avatars)\//i.test(key)) continue;
     const contentType = inferAudioContentType(key, obj.httpMetadata && obj.httpMetadata.contentType);
     if (!contentType) continue;
     episodes.push({
@@ -1510,6 +1532,7 @@ function hydrateBookRow(row) {
     cover_author: row.cover_author != null ? String(row.cover_author) : '',
     category: row.category || 'Reflections',
     formatting: parseJsonSafe(row.formatting, null),
+    chapters: parseJsonSafe(row.chapters, []),
     audio_chapters: parseJsonSafe(row.audio_chapters, []),
     featured: Boolean(row.featured),
     access_level: row.access_level === 'private' ? 'private' : 'members',
@@ -1532,7 +1555,9 @@ function hydrateBookPageRow(row) {
     content_bn: row.content_bn || '',
     full_image_url: row.full_image_url || '',
     full_image_fit: row.full_image_fit === 'contain' ? 'contain' : 'cover',
-    full_image_scale: (Number.isFinite(sc) && sc >= 40 && sc <= 100) ? sc : 100
+    full_image_scale: (Number.isFinite(sc) && sc >= 40 && sc <= 100) ? sc : 100,
+    chapter_id: row.chapter_id || '',
+    audio_url: row.audio_url || ''
   };
 }
 
@@ -1619,6 +1644,17 @@ async function handleUpsertBook(request, env, existingId = null) {
   const formattingStr = payload.formatting !== undefined
     ? (payload.formatting && typeof payload.formatting === 'object' ? JSON.stringify(payload.formatting) : '')
     : (existing?.formatting || '');
+  const chaptersList = Array.isArray(payload.chapters)
+    ? payload.chapters
+        .filter((ch) => ch && typeof ch === 'object' && String(ch.title || '').trim())
+        .map((ch, i) => ({
+          id: String(ch.id || ('chap-' + (i + 1))).trim(),
+          title: String(ch.title || ('Chapter ' + (i + 1))).trim().slice(0, 140),
+          start_page: Math.max(2, parseInt(ch.start_page, 10) || 2)
+        }))
+    : (payload.chapters !== undefined ? [] : parseJsonSafe(existing?.chapters, []));
+  const chaptersStr = JSON.stringify(chaptersList);
+
   const audioChaptersList = Array.isArray(payload.audio_chapters)
     ? payload.audio_chapters
         .filter((ch) => ch && typeof ch === 'object' && String(ch.audio_url || '').trim())
@@ -1640,8 +1676,8 @@ async function handleUpsertBook(request, env, existingId = null) {
   const allowedUsersStr = JSON.stringify(allowedUsersList);
   const stmts = [
     env.DB.prepare(`
-      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, cover_title, cover_subtitle, cover_author, category, formatting, audio_chapters, featured, access_level, allowed_users, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, cover_title, cover_subtitle, cover_author, category, formatting, chapters, audio_chapters, featured, access_level, allowed_users, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         slug = excluded.slug,
         title_en = excluded.title_en,
@@ -1654,12 +1690,13 @@ async function handleUpsertBook(request, env, existingId = null) {
         cover_author = excluded.cover_author,
         category = excluded.category,
         formatting = excluded.formatting,
+        chapters = excluded.chapters,
         audio_chapters = excluded.audio_chapters,
         featured = excluded.featured,
         access_level = excluded.access_level,
         allowed_users = excluded.allowed_users,
         status = excluded.status
-    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, audioChaptersStr, featuredFlag, accessLevel, allowedUsersStr, status, createdAt)
+    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessLevel, allowedUsersStr, status, createdAt)
   ];
 
   // Manual page-by-page replacement (supports Text + Resizable Inline Images & Full-Page Manga/Illustration!)
@@ -1675,10 +1712,12 @@ async function handleUpsertBook(request, env, existingId = null) {
       const fullFit = (pg && pg.full_image_fit === 'contain') ? 'contain' : 'cover';
       const rawSc = parseInt(pg && pg.full_image_scale, 10);
       const fullScale = (Number.isFinite(rawSc) && rawSc >= 40 && rawSc <= 100) ? rawSc : 100;
+      const chapterId = String(pg && pg.chapter_id != null ? pg.chapter_id : '').trim().slice(0, 64);
+      const pageAudioUrl = String(pg && pg.audio_url != null ? pg.audio_url : '').trim();
       stmts.push(
         env.DB.prepare(
-          'INSERT INTO book_pages (id, book_id, page_number, page_type, content_en, content_bn, full_image_url, full_image_fit, full_image_scale) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        ).bind(pageId, id, pageNum, pType, cEn, cBn, fullImg, fullFit, fullScale)
+          'INSERT INTO book_pages (id, book_id, page_number, page_type, content_en, content_bn, full_image_url, full_image_fit, full_image_scale, chapter_id, audio_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        ).bind(pageId, id, pageNum, pType, cEn, cBn, fullImg, fullFit, fullScale, chapterId, pageAudioUrl)
       );
     });
   }

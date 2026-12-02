@@ -288,7 +288,7 @@
   function isSafeBookImageUrl(src) {
     const s = String(src || '').trim();
     if (!s) return false;
-    if (s.startsWith('data:image/avif;') || s.startsWith('data:image/webp;')) return true;
+    if (/^data:image\/(avif|webp|png|jpeg|jpg);/i.test(s)) return true;
     if (/^(?:https?:\/\/|\/|assets\/)/i.test(s) && !/^javascript:/i.test(s)) return true;
     return false;
   }
@@ -299,9 +299,10 @@
     const name = String(file.name || '').toLowerCase();
     const ok =
       mime === 'image/avif' || mime === 'image/webp' ||
-      name.endsWith('.avif') || name.endsWith('.webp');
+      mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/jpg' ||
+      /\.(avif|webp|png|jpe?g)$/.test(name);
     if (!ok) {
-      throw new Error('Only .avif and .webp images are allowed (PNG & JPG are blocked for fast performance).');
+      throw new Error('Unsupported image format. Please upload an AVIF, WebP, PNG, or JPG image.');
     }
     if (file.size > 5 * 1024 * 1024) {
       throw new Error('Image exceeds 5 MB limit.');
@@ -668,7 +669,9 @@
         content_bn: String(p.content_bn || '').trim(),
         full_image_url: String(p.full_image_url || '').trim(),
         full_image_fit: p.full_image_fit === 'contain' ? 'contain' : 'cover',
-        full_image_scale: (Number.isFinite(sc) && sc >= 40 && sc <= 100) ? sc : 100
+        full_image_scale: (Number.isFinite(sc) && sc >= 40 && sc <= 100) ? sc : 100,
+        chapter_id: String(p.chapter_id || '').trim(),
+        audio_url: String(p.audio_url || '').trim()
       };
     });
     const rec = {
@@ -684,6 +687,15 @@
       cover_author: String(bookPayload.cover_author || '').trim(),
       category: String(bookPayload.category || 'Reflections').trim() || 'Reflections',
       formatting: sanitizeBookFormatting(bookPayload.formatting),
+      chapters: Array.isArray(bookPayload.chapters)
+        ? bookPayload.chapters
+            .filter(c => c && String(c.title || '').trim())
+            .map((c, i) => ({
+              id: c.id || ('chap-' + (i + 1)),
+              title: String(c.title || ('Chapter ' + (i + 1))).trim(),
+              start_page: Math.max(2, parseInt(c.start_page, 10) || 2)
+            }))
+        : (bookPayload.chapters !== undefined ? [] : (idx >= 0 && Array.isArray(list[idx].chapters) ? list[idx].chapters : [])),
       audio_chapters: Array.isArray(bookPayload.audio_chapters)
         ? bookPayload.audio_chapters
             .filter(c => c && String(c.audio_url || '').trim())
@@ -794,7 +806,7 @@
       fd.append('file', file);
       fd.append('folder', 'audio');
       fd.append('slug', makeSlug(slugHint || 'book'));
-      fd.append('lang', 'ch' + (parseInt(chNum, 10) || 1));
+      fd.append('lang', typeof chNum === 'string' && chNum.startsWith('p') ? chNum : ('ch' + (parseInt(chNum, 10) || 1)));
       await ensureBookWorkerSession();
       const res = await fetch('/api/media/upload', {
         method: 'POST',
@@ -1464,22 +1476,47 @@
     const mobNextBtn = document.getElementById('book-mob-next');
     const mobPagePill = document.getElementById('book-mob-page-pill');
 
+    // Chapter Table of Contents (automatically enabled when book has chapters!)
+    const bookTocChapters = (Array.isArray(book.chapters) ? book.chapters : [])
+      .filter(c => c && String(c.title || '').trim())
+      .map(function (c, i) {
+        return {
+          id: String(c.id || ('chap-' + (i + 1))),
+          title: String(c.title).trim(),
+          start_page: Math.max(2, parseInt(c.start_page, 10) || 2)
+        };
+      });
+    const hasChapters = bookTocChapters.length > 0;
+    const pageOffset = hasChapters ? 1 : 0; // Page 1 = TOC when book has chapters!
+    const totalNumberedPages = interiorPages.length + pageOffset;
+
     // Unified Physical Page List
     const allPages = [{ type: 'cover-front', physIdx: 0 }];
+    if (hasChapters) {
+      allPages.push({
+        type: 'toc',
+        physIdx: 1,
+        pageNumber: 1,
+        chapters: bookTocChapters
+      });
+    }
     interiorPages.forEach(function (pg, i) {
+      const pNum = i + 1 + pageOffset;
       allPages.push({
         type: 'interior',
-        physIdx: i + 1,
-        pageNumber: i + 1,
+        physIdx: pNum,
+        pageNumber: pNum,
         page_type: pg.page_type === 'image' ? 'image' : 'text',
         content_en: pg.content_en || '',
         content_bn: pg.content_bn || '',
         full_image_url: pg.full_image_url || '',
         full_image_fit: pg.full_image_fit === 'contain' ? 'contain' : 'cover',
-        full_image_scale: Number(pg.full_image_scale) || 100
+        full_image_scale: Number(pg.full_image_scale) || 100,
+        chapter_id: pg.chapter_id || '',
+        audio_url: pg.audio_url || ''
       });
     });
-    allPages.push({ type: 'cover-back', physIdx: interiorPages.length + 1 });
+    allPages.push({ type: 'cover-back', physIdx: totalNumberedPages + 1 });
 
     // Desktop Physical 2-Sided Leaves:
     // Leaf 0: front=FrontCover, back=Page 1
@@ -1488,7 +1525,7 @@
     function buildDesktopLeaves() {
       const padded = allPages.slice();
       if (padded.length % 2 === 1) {
-        padded.splice(padded.length - 1, 0, { type: 'endpaper', physIdx: interiorPages.length });
+        padded.splice(padded.length - 1, 0, { type: 'endpaper', physIdx: totalNumberedPages });
       }
       const leaves = [];
       for (let i = 0; i < padded.length; i += 2) {
@@ -1598,6 +1635,45 @@
               '<p class="book-back-inner__motto">From the surface to the depth.</p>' +
               '<p class="book-back-inner__note" data-back-note>' + escHtml(bTitle) + ' &mdash; ' + escHtml(bAuthor) + '. Published by Duburi (duburi.org).</p>' +
               '<a href="library.html" class="book-back-inner__btn">&larr; Return to Books</a>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      if (pageObj.type === 'toc') {
+        const chs = Array.isArray(pageObj.chapters) ? pageObj.chapters : [];
+        const tocHeading = isBn ? 'অধ্যায়সমূহ' : 'Chapters';
+        const tocKicker = isBn ? 'সূচিপত্র' : 'Table of Contents';
+        const numLabel = isBn ? toBnDigits(1) : '1';
+        return (
+          '<div class="book-page book-page--interior book-page--toc' + sideClass + '" data-interior-page="1">' +
+            '<div class="book-page__inner">' +
+              '<div class="book-page__header">' +
+                '<span class="book-page__header-title" data-running-title>' + escHtml(bTitle) + '</span>' +
+              '</div>' +
+              '<div class="book-page__body book-toc-body' + (isBn ? ' is-lang-bn' : '') + '">' +
+                '<div class="book-toc-head">' +
+                  '<span class="book-toc-kicker">' + escHtml(tocKicker) + '</span>' +
+                  '<h2 class="book-toc-title">' + escHtml(tocHeading) + '</h2>' +
+                '</div>' +
+                '<nav class="book-toc-list" aria-label="Book chapters">' +
+                  chs.map(function (ch, idx) {
+                    const numTxt = isBn ? toBnDigits(idx + 1) : String(idx + 1);
+                    const pgTxt = isBn ? ('পৃষ্ঠা ' + toBnDigits(ch.start_page)) : ('Page ' + ch.start_page);
+                    return (
+                      '<button type="button" class="book-toc-row" data-jump-chapter-page="' + ch.start_page + '" aria-label="Jump to ' + escHtml(ch.title) + ', Page ' + ch.start_page + '">' +
+                        '<span class="book-toc-row__num">' + escHtml(numTxt) + '.</span>' +
+                        '<span class="book-toc-row__title">' + escHtml(ch.title) + '</span>' +
+                        '<span class="book-toc-row__dots" aria-hidden="true"></span>' +
+                        '<span class="book-toc-row__page">' + escHtml(pgTxt) + '</span>' +
+                      '</button>'
+                    );
+                  }).join('') +
+                '</nav>' +
+              '</div>' +
+              '<div class="book-page__footer">' +
+                '<span>' + escHtml(numLabel) + '</span>' +
+              '</div>' +
             '</div>' +
           '</div>'
         );
@@ -1779,10 +1855,14 @@
         statusLabel = activeLang === 'bn' ? 'শেষ প্রচ্ছদ' : 'Back Cover';
       } else if (isMobile) {
         const pg = allPages[dispPos];
-        const pNum = pg && pg.pageNumber ? pg.pageNumber : dispPos;
-        statusLabel = activeLang === 'bn'
-          ? ('পৃষ্ঠা ' + toBnDigits(pNum) + ' / ' + toBnDigits(interiorPages.length))
-          : ('Page ' + pNum + ' of ' + interiorPages.length);
+        if (pg && pg.type === 'toc') {
+          statusLabel = activeLang === 'bn' ? 'সূচিপত্র' : 'Contents';
+        } else {
+          const pNum = pg && pg.pageNumber ? pg.pageNumber : dispPos;
+          statusLabel = activeLang === 'bn'
+            ? ('পৃষ্ঠা ' + toBnDigits(pNum) + ' / ' + toBnDigits(totalNumberedPages))
+            : ('Page ' + pNum + ' of ' + totalNumberedPages);
+        }
       } else {
         const leftPg = desktopLeaves[dispPos - 1] ? desktopLeaves[dispPos - 1].back : null;
         const rightPg = desktopLeaves[dispPos] ? desktopLeaves[dispPos].front : null;
@@ -1790,8 +1870,8 @@
         const pR = rightPg && rightPg.pageNumber ? rightPg.pageNumber : pL;
         const rangeTxt = pR > pL ? (pL + '–' + pR) : String(pL);
         statusLabel = activeLang === 'bn'
-          ? ('পৃষ্ঠা ' + toBnDigits(rangeTxt) + ' / ' + toBnDigits(interiorPages.length))
-          : ('Pages ' + rangeTxt + ' of ' + interiorPages.length);
+          ? ('পৃষ্ঠা ' + toBnDigits(rangeTxt) + ' / ' + toBnDigits(totalNumberedPages))
+          : ('Pages ' + rangeTxt + ' of ' + totalNumberedPages);
       }
 
       if (statusEl) statusEl.textContent = statusLabel;
@@ -1874,11 +1954,11 @@
     function getCurrentVisiblePageBounds(pos) {
       if (isMobile) {
         const pg = allPages[pos];
-        const pNum = (pg && pg.type === 'interior') ? pg.pageNumber : (pos === 0 ? 0 : interiorPages.length + 1);
-        return { minPage: Math.max(1, pNum - 1), maxPage: Math.min(interiorPages.length, pNum + 2), activePage: pNum };
+        const pNum = (pg && (pg.type === 'interior' || pg.type === 'toc')) ? pg.pageNumber : (pos === 0 ? 0 : totalNumberedPages + 1);
+        return { minPage: Math.max(1, pNum - 1), maxPage: Math.min(totalNumberedPages, pNum + 2), activePage: pNum };
       }
       if (pos <= 0) {
-        return { minPage: 1, maxPage: Math.min(interiorPages.length, 2), activePage: 0 };
+        return { minPage: 1, maxPage: Math.min(totalNumberedPages, 2), activePage: 0 };
       }
       const leftPg = desktopLeaves[pos - 1] ? desktopLeaves[pos - 1].back : null;
       const rightPg = desktopLeaves[pos] ? desktopLeaves[pos].front : null;
@@ -1886,8 +1966,8 @@
       const pR = rightPg && rightPg.pageNumber ? rightPg.pageNumber : pL;
       return {
         minPage: Math.max(1, pL - 1),
-        maxPage: Math.min(interiorPages.length, pR + 2),
-        activePage: pL
+        maxPage: Math.min(totalNumberedPages, pR + 2),
+        activePage: (leftPg && leftPg.type === 'toc' && rightPg && rightPg.pageNumber) ? rightPg.pageNumber : pL
       };
     }
 
@@ -1908,16 +1988,32 @@
       });
     }
 
-    // ---- BOOK CHAPTER-BY-CHAPTER FLOATING AUDIO CONTROLLER ----
-    const bookChapters = (Array.isArray(book.audio_chapters) ? book.audio_chapters : [])
+    // ---- UNIFIED BOOK AUDIO TRACKS (Individual Page Audio + Book Audio Chapters) ----
+    const pageLevelAudioTracks = allPages
+      .filter(p => p && p.type === 'interior' && String(p.audio_url || '').trim())
+      .map(function (p) {
+        const chMatch = bookTocChapters.find(c => c.id === p.chapter_id);
+        return {
+          id: 'pg-aud-' + p.pageNumber,
+          title: chMatch ? (chMatch.title + ' · Page ' + p.pageNumber) : ('Page ' + p.pageNumber),
+          start_page: p.pageNumber,
+          audio_url: resolveBookAudioSrc(p.audio_url)
+        };
+      });
+
+    const explicitChapterAudioTracks = (Array.isArray(book.audio_chapters) ? book.audio_chapters : [])
       .filter(c => c && String(c.audio_url || '').trim())
       .map((c, idx) => ({
         id: String(c.id || ('ch-' + (idx + 1))),
         title: String(c.title || ('Chapter ' + (idx + 1))).trim(),
         start_page: Math.max(1, parseInt(c.start_page, 10) || 1),
         audio_url: resolveBookAudioSrc(c.audio_url)
-      }))
-      .sort((a, b) => a.start_page - b.start_page);
+      }));
+
+    const mergedAudioByPage = {};
+    explicitChapterAudioTracks.forEach(t => { mergedAudioByPage[t.start_page] = t; });
+    pageLevelAudioTracks.forEach(t => { mergedAudioByPage[t.start_page] = t; });
+    const bookChapters = Object.values(mergedAudioByPage).sort((a, b) => a.start_page - b.start_page);
 
     let syncBookChapterAudioForPosition = null;
     const prevBookAudDock = document.getElementById('duburi-book-float-audio');
@@ -2090,6 +2186,13 @@
           syncBookAudioUI();
         });
       }
+      // Tap/click anywhere outside the audio bar -> smoothly collapse it back to corner pill
+      document.addEventListener('pointerdown', function (e) {
+        if (bExpanded && !bDock.contains(e.target)) {
+          bExpanded = false;
+          syncBookAudioUI();
+        }
+      }, true);
       if (bPlayBtn && bAudEl) {
         bPlayBtn.addEventListener('click', function () {
           if (bAudEl.paused) {
@@ -2629,6 +2732,17 @@
     // INTERACTIVE DOG-EAR CORNER FOLDING (WORKS DIRECTLY ON PERSISTENT DECK)
     // ======================================================================
     stageEl.addEventListener('click', function (e) {
+      const tocRow = e.target.closest('[data-jump-chapter-page]');
+      if (tocRow) {
+        e.preventDefault();
+        e.stopPropagation();
+        const targetPage = parseInt(tocRow.getAttribute('data-jump-chapter-page'), 10);
+        if (Number.isFinite(targetPage) && targetPage >= 1) {
+          PaperSound.unlock();
+          jumpToPhysicalPage(targetPage);
+        }
+        return;
+      }
       const btn = e.target.closest('.book-dogear-btn');
       if (!btn) return;
       e.preventDefault();
@@ -2797,6 +2911,30 @@
           '</div>' +
         '</div>' +
         '<button type="button" id="book-sound-toggle" class="rf-btn" aria-pressed="false" aria-label="Toggle page-turn sound" title="Toggle page-turn sound"></button>' +
+        (hasChapters
+          ? '<div class="rf-chapters-wrap">' +
+              '<button type="button" id="book-chapters-toggle" class="rf-btn" aria-expanded="false" aria-controls="book-chapters-popover" aria-label="Jump to chapter" title="Chapters">' +
+                '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>' +
+                '<span class="rf-btn-label">Chapters</span>' +
+              '</button>' +
+              '<div id="book-chapters-popover" class="rf-chapters-popover" hidden>' +
+                '<div class="rf-dogear-popover__head">Chapters</div>' +
+                '<div id="book-chapters-popover-list" class="rf-dogear-popover__list">' +
+                  '<button type="button" class="rf-dogear-item rf-chapter-item" data-jump-chapter-page="1">' +
+                    '<span>Table of Contents</span><strong>Page 1</strong>' +
+                  '</button>' +
+                  bookTocChapters.map(function (ch, idx) {
+                    return (
+                      '<button type="button" class="rf-dogear-item rf-chapter-item" data-jump-chapter-page="' + ch.start_page + '">' +
+                        '<span>' + (idx + 1) + '. ' + escHtml(ch.title) + '</span>' +
+                        '<strong>Page ' + ch.start_page + '</strong>' +
+                      '</button>'
+                    );
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+            '</div>'
+          : '') +
         '<div class="rf-dogear-wrap">' +
           '<button type="button" id="book-dogear-toggle" class="rf-btn" aria-expanded="false" aria-controls="book-dogear-popover" aria-label="Dog-eared pages" title="Dog-eared pages">' +
             '<span aria-hidden="true">&#128278;</span>' +
@@ -2839,6 +2977,8 @@
       if (thBtn && thPop) {
         thBtn.addEventListener('click', function (e) {
           e.stopPropagation();
+          const chPopC = document.getElementById('book-chapters-popover');
+          if (chPopC && !chPopC.hidden) { chPopC.hidden = true; document.getElementById('book-chapters-toggle')?.setAttribute('aria-expanded', 'false'); }
           const dgPop = document.getElementById('book-dogear-popover');
           if (dgPop && !dgPop.hidden) {
             dgPop.hidden = true;
@@ -2883,6 +3023,56 @@
         syncSoundBtn();
         if (!nowMuted) PaperSound.playTurn(true);
       });
+
+      const chBtn = document.getElementById('book-chapters-toggle');
+      const chPop = document.getElementById('book-chapters-popover');
+      if (chBtn && chPop) {
+        chBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const dgP = document.getElementById('book-dogear-popover');
+          if (dgP && !dgP.hidden) {
+            dgP.hidden = true;
+            document.getElementById('book-dogear-toggle')?.setAttribute('aria-expanded', 'false');
+          }
+          const thP = document.getElementById('book-theme-popover');
+          if (thP && !thP.hidden) {
+            thP.hidden = true;
+            document.getElementById('book-theme-toggle')?.setAttribute('aria-expanded', 'false');
+          }
+          const open = chPop.hidden;
+          chPop.hidden = !open;
+          chBtn.setAttribute('aria-expanded', String(open));
+          if (open) {
+            const bounds = getCurrentVisiblePageBounds(currentPos);
+            const curPg = bounds.activePage;
+            let activeChPage = curPg === 1 ? 1 : 0;
+            bookTocChapters.forEach(function (c) {
+              if (curPg >= c.start_page) activeChPage = c.start_page;
+            });
+            chPop.querySelectorAll('[data-jump-chapter-page]').forEach(function (btn) {
+              const p = parseInt(btn.getAttribute('data-jump-chapter-page'), 10);
+              btn.classList.toggle('is-active', p === activeChPage);
+            });
+          }
+        });
+        chPop.addEventListener('click', function (e) {
+          const item = e.target.closest('[data-jump-chapter-page]');
+          if (!item) return;
+          const p = parseInt(item.getAttribute('data-jump-chapter-page'), 10);
+          chPop.hidden = true;
+          chBtn.setAttribute('aria-expanded', 'false');
+          if (Number.isFinite(p) && p >= 1) {
+            PaperSound.unlock();
+            jumpToPhysicalPage(p);
+          }
+        });
+        document.addEventListener('click', function (e) {
+          if (!chPop.hidden && !chPop.contains(e.target) && !chBtn.contains(e.target)) {
+            chPop.hidden = true;
+            chBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
 
       const dgBtn = document.getElementById('book-dogear-toggle');
       const dgPop = document.getElementById('book-dogear-popover');
@@ -2968,7 +3158,9 @@
     let editingBookId = null;
     // Each page: { id, page_type:'text'|'image', content_en, content_bn, full_image_url, full_image_fit, full_image_scale, activeTab:'en'|'bn', previewMode:false }
     let editingPages = [];
-    let editingAudioChapters = []; // [{ id, title, start_page, audio_url }]
+    let editingChaptersMode = false;
+    let editingChapterBlocks = [];
+    let editingAudioChapters = [];
     let currentCoverUrl = '';
     let bkAccessLevel = 'members';
     let bkAllowedUsers = [];
@@ -3006,11 +3198,83 @@
       pageImgInput = document.createElement('input');
       pageImgInput.id = 'bk-page-img-file';
       pageImgInput.type = 'file';
-      pageImgInput.accept = '.avif,.webp,image/avif,image/webp';
+      pageImgInput.accept = '.avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg';
       pageImgInput.hidden = true;
       viewEl.appendChild(pageImgInput);
     }
     let pendingImgUpload = null; // { idx, mode: 'inline' | 'full' }
+    let pendingBulkChapterId = '';
+    let pageAudInput = document.getElementById('bk-page-aud-file');
+    if (!pageAudInput) {
+      pageAudInput = document.createElement('input');
+      pageAudInput.id = 'bk-page-aud-file';
+      pageAudInput.type = 'file';
+      pageAudInput.accept = '.mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a';
+      pageAudInput.hidden = true;
+      viewEl.appendChild(pageAudInput);
+    }
+    let pendingPageAudIdx = -1;
+
+    function makeChapterId() {
+      return 'chap-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5);
+    }
+
+    function makeBlankPageObj(chapterId) {
+      return {
+        id: '',
+        page_type: 'text',
+        content_en: '',
+        content_bn: '',
+        full_image_url: '',
+        full_image_fit: 'cover',
+        full_image_scale: 100,
+        chapter_id: chapterId || '',
+        audio_url: '',
+        activeTab: 'en',
+        previewMode: false
+      };
+    }
+
+    function computeChaptersLayout() {
+      if (!editingChaptersMode || !editingChapterBlocks.length) {
+        return { chapters: [], orderedPages: editingPages.slice() };
+      }
+      const validIds = new Set(editingChapterBlocks.map(c => c.id));
+      const fallbackId = editingChapterBlocks[0].id;
+      editingPages.forEach(function (pg) {
+        if (!pg.chapter_id || !validIds.has(pg.chapter_id)) pg.chapter_id = fallbackId;
+      });
+      const ordered = [];
+      const chaptersOut = [];
+      let nextPageNum = 2;
+      editingChapterBlocks.forEach(function (ch, idx) {
+        const chPages = editingPages.filter(p => p.chapter_id === ch.id);
+        chaptersOut.push({
+          id: ch.id,
+          title: String(ch.title || '').trim() || ('Chapter ' + (idx + 1)),
+          start_page: nextPageNum,
+          pageCount: chPages.length
+        });
+        chPages.forEach(p => ordered.push(p));
+        nextPageNum += Math.max(chPages.length, 0);
+      });
+      editingPages = ordered;
+      return { chapters: chaptersOut, orderedPages: ordered };
+    }
+
+    function syncOrgModeUI() {
+      const flatActs = document.getElementById('bk-flat-actions');
+      const chActs = document.getElementById('bk-chapters-actions');
+      const tocNote = document.getElementById('bk-toc-auto-note');
+      if (flatActs) flatActs.hidden = editingChaptersMode;
+      if (chActs) chActs.hidden = !editingChaptersMode;
+      if (tocNote) tocNote.hidden = !editingChaptersMode;
+      viewEl.querySelectorAll('[data-bk-org-mode]').forEach(function (btn) {
+        const on = (btn.getAttribute('data-bk-org-mode') === 'chapters') === editingChaptersMode;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-checked', String(on));
+      });
+    }
 
     if (tokenIn) tokenIn.value = getWorkerToken();
     if (tokenSaveBtn && tokenIn) {
@@ -3324,124 +3588,205 @@
       }).join('');
     }
 
-        function renderPagesEditor() {
-      if (!pagesHost) return;
-      const countLbl = document.getElementById('book-pages-count-label');
-      if (countLbl) {
-        countLbl.textContent = editingPages.length + (editingPages.length === 1 ? ' manual page' : ' manual pages');
-      }
+        function renderSinglePageCardMarkup(pg, idx, displayPageNum, siblingIdx, siblingTotal) {
+      const isImgPage = pg.page_type === 'image';
+      const tab = pg.activeTab === 'bn' ? 'bn' : 'en';
+      const val = tab === 'bn' ? (pg.content_bn || '') : (pg.content_en || '');
+      const isPrev = Boolean(pg.previewMode);
+      const hasPgAud = Boolean(String(pg.audio_url || '').trim());
+      const resPgAud = resolveBookAudioSrc(pg.audio_url);
 
-      if (!editingPages.length) {
-        pagesHost.innerHTML = '<div class="qb-empty">No pages yet. Click <strong>+ Add Page</strong> to start writing Page 1 manually.</div>';
-        return;
-      }
+      const modeToggleHtml =
+        '<div class="book-page-mode-row">' +
+          '<span class="book-page-mode-label">Page Type:</span>' +
+          '<div class="book-page-lang-tabs" role="tablist">' +
+            '<button type="button" class="book-page-lang-tab' + (!isImgPage ? ' is-active' : '') + '" data-bp-mode="' + idx + '" data-mode="text">Text &amp; Inline Images</button>' +
+            '<button type="button" class="book-page-lang-tab' + (isImgPage ? ' is-active' : '') + '" data-bp-mode="' + idx + '" data-mode="image">Full-Page Image (Manga / Art)</button>' +
+          '</div>' +
+        '</div>';
 
-      pagesHost.innerHTML = editingPages.map(function (pg, idx) {
-        const isImgPage = pg.page_type === 'image';
-        const tab = pg.activeTab === 'bn' ? 'bn' : 'en';
-        const val = tab === 'bn' ? (pg.content_bn || '') : (pg.content_en || '');
-        const isPrev = Boolean(pg.previewMode);
-
-        const modeToggleHtml =
-          '<div class="book-page-mode-row">' +
-            '<span class="book-page-mode-label">Page Type:</span>' +
-            '<div class="book-page-lang-tabs" role="tablist">' +
-              '<button type="button" class="book-page-lang-tab' + (!isImgPage ? ' is-active' : '') + '" data-bp-mode="' + idx + '" data-mode="text">Text &amp; Inline Images</button>' +
-              '<button type="button" class="book-page-lang-tab' + (isImgPage ? ' is-active' : '') + '" data-bp-mode="' + idx + '" data-mode="image">Full-Page Image (Manga / Art)</button>' +
+      let bodyEditorHtml = '';
+      if (isImgPage) {
+        const imgUrl = pg.full_image_url || '';
+        const fit = pg.full_image_fit === 'contain' ? 'contain' : 'cover';
+        const sc = Math.min(100, Math.max(40, Number(pg.full_image_scale) || 100));
+        bodyEditorHtml =
+          '<div class="bk-fullpage-editor">' +
+            '<div class="bk-fullpage-preview-frame">' +
+              (isSafeBookImageUrl(imgUrl)
+                ? '<img src="' + escHtml(imgUrl) + '" style="width:' + sc + '%;height:' + sc + '%;object-fit:' + fit + ';" alt="Full page preview">'
+                : '<div class="bk-fullpage-empty">Upload an AVIF / WebP image below to fill this entire physical book page (ideal for manga panels &amp; digital illustrations).</div>') +
+            '</div>' +
+            '<div class="bk-fullpage-controls">' +
+              '<div class="upload-pill-row">' +
+                '<button type="button" class="studio-btn studio-btn--primary" data-bp-upload-full="' + idx + '">Upload AVIF / WebP Image</button>' +
+                (imgUrl ? '<button type="button" class="studio-btn studio-btn--subtle" data-bp-clear-full="' + idx + '">Remove Image</button>' : '') +
+              '</div>' +
+              '<input type="text" value="' + escHtml(imgUrl) + '" placeholder="Or paste .avif / .webp image URL" data-bp-full-url="' + idx + '">' +
+              '<div class="bk-fullpage-resize-grid">' +
+                '<label class="spacing-ctrl">' +
+                  '<span class="spacing-ctrl__top"><span>Image Size on Page</span><strong data-bp-full-sc-lbl="' + idx + '">' + sc + '%</strong></span>' +
+                  '<input type="range" min="40" max="100" step="5" value="' + sc + '" data-bp-full-scale="' + idx + '">' +
+                '</label>' +
+                '<div class="field" style="gap:0.4rem;">' +
+                  '<label style="font-size:0.84rem;">Fit Style</label>' +
+                  '<select data-bp-full-fit="' + idx + '">' +
+                    '<option value="cover"' + (fit === 'cover' ? ' selected' : '') + '>Edge-to-Edge Fill (Manga Bleed)</option>' +
+                    '<option value="contain"' + (fit === 'contain' ? ' selected' : '') + '>Fit Whole Image (No Crop)</option>' +
+                  '</select>' +
+                '</div>' +
+              '</div>' +
             '</div>' +
           '</div>';
-
-        let bodyEditorHtml = '';
-        if (isImgPage) {
-          const imgUrl = pg.full_image_url || '';
-          const fit = pg.full_image_fit === 'contain' ? 'contain' : 'cover';
-          const sc = Math.min(100, Math.max(40, Number(pg.full_image_scale) || 100));
-          bodyEditorHtml =
-            '<div class="bk-fullpage-editor">' +
-              '<div class="bk-fullpage-preview-frame">' +
-                (isSafeBookImageUrl(imgUrl)
-                  ? '<img src="' + escHtml(imgUrl) + '" style="width:' + sc + '%;height:' + sc + '%;object-fit:' + fit + ';" alt="Full page preview">'
-                  : '<div class="bk-fullpage-empty">Upload an AVIF / WebP image below to fill this entire physical book page (ideal for manga panels &amp; digital illustrations).</div>') +
-              '</div>' +
-              '<div class="bk-fullpage-controls">' +
-                '<div class="upload-pill-row">' +
-                  '<button type="button" class="studio-btn studio-btn--primary" data-bp-upload-full="' + idx + '">Upload AVIF / WebP Image</button>' +
-                  (imgUrl ? '<button type="button" class="studio-btn studio-btn--subtle" data-bp-clear-full="' + idx + '">Remove Image</button>' : '') +
-                '</div>' +
-                '<input type="text" value="' + escHtml(imgUrl) + '" placeholder="Or paste .avif / .webp image URL" data-bp-full-url="' + idx + '">' +
-                '<div class="bk-fullpage-resize-grid">' +
-                  '<label class="spacing-ctrl">' +
-                    '<span class="spacing-ctrl__top"><span>Image Size on Page</span><strong data-bp-full-sc-lbl="' + idx + '">' + sc + '%</strong></span>' +
-                    '<input type="range" min="40" max="100" step="5" value="' + sc + '" data-bp-full-scale="' + idx + '">' +
-                  '</label>' +
-                  '<div class="field" style="gap:0.4rem;">' +
-                    '<label style="font-size:0.84rem;">Fit Style</label>' +
-                    '<select data-bp-full-fit="' + idx + '">' +
-                      '<option value="cover"' + (fit === 'cover' ? ' selected' : '') + '>Edge-to-Edge Fill (Manga Bleed)</option>' +
-                      '<option value="contain"' + (fit === 'contain' ? ' selected' : '') + '>Fit Whole Image (No Crop)</option>' +
-                    '</select>' +
-                  '</div>' +
-                '</div>' +
-              '</div>' +
-            '</div>';
-        } else {
-          bodyEditorHtml =
-            '<div class="editor-toolbar-bar">' +
-              '<div class="editor-fmt-btns">' +
-                '<button type="button" class="editor-fmt-btn" data-bp-fmt="h2" data-bp-i="' + idx + '">Heading</button>' +
-                '<button type="button" class="editor-fmt-btn" data-bp-fmt="bold" data-bp-i="' + idx + '"><strong>Bold</strong></button>' +
-                '<button type="button" class="editor-fmt-btn" data-bp-fmt="italic" data-bp-i="' + idx + '"><em>Italic</em></button>' +
-                colorPickerMarkup(idx) +
-                '<button type="button" class="editor-fmt-btn" data-bp-fmt="quote" data-bp-i="' + idx + '">&ldquo; Quote</button>' +
-                '<button type="button" class="editor-fmt-btn" data-bp-fmt="ul" data-bp-i="' + idx + '">&bull; List</button>' +
-                '<button type="button" class="editor-fmt-btn" data-bp-fmt="ol" data-bp-i="' + idx + '">1. List</button>' +
-                '<button type="button" class="editor-fmt-btn" data-bp-fmt="indent" data-bp-i="' + idx + '">&rarr; Indent</button>' +
-                '<button type="button" class="editor-fmt-btn" data-bp-fmt="outdent" data-bp-i="' + idx + '">&larr; Outdent</button>' +
-                '<button type="button" class="editor-fmt-btn" data-bp-upload-inline="' + idx + '" title="Insert AVIF or WebP image between paragraphs">&#128247; Image</button>' +
-              '</div>' +
-              '<div class="editor-fmt-btns">' +
-                '<button type="button" class="editor-fmt-btn' + (!isPrev ? ' is-active' : '') + '" data-bp-view="' + idx + '" data-view="write">Write</button>' +
-                '<button type="button" class="editor-fmt-btn' + (isPrev ? ' is-active' : '') + '" data-bp-view="' + idx + '" data-view="preview">Live Preview</button>' +
-              '</div>' +
+      } else {
+        bodyEditorHtml =
+          '<div class="editor-toolbar-bar">' +
+            '<div class="editor-fmt-btns">' +
+              '<button type="button" class="editor-fmt-btn" data-bp-fmt="h2" data-bp-i="' + idx + '">Heading</button>' +
+              '<button type="button" class="editor-fmt-btn" data-bp-fmt="bold" data-bp-i="' + idx + '"><strong>Bold</strong></button>' +
+              '<button type="button" class="editor-fmt-btn" data-bp-fmt="italic" data-bp-i="' + idx + '"><em>Italic</em></button>' +
+              colorPickerMarkup(idx) +
+              '<button type="button" class="editor-fmt-btn" data-bp-fmt="quote" data-bp-i="' + idx + '">&ldquo; Quote</button>' +
+              '<button type="button" class="editor-fmt-btn" data-bp-fmt="ul" data-bp-i="' + idx + '">&bull; List</button>' +
+              '<button type="button" class="editor-fmt-btn" data-bp-fmt="ol" data-bp-i="' + idx + '">1. List</button>' +
+              '<button type="button" class="editor-fmt-btn" data-bp-fmt="indent" data-bp-i="' + idx + '">&rarr; Indent</button>' +
+              '<button type="button" class="editor-fmt-btn" data-bp-fmt="outdent" data-bp-i="' + idx + '">&larr; Outdent</button>' +
+              '<button type="button" class="editor-fmt-btn" data-bp-upload-inline="' + idx + '" title="Insert AVIF or WebP image between paragraphs">&#128247; Image</button>' +
             '</div>' +
-            (isPrev
-              ? '<div class="editor-preview-box book-page-preview-box">' +
-                  '<div class="book-page__body book-page-preview-body' + (tab === 'bn' ? ' is-lang-bn' : '') + '">' +
-                    (renderBookPageMarkdown(val) || '<p style="opacity:0.5;">Nothing written on this page yet.</p>') +
-                  '</div>' +
+            '<div class="editor-fmt-btns">' +
+              '<button type="button" class="editor-fmt-btn' + (!isPrev ? ' is-active' : '') + '" data-bp-view="' + idx + '" data-view="write">Write</button>' +
+              '<button type="button" class="editor-fmt-btn' + (isPrev ? ' is-active' : '') + '" data-bp-view="' + idx + '" data-view="preview">Live Preview</button>' +
+            '</div>' +
+          '</div>' +
+          (isPrev
+            ? '<div class="editor-preview-box book-page-preview-box">' +
+                '<div class="book-page__body book-page-preview-body' + (tab === 'bn' ? ' is-lang-bn' : '') + '">' +
+                  (renderBookPageMarkdown(val) || '<p style="opacity:0.5;">Nothing written on this page yet.</p>') +
+                '</div>' +
+              '</div>'
+            : '<textarea class="editor-textarea book-page-textarea' + (tab === 'bn' ? ' book-page-textarea--bn' : '') + '" data-bp-text="' + idx + '" data-lang="' + tab + '" placeholder="' + (tab === 'bn' ? 'এই পৃষ্ঠার বাংলা লেখা লিখুন — উপরের বাটন দিয়ে রঙ, লিস্ট বা ছবি যোগ করুন...' : 'Write Page ' + displayPageNum + ' here. Use the toolbar above for headings, colors, lists, or resizable AVIF/WebP images.') + '">' + escHtml(val) + '</textarea>') +
+          renderInlineResizerHtml(idx, val) +
+          '<div class="book-page-hint" data-bp-hint="' + idx + '">' + pageStatsHtml(val) + '</div>';
+      }
+
+      const pageAudioHtml =
+        '<div class="bk-page-audio-row">' +
+          '<div class="bk-page-audio-row__top">' +
+            '<span class="bk-page-audio-row__lbl">&#127911; Page ' + displayPageNum + ' Audio <small>(Optional &middot; .mp3 / .m4a)</small></span>' +
+            '<div class="upload-pill-row">' +
+              '<button type="button" class="editor-fmt-btn" data-bp-aud-upload="' + idx + '">' + (hasPgAud ? 'Replace Audio' : 'Upload .mp3 / .m4a') + '</button>' +
+              (hasPgAud ? '<button type="button" class="editor-fmt-btn" data-bp-aud-clear="' + idx + '">Remove</button>' : '') +
+            '</div>' +
+          '</div>' +
+          (hasPgAud
+            ? '<div class="audio-preview-wrap" style="margin-top:0.45rem;"><audio controls preload="metadata" src="' + escHtml(resPgAud) + '"></audio></div>'
+            : '') +
+        '</div>';
+
+      return (
+        '<div class="book-page-editor-card" data-bp-idx="' + idx + '">' +
+          '<div class="book-page-editor-card__top">' +
+            '<span class="book-page-editor-card__num">Page ' + displayPageNum + '</span>' +
+            (!isImgPage
+              ? '<div class="book-page-lang-tabs" role="tablist">' +
+                  '<button type="button" class="book-page-lang-tab' + (tab === 'en' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="en">English</button>' +
+                  '<button type="button" class="book-page-lang-tab' + (tab === 'bn' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="bn">বাংলা</button>' +
                 '</div>'
-              : '<textarea class="editor-textarea book-page-textarea' + (tab === 'bn' ? ' book-page-textarea--bn' : '') + '" data-bp-text="' + idx + '" data-lang="' + tab + '" placeholder="' + (tab === 'bn' ? 'এই পৃষ্ঠার বাংলা লেখা লিখুন — উপরের বাটন দিয়ে রঙ, লিস্ট বা ছবি যোগ করুন...' : 'Write Page ' + (idx + 1) + ' here. Use the toolbar above for headings, colors, lists, or resizable AVIF/WebP images.') + '">' + escHtml(val) + '</textarea>') +
-            renderInlineResizerHtml(idx, val) +
-            '<div class="book-page-hint" data-bp-hint="' + idx + '">' + pageStatsHtml(val) + '</div>';
+              : '<span class="studio-subpanel__pill">Full-Page Art</span>') +
+            '<div class="book-page-editor-card__tools">' +
+              (siblingIdx > 0 ? '<button type="button" class="qb-icon-btn" data-bp-move="' + idx + '" data-dir="-1" title="Move Page Up" aria-label="Move Page Up">&uarr;</button>' : '') +
+              (siblingIdx < siblingTotal - 1 ? '<button type="button" class="qb-icon-btn" data-bp-move="' + idx + '" data-dir="1" title="Move Page Down" aria-label="Move Page Down">&darr;</button>' : '') +
+              '<button type="button" class="qb-icon-btn qb-icon-btn--del" data-bp-del="' + idx + '" title="Delete Page" aria-label="Delete Page">&times;</button>' +
+            '</div>' +
+          '</div>' +
+          modeToggleHtml +
+          bodyEditorHtml +
+          pageAudioHtml +
+        '</div>'
+      );
+    }
+
+    function renderPagesEditor() {
+      if (!pagesHost) return;
+      syncOrgModeUI();
+      const countLbl = document.getElementById('book-pages-count-label');
+
+      if (editingChaptersMode) {
+        if (!editingChapterBlocks.length) {
+          editingChapterBlocks.push({ id: makeChapterId(), title: 'Chapter 1: The Beginning' });
+        }
+        const layout = computeChaptersLayout();
+        if (countLbl) {
+          countLbl.textContent = '(' + editingChapterBlocks.length + (editingChapterBlocks.length === 1 ? ' chapter' : ' chapters') + ' · ' + editingPages.length + (editingPages.length === 1 ? ' page' : ' pages') + ' + Page 1 TOC)';
         }
 
-        return (
-          '<div class="book-page-editor-card" data-bp-idx="' + idx + '">' +
-            '<div class="book-page-editor-card__top">' +
-              '<span class="book-page-editor-card__num">Page ' + (idx + 1) + '</span>' +
-              (!isImgPage
-                ? '<div class="book-page-lang-tabs" role="tablist">' +
-                    '<button type="button" class="book-page-lang-tab' + (tab === 'en' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="en">English</button>' +
-                    '<button type="button" class="book-page-lang-tab' + (tab === 'bn' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="bn">বাংলা</button>' +
-                  '</div>'
-                : '<span class="studio-subpanel__pill">Full-Page Art</span>') +
-              '<div class="book-page-editor-card__tools">' +
-                (idx > 0 ? '<button type="button" class="qb-icon-btn" data-bp-move="' + idx + '" data-dir="-1" title="Move Page Up" aria-label="Move Page Up">&uarr;</button>' : '') +
-                (idx < editingPages.length - 1 ? '<button type="button" class="qb-icon-btn" data-bp-move="' + idx + '" data-dir="1" title="Move Page Down" aria-label="Move Page Down">&darr;</button>' : '') +
-                '<button type="button" class="qb-icon-btn qb-icon-btn--del" data-bp-del="' + idx + '" title="Delete Page" aria-label="Delete Page">&times;</button>' +
-              '</div>' +
-            '</div>' +
-            modeToggleHtml +
-            bodyEditorHtml +
-          '</div>'
-        );
-      }).join('');
+        let runningFlatIdx = 0;
+        pagesHost.innerHTML = editingChapterBlocks.map(function (ch, cIdx) {
+          const chMeta = layout.chapters[cIdx] || { start_page: 2, pageCount: 0 };
+          const chPages = editingPages.filter(p => p.chapter_id === ch.id);
+          const cardsHtml = chPages.length
+            ? chPages.map(function (pg, localIdx) {
+                const flatIdx = runningFlatIdx++;
+                const realPageNum = flatIdx + 2;
+                return renderSinglePageCardMarkup(pg, flatIdx, realPageNum, localIdx, chPages.length);
+              }).join('')
+            : '<div class="qb-empty">No pages in this chapter yet. Click <strong>+ Add Page to This Chapter</strong> below.</div>';
 
-      // Apply current book spacing vars to any open Live Preview boxes
+          return (
+            '<div class="bk-chapter-block" data-chblk-id="' + escHtml(ch.id) + '" data-chblk-idx="' + cIdx + '">' +
+              '<div class="bk-chapter-block__head">' +
+                '<div class="bk-chapter-block__title-row">' +
+                  '<span class="bk-chapter-block__badge">Chapter ' + (cIdx + 1) + '</span>' +
+                  '<span class="bk-chapter-block__start">Starts on Page ' + chMeta.start_page + '</span>' +
+                  '<span class="bk-chapter-block__count">' + chPages.length + (chPages.length === 1 ? ' page' : ' pages') + '</span>' +
+                '</div>' +
+                '<div class="book-page-editor-card__tools">' +
+                  (cIdx > 0 ? '<button type="button" class="qb-icon-btn" data-chblk-move="' + cIdx + '" data-dir="-1" title="Move Chapter Up" aria-label="Move Chapter Up">&uarr;</button>' : '') +
+                  (cIdx < editingChapterBlocks.length - 1 ? '<button type="button" class="qb-icon-btn" data-chblk-move="' + cIdx + '" data-dir="1" title="Move Chapter Down" aria-label="Move Chapter Down">&darr;</button>' : '') +
+                  '<button type="button" class="qb-icon-btn qb-icon-btn--del" data-chblk-del="' + cIdx + '" title="Delete Chapter" aria-label="Delete Chapter">&times;</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="field">' +
+                '<label>Chapter Title / Name</label>' +
+                '<input type="text" value="' + escHtml(ch.title || '') + '" placeholder="e.g., Chapter ' + (cIdx + 1) + ': The Beginning" data-chblk-title="' + cIdx + '">' +
+              '</div>' +
+              '<div class="bk-chapter-block__pages">' + cardsHtml + '</div>' +
+              '<div class="bk-chapter-block__foot">' +
+                '<div class="bk-chapter-add-group">' +
+                  '<select class="bk-chapter-add-qty" data-chblk-qty="' + escHtml(ch.id) + '" aria-label="Number of pages to add">' +
+                    '<option value="1">1 page</option>' +
+                    '<option value="2">2 pages</option>' +
+                    '<option value="3">3 pages</option>' +
+                    '<option value="5">5 pages</option>' +
+                    '<option value="10">10 pages</option>' +
+                  '</select>' +
+                  '<button type="button" class="studio-btn studio-btn--primary" data-chblk-add-page="' + escHtml(ch.id) + '">+ Add Page to This Chapter</button>' +
+                '</div>' +
+                '<button type="button" class="studio-btn studio-btn--subtle" data-chblk-bulk="' + escHtml(ch.id) + '">&#128247; Bulk Upload Images</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      } else {
+        if (countLbl) {
+          countLbl.textContent = '(' + editingPages.length + (editingPages.length === 1 ? ' manual page)' : ' manual pages)');
+        }
+        if (!editingPages.length) {
+          pagesHost.innerHTML = '<div class="qb-empty">No pages yet. Click <strong>+ Add Page</strong> to start writing Page 1 manually.</div>';
+          return;
+        }
+        pagesHost.innerHTML = editingPages.map(function (pg, idx) {
+          return renderSinglePageCardMarkup(pg, idx, idx + 1, idx, editingPages.length);
+        }).join('');
+      }
+
       const curFmt = readBookEditorFormatting();
       pagesHost.querySelectorAll('.book-page-preview-body').forEach(el => {
         applyBookFormattingVars(el, curFmt);
-        el.querySelectorAll('img[data-lazy-src]').forEach(img => { img.src = img.getAttribute('data-lazy-src'); img.removeAttribute('data-lazy-src'); });
+        el.querySelectorAll('img[data-lazy-src]').forEach(img => {
+          img.src = img.getAttribute('data-lazy-src');
+          img.removeAttribute('data-lazy-src');
+        });
       });
     }
 
@@ -3522,19 +3867,38 @@
               audio_url: c.audio_url || ''
             }))
           : [];
+        const savedChs = (Array.isArray(b.chapters) ? b.chapters : []).filter(c => c && String(c.title || '').trim());
+        editingChaptersMode = savedChs.length > 0;
+        editingChapterBlocks = editingChaptersMode
+          ? savedChs.map((c, i) => ({ id: c.id || ('chap-' + (i + 1)), title: c.title }))
+          : [];
+
         editingPages = pgs.length
-          ? pgs.map(p => ({
-              id: p.id || '',
-              page_type: p.page_type === 'image' ? 'image' : 'text',
-              content_en: p.content_en || '',
-              content_bn: p.content_bn || '',
-              full_image_url: p.full_image_url || '',
-              full_image_fit: p.full_image_fit === 'contain' ? 'contain' : 'cover',
-              full_image_scale: Number(p.full_image_scale) || 100,
-              activeTab: 'en',
-              previewMode: false
-            }))
-          : [{ id: '', page_type: 'text', content_en: '', content_bn: '', full_image_url: '', full_image_fit: 'cover', full_image_scale: 100, activeTab: 'en', previewMode: false }];
+          ? pgs.map((p, idx) => {
+              let chId = String(p.chapter_id || '').trim();
+              if (editingChaptersMode && !chId) {
+                const absPage = idx + 2;
+                let matched = editingChapterBlocks[0].id;
+                savedChs.forEach((sc, si) => {
+                  if (absPage >= (parseInt(sc.start_page, 10) || 2)) matched = editingChapterBlocks[si].id;
+                });
+                chId = matched;
+              }
+              return {
+                id: p.id || '',
+                page_type: p.page_type === 'image' ? 'image' : 'text',
+                content_en: p.content_en || '',
+                content_bn: p.content_bn || '',
+                full_image_url: p.full_image_url || '',
+                full_image_fit: p.full_image_fit === 'contain' ? 'contain' : 'cover',
+                full_image_scale: Number(p.full_image_scale) || 100,
+                chapter_id: chId,
+                audio_url: p.audio_url || '',
+                activeTab: 'en',
+                previewMode: false
+              };
+            })
+          : [makeBlankPageObj(editingChaptersMode && editingChapterBlocks[0] ? editingChapterBlocks[0].id : '')];
       } else {
         if (heading) heading.textContent = 'Create New Book';
         editingBookId = null;
@@ -3562,7 +3926,9 @@
         const spPanel = document.getElementById('bk-spacing-panel');
         if (spPanel) spPanel.open = false;
         editingAudioChapters = [];
-        editingPages = [{ id: '', page_type: 'text', content_en: '', content_bn: '', full_image_url: '', full_image_fit: 'cover', full_image_scale: 100, activeTab: 'en', previewMode: false }];
+        editingChaptersMode = false;
+        editingChapterBlocks = [];
+        editingPages = [makeBlankPageObj('')];
       }
 
       updateBookCoverPreview();
@@ -3728,6 +4094,8 @@
               full_image_url: up.url,
               full_image_fit: 'cover',
               full_image_scale: 100,
+              chapter_id: editingChaptersMode ? (pendingBulkChapterId || (editingChapterBlocks[0] ? editingChapterBlocks[0].id : '')) : '',
+              audio_url: '',
               activeTab: 'en',
               previewMode: false
             });
@@ -3740,6 +4108,7 @@
           showToast(err.message || 'Bulk page upload stopped with an error.', true);
         } finally {
           if (bulkStatusEl) bulkStatusEl.hidden = true;
+          pendingBulkChapterId = '';
           if (bulkLblEl) bulkLblEl.innerHTML = '&#128247; Bulk Upload Pages (.avif / .webp)';
         }
       });
@@ -3988,8 +4357,116 @@
       });
     });
 
+    // Organization Mode Toggle (Organize by Chapters vs No Chapters)
+    viewEl.querySelectorAll('[data-bk-org-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const wantChapters = btn.getAttribute('data-bk-org-mode') === 'chapters';
+        if (wantChapters === editingChaptersMode) return;
+        editingChaptersMode = wantChapters;
+        if (editingChaptersMode) {
+          if (!editingChapterBlocks.length) {
+            editingChapterBlocks = [{ id: makeChapterId(), title: 'Chapter 1' }];
+          }
+          const firstId = editingChapterBlocks[0].id;
+          editingPages.forEach(function (p) { if (!p.chapter_id) p.chapter_id = firstId; });
+          if (!editingPages.length) editingPages.push(makeBlankPageObj(firstId));
+        }
+        renderPagesEditor();
+      });
+    });
+
+    // + Add Chapter Block button
+    document.getElementById('bk-add-chapter-block-btn')?.addEventListener('click', function () {
+      const num = editingChapterBlocks.length + 1;
+      const newId = makeChapterId();
+      editingChapterBlocks.push({ id: newId, title: 'Chapter ' + num });
+      editingPages.push(makeBlankPageObj(newId));
+      renderPagesEditor();
+      const inp = pagesHost?.querySelector('[data-chblk-title="' + (editingChapterBlocks.length - 1) + '"]');
+      if (inp) { inp.focus(); inp.select(); }
+    });
+
+    // Per-page individual .mp3 / .m4a audio upload handler
+    pageAudInput.addEventListener('change', async function () {
+      const f = pageAudInput.files && pageAudInput.files[0];
+      pageAudInput.value = '';
+      const idx = pendingPageAudIdx;
+      pendingPageAudIdx = -1;
+      if (!f || idx < 0 || !editingPages[idx]) return;
+      const slugHint = document.getElementById('bk-slug')?.value || document.getElementById('bk-title-en')?.value || 'book';
+      const displayNum = idx + (editingChaptersMode ? 2 : 1);
+      showToast('Uploading Page ' + displayNum + ' audio to R2...');
+      try {
+        const up = await apiUploadBookAudio(f, slugHint, 'p' + displayNum);
+        editingPages[idx].audio_url = up.url;
+        renderPagesEditor();
+        showToast(up.source === 'r2' ? ('Page audio uploaded: ' + up.url) : 'Page audio attached!');
+      } catch (err) {
+        showToast(err.message || 'Page audio upload failed.', true);
+      }
+    });
+
     if (pagesHost) {
       pagesHost.addEventListener('click', function (e) {
+        const chAddBtn = e.target.closest('[data-chblk-add-page]');
+        if (chAddBtn) {
+          const cid = chAddBtn.getAttribute('data-chblk-add-page');
+          const qtySel = pagesHost.querySelector('[data-chblk-qty="' + cid + '"]');
+          const qty = Math.min(20, Math.max(1, parseInt(qtySel?.value, 10) || 1));
+          for (let q = 0; q < qty; q++) editingPages.push(makeBlankPageObj(cid));
+          renderPagesEditor();
+          return;
+        }
+        const chBulkBtn = e.target.closest('[data-chblk-bulk]');
+        if (chBulkBtn) {
+          pendingBulkChapterId = chBulkBtn.getAttribute('data-chblk-bulk') || '';
+          document.getElementById('bk-bulk-pages-file')?.click();
+          return;
+        }
+        const chMoveBtn = e.target.closest('[data-chblk-move]');
+        if (chMoveBtn) {
+          const ci = parseInt(chMoveBtn.getAttribute('data-chblk-move'), 10);
+          const dir = parseInt(chMoveBtn.getAttribute('data-dir'), 10);
+          const target = ci + dir;
+          if (target >= 0 && target < editingChapterBlocks.length) {
+            const tmp = editingChapterBlocks[ci];
+            editingChapterBlocks[ci] = editingChapterBlocks[target];
+            editingChapterBlocks[target] = tmp;
+            renderPagesEditor();
+          }
+          return;
+        }
+        const chDelBtn = e.target.closest('[data-chblk-del]');
+        if (chDelBtn) {
+          const ci = parseInt(chDelBtn.getAttribute('data-chblk-del'), 10);
+          if (editingChapterBlocks.length <= 1) {
+            showToast('Keep at least 1 chapter, or switch to "No Chapters (Standard Pages)".', true);
+            return;
+          }
+          const removed = editingChapterBlocks.splice(ci, 1)[0];
+          if (removed) {
+            editingPages = editingPages.filter(p => p.chapter_id !== removed.id);
+            if (!editingPages.length) editingPages.push(makeBlankPageObj(editingChapterBlocks[0].id));
+          }
+          renderPagesEditor();
+          return;
+        }
+
+        const pgAudUp = e.target.closest('[data-bp-aud-upload]');
+        if (pgAudUp) {
+          pendingPageAudIdx = parseInt(pgAudUp.getAttribute('data-bp-aud-upload'), 10);
+          pageAudInput.click();
+          return;
+        }
+        const pgAudClr = e.target.closest('[data-bp-aud-clear]');
+        if (pgAudClr) {
+          const idx = parseInt(pgAudClr.getAttribute('data-bp-aud-clear'), 10);
+          if (editingPages[idx]) {
+            editingPages[idx].audio_url = '';
+            renderPagesEditor();
+          }
+          return;
+        }
         // Page Mode Switch (Text & Inline Images vs Full-Page Image)
         const modeBtn = e.target.closest('[data-bp-mode]');
         if (modeBtn) {
@@ -4168,6 +4645,12 @@
       });
 
       pagesHost.addEventListener('input', function (e) {
+        const chTitleIn = e.target.closest('[data-chblk-title]');
+        if (chTitleIn) {
+          const ci = parseInt(chTitleIn.getAttribute('data-chblk-title'), 10);
+          if (editingChapterBlocks[ci]) editingChapterBlocks[ci].title = chTitleIn.value;
+          return;
+        }
         // Inline image size slider
         const imgSc = e.target.closest('[data-bp-img-scale]');
         if (imgSc) {
@@ -4257,6 +4740,12 @@
         const btn = editorForm.querySelector('button[type="submit"]');
         if (btn) btn.disabled = true;
         try {
+          const chLayout = computeChaptersLayout();
+          const finalPages = chLayout.orderedPages;
+          const finalChapters = editingChaptersMode
+            ? chLayout.chapters.map(c => ({ id: c.id, title: c.title, start_page: c.start_page }))
+            : [];
+
           const res = await apiSaveBook({
             id: document.getElementById('bk-id').value || null,
             slug: document.getElementById('bk-slug').value || null,
@@ -4270,6 +4759,7 @@
             cover_author: (document.getElementById('bk-cover-author')?.value || '').trim(),
             category: (document.getElementById('bk-category')?.value || 'Reflections').trim() || 'Reflections',
             formatting: readBookEditorFormatting(),
+            chapters: finalChapters,
             audio_chapters: editingAudioChapters
               .filter(c => c && String(c.audio_url || '').trim())
               .map((c, i) => ({
@@ -4282,7 +4772,7 @@
             access_level: bkAccessLevel,
             allowed_users: bkAccessLevel === 'private' ? bkAllowedUsers.slice() : [],
             status: document.getElementById('bk-status').value,
-            pages: editingPages.map(function (p, i) {
+            pages: finalPages.map(function (p, i) {
               return {
                 id: p.id || '',
                 page_number: i + 1,
@@ -4291,7 +4781,9 @@
                 content_bn: p.content_bn || '',
                 full_image_url: p.full_image_url || '',
                 full_image_fit: p.full_image_fit === 'contain' ? 'contain' : 'cover',
-                full_image_scale: Number(p.full_image_scale) || 100
+                full_image_scale: Number(p.full_image_scale) || 100,
+                chapter_id: editingChaptersMode ? (p.chapter_id || '') : '',
+                audio_url: String(p.audio_url || '').trim()
               };
             })
           });

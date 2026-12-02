@@ -906,7 +906,7 @@ function syncHeaderAccountNav(){
         ? '<span class="mob-profile-avatar mob-profile-avatar--logo" aria-hidden="true">' + DUBURI_MINI_SVG + '</span>'
         : '<span class="mob-profile-avatar" aria-hidden="true">' + escTxt(initial) + '</span>';
       var dashHref = isStaff ? 'admin.html' : 'account.html';
-      var dashLabel = isStaff ? 'Editorial Studio' : 'My Dashboard';
+      var dashLabel = isStaff ? 'Admin Dashboard' : 'My Dashboard';
       var badgeHtml = unreadCount > 0 ? ' <span class="mobile-unread-pill">' + unreadCount + '</span>' : '';
 
       box.innerHTML =
@@ -1096,16 +1096,15 @@ window.addEventListener('storage', syncHeaderAccountNav);
   'use strict';
 
   async function initHomepageD1Counts() {
-    const wrap = document.querySelector('[data-sanctuary-stats]');
-    if (!wrap) return;
-    const cEl = wrap.querySelector('[data-stat-courses]');
-    const wEl = wrap.querySelector('[data-stat-writings]');
-    const bEl = wrap.querySelector('[data-stat-books]');
+    const cEls = document.querySelectorAll('[data-stat-courses]');
+    const wEls = document.querySelectorAll('[data-stat-writings]');
+    const bEls = document.querySelectorAll('[data-stat-books]');
+    if (!cEls.length && !wEls.length && !bEls.length) return;
 
     function applyCounts(courses, writings, books) {
-      if (cEl && Number.isFinite(Number(courses))) cEl.textContent = String(Number(courses));
-      if (wEl && Number.isFinite(Number(writings))) wEl.textContent = String(Number(writings));
-      if (bEl && Number.isFinite(Number(books))) bEl.textContent = String(Number(books));
+      if (Number.isFinite(Number(courses))) cEls.forEach(el => { el.textContent = String(Number(courses)); });
+      if (Number.isFinite(Number(writings))) wEls.forEach(el => { el.textContent = String(Number(writings)); });
+      if (Number.isFinite(Number(books))) bEls.forEach(el => { el.textContent = String(Number(books)); });
     }
 
     // 1. Fetch real live totals from D1 via GET /api/stats
