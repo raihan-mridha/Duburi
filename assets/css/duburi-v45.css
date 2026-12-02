@@ -14986,49 +14986,49 @@ body.reader-theme-dark .writing-card--editorial:hover {
   color: #FFFFFF;
 }
 /* ==========================================================================
-   v74 — PURE MILK-WHITE & PITCH-BLACK NEOMORPHIC ADMIN & MEMBER DASHBOARDS
+   v77 — DEEP LOGO-OCEAN NEOMORPHIC ADMIN & MEMBER DASHBOARDS
          - Strictly scoped ONLY to .admin-studio-shell (admin.html & account.html)
            and #admin-delete-modal — ZERO impact on any other site page!
-         - Clean milk pure white (#F2F2F5) surfaces + authentic raised & inset
-           dual neomorphic shadows + hard dark pitch-black (#09090B) text & icons
+         - Soft ocean-porcelain (#EAF1F5) neomorphic surfaces + authentic raised & inset
+           dual shadows + deep, strong Duburi logo ocean (#02202E / #033346) ink, icons & active tiles
          - Spacious, calm, larger typography & breathing room across desktop & mobile
          - Admin Cover cropped cleanly from bottom right up to ~3px below
            the pomegranate fruit body with ZERO top crown crop
    ========================================================================== */
 
 .admin-studio-shell {
-  --neo-bg: #F2F2F5;
-  --neo-surface: #F4F4F7;
-  --neo-surface-hi: #FAFAFC;
-  --neo-surface-lo: #EBEBF0;
-  --neo-ink: #09090B;
-  --neo-ink-soft: #3F3F46;
-  --neo-ink-muted: #52525B;
-  --neo-border: rgba(255, 255, 255, 0.85);
-  --neo-border-subtle: rgba(9, 9, 11, 0.08);
+  --neo-bg: #EAF1F5;
+  --neo-surface: #EEF4F8;
+  --neo-surface-hi: #F6FAFC;
+  --neo-surface-lo: #E0EBF0;
+  --neo-ink: #02202E;
+  --neo-ink-soft: #1B4252;
+  --neo-ink-muted: #456878;
+  --neo-border: rgba(255, 255, 255, 0.88);
+  --neo-border-subtle: rgba(2, 32, 46, 0.10);
   --neo-raise-lg:
     -10px -10px 24px #FFFFFF,
-    10px 10px 24px rgba(10, 10, 14, 0.11),
-    inset 1px 1px 1px rgba(255, 255, 255, 0.92);
+    10px 10px 24px rgba(2, 32, 46, 0.13),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.94);
   --neo-raise-md:
     -6px -6px 14px #FFFFFF,
-    6px 6px 15px rgba(10, 10, 14, 0.10),
+    6px 6px 15px rgba(2, 32, 46, 0.12),
     inset 1px 1px 1px rgba(255, 255, 255, 0.92);
   --neo-raise-sm:
     -4px -4px 9px #FFFFFF,
-    4px 4px 10px rgba(10, 10, 14, 0.09),
+    4px 4px 10px rgba(2, 32, 46, 0.11),
     inset 1px 1px 0 rgba(255, 255, 255, 0.90);
   --neo-inset:
-    inset 4px 4px 9px rgba(10, 10, 14, 0.10),
+    inset 4px 4px 9px rgba(2, 32, 46, 0.12),
     inset -4px -4px 9px #FFFFFF;
   --neo-inset-sm:
-    inset 3px 3px 6px rgba(10, 10, 14, 0.09),
+    inset 3px 3px 6px rgba(2, 32, 46, 0.11),
     inset -3px -3px 6px #FFFFFF;
-  --neo-black-grad: linear-gradient(145deg, #1E1E22 0%, #060608 100%);
+  --neo-black-grad: linear-gradient(145deg, #05445C 0%, #02202E 58%, #01151F 100%);
   --neo-black-shadow:
     -5px -5px 12px #FFFFFF,
-    6px 8px 18px rgba(0, 0, 0, 0.28),
-    inset 1px 1px 1px rgba(255, 255, 255, 0.16);
+    6px 9px 20px rgba(2, 32, 46, 0.34),
+    inset 1px 1px 1px rgba(191, 232, 240, 0.22);
 
   background-color: var(--neo-bg) !important;
   color: var(--neo-ink) !important;
@@ -15058,16 +15058,16 @@ body.reader-theme-dark .writing-card--editorial:hover {
 
 /* Member Dashboard Hero Banner (account.html) -> Clean Matte Pitch Black */
 .admin-studio-shell .member-hero-banner {
-  background: linear-gradient(145deg, #18181C 0%, #08080A 100%);
+  background: linear-gradient(145deg, #064D66 0%, #033346 52%, #011824 100%);
   color: #FFFFFF;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .admin-studio-shell .member-avatar-squircle {
-  background: linear-gradient(145deg, #27272C 0%, #0E0E11 100%);
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: linear-gradient(145deg, #085E7A 0%, #02202E 100%);
+  border: 1.5px solid rgba(191, 232, 240, 0.34);
   color: #FFFFFF;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 12px 28px rgba(1, 18, 28, 0.52);
 }
 
 .admin-studio-shell .member-role-pill {
@@ -15078,8 +15078,8 @@ body.reader-theme-dark .writing-card--editorial:hover {
 
 .admin-studio-shell .member-hero-banner .btn--coral {
   background: #FFFFFF;
-  color: #09090B;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  color: #02202E;
+  box-shadow: 0 8px 22px rgba(1, 20, 30, 0.36);
 }
 
 /* --------------------------------------------------------------------------
@@ -15088,8 +15088,8 @@ body.reader-theme-dark .writing-card--editorial:hover {
 @media (min-width: 1024px) {
   .admin-studio-shell .studio-sidebar {
     background: var(--neo-bg);
-    border-right: 1px solid rgba(9, 9, 11, 0.07);
-    box-shadow: 10px 0 30px -18px rgba(10, 10, 14, 0.14);
+    border-right: 1px solid rgba(2, 32, 46, 0.07);
+    box-shadow: 10px 0 30px -18px rgba(2, 32, 46, 0.14);
     gap: 2.15rem;
     padding: 2.2rem clamp(1.25rem, 1.9vw, 2rem) 2.2rem;
   }
@@ -15132,11 +15132,11 @@ body.reader-theme-dark .writing-card--editorial:hover {
   }
 
   .admin-studio-shell .studio-compose-cta:hover {
-    background: linear-gradient(145deg, #27272B 0%, #09090B 100%);
+    background: linear-gradient(145deg, #075570 0%, #022433 100%);
     transform: translateY(-2px);
     box-shadow:
       -6px -6px 14px #FFFFFF,
-      8px 12px 22px rgba(0, 0, 0, 0.34);
+      8px 12px 22px rgba(2, 32, 46, 0.36);
   }
 
   .admin-studio-shell .studio-nav-group {
@@ -15200,34 +15200,34 @@ body.reader-theme-dark .writing-card--editorial:hover {
   }
 
   .admin-studio-shell .studio-nav__count--alert {
-    background: var(--neo-ink) !important;
+    background: #CC470A !important;
     color: #FFFFFF !important;
-    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.26) !important;
+    box-shadow: 0 3px 10px rgba(204, 71, 10, 0.36) !important;
   }
 
   .admin-studio-shell .studio-nav__item:hover {
-    background: linear-gradient(145deg, #FFFFFF 0%, #EFEFF3 100%);
+    background: linear-gradient(145deg, #FFFFFF 0%, #E7F1F6 100%);
     border-color: #FFFFFF;
-    color: #000000;
+    color: #011621;
     transform: translateY(-2px);
     box-shadow:
       -8px -8px 18px #FFFFFF,
-      8px 10px 20px rgba(10, 10, 14, 0.14);
+      8px 10px 20px rgba(2, 32, 46, 0.14);
   }
 
   .admin-studio-shell .studio-nav__item:hover svg {
-    color: #000000;
+    color: #011621;
   }
 
   .admin-studio-shell .studio-nav__item.is-active {
     background: var(--neo-black-grad);
-    border-color: #09090B;
+    border-color: #02202E;
     color: #FFFFFF;
     box-shadow: var(--neo-black-shadow);
   }
 
   .admin-studio-shell .studio-nav__item.is-active svg {
-    color: #FFFFFF;
+    color: #8CE2EC;
   }
 
   .admin-studio-shell .studio-nav__item.is-active .studio-nav__count {
@@ -15268,7 +15268,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
     gap: 1.05rem;
     background: var(--neo-bg);
     border-bottom: 1px solid var(--neo-border-subtle);
-    box-shadow: 0 10px 24px -16px rgba(10, 10, 14, 0.15);
+    box-shadow: 0 10px 24px -16px rgba(2, 32, 46, 0.15);
   }
 
   .admin-studio-shell .studio-mobile-tabs {
@@ -15301,11 +15301,11 @@ body.reader-theme-dark .writing-card--editorial:hover {
   .admin-studio-shell .studio-mobile-tab.is-active {
     background: var(--neo-black-grad);
     color: #FFFFFF;
-    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+    box-shadow: 0 6px 14px rgba(2, 32, 46, 0.32);
   }
 
   .admin-studio-shell .studio-mobile-tab.is-active svg {
-    color: #FFFFFF;
+    color: #8CE2EC;
   }
 
   .admin-studio-shell .mob-count-pill {
@@ -15315,7 +15315,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 
   .admin-studio-shell .studio-mobile-tab.is-active .mob-count-pill {
     background: #FFFFFF;
-    color: #09090B;
+    color: #02202E;
   }
 
   .admin-studio-shell .studio-mobile-util {
@@ -15417,11 +15417,11 @@ body.reader-theme-dark .writing-card--editorial:hover {
 }
 
 .admin-studio-shell .studio-dot--live {
-  background: #09090B;
+  background: #02202E;
 }
 
 .admin-studio-shell .studio-dot--draft {
-  background: #71717A;
+  background: #4A7182;
 }
 
 /* --------------------------------------------------------------------------
@@ -15500,8 +15500,8 @@ body.reader-theme-dark .writing-card--editorial:hover {
 }
 
 .admin-studio-shell .studio-stepper__btn:hover {
-  background: rgba(9, 9, 11, 0.08);
-  color: #000000;
+  background: rgba(2, 32, 46, 0.08);
+  color: #011621;
 }
 
 .admin-studio-shell .studio-stepper__input {
@@ -15511,7 +15511,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
   font-size: 1.08rem;
   font-weight: 700;
   background: transparent;
-  border-inline: 1px solid rgba(9, 9, 11, 0.08);
+  border-inline: 1px solid rgba(2, 32, 46, 0.08);
 }
 
 .admin-studio-shell .book-token-bar {
@@ -15567,7 +15567,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell .studio-search:focus {
   outline: none;
   border-color: var(--neo-ink);
-  background: #F6F6F9;
+  background: #F3F8FB;
 }
 
 .admin-studio-shell .studio-search-icon {
@@ -15602,7 +15602,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell .studio-seg-btn.is-active {
   background: var(--neo-black-grad);
   color: #FFFFFF;
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.26);
+  box-shadow: 0 6px 14px rgba(2, 32, 46, 0.30);
 }
 
 .admin-studio-shell .quiz-subs-filter-select {
@@ -15623,7 +15623,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell .studio-btn--primary {
   background: var(--neo-black-grad) !important;
   color: #FFFFFF !important;
-  border: 1px solid #09090B !important;
+  border: 1px solid #02202E !important;
   box-shadow: var(--neo-black-shadow) !important;
   font-size: 1rem;
   font-weight: 600;
@@ -15635,7 +15635,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell .btn--coral:hover,
 .admin-studio-shell .btn--ocean:hover,
 .admin-studio-shell .studio-btn--primary:hover {
-  background: linear-gradient(145deg, #27272C 0%, #09090B 100%) !important;
+  background: linear-gradient(145deg, #075570 0%, #022433 100%) !important;
   transform: translateY(-2px);
 }
 
@@ -15656,8 +15656,8 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell .studio-btn--subtle:hover,
 .admin-studio-shell .studio-ghost-btn:hover,
 .admin-studio-shell .admin-act-btn:hover {
-  background: linear-gradient(145deg, #FFFFFF 0%, #EFEFF3 100%);
-  color: #000000;
+  background: linear-gradient(145deg, #FFFFFF 0%, #E7F1F6 100%);
+  color: #011621;
   transform: translateY(-1px);
   box-shadow: var(--neo-raise-md);
 }
@@ -15707,10 +15707,10 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell textarea:focus {
   outline: none;
   border-color: var(--neo-ink);
-  background: #F7F7FA;
+  background: #F3F8FB;
   box-shadow:
-    inset 2px 2px 5px rgba(10, 10, 14, 0.08),
-    0 0 0 3px rgba(9, 9, 11, 0.10);
+    inset 2px 2px 5px rgba(2, 32, 46, 0.08),
+    0 0 0 3px rgba(2, 32, 46, 0.10);
 }
 
 .admin-studio-shell .editor-textarea {
@@ -15753,14 +15753,14 @@ body.reader-theme-dark .writing-card--editorial:hover {
 
 .admin-studio-shell .editor-fmt-btn:hover {
   background: #FFFFFF;
-  color: #000000;
+  color: #011621;
 }
 
 .admin-studio-shell .editor-fmt-btn.is-active {
   background: var(--neo-black-grad);
-  border-color: #09090B;
+  border-color: #02202E;
   color: #FFFFFF;
-  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 5px 12px rgba(2, 32, 46, 0.28);
 }
 
 .admin-studio-shell .editor-word-stats {
@@ -15826,7 +15826,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 }
 
 .admin-studio-shell .studio-switch input:checked + .studio-switch__track {
-  background: #09090B;
+  background: #02202E;
 }
 
 .admin-studio-shell .studio-switch__text {
@@ -15852,7 +15852,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 }
 
 .admin-studio-shell input[type="range"] {
-  accent-color: #09090B;
+  accent-color: #02202E;
 }
 
 /* --------------------------------------------------------------------------
@@ -15926,7 +15926,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell .thread-pill {
   background: var(--neo-surface-lo) !important;
   color: var(--neo-ink) !important;
-  border: 1px solid rgba(9, 9, 11, 0.14) !important;
+  border: 1px solid rgba(2, 32, 46, 0.14) !important;
   font-weight: 700;
   font-size: 0.8rem;
 }
@@ -15953,7 +15953,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 
 .admin-studio-shell .studio-wcard__feat-btn.is-featured {
   background: var(--neo-black-grad);
-  border-color: #09090B;
+  border-color: #02202E;
   color: #FFFFFF;
   box-shadow: var(--neo-black-shadow);
 }
@@ -15977,7 +15977,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 
 .admin-studio-shell .badge-del-btn:hover {
   background: var(--neo-black-grad);
-  border-color: #09090B;
+  border-color: #02202E;
   color: #FFFFFF;
 }
 
@@ -16016,7 +16016,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 }
 
 .admin-studio-shell .cat-mgr-pill__del:hover {
-  background: #09090B;
+  background: #02202E;
   color: #FFFFFF;
   box-shadow: none;
 }
@@ -16040,7 +16040,7 @@ body.reader-theme-dark .writing-card--editorial:hover {
 .admin-studio-shell .book-page-lang-tab.is-active {
   background: var(--neo-black-grad);
   color: #FFFFFF;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  box-shadow: 0 4px 10px rgba(2, 32, 46, 0.28);
 }
 
 .admin-studio-shell .book-page-editor-card__num {
@@ -16062,18 +16062,18 @@ body.reader-theme-dark .writing-card--editorial:hover {
 
 /* Neomorphic Confirm Delete Modal on admin.html */
 #admin-delete-modal .admin-modal__box {
-  background: linear-gradient(145deg, #FAFAFC 0%, #ECECF0 100%);
+  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
   border: 1px solid rgba(255, 255, 255, 0.88);
   border-radius: 26px;
   padding: 2.25rem;
-  color: #09090B;
+  color: #02202E;
   box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.28),
+    0 24px 60px rgba(2, 32, 46, 0.32),
     inset 1px 1px 1px #FFFFFF;
 }
 
 #admin-delete-modal .admin-modal__box h3 {
-  color: #09090B;
+  color: #02202E;
   font-size: 1.55rem;
 }
 
@@ -16082,16 +16082,16 @@ body.reader-theme-dark .writing-card--editorial:hover {
   padding: 0.65rem 1.35rem;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.85);
-  background: linear-gradient(145deg, #FAFAFC 0%, #EAEAEF 100%);
-  color: #09090B;
+  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
+  color: #02202E;
   font-size: 0.96rem;
   font-weight: 600;
-  box-shadow: -4px -4px 9px #FFFFFF, 4px 4px 10px rgba(10, 10, 14, 0.10);
+  box-shadow: -4px -4px 9px #FFFFFF, 4px 4px 10px rgba(2, 32, 46, 0.10);
 }
 
 #admin-delete-modal .admin-act-btn--danger {
-  background: linear-gradient(145deg, #1E1E22 0%, #050507 100%);
-  border-color: #09090B;
+  background: linear-gradient(145deg, #05445C 0%, #02202E 60%, #01151F 100%);
+  border-color: #02202E;
   color: #FFFFFF;
 }
 /* ==========================================================================
@@ -16296,29 +16296,29 @@ body.reader-theme-dark .reader-access-gate__desc {
   padding: 1.4rem 1.55rem;
   border-radius: 22px;
   border: 1px solid rgba(255, 255, 255, 0.85);
-  background: linear-gradient(145deg, #FAFAFC 0%, #EBEBF0 100%);
-  box-shadow: -6px -6px 14px #FFFFFF, 6px 6px 15px rgba(10, 10, 14, 0.10);
+  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
+  box-shadow: -6px -6px 14px #FFFFFF, 6px 6px 15px rgba(2, 32, 46, 0.10);
   text-decoration: none;
-  color: #09090B;
+  color: #02202E;
   transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
 .member-private-card:hover {
   transform: translateY(-2px);
-  box-shadow: -8px -8px 18px #FFFFFF, 8px 10px 20px rgba(10, 10, 14, 0.14);
+  box-shadow: -8px -8px 18px #FFFFFF, 8px 10px 20px rgba(2, 32, 46, 0.14);
 }
 
 .member-private-card strong {
   font-family: var(--font-writing-head);
   font-size: 1.2rem;
   line-height: 1.3;
-  color: #09090B;
+  color: #02202E;
 }
 
 .member-private-card > span:last-child {
   font-size: 0.92rem;
   font-weight: 600;
-  color: #52525B;
+  color: #456878;
 }
 
 /* 4. ADMIN NEOMORPHIC ACCESS & PRIVACY PICKER & QUICK ACCESS MODAL */
@@ -16336,27 +16336,27 @@ body.reader-theme-dark .reader-access-gate__desc {
   padding: 0.95rem 1.15rem;
   border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.85);
-  background: linear-gradient(145deg, #FAFAFC 0%, #EBEBF0 100%);
-  color: #09090B;
+  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
+  color: #02202E;
   font-size: 0.96rem;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: -4px -4px 9px #FFFFFF, 4px 4px 10px rgba(10, 10, 14, 0.09);
+  box-shadow: -4px -4px 9px #FFFFFF, 4px 4px 10px rgba(2, 32, 46, 0.09);
   transition: background 0.2s, color 0.2s, box-shadow 0.2s;
 }
 
 .access-mode-opt input[type="radio"] {
   width: 18px;
   height: 18px;
-  accent-color: #09090B;
+  accent-color: #02202E;
   flex-shrink: 0;
 }
 
 .access-mode-opt.is-active {
-  background: linear-gradient(145deg, #1E1E22 0%, #060608 100%);
-  border-color: #09090B;
+  background: linear-gradient(145deg, #05445C 0%, #02202E 58%, #01151F 100%);
+  border-color: #02202E;
   color: #FFFFFF;
-  box-shadow: -4px -4px 10px #FFFFFF, 5px 7px 16px rgba(0, 0, 0, 0.28);
+  box-shadow: -4px -4px 10px #FFFFFF, 5px 7px 16px rgba(2, 32, 46, 0.34);
 }
 
 .access-mode-opt.is-active input[type="radio"] {
@@ -16395,8 +16395,8 @@ body.reader-theme-dark .reader-access-gate__desc {
   gap: 0.6rem;
   padding: 0.85rem;
   border-radius: 18px;
-  background: #EBEBF0;
-  box-shadow: inset 4px 4px 9px rgba(10, 10, 14, 0.10), inset -4px -4px 9px #FFFFFF;
+  background: #E0EBF0;
+  box-shadow: inset 4px 4px 9px rgba(2, 32, 46, 0.10), inset -4px -4px 9px #FFFFFF;
 }
 
 .access-user-row {
@@ -16406,17 +16406,17 @@ body.reader-theme-dark .reader-access-gate__desc {
   padding: 0.75rem 1rem;
   border-radius: 14px;
   border: 1px solid rgba(255, 255, 255, 0.8);
-  background: linear-gradient(145deg, #FAFAFC 0%, #EFEFF4 100%);
-  color: #09090B;
+  background: linear-gradient(145deg, #F6FAFC 0%, #E4EEF3 100%);
+  color: #02202E;
   cursor: pointer;
-  box-shadow: -3px -3px 7px #FFFFFF, 3px 3px 8px rgba(10, 10, 14, 0.08);
+  box-shadow: -3px -3px 7px #FFFFFF, 3px 3px 8px rgba(2, 32, 46, 0.08);
   transition: background 0.18s, color 0.18s;
 }
 
 .access-user-row input[type="checkbox"] {
   width: 20px;
   height: 20px;
-  accent-color: #09090B;
+  accent-color: #02202E;
   flex-shrink: 0;
 }
 
@@ -16445,14 +16445,14 @@ body.reader-theme-dark .reader-access-gate__desc {
   font-weight: 700;
   padding: 0.24rem 0.65rem;
   border-radius: var(--radius-pill);
-  background: rgba(9, 9, 11, 0.08);
+  background: rgba(2, 32, 46, 0.08);
   color: inherit;
   flex-shrink: 0;
 }
 
 .access-user-row.is-selected {
-  background: linear-gradient(145deg, #1E1E22 0%, #09090B 100%);
-  border-color: #09090B;
+  background: linear-gradient(145deg, #05445C 0%, #02202E 58%, #01151F 100%);
+  border-color: #02202E;
   color: #FFFFFF;
 }
 
@@ -16464,18 +16464,18 @@ body.reader-theme-dark .reader-access-gate__desc {
   padding: 1.25rem;
   text-align: center;
   font-size: 0.92rem;
-  color: #52525B;
+  color: #456878;
 }
 
 #admin-access-modal .admin-modal__box--access {
   max-width: 580px;
   width: min(580px, calc(100vw - 2rem));
-  background: linear-gradient(145deg, #FAFAFC 0%, #ECECF0 100%);
+  background: linear-gradient(145deg, #F6FAFC 0%, #E0EBF0 100%);
   border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: 26px;
   padding: clamp(1.5rem, 3.2vw, 2.25rem);
-  color: #09090B;
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.30), inset 1px 1px 1px #FFFFFF;
+  color: #02202E;
+  box-shadow: 0 28px 70px rgba(2, 32, 46, 0.34), inset 1px 1px 1px #FFFFFF;
 }
 
 .acc-modal__head {
@@ -16488,14 +16488,14 @@ body.reader-theme-dark .reader-access-gate__desc {
 .acc-modal__head h3 {
   margin: 0;
   font-size: 1.5rem;
-  color: #09090B;
+  color: #02202E;
 }
 
 .acc-modal__item-title {
   margin: 0.55rem 0 0.25rem;
   font-size: 1.02rem;
   font-weight: 600;
-  color: #3F3F46;
+  color: #1B4252;
 }
 
 #admin-access-modal .access-users-picker input[type="text"],
@@ -16504,16 +16504,16 @@ body.reader-theme-dark .reader-access-gate__desc {
   padding: 0 1rem;
   border-radius: 13px;
   border: 1px solid rgba(255, 255, 255, 0.72);
-  background: #EBEBF0;
-  color: #09090B;
+  background: #E0EBF0;
+  color: #02202E;
   font-size: 0.96rem;
-  box-shadow: inset 3px 3px 7px rgba(10, 10, 14, 0.10), inset -3px -3px 7px #FFFFFF;
+  box-shadow: inset 3px 3px 7px rgba(2, 32, 46, 0.10), inset -3px -3px 7px #FFFFFF;
 }
 
 #admin-access-modal .studio-btn--primary,
 #admin-access-modal .admin-act-btn--danger {
-  background: linear-gradient(145deg, #1E1E22 0%, #050507 100%);
-  border-color: #09090B;
+  background: linear-gradient(145deg, #05445C 0%, #02202E 58%, #01151F 100%);
+  border-color: #02202E;
   color: #FFFFFF;
   border-radius: 13px;
   min-height: 46px;
