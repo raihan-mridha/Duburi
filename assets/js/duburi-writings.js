@@ -383,9 +383,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   function isSafeImageSrc(src) {
     if (!src || typeof src !== 'string') return false;
     const s = src.trim();
-    if (/^data:image\/(avif|webp);base64,[a-zA-Z0-9+/=]+$/.test(s)) return true;
-    if (/^(assets\/img\/[a-zA-Z0-9._-]+\.(avif|webp))$/.test(s)) return true;
-    if (/^https:\/\/[^\s"'<>]+\.(avif|webp)(\?[^\s"'<>]*)?$/i.test(s)) return true;
+    if (/^\/media\/[^\s"'<>]+$/i.test(s)) return true;
+    if (/^data:image\/(avif|webp|png|jpeg|jpg);base64,[a-zA-Z0-9+/=]+$/i.test(s)) return true;
+    if (/^(assets\/img\/[a-zA-Z0-9._-]+\.(avif|webp|png|jpe?g|svg))$/i.test(s)) return true;
+    if (/^https?:\/\/[^\s"'<>]+\.(avif|webp|png|jpe?g)(\?[^\s"'<>]*)?$/i.test(s)) return true;
     return false;
   }
 
@@ -400,19 +401,22 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     if (!file) return { ok: false, error: 'No image file selected.' };
     const name = String(file.name || '').toLowerCase();
     const mime = String(file.type || '').toLowerCase();
-    const extOk = /\.(avif|webp)$/.test(name);
-    const mimeOk = mime === 'image/avif' || mime === 'image/webp' || (mime === '' && extOk);
+    const extOk = /\.(avif|webp|png|jpe?g)$/.test(name);
+    const mimeOk =
+      mime === 'image/avif' || mime === 'image/webp' ||
+      mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/jpg' ||
+      ((mime === '' || mime === 'application/octet-stream') && extOk);
 
     if (!extOk || !mimeOk) {
       return {
         ok: false,
-        error: 'Only AVIF (.avif) and WebP (.webp) images are allowed. PNG, JPG, and other formats are not accepted.'
+        error: 'Unsupported image format. Please upload an AVIF, WebP, PNG, or JPG image.'
       };
     }
-    if (file.size > MAX_IMG_BYTES) {
+    if (file.size > 5 * 1024 * 1024) {
       return {
         ok: false,
-        error: 'Image is too large (max 2.5 MB). Please compress your AVIF or WebP file and try again.'
+        error: 'Image is too large (max 5 MB). Please compress your image and try again.'
       };
     }
     return { ok: true };
@@ -428,13 +432,13 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const reader = new FileReader();
       reader.onload = function () {
         let dataUrl = String(reader.result || '');
-        const ext = String(file.name || '').toLowerCase().endsWith('.avif') ? 'avif' : 'webp';
-        // Normalize generic octet-stream prefix on older OSes for .avif files
+        const lname = String(file.name || '').toLowerCase();
+        const ext = lname.endsWith('.avif') ? 'avif' : (lname.endsWith('.webp') ? 'webp' : (lname.endsWith('.png') ? 'png' : 'jpeg'));
         if (dataUrl.startsWith('data:application/octet-stream;base64,') || dataUrl.startsWith('data:;base64,')) {
           dataUrl = 'data:image/' + ext + ';base64,' + dataUrl.split(',')[1];
         }
-        if (!/^data:image\/(avif|webp);base64,/.test(dataUrl)) {
-          reject(new Error('Only AVIF (.avif) and WebP (.webp) images are allowed.'));
+        if (!/^data:image\/(avif|webp|png|jpeg|jpg);base64,/i.test(dataUrl)) {
+          reject(new Error('Only AVIF, WebP, PNG, and JPG images are allowed.'));
           return;
         }
         resolve(dataUrl);
@@ -444,6 +448,42 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       };
       reader.readAsDataURL(file);
     });
+  }
+
+  async function uploadWritingImageToR2(file, slugHint, folder) {
+    const check = validateAvifOrWebpFile(file);
+    if (!check.ok) throw new Error(check.error);
+    if (!getWorkerSessionToken() && getSession()) {
+      await syncWorkerSession();
+    }
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', folder || 'writings');
+      fd.append('slug', makeSlug(slugHint || file.name.replace(/\.[^.]+$/, '') || 'writing'));
+      const res = await fetch('/api/media/upload', {
+        method: 'POST',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders(),
+        body: fd
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (res.ok && data && data.ok && data.url) {
+          return { source: 'r2', url: data.url };
+        }
+        if (res.status === 401 || res.status === 403 || res.status === 503) {
+          throw new Error(data.error || 'You do not have permission to upload images to R2.');
+        }
+        if (!res.ok) throw new Error(data.error || 'R2 image upload failed.');
+      }
+    } catch (err) {
+      if (err && /permission|sign in|R2|Unsupported|limit|blocked/i.test(err.message)) throw err;
+    }
+    // Offline/static fallback only when Cloudflare Worker API is unavailable
+    const fallbackUrl = await readValidatedImageFile(file);
+    return { source: 'local', url: fallbackUrl };
   }
 
   /* ========================================================================
@@ -3458,18 +3498,25 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         const file = fileInput.files && fileInput.files[0];
         fileInput.value = '';
         if (!file) return;
+        showToast('Uploading image to R2...');
         try {
-          const dataUrl = await readValidatedImageFile(file);
+          const slugHint =
+            (document.getElementById('ed-slug')?.value) ||
+            (document.getElementById('ed-title')?.value) ||
+            (document.getElementById('qc-title')?.value) ||
+            file.name.replace(/\.[^.]+$/, '') ||
+            'writing';
+          const up = await uploadWritingImageToR2(file, slugHint, 'writings');
           const map = getInlineMap();
           const key = 'img-' + Date.now().toString(36).slice(-5);
-          map[key] = dataUrl;
-          const cleanCaption = String(file.name || '').replace(/\.(avif|webp)$/i, '').replace(/[-_]+/g, ' ').trim();
+          map[key] = up.url;
+          const cleanCaption = String(file.name || '').replace(/\.(avif|webp|png|jpe?g)$/i, '').replace(/[-_]+/g, ' ').trim();
           const token = '\n\n![' + (cleanCaption || 'Illustration') + '](img:' + key + ')\n\n';
           const pos = textarea.selectionStart || textarea.value.length;
           textarea.value = textarea.value.slice(0, pos) + token + textarea.value.slice(pos);
           textarea.focus();
           onChanged();
-          showToast('AVIF/WebP image inserted into writing.');
+          showToast(up.source === 'r2' ? ('Image uploaded to R2: ' + up.url) : 'Image inserted into writing.');
         } catch (err) {
           showToast(err.message || 'Image rejected.', true);
         }
@@ -3810,11 +3857,14 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           qcCoverInput.addEventListener('change', async function () {
             const f = qcCoverInput.files && qcCoverInput.files[0];
             if (!f) return;
+            showToast('Uploading cover image to R2...');
             try {
-              qcCoverData = await readValidatedImageFile(f);
-              if (qcCoverStatus) qcCoverStatus.textContent = 'Attached: ' + f.name;
+              const slugHint = document.getElementById('qc-title')?.value || f.name.replace(/\.[^.]+$/, '') || 'writing';
+              const up = await uploadWritingImageToR2(f, slugHint, 'writings');
+              qcCoverData = up.url;
+              if (qcCoverStatus) qcCoverStatus.textContent = up.source === 'r2' ? ('Uploaded to R2: ' + up.url) : ('Attached: ' + f.name);
               if (qcCoverReset) qcCoverReset.hidden = false;
-              showToast('Cover image ready (' + f.name + ').');
+              showToast(up.source === 'r2' ? ('Cover uploaded to R2: ' + up.url) : ('Cover image ready (' + f.name + ').'));
             } catch (err) {
               qcCoverInput.value = '';
               showToast(err.message, true);
@@ -7014,10 +7064,13 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         edCoverInput.addEventListener('change', async function () {
           const f = edCoverInput.files && edCoverInput.files[0];
           if (!f) return;
+          showToast('Uploading cover image to R2...');
           try {
-            editorCoverData = await readValidatedImageFile(f);
+            const slugHint = document.getElementById('ed-slug')?.value || document.getElementById('ed-title')?.value || f.name.replace(/\.[^.]+$/, '') || 'writing';
+            const up = await uploadWritingImageToR2(f, slugHint, 'writings');
+            editorCoverData = up.url;
             updateEditorCoverUI();
-            showToast('Cover image updated (' + f.name + ').');
+            showToast(up.source === 'r2' ? ('Cover uploaded to R2: ' + up.url) : ('Cover image updated (' + f.name + ').'));
           } catch (err) {
             edCoverInput.value = '';
             showToast(err.message, true);

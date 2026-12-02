@@ -11,7 +11,10 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB max per media file
 
 const ALLOWED_IMAGE_TYPES = {
   'image/avif': 'avif',
-  'image/webp': 'webp'
+  'image/webp': 'webp',
+  'image/png': 'png',
+  'image/jpeg': 'jpg',
+  'image/jpg': 'jpg'
 };
 
 const MAX_AUDIO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB for podcast audio episodes
@@ -43,7 +46,10 @@ const AUDIO_EXT_TO_MIME = {
 const MEDIA_EXT_TO_MIME = Object.assign(
   {
     avif: 'image/avif',
-    webp: 'image/webp'
+    webp: 'image/webp',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    jpeg: 'image/jpeg'
   },
   AUDIO_EXT_TO_MIME
 );
@@ -1001,7 +1007,7 @@ async function handleMediaUpload(request, env) {
       return errorResponse('Missing "file" field in multipart form upload.', 400, request);
     }
     const reqFolder = String(formData.get('folder') || reqUrl.searchParams.get('folder') || 'covers').trim().toLowerCase();
-    if (['covers', 'inline', 'audio', 'podcasts', 'books'].includes(reqFolder)) folder = reqFolder;
+    if (['writings', 'covers', 'books', 'courses', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
     reqSlug = String(formData.get('slug') || reqUrl.searchParams.get('slug') || '').trim();
     reqLang = String(formData.get('lang') || reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
     reqPageNum = String(formData.get('page_number') || formData.get('pageNumber') || reqUrl.searchParams.get('page_number') || '').trim();
@@ -1013,6 +1019,8 @@ async function handleMediaUpload(request, env) {
       const lowerName = rawName.toLowerCase();
       if (lowerName.endsWith('.avif')) mime = 'image/avif';
       else if (lowerName.endsWith('.webp')) mime = 'image/webp';
+      else if (lowerName.endsWith('.png')) mime = 'image/png';
+      else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) mime = 'image/jpeg';
       else if (lowerName.endsWith('.mp3')) mime = 'audio/mpeg';
       else if (lowerName.endsWith('.m4a')) mime = 'audio/mp4';
       else if (lowerName.endsWith('.aac')) mime = 'audio/aac';
@@ -1025,7 +1033,7 @@ async function handleMediaUpload(request, env) {
   } else {
     mime = contentTypeHeader.split(';')[0].trim();
     const reqFolder = (reqUrl.searchParams.get('folder') || 'covers').toLowerCase();
-    if (['covers', 'inline', 'audio', 'podcasts', 'books'].includes(reqFolder)) folder = reqFolder;
+    if (['writings', 'covers', 'books', 'courses', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
     reqSlug = String(reqUrl.searchParams.get('slug') || '').trim();
     reqLang = String(reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
     reqPageNum = String(reqUrl.searchParams.get('page_number') || reqUrl.searchParams.get('pageNumber') || '').trim();
@@ -1041,7 +1049,7 @@ async function handleMediaUpload(request, env) {
   const ext = ALLOWED_IMAGE_TYPES[mime] || ALLOWED_AUDIO_TYPES[mime];
   if (!ext) {
     return errorResponse(
-      'Unsupported file type. Only AVIF/WebP images and MP3/M4A/AAC/OGG/WAV/WebM/FLAC audio are allowed.',
+      'Unsupported file type. Only AVIF/WebP/PNG/JPG images and MP3/M4A/AAC/OGG/WAV/WebM/FLAC audio are allowed.',
       415,
       request
     );
@@ -1071,8 +1079,16 @@ async function handleMediaUpload(request, env) {
     } else {
       key = `books/${cleanSlug}/${baseName}-${ts}.${ext}`;
     }
+  } else if (folder === 'writings' || folder === 'inline') {
+    key = `writings/${cleanSlug}-${ts}.${ext}`;
   } else if (folder === 'covers') {
     key = `covers/${cleanSlug}-${ts}.${ext}`;
+  } else if (folder === 'courses') {
+    key = `courses/${cleanSlug}-${ts}.${ext}`;
+  } else if (folder === 'avatars') {
+    const actorUid = (auth && auth.actor && auth.actor.user && auth.actor.user.id) ? auth.actor.user.id : 'user';
+    const cleanUid = makeSlug(reqSlug || actorUid, 'user').slice(0, 48);
+    key = `avatars/${cleanUid}-${ts}.${ext}`;
   } else {
     key = `${folder}/${cleanSlug}-${ts}.${ext}`;
   }
@@ -1277,7 +1293,7 @@ async function handleAudioList(request, env, url) {
   const episodes = [];
   for (const obj of listed.objects || []) {
     const key = obj.key || '';
-    if (/^(covers|inline|books)\//i.test(key)) continue;
+    if (/^(writings|covers|inline|books|courses|avatars)\//i.test(key)) continue;
     const contentType = inferAudioContentType(key, obj.httpMetadata && obj.httpMetadata.contentType);
     if (!contentType) continue;
     episodes.push({
