@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=89">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=87">
   <link rel="stylesheet" href="assets/css/duburi-books.css?v=86">
 </head>
 <body>
@@ -618,7 +618,7 @@
                           <div class="upload-pill-row">
                             <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
                               <span>Upload AVIF / WebP</span>
-                              <input id="ed-cover-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                              <input id="ed-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                             </label>
                             <button type="button" id="ed-cover-reset" class="studio-btn studio-btn--subtle" hidden>Reset to Default</button>
                           </div>
@@ -648,7 +648,7 @@
                           <button type="button" id="ed-mode-preview" class="editor-fmt-btn">Live Preview</button>
                         </div>
                       </div>
-                      <input id="ed-inline-img-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                      <input id="ed-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                       <div id="ed-write-pane">
                         <textarea id="ed-body" class="editor-textarea" required placeholder="Write your full article here. Use the simple buttons above for Heading, Bold, Italic, Quote, or Image — no HTML needed."></textarea>
                       </div>
@@ -727,7 +727,7 @@
                               <button type="button" class="editor-fmt-btn" data-fmt="image">&#128247; Image</button>
                             </div>
                           </div>
-                          <input id="ed-alt-inline-img-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                          <input id="ed-alt-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                           <textarea id="ed-alt-body" class="editor-textarea" placeholder="Write the full second-language edition here. Readers will be able to switch between English and বাংলা cleanly while reading."></textarea>
                           <div id="ed-alt-word-stats" class="editor-word-stats">0 words &middot; 1 min read</div>
                         </div>
@@ -950,7 +950,7 @@
                             <div class="upload-pill-row">
                               <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
                                 <span>Upload AVIF / WebP Cover</span>
-                                <input id="bk-cover-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                                <input id="bk-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                               </label>
                             </div>
                             <input id="bk-cover-url" type="text" placeholder="Or paste .avif / .webp URL (e.g., /media/covers/...)" style="margin-top:0.35rem;">
@@ -1031,7 +1031,7 @@
                           <div id="bk-flat-actions" class="book-pages-mgr__btns">
                             <label class="studio-btn studio-btn--subtle" style="cursor:pointer;" title="Select multiple .avif or .webp pages to upload to R2 in order">
                               <span id="bk-bulk-upload-label">&#128247; Bulk Upload Pages (.avif / .webp)</span>
-                              <input id="bk-bulk-pages-file" type="file" multiple accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                              <input id="bk-bulk-pages-file" type="file" multiple accept=".avif,.webp,image/avif,image/webp" hidden>
                             </label>
                             <button type="button" id="bk-add-page-btn" class="studio-btn studio-btn--primary">+ Add Page</button>
                           </div>
@@ -1538,7 +1538,7 @@
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
   <script src="assets/js/duburi-v45.js?v=87" defer></script>
-  <script src="assets/js/duburi-writings.js?v=88" defer></script>
-  <script src="assets/js/duburi-books.js?v=88" defer></script>
+  <script src="assets/js/duburi-writings.js?v=87" defer></script>
+  <script src="assets/js/duburi-books.js?v=87" defer></script>
 </body>
 </html>

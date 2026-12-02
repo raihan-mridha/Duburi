@@ -1463,7 +1463,7 @@ h1, h2, h3, h4, .serif-heading {
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.3s var(--ease-wave);
 }
 
 .filter-pill:hover {
@@ -1997,7 +1997,7 @@ a.film-play-ring {
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 3px 10px rgba(5, 74, 99, 0.06);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.32s var(--ease-wave);
 }
 
 .sanctuary-pillar svg {
@@ -5091,7 +5091,7 @@ a.film-frame:hover .film-frame__cta {
   font-size: 0.95rem;
   font-weight: 500;
   box-shadow: 0 2px 6px rgba(3, 51, 70, 0.03);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.28s var(--ease-wave);
 }
 
 .page-courses .filter-pill:hover {
@@ -6072,7 +6072,7 @@ a.film-frame:hover .film-frame__cta {
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.25s var(--ease-wave);
 }
 
 .reaction-btn svg {
@@ -6646,7 +6646,7 @@ a.film-frame:hover .film-frame__cta {
   font-size: 0.84rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.2s;
 }
 
 .admin-act-btn:hover {
@@ -9863,7 +9863,7 @@ body.reader-theme-dark .reader-comments__count {
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.24s var(--ease-wave);
 }
 
 .series-card-pill:hover {
@@ -11461,7 +11461,7 @@ body.reader-theme-dark .duburi-badge--slate {
   font-size: 0.75rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.2s ease;
 }
 
 .badge-ic-opt svg {
@@ -11599,7 +11599,7 @@ body.reader-theme-dark .duburi-badge--slate {
   font-size: 0.78rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.2s;
 }
 
 .assign-badge-chip__ic svg {
@@ -11728,7 +11728,7 @@ body.reader-theme-dark .duburi-badge--slate {
   place-items: center;
   flex-shrink: 0;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+  transition: all 0.22s ease;
 }
 
 .studio-wcard__feat-btn:hover {
@@ -17713,410 +17713,4 @@ a.motto-metric-card:hover {
   transform: translateY(-2px);
   border-color: rgba(191, 232, 240, 0.34);
   background: rgba(2, 32, 46, 0.72);
-}
-/* ==========================================================================
-   v88 — WRITING PREVIEW CARD: TEXT-ATTACHED BLUR & DARK FADE
-         (Scales tightly to the exact height of the title/subtitle text so
-          short titles never darken or blur the lower half of the image!)
-   ========================================================================== */
-.writing-card--editorial .wc-hero__scrim {
-  /* Keep ONLY a whisper-light top tint for the category pill; ZERO fixed bottom-half darkness */
-  background: linear-gradient(
-    to bottom,
-    rgba(1, 13, 20, 0.28) 0%,
-    rgba(1, 13, 20, 0.04) 22%,
-    rgba(1, 13, 20, 0) 34%
-  );
-}
-
-.writing-card--editorial .wc-hero__title-wrap {
-  position: relative;
-  z-index: 2;
-  display: block;
-  margin-top: auto;
-  padding: 1.5rem 1.25rem 1.05rem;
-  background: linear-gradient(
-    to bottom,
-    rgba(2, 16, 24, 0) 0%,
-    rgba(2, 14, 21, 0.56) 28%,
-    rgba(1, 10, 16, 0.86) 100%
-  );
-  border: 0;
-  text-decoration: none;
-  isolation: isolate;
-}
-
-/* Soft backdrop-blur strictly attached to the text wrapper's own box height,
-   feathered smoothly at its top edge so short titles keep a small blur! */
-.writing-card--editorial .wc-hero__title-wrap::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.85) 36%, #000000 100%);
-  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.85) 36%, #000000 100%);
-}
-
-@media (min-width: 640px) {
-  .writing-card--editorial .wc-hero__title-wrap {
-    padding: 1.65rem 1.4rem 1.2rem;
-  }
-}
-/* ==========================================================================
-   v89 — LANDING PAGE HERO & TYPOGRAPHY REDESIGN (gemini-frontend-design)
-         - Strictly scoped to .page-home so other pages remain untouched
-         - Preserves exact Duburi fonts (Fraunces + Rubik) and Deep Ocean +
-           Burnt Coral palette
-         - Full-bleed poster hero at y = 0 behind borderless transparent header
-           with clean surface separation on scroll
-         - Strict 3-size body typography discipline below the hero
-           (--home-heading, --home-body, --home-sm) + tabular-nums + <= 60ch
-   ========================================================================== */
-
-.page-home {
-  --home-heading: clamp(2rem, 3.4vw, 2.85rem);
-  --home-body: 1.125rem;
-  --home-sm: 0.9375rem;
-  --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* --------------------------------------------------------------------------
-   1. BORDERLESS OVERLAY HEADER BLEEDING OVER HERO (y = 0) -> CLEAN SURFACE ON SCROLL
-   -------------------------------------------------------------------------- */
-.page-home .site-header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 120;
-  background-color: transparent;
-  border-bottom: 1px solid transparent;
-  box-shadow: none;
-  transition:
-    background-color 0.22s var(--home-ease),
-    border-color 0.22s var(--home-ease),
-    box-shadow 0.22s var(--home-ease);
-}
-
-.page-home .header-inner {
-  min-height: 76px;
-}
-
-/* Stronger visual presence for brand wordmark vs nav links */
-.page-home .brand-mark__badge {
-  border-color: rgba(191, 232, 240, 0.28);
-  box-shadow: 0 6px 20px rgba(1, 18, 28, 0.24);
-}
-
-.page-home .brand-mark__word {
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  padding: 0.52rem 0.98rem;
-}
-
-.page-home .main-nav {
-  flex-wrap: nowrap;
-  white-space: nowrap;
-  gap: 2rem;
-}
-
-.page-home .main-nav a {
-  font-size: var(--home-sm);
-  font-weight: 500;
-  color: rgba(241, 248, 250, 0.86);
-  transition: color 0.18s var(--home-ease);
-}
-
-.page-home .main-nav a:hover,
-.page-home .main-nav a[aria-current="page"] {
-  color: #FFFFFF;
-}
-
-.page-home .main-nav a::after {
-  background: var(--coral-400);
-}
-
-.page-home .menu-toggle {
-  border-color: rgba(191, 232, 240, 0.34);
-  background: rgba(2, 32, 46, 0.32);
-}
-
-.page-home .menu-toggle span {
-  background-color: #FFFFFF;
-}
-
-/* Clean scrolled header surface separation */
-.page-home .site-header.is-scrolled {
-  background-color: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border-bottom-color: rgba(5, 74, 99, 0.12);
-  box-shadow: 0 10px 30px -12px rgba(2, 32, 46, 0.14);
-}
-
-.page-home .site-header.is-scrolled .brand-mark__badge {
-  border-color: var(--ocean-900);
-  box-shadow: 0 4px 12px rgba(5, 74, 99, 0.10);
-}
-
-.page-home .site-header.is-scrolled .main-nav a {
-  color: var(--ink-700);
-}
-
-.page-home .site-header.is-scrolled .main-nav a:hover,
-.page-home .site-header.is-scrolled .main-nav a[aria-current="page"] {
-  color: var(--ocean-900);
-}
-
-.page-home .site-header.is-scrolled .menu-toggle {
-  border-color: rgba(5, 74, 99, 0.18);
-  background: #FFFFFF;
-}
-
-.page-home .site-header.is-scrolled .menu-toggle span {
-  background-color: var(--ocean-900);
-}
-
-.page-home .nav-account-btn,
-.page-home .header-actions .btn--sm {
-  font-size: var(--home-sm);
-  padding: 0.62rem 1.25rem;
-}
-
-/* --------------------------------------------------------------------------
-   2. BOLD FULL-BLEED POSTER HERO (NON-SPLIT, LEFT-ALIGNED, BLEEDS TO y = 0)
-   -------------------------------------------------------------------------- */
-.page-home .hero.hero--poster {
-  position: relative;
-  min-height: 100svh;
-  padding-top: 0;
-  padding-bottom: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 78% 42%, rgba(13, 128, 163, 0.34) 0%, rgba(5, 74, 99, 0.16) 36%, rgba(2, 32, 46, 0) 68%),
-    linear-gradient(155deg, #054A63 0%, #033346 46%, #02202E 100%);
-}
-
-.page-home .hero-poster-rings {
-  position: absolute;
-  top: 50%;
-  right: clamp(-180px, -8vw, -40px);
-  transform: translateY(-50%);
-  width: min(760px, 72vw);
-  height: auto;
-  pointer-events: none;
-  z-index: 1;
-  opacity: 0.92;
-}
-
-@media (max-width: 767px) {
-  .page-home .hero-poster-rings {
-    top: 24%;
-    right: -135px;
-    width: 390px;
-    opacity: 0.52;
-  }
-}
-
-.page-home .hero-poster__inner {
-  position: relative;
-  z-index: 2;
-  margin-block: auto;
-  padding-top: clamp(7.25rem, 15vh, 10.5rem);
-  padding-bottom: clamp(4.5rem, 10vh, 7.5rem);
-}
-
-.page-home .hero-poster__copy {
-  max-width: 58rem;
-  text-align: left;
-}
-
-.page-home .hero-poster__title {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: clamp(2.65rem, 6.2vw, 5.5rem);
-  line-height: 1.03;
-  letter-spacing: -0.036em;
-  color: #FFFFFF;
-  max-width: 15.5ch;
-  margin: 0 0 clamp(1.35rem, 2.8vw, 2rem);
-  text-wrap: balance;
-}
-
-.page-home .hero-poster__lead {
-  font-family: var(--font-sans);
-  font-size: var(--home-body);
-  font-weight: 400;
-  line-height: 1.66;
-  color: rgba(235, 247, 251, 0.90);
-  max-width: 48ch;
-  margin: 0 0 clamp(1.85rem, 3.4vw, 2.5rem);
-}
-
-.page-home .hero-poster__actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-}
-
-.page-home .hero-poster__actions .btn--coral {
-  font-size: var(--home-sm);
-  font-weight: 600;
-  padding: 0.92rem 1.85rem;
-  transition:
-    transform 0.2s var(--home-ease),
-    background-color 0.18s var(--home-ease),
-    box-shadow 0.2s var(--home-ease);
-}
-
-/* --------------------------------------------------------------------------
-   3. STRICT 3-SIZE BODY TYPOGRAPHY DISCIPLINE BELOW THE HERO (.page-home)
-      - Step 1: var(--home-heading)  -> All section h2 & major display numbers
-      - Step 2: var(--home-body)     -> All body paragraphs, leads, lists & subheadings
-      - Step 3: var(--home-sm)       -> All buttons, tabs, metadata, captions & footer
-   -------------------------------------------------------------------------- */
-.page-home main > section:not(.hero) .h2,
-.page-home main > section:not(.hero) .eco-title,
-.page-home main > section:not(.hero) .motto-band__quote,
-.page-home main > section:not(.hero) .closing-cta__title {
-  font-family: var(--font-serif);
-  font-size: var(--home-heading);
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-
-.page-home .home-featured-head .h2 {
-  font-size: var(--home-heading);
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-  margin-bottom: 0.9rem;
-}
-
-/* Uniform body scale across leads, prose, tab copy, FAQ answers & quotes (<= 60ch) */
-.page-home main > section:not(.hero) .lead,
-.page-home main > section:not(.hero) .prose p,
-.page-home main > section:not(.hero) .prose li,
-.page-home main > section:not(.hero) .eco-copy p,
-.page-home main > section:not(.hero) .accordion-panel__content p,
-.page-home main > section:not(.hero) .editorial-quote blockquote {
-  font-family: var(--font-sans);
-  font-size: var(--home-body);
-  line-height: 1.68;
-  max-width: 60ch;
-}
-
-.page-home .editorial-quote blockquote {
-  font-family: var(--font-serif);
-  font-weight: 500;
-}
-
-.page-home .home-featured-head .lead {
-  font-size: var(--home-body);
-  line-height: 1.66;
-  max-width: 54ch;
-  padding-left: 0;
-  border-left: 0;
-}
-
-/* Differentiate subheadings via font family (Fraunces), weight & color — same body step */
-.page-home .eco-spot__title,
-.page-home .accordion-title,
-.page-home .writing-card--editorial .writing-card__title {
-  font-family: var(--font-serif);
-  font-size: var(--home-body);
-  font-weight: 600;
-  line-height: 1.32;
-  letter-spacing: -0.015em;
-}
-
-/* Uniform UI & metadata scale (sentence case, crisp 15px, never tiny ALL CAPS) */
-.page-home main > section:not(.hero) .btn,
-.page-home .text-link,
-.page-home .eco-tab,
-.page-home .home-feat-tab,
-.page-home .eco-spot__badge,
-.page-home .eco-spot__count,
-.page-home .eco-spot__bn,
-.page-home .eco-spot__desc,
-.page-home .eco-spot__spec-label,
-.page-home .eco-spot__spec-val,
-.page-home .eco-spot__link,
-.page-home .motto-metric-card__label,
-.page-home .editorial-quote figcaption,
-.page-home .site-footer {
-  font-size: var(--home-sm);
-}
-
-/* Sentence case for spotlight metadata (no tracked-out ALL CAPS micro-labels) */
-.page-home .eco-spot__badge,
-.page-home .eco-spot__count,
-.page-home .eco-spot__spec-label {
-  text-transform: none;
-  letter-spacing: 0.01em;
-}
-
-/* Tabular numeric counters for live D1 stats */
-.page-home .motto-metric-card__num,
-.page-home [data-stat-courses],
-.page-home [data-stat-writings],
-.page-home [data-stat-books] {
-  font-variant-numeric: tabular-nums;
-}
-
-.page-home .motto-metric-card__num {
-  font-family: var(--font-serif);
-  font-size: var(--home-heading);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-  margin-bottom: 0.35rem;
-}
-
-.page-home .closing-cta__title {
-  color: #FFFFFF;
-  margin-bottom: 1.15rem;
-}
-
-.page-home .closing-cta__lead {
-  color: rgba(235, 247, 251, 0.88);
-  margin-inline: auto;
-  margin-bottom: 2rem;
-}
-
-.page-home .closing-cta__actions {
-  display: flex;
-  justify-content: center;
-}
-
-/* Brisk, accessible transitions on homepage interactive controls */
-.page-home .eco-tab,
-.page-home .home-feat-tab,
-.page-home .accordion-trigger,
-.page-home .eco-spot__link,
-.page-home a.motto-metric-card {
-  transition:
-    transform 0.2s var(--home-ease),
-    background-color 0.18s var(--home-ease),
-    border-color 0.18s var(--home-ease),
-    color 0.18s var(--home-ease),
-    box-shadow 0.2s var(--home-ease);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .page-home *,
-  .page-home *::before,
-  .page-home *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
 }

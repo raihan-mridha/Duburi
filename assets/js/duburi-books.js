@@ -288,7 +288,7 @@
   function isSafeBookImageUrl(src) {
     const s = String(src || '').trim();
     if (!s) return false;
-    if (/^data:image\/(avif|webp|png|jpeg|jpg);/i.test(s)) return true;
+    if (s.startsWith('data:image/avif;') || s.startsWith('data:image/webp;')) return true;
     if (/^(?:https?:\/\/|\/|assets\/)/i.test(s) && !/^javascript:/i.test(s)) return true;
     return false;
   }
@@ -299,10 +299,9 @@
     const name = String(file.name || '').toLowerCase();
     const ok =
       mime === 'image/avif' || mime === 'image/webp' ||
-      mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/jpg' ||
-      /\.(avif|webp|png|jpe?g)$/.test(name);
+      name.endsWith('.avif') || name.endsWith('.webp');
     if (!ok) {
-      throw new Error('Unsupported image format. Please upload an AVIF, WebP, PNG, or JPG image.');
+      throw new Error('Only .avif and .webp images are allowed (PNG & JPG are blocked for fast performance).');
     }
     if (file.size > 5 * 1024 * 1024) {
       throw new Error('Image exceeds 5 MB limit.');
@@ -3198,7 +3197,7 @@
       pageImgInput = document.createElement('input');
       pageImgInput.id = 'bk-page-img-file';
       pageImgInput.type = 'file';
-      pageImgInput.accept = '.avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg';
+      pageImgInput.accept = '.avif,.webp,image/avif,image/webp';
       pageImgInput.hidden = true;
       viewEl.appendChild(pageImgInput);
     }
