@@ -970,10 +970,11 @@ window.addEventListener('storage', syncHeaderAccountNav);
   function toWorkerAudioUrl(raw) {
     const s = String(raw || '').trim();
     if (!s) return '';
-    if (/^https?:\/\//i.test(s) || s.startsWith('/api/audio/')) return s;
+    if (/^https?:\/\//i.test(s) || s.startsWith('/media/')) return s;
     let clean = s.replace(/^\/+/, '');
-    if (clean.startsWith('media/')) clean = clean.slice('media/'.length);
-    return '/api/audio/' + clean.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+    if (clean.startsWith('api/audio/')) clean = clean.slice('api/audio/'.length);
+    else if (clean.startsWith('media/')) clean = clean.slice('media/'.length);
+    return '/media/' + clean.split('/').filter(Boolean).map(encodeURIComponent).join('/');
   }
 
   window.duburiAudioUrl = toWorkerAudioUrl;

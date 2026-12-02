@@ -399,3 +399,7 @@ create policy "Bookmarks self access"
 -- v75: Member-Only Login Gate & Per-Content Private User Access Control
 alter table public.writings add column if not exists access_level text not null default 'members';
 alter table public.writings add column if not exists allowed_users jsonb not null default '[]'::jsonb;
+
+-- v80: Per-Language Writing Audio URLs (relative /media/audio/... paths)
+alter table public.writings add column if not exists audio_url text not null default '';
+alter table public.writings add column if not exists alt_audio_url text not null default '';

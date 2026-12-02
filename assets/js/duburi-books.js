@@ -386,7 +386,7 @@
         if (imgTok && isSafeBookImageUrl(imgTok.url)) {
           return (
             '<figure class="book-inline-figure book-inline-figure--' + escHtml(imgTok.align) + '" style="width:' + imgTok.size + '%;">' +
-              '<img src="' + escHtml(imgTok.url) + '" loading="lazy" decoding="async" draggable="false" alt="' + escHtml(imgTok.caption || 'Book illustration') + '">' +
+              '<img data-lazy-src="' + escHtml(imgTok.url) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" decoding="async" draggable="false" alt="' + escHtml(imgTok.caption || 'Book illustration') + '">' +
               (imgTok.caption ? '<figcaption>' + escHtml(imgTok.caption) + '</figcaption>' : '') +
             '</figure>'
           );
@@ -596,6 +596,17 @@
       cover_author: String(bookPayload.cover_author || '').trim(),
       category: String(bookPayload.category || 'Reflections').trim() || 'Reflections',
       formatting: sanitizeBookFormatting(bookPayload.formatting),
+      audio_chapters: Array.isArray(bookPayload.audio_chapters)
+        ? bookPayload.audio_chapters
+            .filter(c => c && String(c.audio_url || '').trim())
+            .map((c, i) => ({
+              id: c.id || ('ch-' + (i + 1)),
+              title: String(c.title || ('Chapter ' + (i + 1))).trim(),
+              start_page: Math.max(1, parseInt(c.start_page, 10) || 1),
+              audio_url: String(c.audio_url || '').trim()
+            }))
+            .sort((a, b) => a.start_page - b.start_page)
+        : (idx >= 0 && Array.isArray(list[idx].audio_chapters) ? list[idx].audio_chapters : []),
       featured: bookPayload.featured !== undefined ? Boolean(bookPayload.featured) : (idx >= 0 ? Boolean(list[idx].featured) : true),
       access_level: bookPayload.access_level === 'private' ? 'private' : (bookPayload.access_level === 'members' ? 'members' : (idx >= 0 && list[idx].access_level === 'private' ? 'private' : 'members')),
       allowed_users: bookPayload.allowed_users !== undefined ? normalizeBookAllowedUsers(bookPayload.allowed_users) : (idx >= 0 ? normalizeBookAllowedUsers(list[idx].allowed_users) : []),
@@ -633,14 +644,18 @@
     return { source: 'local' };
   }
 
-  async function apiUploadBookCover(file) {
+  async function apiUploadBookMedia(file, opts) {
     validateAvifWebpFile(file);
+    const o = opts && typeof opts === 'object' ? opts : {};
+    const folder = o.folder || 'covers';
+    const slug = makeSlug(o.slug || 'duburi-book');
 
-    // Attempt Cloudflare R2 upload via /api/media/upload?folder=books first
     try {
       const fd = new FormData();
       fd.append('file', file);
-      fd.append('folder', 'books');
+      fd.append('folder', folder);
+      fd.append('slug', slug);
+      if (o.pageNumber) fd.append('page_number', String(o.pageNumber));
       const res = await fetch('/api/media/upload', {
         method: 'POST',
         headers: workerAuthHeaders(),
@@ -668,6 +683,77 @@
       reader.onerror = function () { reject(new Error('Could not read cover image file.')); };
       reader.readAsDataURL(file);
     });
+  }
+
+  async function apiUploadBookCover(file, opts) {
+    return apiUploadBookMedia(file, Object.assign({ folder: 'covers' }, opts || {}));
+  }
+
+  async function apiUploadBookAudio(file, slugHint, chNum) {
+    if (!file) throw new Error('No audio file selected.');
+    const mime = String(file.type || '').toLowerCase();
+    const name = String(file.name || '').toLowerCase();
+    const ok =
+      mime === 'audio/mpeg' || mime === 'audio/mp3' || mime === 'audio/mp4' || mime === 'audio/x-m4a' || mime === 'audio/m4a' ||
+      name.endsWith('.mp3') || name.endsWith('.m4a');
+    if (!ok) throw new Error('Only .mp3 or .m4a audio files are allowed.');
+    if (file.size > 50 * 1024 * 1024) throw new Error('Audio file exceeds 50 MB limit.');
+
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'audio');
+      fd.append('slug', makeSlug(slugHint || 'book'));
+      fd.append('lang', 'ch' + (parseInt(chNum, 10) || 1));
+      const res = await fetch('/api/media/upload', {
+        method: 'POST',
+        headers: workerAuthHeaders(),
+        body: fd
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (res.ok && data && data.ok && data.url) {
+          return { source: 'r2', url: data.url };
+        }
+        if (res.status === 401 || res.status === 503) {
+          throw new Error(data.error || 'Set your Worker Admin Token to upload audio to R2.');
+        }
+        if (!res.ok) throw new Error(data.error || 'R2 audio upload failed.');
+      }
+    } catch (err) {
+      if (err && /Token|R2|Unsupported|limit|Unauthorized/i.test(err.message)) throw err;
+    }
+
+    if (file.size <= 3.5 * 1024 * 1024) {
+      const dataUrl = await new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function () { resolve(String(reader.result || '')); };
+        reader.onerror = function () { reject(new Error('Could not read audio file.')); };
+        reader.readAsDataURL(file);
+      });
+      return { source: 'local', url: dataUrl };
+    }
+    return { source: 'local', url: URL.createObjectURL(file) };
+  }
+
+  function resolveBookAudioSrc(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^(?:https?:\/\/|blob:|data:audio\/)/i.test(s)) return s;
+    if (s.startsWith('/media/')) return s;
+    let clean = s.replace(/^\/+/, '');
+    if (clean.startsWith('api/audio/')) clean = clean.slice('api/audio/'.length);
+    else if (clean.startsWith('media/')) clean = clean.slice('media/'.length);
+    return '/media/' + clean.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+
+  function formatBookAudioTime(sec) {
+    const s = Number(sec);
+    if (!Number.isFinite(s) || s < 0) return '0:00';
+    const m = Math.floor(s / 60);
+    const r = Math.floor(s % 60);
+    return m + ':' + (r < 10 ? '0' : '') + r;
   }
 
   /* ========================================================================
@@ -1435,7 +1521,7 @@
           '<div class="book-page book-page--interior book-page--full-image' + sideClass + '" data-interior-page="' + pNum + '">' +
             '<button type="button" class="book-dogear-btn' + (folded ? ' is-folded' : '') + '" data-dogear-page="' + pNum + '" aria-pressed="' + folded + '" aria-label="Fold dog-ear bookmark on page ' + pNum + '" title="' + (folded ? 'Remove dog-ear' : 'Fold corner to bookmark page') + '"></button>' +
             '<div class="book-full-img-stage">' +
-              '<img class="book-full-img ' + fitCls + '" src="' + escHtml(pageObj.full_image_url) + '" style="width:' + sc + '%;height:' + sc + '%;" draggable="false" alt="Page ' + pNum + ' illustration">' +
+              '<img class="book-full-img ' + fitCls + '" data-lazy-src="' + escHtml(pageObj.full_image_url) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" decoding="async" style="width:' + sc + '%;height:' + sc + '%;" draggable="false" alt="Page ' + pNum + ' illustration">' +
             '</div>' +
           '</div>'
         );
@@ -1674,6 +1760,291 @@
       }
 
       updateStacksAndChrome(currentPos);
+      hydrateBookImagesNear(currentPos);
+      if (typeof syncBookChapterAudioForPosition === 'function') {
+        syncBookChapterAudioForPosition(currentPos);
+      }
+    }
+
+    // Smart Lazy-Loader: Loads ONLY current spread + preloads next 2 pages (plus 1 prev for instant back-turn)
+    function getCurrentVisiblePageBounds(pos) {
+      if (isMobile) {
+        const pg = allPages[pos];
+        const pNum = (pg && pg.type === 'interior') ? pg.pageNumber : (pos === 0 ? 0 : interiorPages.length + 1);
+        return { minPage: Math.max(1, pNum - 1), maxPage: Math.min(interiorPages.length, pNum + 2), activePage: pNum };
+      }
+      if (pos <= 0) {
+        return { minPage: 1, maxPage: Math.min(interiorPages.length, 2), activePage: 0 };
+      }
+      const leftPg = desktopLeaves[pos - 1] ? desktopLeaves[pos - 1].back : null;
+      const rightPg = desktopLeaves[pos] ? desktopLeaves[pos].front : null;
+      const pL = leftPg && leftPg.pageNumber ? leftPg.pageNumber : 1;
+      const pR = rightPg && rightPg.pageNumber ? rightPg.pageNumber : pL;
+      return {
+        minPage: Math.max(1, pL - 1),
+        maxPage: Math.min(interiorPages.length, pR + 2),
+        activePage: pL
+      };
+    }
+
+    function hydrateBookImagesNear(pos) {
+      const bounds = getCurrentVisiblePageBounds(pos);
+      stageEl.querySelectorAll('[data-interior-page]').forEach(function (pgEl) {
+        const pNum = parseInt(pgEl.getAttribute('data-interior-page'), 10);
+        if (!Number.isFinite(pNum)) return;
+        if (pNum >= bounds.minPage && pNum <= bounds.maxPage) {
+          pgEl.querySelectorAll('img[data-lazy-src]').forEach(function (img) {
+            const realSrc = img.getAttribute('data-lazy-src');
+            if (realSrc) {
+              img.setAttribute('src', realSrc);
+              img.removeAttribute('data-lazy-src');
+            }
+          });
+        }
+      });
+    }
+
+    // ---- BOOK CHAPTER-BY-CHAPTER FLOATING AUDIO CONTROLLER ----
+    const bookChapters = (Array.isArray(book.audio_chapters) ? book.audio_chapters : [])
+      .filter(c => c && String(c.audio_url || '').trim())
+      .map((c, idx) => ({
+        id: String(c.id || ('ch-' + (idx + 1))),
+        title: String(c.title || ('Chapter ' + (idx + 1))).trim(),
+        start_page: Math.max(1, parseInt(c.start_page, 10) || 1),
+        audio_url: resolveBookAudioSrc(c.audio_url)
+      }))
+      .sort((a, b) => a.start_page - b.start_page);
+
+    let syncBookChapterAudioForPosition = null;
+    const prevBookAudDock = document.getElementById('duburi-book-float-audio');
+    if (prevBookAudDock) prevBookAudDock.remove();
+
+    if (bookChapters.length > 0) {
+      const AUDIO_PROG_KEY = 'duburi_book_audio_prog_v80';
+      const SPEEDS = [1, 1.25, 1.5];
+      let bSpeedIdx = 0;
+      let bExpanded = false;
+      let activeChapterIdx = 0;
+      let pendingRestoreTime = 0;
+
+      try {
+        const allProg = JSON.parse(localStorage.getItem(AUDIO_PROG_KEY) || '{}') || {};
+        const saved = allProg[book.slug];
+        if (saved && typeof saved === 'object') {
+          const spIdx = SPEEDS.indexOf(Number(saved.speed));
+          if (spIdx >= 0) bSpeedIdx = spIdx;
+          const foundIdx = bookChapters.findIndex(c => c.id === saved.chapterId);
+          if (foundIdx >= 0) {
+            activeChapterIdx = foundIdx;
+            pendingRestoreTime = Math.max(0, Number(saved.time) || 0);
+          }
+        }
+      } catch (_) {}
+
+      const saveBookAudioProgress = function () {
+        if (!bAudEl || !bookChapters[activeChapterIdx]) return;
+        try {
+          const allProg = JSON.parse(localStorage.getItem(AUDIO_PROG_KEY) || '{}') || {};
+          allProg[book.slug] = {
+            chapterId: bookChapters[activeChapterIdx].id,
+            time: Math.floor(bAudEl.currentTime || 0),
+            speed: SPEEDS[bSpeedIdx],
+            updatedAt: Date.now()
+          };
+          localStorage.setItem(AUDIO_PROG_KEY, JSON.stringify(allProg));
+        } catch (_) {}
+      };
+
+      const bDock = document.createElement('div');
+      bDock.id = 'duburi-book-float-audio';
+      bDock.className = 'duburi-audio-dock duburi-audio-dock--book';
+      bDock.innerHTML =
+        '<button type="button" id="bdfa-fab" class="dfa-fab" aria-label="Listen to book chapter audio" title="Listen to Chapter Audio">' +
+          '<span class="dfa-fab__ic" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>' +
+          '</span>' +
+          '<span class="dfa-fab__label">Listen</span>' +
+          '<span class="dfa-fab__pulse" aria-hidden="true"></span>' +
+        '</button>' +
+        '<div id="bdfa-panel" class="dfa-panel" hidden>' +
+          '<div class="dfa-panel__top">' +
+            '<div class="dfa-panel__meta">' +
+              '<span id="bdfa-kicker" class="dfa-panel__kicker">Chapter Audio</span>' +
+              '<span id="bdfa-title" class="dfa-panel__title"></span>' +
+            '</div>' +
+            '<button type="button" id="bdfa-min" class="dfa-icon-btn" aria-label="Minimize audio player" title="Minimize">&minus;</button>' +
+          '</div>' +
+          '<div class="dfa-panel__seek">' +
+            '<input id="bdfa-range" class="dfa-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Chapter audio seek">' +
+            '<div class="dfa-times">' +
+              '<span id="bdfa-cur">0:00</span>' +
+              '<span id="bdfa-dur">0:00</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="dfa-panel__ctrls">' +
+            (bookChapters.length > 1 ? '<button type="button" id="bdfa-prev" class="dfa-icon-btn" aria-label="Previous chapter" title="Previous chapter">&lsaquo;</button>' : '') +
+            '<button type="button" id="bdfa-play" class="dfa-play-btn" aria-label="Play or pause">&#9654;</button>' +
+            (bookChapters.length > 1 ? '<button type="button" id="bdfa-next" class="dfa-icon-btn" aria-label="Next chapter" title="Next chapter">&rsaquo;</button>' : '') +
+            '<button type="button" id="bdfa-speed" class="dfa-speed-btn" aria-label="Playback speed">' + SPEEDS[bSpeedIdx] + 'x</button>' +
+          '</div>' +
+          '<audio id="bdfa-audio" preload="metadata"></audio>' +
+        '</div>';
+      document.body.appendChild(bDock);
+
+      const bAudEl = bDock.querySelector('#bdfa-audio');
+      const bFab = bDock.querySelector('#bdfa-fab');
+      const bPanel = bDock.querySelector('#bdfa-panel');
+      const bPlayBtn = bDock.querySelector('#bdfa-play');
+      const bSpeedBtn = bDock.querySelector('#bdfa-speed');
+      const bMinBtn = bDock.querySelector('#bdfa-min');
+      const bPrevCh = bDock.querySelector('#bdfa-prev');
+      const bNextCh = bDock.querySelector('#bdfa-next');
+      const bRange = bDock.querySelector('#bdfa-range');
+      const bCur = bDock.querySelector('#bdfa-cur');
+      const bDur = bDock.querySelector('#bdfa-dur');
+      const bTitle = bDock.querySelector('#bdfa-title');
+      const bKicker = bDock.querySelector('#bdfa-kicker');
+
+      function resolveChapterIndexForPage(pageNum) {
+        if (!pageNum || pageNum < bookChapters[0].start_page) return 0;
+        let matchIdx = 0;
+        for (let i = 0; i < bookChapters.length; i++) {
+          if (bookChapters[i].start_page <= pageNum) matchIdx = i;
+        }
+        return matchIdx;
+      }
+
+      function syncBookAudioUI() {
+        const playing = Boolean(bAudEl && !bAudEl.paused && !bAudEl.ended);
+        const ch = bookChapters[activeChapterIdx] || bookChapters[0];
+        bDock.classList.toggle('is-playing', playing);
+        bDock.classList.toggle('is-expanded', bExpanded);
+        if (bFab) bFab.hidden = bExpanded;
+        if (bPanel) bPanel.hidden = !bExpanded;
+        if (bTitle && ch) bTitle.textContent = ch.title;
+        if (bKicker && ch) bKicker.textContent = 'From Page ' + ch.start_page + (bookChapters.length > 1 ? (' · ' + (activeChapterIdx + 1) + '/' + bookChapters.length) : '');
+        if (bPlayBtn) {
+          bPlayBtn.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
+          bPlayBtn.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio');
+        }
+        if (bPrevCh) bPrevCh.disabled = activeChapterIdx <= 0;
+        if (bNextCh) bNextCh.disabled = activeChapterIdx >= bookChapters.length - 1;
+      }
+
+      function loadBookChapter(idx, autoPlay, restoreSec) {
+        const clamped = Math.max(0, Math.min(bookChapters.length - 1, idx));
+        const ch = bookChapters[clamped];
+        if (!ch || !bAudEl) return;
+        const srcChanged = activeChapterIdx !== clamped || bAudEl.getAttribute('src') !== ch.audio_url;
+        activeChapterIdx = clamped;
+        if (srcChanged) {
+          bAudEl.pause();
+          bAudEl.setAttribute('src', ch.audio_url);
+          bAudEl.playbackRate = SPEEDS[bSpeedIdx];
+          if (bRange) bRange.value = '0';
+          if (bCur) bCur.textContent = '0:00';
+          if (bDur) bDur.textContent = '0:00';
+          if (restoreSec && restoreSec > 0) {
+            pendingRestoreTime = restoreSec;
+          }
+        }
+        if (autoPlay) {
+          bAudEl.playbackRate = SPEEDS[bSpeedIdx];
+          bAudEl.play().catch(function () {});
+        }
+        syncBookAudioUI();
+        saveBookAudioProgress();
+      }
+
+      syncBookChapterAudioForPosition = function (pos) {
+        const bounds = getCurrentVisiblePageBounds(pos);
+        const pageNum = bounds.activePage;
+        if (pageNum < 1) return;
+        const nextIdx = resolveChapterIndexForPage(pageNum);
+        if (nextIdx !== activeChapterIdx) {
+          const wasPlaying = Boolean(bAudEl && !bAudEl.paused && !bAudEl.ended);
+          loadBookChapter(nextIdx, wasPlaying, 0);
+        }
+      };
+
+      const initBounds = getCurrentVisiblePageBounds(currentPos);
+      const pageChIdx = initBounds.activePage >= 1 ? resolveChapterIndexForPage(initBounds.activePage) : activeChapterIdx;
+      loadBookChapter(pageChIdx, false, pageChIdx === activeChapterIdx ? pendingRestoreTime : 0);
+
+      if (bFab) {
+        bFab.addEventListener('click', function () {
+          const bounds = getCurrentVisiblePageBounds(currentPos);
+          const targetIdx = bounds.activePage >= 1 ? resolveChapterIndexForPage(bounds.activePage) : activeChapterIdx;
+          bExpanded = true;
+          loadBookChapter(targetIdx, true, 0);
+        });
+      }
+      if (bMinBtn) {
+        bMinBtn.addEventListener('click', function () {
+          bExpanded = false;
+          syncBookAudioUI();
+        });
+      }
+      if (bPlayBtn && bAudEl) {
+        bPlayBtn.addEventListener('click', function () {
+          if (bAudEl.paused) {
+            bAudEl.playbackRate = SPEEDS[bSpeedIdx];
+            bAudEl.play().catch(function () {});
+          } else {
+            bAudEl.pause();
+          }
+        });
+      }
+      if (bPrevCh) bPrevCh.addEventListener('click', function () { loadBookChapter(activeChapterIdx - 1, !bAudEl.paused, 0); });
+      if (bNextCh) bNextCh.addEventListener('click', function () { loadBookChapter(activeChapterIdx + 1, !bAudEl.paused, 0); });
+      if (bSpeedBtn && bAudEl) {
+        bSpeedBtn.addEventListener('click', function () {
+          bSpeedIdx = (bSpeedIdx + 1) % SPEEDS.length;
+          const spd = SPEEDS[bSpeedIdx];
+          bAudEl.playbackRate = spd;
+          bSpeedBtn.textContent = spd + 'x';
+          saveBookAudioProgress();
+        });
+      }
+      if (bRange && bAudEl) {
+        bRange.addEventListener('input', function () {
+          if (Number.isFinite(bAudEl.duration) && bAudEl.duration > 0) {
+            bAudEl.currentTime = (Number(bRange.value) / 1000) * bAudEl.duration;
+          }
+        });
+      }
+      if (bAudEl) {
+        let lastSaveSec = -1;
+        bAudEl.addEventListener('loadedmetadata', function () {
+          if (bDur) bDur.textContent = formatBookAudioTime(bAudEl.duration);
+          if (pendingRestoreTime > 0 && Number.isFinite(bAudEl.duration) && pendingRestoreTime < bAudEl.duration - 2) {
+            bAudEl.currentTime = pendingRestoreTime;
+            pendingRestoreTime = 0;
+          }
+        });
+        bAudEl.addEventListener('timeupdate', function () {
+          if (bCur) bCur.textContent = formatBookAudioTime(bAudEl.currentTime);
+          if (Number.isFinite(bAudEl.duration) && bAudEl.duration > 0) {
+            if (bDur) bDur.textContent = formatBookAudioTime(bAudEl.duration);
+            if (bRange) bRange.value = String(Math.round((bAudEl.currentTime / bAudEl.duration) * 1000));
+          }
+          const sec = Math.floor(bAudEl.currentTime || 0);
+          if (Math.abs(sec - lastSaveSec) >= 3) {
+            lastSaveSec = sec;
+            saveBookAudioProgress();
+          }
+        });
+        bAudEl.addEventListener('play', syncBookAudioUI);
+        bAudEl.addEventListener('pause', function () { syncBookAudioUI(); saveBookAudioProgress(); });
+        bAudEl.addEventListener('ended', function () {
+          if (activeChapterIdx + 1 < bookChapters.length) {
+            loadBookChapter(activeChapterIdx + 1, true, 0);
+          } else {
+            syncBookAudioUI();
+            saveBookAudioProgress();
+          }
+        });
+      }
     }
 
     // ======================================================================
@@ -2495,6 +2866,7 @@
     let editingBookId = null;
     // Each page: { id, page_type:'text'|'image', content_en, content_bn, full_image_url, full_image_fit, full_image_scale, activeTab:'en'|'bn', previewMode:false }
     let editingPages = [];
+    let editingAudioChapters = []; // [{ id, title, start_page, audio_url }]
     let currentCoverUrl = '';
     let bkAccessLevel = 'members';
     let bkAllowedUsers = [];
@@ -2803,7 +3175,54 @@
       );
     }
 
-    function renderPagesEditor() {
+    function renderAudioChaptersEditor() {
+      const chHost = document.getElementById('bk-chapters-list');
+      const countPill = document.getElementById('bk-chapters-count-pill');
+      if (countPill) {
+        countPill.textContent = '(' + editingAudioChapters.length + (editingAudioChapters.length === 1 ? ' chapter)' : ' chapters)');
+      }
+      if (!chHost) return;
+      if (!editingAudioChapters.length) {
+        chHost.innerHTML = '<div class="qb-empty">No chapter audio added yet. Click <strong>+ Add Chapter Audio</strong> to upload <code>.mp3</code> / <code>.m4a</code> narration for specific pages.</div>';
+        return;
+      }
+
+      chHost.innerHTML = editingAudioChapters.map(function (ch, idx) {
+        const hasUrl = Boolean(String(ch.audio_url || '').trim());
+        const resSrc = resolveBookAudioSrc(ch.audio_url);
+        return (
+          '<div class="bk-chapter-row" data-bch-idx="' + idx + '">' +
+            '<div class="bk-chapter-row__top">' +
+              '<span class="book-page-editor-card__num">Chapter ' + (idx + 1) + '</span>' +
+              '<button type="button" class="qb-icon-btn qb-icon-btn--del" data-bch-del="' + idx + '" title="Remove chapter" aria-label="Remove chapter">&times;</button>' +
+            '</div>' +
+            '<div class="form-grid form-grid--2">' +
+              '<div class="field">' +
+                '<label>Chapter Number / Title</label>' +
+                '<input type="text" value="' + escHtml(ch.title || '') + '" placeholder="e.g., Chapter 1 — The Surface" data-bch-title="' + idx + '">' +
+              '</div>' +
+              '<div class="field">' +
+                '<label>Starting Page Number</label>' +
+                '<input type="number" min="1" max="999" value="' + escHtml(ch.start_page || 1) + '" data-bch-page="' + idx + '">' +
+              '</div>' +
+            '</div>' +
+            '<div class="audio-upload-box audio-upload-box--nested">' +
+              '<div class="upload-pill-row">' +
+                '<label class="studio-btn studio-btn--primary" style="cursor:pointer;">' +
+                  '<span>' + (hasUrl ? 'Replace .mp3 / .m4a' : 'Upload .mp3 / .m4a') + '</span>' +
+                  '<input type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" data-bch-file="' + idx + '" hidden>' +
+                '</label>' +
+                (hasUrl ? '<button type="button" class="studio-btn studio-btn--subtle" data-bch-clear="' + idx + '">Remove Audio</button>' : '') +
+              '</div>' +
+              '<input type="text" value="' + escHtml(ch.audio_url || '') + '" placeholder="/media/audio/... (auto-filled on upload)" data-bch-url="' + idx + '">' +
+              (hasUrl ? '<div class="audio-preview-wrap"><audio controls preload="metadata" src="' + escHtml(resSrc) + '"></audio></div>' : '') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+        function renderPagesEditor() {
       if (!pagesHost) return;
       const countLbl = document.getElementById('book-pages-count-label');
       if (countLbl) {
@@ -2918,7 +3337,10 @@
 
       // Apply current book spacing vars to any open Live Preview boxes
       const curFmt = readBookEditorFormatting();
-      pagesHost.querySelectorAll('.book-page-preview-body').forEach(el => applyBookFormattingVars(el, curFmt));
+      pagesHost.querySelectorAll('.book-page-preview-body').forEach(el => {
+        applyBookFormattingVars(el, curFmt);
+        el.querySelectorAll('img[data-lazy-src]').forEach(img => { img.src = img.getAttribute('data-lazy-src'); img.removeAttribute('data-lazy-src'); });
+      });
     }
 
     function updateBookCoverPreview() {
@@ -2990,6 +3412,14 @@
         const spPanel = document.getElementById('bk-spacing-panel');
         if (spPanel) spPanel.open = Boolean(sanitizeBookFormatting(b.formatting));
 
+        editingAudioChapters = Array.isArray(b.audio_chapters)
+          ? b.audio_chapters.map((c, i) => ({
+              id: c.id || ('ch-' + (i + 1)),
+              title: c.title || ('Chapter ' + (i + 1)),
+              start_page: Math.max(1, parseInt(c.start_page, 10) || 1),
+              audio_url: c.audio_url || ''
+            }))
+          : [];
         editingPages = pgs.length
           ? pgs.map(p => ({
               id: p.id || '',
@@ -3029,11 +3459,13 @@
         setBookSpacingInputs(null);
         const spPanel = document.getElementById('bk-spacing-panel');
         if (spPanel) spPanel.open = false;
+        editingAudioChapters = [];
         editingPages = [{ id: '', page_type: 'text', content_en: '', content_bn: '', full_image_url: '', full_image_fit: 'cover', full_image_scale: 100, activeTab: 'en', previewMode: false }];
       }
 
       updateBookCoverPreview();
       renderPagesEditor();
+      renderAudioChaptersEditor();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -3139,6 +3571,151 @@
       if (lastTa) lastTa.focus();
     });
 
+    // Bulk Illustrated / Manga Pages Upload (.avif / .webp multi-select -> books/{slug}/page-{N}.avif)
+    const bulkPagesIn = document.getElementById('bk-bulk-pages-file');
+    const bulkStatusEl = document.getElementById('bk-bulk-status');
+    const bulkLblEl = document.getElementById('bk-bulk-upload-label');
+    if (bulkPagesIn) {
+      bulkPagesIn.addEventListener('change', async function () {
+        const rawList = Array.from(bulkPagesIn.files || []);
+        bulkPagesIn.value = '';
+        if (!rawList.length) return;
+
+        rawList.sort(function (a, b) {
+          return String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' });
+        });
+
+        try {
+          rawList.forEach(validateAvifWebpFile);
+        } catch (err) {
+          showToast(err.message || 'Only .avif and .webp images are allowed.', true);
+          return;
+        }
+
+        const isOnlyBlankFirst =
+          editingPages.length === 1 &&
+          editingPages[0].page_type === 'text' &&
+          !String(editingPages[0].content_en || '').trim() &&
+          !String(editingPages[0].content_bn || '').trim();
+        if (isOnlyBlankFirst) editingPages = [];
+
+        const slugHint = document.getElementById('bk-slug')?.value || document.getElementById('bk-title-en')?.value || 'book';
+        let uploadedCount = 0;
+        if (bulkStatusEl) {
+          bulkStatusEl.hidden = false;
+          bulkStatusEl.textContent = 'Uploading 1 of ' + rawList.length + ' pages to R2...';
+        }
+        if (bulkLblEl) bulkLblEl.textContent = 'Uploading...';
+
+        try {
+          for (let i = 0; i < rawList.length; i++) {
+            const pageNum = editingPages.length + 1;
+            if (bulkStatusEl) {
+              bulkStatusEl.textContent = 'Uploading page ' + (i + 1) + ' of ' + rawList.length + ' (' + rawList[i].name + ')...';
+            }
+            const up = await apiUploadBookMedia(rawList[i], {
+              folder: 'books',
+              slug: slugHint,
+              pageNumber: pageNum
+            });
+            editingPages.push({
+              id: '',
+              page_type: 'image',
+              content_en: '',
+              content_bn: '',
+              full_image_url: up.url,
+              full_image_fit: 'cover',
+              full_image_scale: 100,
+              activeTab: 'en',
+              previewMode: false
+            });
+            uploadedCount++;
+          }
+          renderPagesEditor();
+          showToast('Uploaded ' + uploadedCount + ' illustrated page' + (uploadedCount === 1 ? '' : 's') + ' in order!');
+        } catch (err) {
+          renderPagesEditor();
+          showToast(err.message || 'Bulk page upload stopped with an error.', true);
+        } finally {
+          if (bulkStatusEl) bulkStatusEl.hidden = true;
+          if (bulkLblEl) bulkLblEl.innerHTML = '&#128247; Bulk Upload Pages (.avif / .webp)';
+        }
+      });
+    }
+
+    // Chapter-by-Chapter Book Audio Uploader Controls
+    document.getElementById('bk-add-chapter-btn')?.addEventListener('click', function () {
+      const nextNum = editingAudioChapters.length + 1;
+      const lastStart = editingAudioChapters.length ? (Number(editingAudioChapters[editingAudioChapters.length - 1].start_page) || 1) : 0;
+      editingAudioChapters.push({
+        id: 'ch-' + Date.now().toString(36) + '-' + nextNum,
+        title: 'Chapter ' + nextNum,
+        start_page: Math.max(1, lastStart + 1),
+        audio_url: ''
+      });
+      renderAudioChaptersEditor();
+    });
+
+    const chHostEl = document.getElementById('bk-chapters-list');
+    if (chHostEl) {
+      chHostEl.addEventListener('click', function (e) {
+        const delBtn = e.target.closest('[data-bch-del]');
+        if (delBtn) {
+          const idx = parseInt(delBtn.getAttribute('data-bch-del'), 10);
+          editingAudioChapters.splice(idx, 1);
+          renderAudioChaptersEditor();
+          return;
+        }
+        const clrBtn = e.target.closest('[data-bch-clear]');
+        if (clrBtn) {
+          const idx = parseInt(clrBtn.getAttribute('data-bch-clear'), 10);
+          if (editingAudioChapters[idx]) {
+            editingAudioChapters[idx].audio_url = '';
+            renderAudioChaptersEditor();
+          }
+        }
+      });
+
+      chHostEl.addEventListener('input', function (e) {
+        const tIn = e.target.closest('[data-bch-title]');
+        if (tIn) {
+          const idx = parseInt(tIn.getAttribute('data-bch-title'), 10);
+          if (editingAudioChapters[idx]) editingAudioChapters[idx].title = tIn.value;
+          return;
+        }
+        const pIn = e.target.closest('[data-bch-page]');
+        if (pIn) {
+          const idx = parseInt(pIn.getAttribute('data-bch-page'), 10);
+          if (editingAudioChapters[idx]) editingAudioChapters[idx].start_page = Math.max(1, parseInt(pIn.value, 10) || 1);
+          return;
+        }
+        const uIn = e.target.closest('[data-bch-url]');
+        if (uIn) {
+          const idx = parseInt(uIn.getAttribute('data-bch-url'), 10);
+          if (editingAudioChapters[idx]) editingAudioChapters[idx].audio_url = uIn.value.trim();
+        }
+      });
+
+      chHostEl.addEventListener('change', async function (e) {
+        const fIn = e.target.closest('[data-bch-file]');
+        if (!fIn) return;
+        const idx = parseInt(fIn.getAttribute('data-bch-file'), 10);
+        const f = fIn.files && fIn.files[0];
+        fIn.value = '';
+        if (!f || !editingAudioChapters[idx]) return;
+        const slugHint = document.getElementById('bk-slug')?.value || document.getElementById('bk-title-en')?.value || 'book';
+        showToast('Uploading chapter audio to R2...');
+        try {
+          const up = await apiUploadBookAudio(f, slugHint, idx + 1);
+          editingAudioChapters[idx].audio_url = up.url;
+          renderAudioChaptersEditor();
+          showToast(up.source === 'r2' ? ('Chapter audio uploaded: ' + up.url) : 'Chapter audio attached for preview!');
+        } catch (err) {
+          showToast(err.message || 'Chapter audio upload failed.', true);
+        }
+      });
+    }
+
     const coverUrlIn = document.getElementById('bk-cover-url');
     if (coverUrlIn) {
       coverUrlIn.addEventListener('input', function () {
@@ -3172,7 +3749,8 @@
         coverFileIn.value = '';
         if (!f) return;
         try {
-          const uploaded = await apiUploadBookCover(f);
+          const slugHint = document.getElementById('bk-slug')?.value || document.getElementById('bk-title-en')?.value || 'book';
+          const uploaded = await apiUploadBookMedia(f, { folder: 'covers', slug: slugHint });
           currentCoverUrl = uploaded.url;
           if (coverUrlIn) coverUrlIn.value = uploaded.url;
           updateBookCoverPreview();
@@ -3194,7 +3772,8 @@
       if (!pg) return;
 
       try {
-        const uploaded = await apiUploadBookCover(f);
+        const slugHint = document.getElementById('bk-slug')?.value || document.getElementById('bk-title-en')?.value || 'book';
+        const uploaded = await apiUploadBookMedia(f, { folder: 'books', slug: slugHint, pageNumber: req.idx + 1 });
         if (req.mode === 'full') {
           pg.full_image_url = uploaded.url;
           renderPagesEditor();
@@ -3589,6 +4168,14 @@
             cover_author: (document.getElementById('bk-cover-author')?.value || '').trim(),
             category: (document.getElementById('bk-category')?.value || 'Reflections').trim() || 'Reflections',
             formatting: readBookEditorFormatting(),
+            audio_chapters: editingAudioChapters
+              .filter(c => c && String(c.audio_url || '').trim())
+              .map((c, i) => ({
+                id: c.id || ('ch-' + (i + 1)),
+                title: String(c.title || ('Chapter ' + (i + 1))).trim(),
+                start_page: Math.max(1, parseInt(c.start_page, 10) || 1),
+                audio_url: String(c.audio_url || '').trim()
+              })),
             featured: document.getElementById('bk-featured-toggle') ? Boolean(document.getElementById('bk-featured-toggle').checked) : true,
             access_level: bkAccessLevel,
             allowed_users: bkAccessLevel === 'private' ? bkAllowedUsers.slice() : [],

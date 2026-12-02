@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=79">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=68">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=80">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=80">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -696,6 +696,30 @@
                       <div id="ed-word-stats" class="editor-word-stats">0 words &middot; 1 min read</div>
                     </div>
 
+                    <!-- PRIMARY LANGUAGE AUDIO UPLOAD (.mp3 / .m4a -> R2 /media/audio/...) -->
+                    <div class="studio-subpanel studio-subpanel--audio" id="ed-primary-audio-panel">
+                      <div class="studio-subpanel__head">
+                        <div>
+                          <div id="ed-primary-audio-title" class="studio-subpanel__title">English Audio Narration <span class="studio-subpanel__opt">(Optional &middot; .mp3 / .m4a)</span></div>
+                          <p class="studio-subpanel__desc">Attach a manual audio file for this language. Uploaded directly to R2 (<code>/media/audio/...</code>) and shown via the Listen player.</p>
+                        </div>
+                        <span id="ed-audio-pill" class="studio-subpanel__pill">No Audio</span>
+                      </div>
+                      <div class="audio-upload-box">
+                        <div class="upload-pill-row">
+                          <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
+                            <span id="ed-audio-upload-label">Upload .mp3 / .m4a Audio</span>
+                            <input id="ed-audio-file" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" hidden>
+                          </label>
+                          <button type="button" id="ed-audio-remove" class="studio-btn studio-btn--subtle" hidden>Remove Audio</button>
+                        </div>
+                        <input id="ed-audio-url" type="text" placeholder="/media/audio/... (auto-filled on upload or paste relative URL)">
+                        <div id="ed-audio-preview-wrap" class="audio-preview-wrap" hidden>
+                          <audio id="ed-audio-preview" controls preload="metadata"></audio>
+                        </div>
+                      </div>
+                    </div>
+
                     <!-- MANUAL BILINGUAL EDITION (ENGLISH & BANGLA) -->
                     <div class="studio-subpanel studio-subpanel--bilingual">
                       <div class="studio-subpanel__head">
@@ -746,6 +770,25 @@
                           <input id="ed-alt-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                           <textarea id="ed-alt-body" class="editor-textarea" placeholder="Write the full second-language edition here. Readers will be able to switch between English and বাংলা cleanly while reading."></textarea>
                           <div id="ed-alt-word-stats" class="editor-word-stats">0 words &middot; 1 min read</div>
+                        </div>
+
+                        <!-- SECOND LANGUAGE (বাংলা) AUDIO UPLOAD (.mp3 / .m4a -> R2 /media/audio/...) -->
+                        <div class="audio-upload-box audio-upload-box--nested">
+                          <div class="studio-subpanel__head" style="margin-bottom:0.35rem;">
+                            <label id="ed-alt-audio-label" for="ed-alt-audio-url" style="font-weight:700;">বাংলা Audio Narration (Optional &middot; .mp3 / .m4a)</label>
+                            <span id="ed-alt-audio-pill" class="studio-subpanel__pill">No Audio</span>
+                          </div>
+                          <div class="upload-pill-row">
+                            <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
+                              <span id="ed-alt-audio-upload-label">Upload .mp3 / .m4a Audio</span>
+                              <input id="ed-alt-audio-file" type="file" accept=".mp3,.m4a,audio/mpeg,audio/mp4,audio/x-m4a" hidden>
+                            </label>
+                            <button type="button" id="ed-alt-audio-remove" class="studio-btn studio-btn--subtle" hidden>Remove Audio</button>
+                          </div>
+                          <input id="ed-alt-audio-url" type="text" placeholder="/media/audio/... (auto-filled on upload or paste relative URL)">
+                          <div id="ed-alt-audio-preview-wrap" class="audio-preview-wrap" hidden>
+                            <audio id="ed-alt-audio-preview" controls preload="metadata"></audio>
+                          </div>
                         </div>
                       </div>
                     </div>
@@ -950,7 +993,7 @@
                                 <input id="bk-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                               </label>
                             </div>
-                            <input id="bk-cover-url" type="text" placeholder="Or paste .avif / .webp URL (e.g., /media/books/...)" style="margin-top:0.35rem;">
+                            <input id="bk-cover-url" type="text" placeholder="Or paste .avif / .webp URL (e.g., /media/covers/...)" style="margin-top:0.35rem;">
 
                             <div class="bk-cover-text-box">
                               <div class="bk-cover-text-box__head">
@@ -1025,10 +1068,29 @@
                             <div class="studio-subpanel__title">Manual Book Pages <span id="book-pages-count-label" class="studio-subpanel__opt">(1 manual page)</span></div>
                             <p class="studio-subpanel__desc">Write each physical page manually. Front &amp; Back Covers are generated automatically from your title, author, and cover image.</p>
                           </div>
-                          <button type="button" id="bk-add-page-btn" class="studio-btn studio-btn--primary">+ Add Page</button>
+                          <div class="book-pages-mgr__btns">
+                            <label class="studio-btn studio-btn--subtle" style="cursor:pointer;" title="Select multiple .avif or .webp pages to upload to R2 in order">
+                              <span id="bk-bulk-upload-label">&#128247; Bulk Upload Pages (.avif / .webp)</span>
+                              <input id="bk-bulk-pages-file" type="file" multiple accept=".avif,.webp,image/avif,image/webp" hidden>
+                            </label>
+                            <button type="button" id="bk-add-page-btn" class="studio-btn studio-btn--primary">+ Add Page</button>
+                          </div>
                         </div>
+                        <div id="bk-bulk-status" class="upload-note" hidden></div>
 
                         <div id="book-pages-list" style="display:flex;flex-direction:column;gap:1.15rem;"></div>
+                      </div>
+
+                      <!-- CHAPTER-BY-CHAPTER BOOK AUDIO UPLOADER (R2 /media/audio/...) -->
+                      <div id="bk-audio-chapters-panel" class="studio-subpanel studio-subpanel--audio">
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Book Audio Chapters <span id="bk-chapters-count-pill" class="studio-subpanel__opt">(0 chapters)</span></div>
+                            <p class="studio-subpanel__desc">Attach chapter-by-chapter <code>.mp3</code> / <code>.m4a</code> audio stored in R2 (<code>/media/audio/...</code>). The Book Reader automatically switches chapters as readers turn pages.</p>
+                          </div>
+                          <button type="button" id="bk-add-chapter-btn" class="studio-btn studio-btn--primary">+ Add Chapter Audio</button>
+                        </div>
+                        <div id="bk-chapters-list" class="bk-chapters-list"></div>
                       </div>
 
                       <!-- BOOK-WIDE CUSTOM SPACING & INDENTATION (OPTIONAL) -->
@@ -1472,8 +1534,8 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=79" defer></script>
-  <script src="assets/js/duburi-writings.js?v=79" defer></script>
-  <script src="assets/js/duburi-books.js?v=79" defer></script>
+  <script src="assets/js/duburi-v45.js?v=80" defer></script>
+  <script src="assets/js/duburi-writings.js?v=80" defer></script>
+  <script src="assets/js/duburi-books.js?v=80" defer></script>
 </body>
 </html>

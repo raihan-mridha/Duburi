@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS books (
   cover_author TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL DEFAULT 'Reflections',
   formatting TEXT NOT NULL DEFAULT '',
+  audio_chapters TEXT NOT NULL DEFAULT '[]',
   featured INTEGER NOT NULL DEFAULT 0,
   access_level TEXT NOT NULL DEFAULT 'members',
   allowed_users TEXT NOT NULL DEFAULT '[]',

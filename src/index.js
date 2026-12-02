@@ -40,6 +40,24 @@ const AUDIO_EXT_TO_MIME = {
   flac: 'audio/flac'
 };
 
+const MEDIA_EXT_TO_MIME = Object.assign(
+  {
+    avif: 'image/avif',
+    webp: 'image/webp'
+  },
+  AUDIO_EXT_TO_MIME
+);
+
+function inferMediaContentType(key, metaContentType) {
+  const m = String(metaContentType || '').split(';')[0].trim().toLowerCase();
+  if (m && m !== 'application/octet-stream') {
+    return m === 'audio/mp3' ? 'audio/mpeg' : m;
+  }
+  const extMatch = String(key || '').toLowerCase().match(/\.([a-z0-9]+)$/);
+  const ext = extMatch ? extMatch[1] : '';
+  return MEDIA_EXT_TO_MIME[ext] || 'application/octet-stream';
+}
+
 const BLOCKED_STATIC_PATHS = [
   '/src/',
   '/.git/',
@@ -253,6 +271,7 @@ async function ensureSchema(db) {
       cover_author TEXT NOT NULL DEFAULT '',
       category TEXT NOT NULL DEFAULT 'Reflections',
       formatting TEXT NOT NULL DEFAULT '',
+      audio_chapters TEXT NOT NULL DEFAULT '[]',
       featured INTEGER NOT NULL DEFAULT 0,
       access_level TEXT NOT NULL DEFAULT 'members',
       allowed_users TEXT NOT NULL DEFAULT '[]',
@@ -304,6 +323,7 @@ async function ensureSchema(db) {
     `ALTER TABLE books ADD COLUMN cover_author TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN category TEXT NOT NULL DEFAULT 'Reflections'`,
     `ALTER TABLE books ADD COLUMN formatting TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE books ADD COLUMN audio_chapters TEXT NOT NULL DEFAULT '[]'`,
     `ALTER TABLE books ADD COLUMN featured INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE books ADD COLUMN access_level TEXT NOT NULL DEFAULT 'members'`,
     `ALTER TABLE books ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
@@ -727,11 +747,15 @@ async function handleMediaUpload(request, env) {
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.MEDIA_BUCKET) return errorResponse('R2 bucket binding (MEDIA_BUCKET) is not connected.', 503, request);
 
+  const reqUrl = new URL(request.url);
   const contentTypeHeader = (request.headers.get('Content-Type') || '').toLowerCase();
   let fileBytes = null;
   let mime = '';
   let folder = 'covers';
   let baseName = 'asset';
+  let reqSlug = '';
+  let reqLang = '';
+  let reqPageNum = '';
 
   if (contentTypeHeader.includes('multipart/form-data')) {
     const formData = await request.formData();
@@ -739,11 +763,15 @@ async function handleMediaUpload(request, env) {
     if (!file || typeof file.arrayBuffer !== 'function') {
       return errorResponse('Missing "file" field in multipart form upload.', 400, request);
     }
-    const reqFolder = String(formData.get('folder') || 'covers').trim().toLowerCase();
+    const reqFolder = String(formData.get('folder') || reqUrl.searchParams.get('folder') || 'covers').trim().toLowerCase();
     if (['covers', 'inline', 'audio', 'podcasts', 'books'].includes(reqFolder)) folder = reqFolder;
+    reqSlug = String(formData.get('slug') || reqUrl.searchParams.get('slug') || '').trim();
+    reqLang = String(formData.get('lang') || reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
+    reqPageNum = String(formData.get('page_number') || formData.get('pageNumber') || reqUrl.searchParams.get('page_number') || '').trim();
+
     mime = String(file.type || '').toLowerCase();
     const rawName = String(file.name || 'asset');
-    baseName = makeSlug(rawName.replace(/\.[^.]+$/, ''), 'asset').slice(0, 42);
+    baseName = makeSlug(rawName.replace(/\.[^.]+$/, ''), 'asset').slice(0, 48);
     if (!mime || mime === 'application/octet-stream') {
       const lowerName = rawName.toLowerCase();
       if (lowerName.endsWith('.avif')) mime = 'image/avif';
@@ -759,10 +787,12 @@ async function handleMediaUpload(request, env) {
     fileBytes = await file.arrayBuffer();
   } else {
     mime = contentTypeHeader.split(';')[0].trim();
-    const url = new URL(request.url);
-    const reqFolder = (url.searchParams.get('folder') || 'covers').toLowerCase();
+    const reqFolder = (reqUrl.searchParams.get('folder') || 'covers').toLowerCase();
     if (['covers', 'inline', 'audio', 'podcasts', 'books'].includes(reqFolder)) folder = reqFolder;
-    baseName = makeSlug(url.searchParams.get('name') || 'asset', 'asset').slice(0, 42);
+    reqSlug = String(reqUrl.searchParams.get('slug') || '').trim();
+    reqLang = String(reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
+    reqPageNum = String(reqUrl.searchParams.get('page_number') || reqUrl.searchParams.get('pageNumber') || '').trim();
+    baseName = makeSlug(reqUrl.searchParams.get('name') || 'asset', 'asset').slice(0, 48);
     fileBytes = await request.arrayBuffer();
   }
 
@@ -789,16 +819,36 @@ async function handleMediaUpload(request, env) {
     );
   }
 
-  const key = `${folder}/${Date.now().toString(36)}-${baseName}.${ext}`;
-  const storedMime = isAudioUpload ? (AUDIO_EXT_TO_MIME[ext] || mime) : mime;
+  const cleanSlug = makeSlug(reqSlug || baseName, 'duburi').slice(0, 48);
+  const ts = Date.now();
+  let key = '';
+
+  if (isAudioUpload || folder === 'audio') {
+    const cleanLang = makeSlug(reqLang || 'en', 'en').slice(0, 16);
+    const audioFolder = folder === 'podcasts' ? 'podcasts' : 'audio';
+    key = `${audioFolder}/${cleanSlug}-${cleanLang}-${ts}.${ext}`;
+  } else if (folder === 'books') {
+    const pNum = parseInt(reqPageNum, 10);
+    if (Number.isFinite(pNum) && pNum >= 1) {
+      key = `books/${cleanSlug}/page-${pNum}.${ext}`;
+    } else {
+      key = `books/${cleanSlug}/${baseName}-${ts}.${ext}`;
+    }
+  } else if (folder === 'covers') {
+    key = `covers/${cleanSlug}-${ts}.${ext}`;
+  } else {
+    key = `${folder}/${cleanSlug}-${ts}.${ext}`;
+  }
+
+  const storedMime = isAudioUpload ? (AUDIO_EXT_TO_MIME[ext] || mime) : (MEDIA_EXT_TO_MIME[ext] || mime);
   await env.MEDIA_BUCKET.put(key, fileBytes, {
     httpMetadata: {
       contentType: storedMime,
-      cacheControl: 'public, max-age=31536000, immutable'
+      cacheControl: 'public, max-age=31536000'
     }
   });
 
-  const publicUrl = isAudioUpload ? ('/api/audio/' + encodeAudioKeyPath(key)) : ('/media/' + key);
+  const publicUrl = '/media/' + encodeAudioKeyPath(key);
   return jsonResponse(
     {
       ok: true,
@@ -815,38 +865,67 @@ async function handleMediaUpload(request, env) {
 async function handleMediaServe(request, env, key) {
   if (!env.MEDIA_BUCKET) return errorResponse('R2 bucket binding (MEDIA_BUCKET) is not connected.', 503, request);
 
-  const cleanKey = decodeURIComponent(key).replace(/^\/+/, '');
-  if (!cleanKey || cleanKey.includes('..')) {
+  let cleanKey = '';
+  try {
+    cleanKey = decodeURIComponent(String(key || '')).replace(/^\/+/, '');
+  } catch (_) {
+    return errorResponse('Invalid media key.', 400, request);
+  }
+  if (!cleanKey || cleanKey.includes('..') || cleanKey.includes('\\')) {
     return errorResponse('Invalid media key.', 400, request);
   }
 
-  const rangeHeader = request.headers.get('Range');
-  const object = rangeHeader
-    ? await env.MEDIA_BUCKET.get(cleanKey, { range: request.headers })
-    : await env.MEDIA_BUCKET.get(cleanKey);
+  const head = await env.MEDIA_BUCKET.head(cleanKey);
+  if (!head) {
+    return new Response('Media not found', {
+      status: 404,
+      headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Access-Control-Allow-Origin': '*' }
+    });
+  }
 
-  if (!object) {
+  const totalSize = Number(head.size) || 0;
+  const contentType = inferMediaContentType(cleanKey, head.httpMetadata && head.httpMetadata.contentType);
+  const headers = new Headers();
+  head.writeHttpMetadata(headers);
+  headers.set('Content-Type', contentType);
+  headers.set('Content-Disposition', 'inline');
+  headers.set('ETag', head.httpEtag);
+  headers.set('Accept-Ranges', 'bytes');
+  headers.set('Cache-Control', 'public, max-age=31536000');
+  headers.set('Access-Control-Allow-Origin', '*');
+  headers.set('Access-Control-Expose-Headers', 'Content-Length, Content-Range, Accept-Ranges, ETag');
+
+  if (request.method === 'HEAD') {
+    headers.set('Content-Length', String(totalSize));
+    return new Response(null, { status: 200, headers });
+  }
+
+  const rangeHeader = request.headers.get('Range');
+  if (rangeHeader) {
+    const parsedRange = parseHttpByteRange(rangeHeader, totalSize);
+    if (!parsedRange || parsedRange.invalid) {
+      headers.set('Content-Range', `bytes */${totalSize}`);
+      return new Response('Range Not Satisfiable', { status: 416, headers });
+    }
+
+    const rangedObj = await env.MEDIA_BUCKET.get(cleanKey, {
+      range: { offset: parsedRange.start, length: parsedRange.length }
+    });
+    if (!rangedObj) {
+      return new Response('Media not found', { status: 404 });
+    }
+
+    headers.set('Content-Range', `bytes ${parsedRange.start}-${parsedRange.end}/${totalSize}`);
+    headers.set('Content-Length', String(parsedRange.length));
+    return new Response(rangedObj.body, { status: 206, headers });
+  }
+
+  const fullObj = await env.MEDIA_BUCKET.get(cleanKey);
+  if (!fullObj) {
     return new Response('Media not found', { status: 404 });
   }
-
-  const headers = new Headers();
-  object.writeHttpMetadata(headers);
-  headers.set('etag', object.httpEtag);
-  headers.set('Accept-Ranges', 'bytes');
-  if (!headers.get('Cache-Control')) {
-    headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-  }
-
-  if (rangeHeader && object.range) {
-    const start = object.range.offset || 0;
-    const length = object.range.length || 0;
-    const end = start + length - 1;
-    headers.set('Content-Range', `bytes ${start}-${end}/${object.size}`);
-    headers.set('Content-Length', String(length));
-    return new Response(object.body, { status: 206, headers });
-  }
-
-  return new Response(object.body, { status: 200, headers });
+  headers.set('Content-Length', String(totalSize));
+  return new Response(fullObj.body, { status: 200, headers });
 }
 
 async function handleMediaDelete(request, env, key) {
@@ -970,7 +1049,7 @@ async function handleAudioList(request, env, url) {
       contentType,
       size: obj.size || 0,
       uploaded: obj.uploaded ? obj.uploaded.toISOString() : '',
-      url: '/api/audio/' + encodeAudioKeyPath(key)
+      url: '/media/' + encodeAudioKeyPath(key)
     });
   }
 
@@ -1071,7 +1150,7 @@ async function handleAiTts(request, env) {
     const existingAudio = await env.MEDIA_BUCKET.head(audioKey);
     if (existingAudio) {
       return jsonResponse(
-        { ok: true, cached: true, key: audioKey, url: '/api/audio/' + encodeAudioKeyPath(audioKey) },
+        { ok: true, cached: true, key: audioKey, url: '/media/' + encodeAudioKeyPath(audioKey) },
         200,
         request
       );
@@ -1139,12 +1218,12 @@ async function handleAiTts(request, env) {
       await ensureSchema(env.DB);
       const col = lang === 'bn' ? 'alt_audio_url' : 'audio_url';
       await env.DB.prepare(`UPDATE writings SET ${col} = ?, updated_at = ? WHERE id = ?`)
-        .bind('/api/audio/' + encodeAudioKeyPath(audioKey), new Date().toISOString(), writingId)
+        .bind('/media/' + encodeAudioKeyPath(audioKey), new Date().toISOString(), writingId)
         .run();
     }
 
     return jsonResponse(
-      { ok: true, cached: false, key: audioKey, url: '/api/audio/' + encodeAudioKeyPath(audioKey) },
+      { ok: true, cached: false, key: audioKey, url: '/media/' + encodeAudioKeyPath(audioKey) },
       200,
       request
     );
@@ -1200,6 +1279,7 @@ function hydrateBookRow(row) {
     cover_author: row.cover_author != null ? String(row.cover_author) : '',
     category: row.category || 'Reflections',
     formatting: parseJsonSafe(row.formatting, null),
+    audio_chapters: parseJsonSafe(row.audio_chapters, []),
     featured: Boolean(row.featured),
     access_level: row.access_level === 'private' ? 'private' : 'members',
     allowed_users: parseJsonSafe(row.allowed_users, []),
@@ -1308,6 +1388,18 @@ async function handleUpsertBook(request, env, existingId = null) {
   const formattingStr = payload.formatting !== undefined
     ? (payload.formatting && typeof payload.formatting === 'object' ? JSON.stringify(payload.formatting) : '')
     : (existing?.formatting || '');
+  const audioChaptersList = Array.isArray(payload.audio_chapters)
+    ? payload.audio_chapters
+        .filter((ch) => ch && typeof ch === 'object' && String(ch.audio_url || '').trim())
+        .map((ch, i) => ({
+          id: String(ch.id || ('ch-' + (i + 1))).trim(),
+          title: String(ch.title || ('Chapter ' + (i + 1))).trim().slice(0, 120),
+          start_page: Math.max(1, parseInt(ch.start_page, 10) || 1),
+          audio_url: String(ch.audio_url || '').trim()
+        }))
+        .sort((a, b) => a.start_page - b.start_page)
+    : parseJsonSafe(existing?.audio_chapters, []);
+  const audioChaptersStr = JSON.stringify(audioChaptersList);
 
   const featuredFlag = payload.featured !== undefined ? (payload.featured ? 1 : 0) : (existing?.featured ? 1 : 0);
   const accessLevel = (payload.access_level || existing?.access_level) === 'private' ? 'private' : 'members';
@@ -1317,8 +1409,8 @@ async function handleUpsertBook(request, env, existingId = null) {
   const allowedUsersStr = JSON.stringify(allowedUsersList);
   const stmts = [
     env.DB.prepare(`
-      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, cover_title, cover_subtitle, cover_author, category, formatting, featured, access_level, allowed_users, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, cover_title, cover_subtitle, cover_author, category, formatting, audio_chapters, featured, access_level, allowed_users, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         slug = excluded.slug,
         title_en = excluded.title_en,
@@ -1331,11 +1423,12 @@ async function handleUpsertBook(request, env, existingId = null) {
         cover_author = excluded.cover_author,
         category = excluded.category,
         formatting = excluded.formatting,
+        audio_chapters = excluded.audio_chapters,
         featured = excluded.featured,
         access_level = excluded.access_level,
         allowed_users = excluded.allowed_users,
         status = excluded.status
-    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, featuredFlag, accessLevel, allowedUsersStr, status, createdAt)
+    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, audioChaptersStr, featuredFlag, accessLevel, allowedUsersStr, status, createdAt)
   ];
 
   // Manual page-by-page replacement (supports Text + Resizable Inline Images & Full-Page Manga/Illustration!)

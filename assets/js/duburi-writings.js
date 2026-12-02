@@ -1427,10 +1427,75 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   function resolveWorkerAudioSrc(raw) {
     const s = String(raw || '').trim();
     if (!s) return '';
-    if (/^https?:\/\//i.test(s) || s.startsWith('/api/audio/')) return s;
+    if (/^(?:https?:\/\/|blob:|data:audio\/)/i.test(s)) return s;
+    if (s.startsWith('/media/')) return s;
     let clean = s.replace(/^\/+/, '');
-    if (clean.startsWith('media/')) clean = clean.slice('media/'.length);
-    return '/api/audio/' + clean.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+    if (clean.startsWith('api/audio/')) clean = clean.slice('api/audio/'.length);
+    else if (clean.startsWith('media/')) clean = clean.slice('media/'.length);
+    return '/media/' + clean.split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+
+  function validateAudioUploadFile(file) {
+    if (!file) throw new Error('No audio file selected.');
+    const mime = String(file.type || '').toLowerCase();
+    const name = String(file.name || '').toLowerCase();
+    const ok =
+      mime === 'audio/mpeg' || mime === 'audio/mp3' || mime === 'audio/mp4' || mime === 'audio/x-m4a' || mime === 'audio/m4a' ||
+      name.endsWith('.mp3') || name.endsWith('.m4a');
+    if (!ok) throw new Error('Please upload an .mp3 or .m4a audio file.');
+    if (file.size > 50 * 1024 * 1024) throw new Error('Audio file exceeds 50 MB limit.');
+  }
+
+  async function uploadWritingAudioToR2(file, slugHint, langCode) {
+    validateAudioUploadFile(file);
+    const tok = getWorkerApiTokenSafe();
+    const headers = {};
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'audio');
+      fd.append('slug', makeSlug(slugHint || 'writing'));
+      fd.append('lang', langCode === 'bn' ? 'bn' : 'en');
+      const res = await fetch('/api/media/upload', {
+        method: 'POST',
+        headers: headers,
+        body: fd
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (res.ok && data && data.ok && data.url) {
+          return { source: 'r2', url: data.url };
+        }
+        if (res.status === 401 || res.status === 503) {
+          throw new Error(data.error || 'Set your Worker Admin Token in Books -> Sync Token to upload audio to R2.');
+        }
+        if (!res.ok) throw new Error(data.error || 'R2 audio upload failed.');
+      }
+    } catch (err) {
+      if (err && /Token|R2|Unsupported|limit|Unauthorized/i.test(err.message)) throw err;
+    }
+
+    if (file.size <= 3.5 * 1024 * 1024) {
+      const dataUrl = await new Promise(function (resolve, reject) {
+        const reader = new FileReader();
+        reader.onload = function () { resolve(String(reader.result || '')); };
+        reader.onerror = function () { reject(new Error('Could not read audio file.')); };
+        reader.readAsDataURL(file);
+      });
+      return { source: 'local', url: dataUrl };
+    }
+    return { source: 'local', url: URL.createObjectURL(file) };
+  }
+
+  function formatAudioTime(sec) {
+    const s = Number(sec);
+    if (!Number.isFinite(s) || s < 0) return '0:00';
+    const mins = Math.floor(s / 60);
+    const rem = Math.floor(s % 60);
+    return mins + ':' + (rem < 10 ? '0' : '') + rem;
   }
 
   function getSafeRedirect() {
@@ -2861,6 +2926,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       body: String(payload.body || '').trim(),
       cover_image: safeCover,
       inline_images: safeInline,
+      audio_url: payload.audio_url != null ? String(payload.audio_url).trim() : '',
+      alt_audio_url: payload.alt_audio_url != null ? String(payload.alt_audio_url).trim() : '',
       formatting: sanitizeFormatting(payload.formatting),
       quiz: Array.isArray(payload.quiz) ? payload.quiz : [],
       featured: Boolean(payload.featured),
@@ -4040,6 +4107,14 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             );
           })() +
           '<p id="reader-excerpt" class="reader-excerpt">' + escHtml(initialView.excerpt) + '</p>' +
+          '<div id="reader-top-listen-wrap" class="reader-top-listen-wrap" hidden>' +
+            '<button type="button" id="reader-top-listen-btn" class="reader-top-listen-btn" aria-label="Listen to this writing">' +
+              '<span class="reader-listen-ic" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>' +
+              '</span>' +
+              '<span id="reader-top-listen-label">Listen</span>' +
+            '</button>' +
+          '</div>' +
         '</header>' +
         '<figure class="reader-cover">' +
           '<img src="' + coverSrc + '" width="1280" height="680" alt="' + escHtml(initialView.title) + '">' +
@@ -4101,6 +4176,184 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         : '');
     document.body.appendChild(floatBar);
 
+    // ---- WRITING FLOATING AUDIO PLAYER (TOP TRIGGER + BOTTOM-RIGHT EXPANDABLE CONTROLLER) ----
+    const prevAudDock = document.getElementById('duburi-float-audio');
+    if (prevAudDock) prevAudDock.remove();
+
+    const audDock = document.createElement('div');
+    audDock.id = 'duburi-float-audio';
+    audDock.className = 'duburi-audio-dock';
+    audDock.hidden = true;
+    audDock.innerHTML =
+      '<button type="button" id="dfa-fab" class="dfa-fab" aria-label="Listen to audio" title="Listen">' +
+        '<span class="dfa-fab__ic" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>' +
+        '</span>' +
+        '<span class="dfa-fab__label">Listen</span>' +
+        '<span class="dfa-fab__pulse" aria-hidden="true"></span>' +
+      '</button>' +
+      '<div id="dfa-panel" class="dfa-panel" hidden>' +
+        '<div class="dfa-panel__top">' +
+          '<div class="dfa-panel__meta">' +
+            '<span class="dfa-panel__kicker">Now Playing</span>' +
+            '<span id="dfa-title" class="dfa-panel__title"></span>' +
+          '</div>' +
+          '<button type="button" id="dfa-min" class="dfa-icon-btn" aria-label="Minimize audio player" title="Minimize">&minus;</button>' +
+        '</div>' +
+        '<div class="dfa-panel__seek">' +
+          '<input id="dfa-range" class="dfa-range" type="range" min="0" max="1000" step="1" value="0" aria-label="Audio seek position">' +
+          '<div class="dfa-times">' +
+            '<span id="dfa-cur">0:00</span>' +
+            '<span id="dfa-dur">0:00</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dfa-panel__ctrls">' +
+          '<button type="button" id="dfa-play" class="dfa-play-btn" aria-label="Play or pause">&#9654;</button>' +
+          '<button type="button" id="dfa-speed" class="dfa-speed-btn" aria-label="Playback speed">1x</button>' +
+        '</div>' +
+        '<audio id="dfa-audio" preload="metadata"></audio>' +
+      '</div>';
+    document.body.appendChild(audDock);
+
+    const SPEEDS = [1, 1.25, 1.5];
+    let audSpeedIdx = 0;
+    let audExpanded = false;
+    let audCurrentSrc = '';
+    const audEl = audDock.querySelector('#dfa-audio');
+    const fabBtn = audDock.querySelector('#dfa-fab');
+    const panelEl = audDock.querySelector('#dfa-panel');
+    const playBtn = audDock.querySelector('#dfa-play');
+    const speedBtn = audDock.querySelector('#dfa-speed');
+    const minBtn = audDock.querySelector('#dfa-min');
+    const rangeEl = audDock.querySelector('#dfa-range');
+    const curEl = audDock.querySelector('#dfa-cur');
+    const durEl = audDock.querySelector('#dfa-dur');
+    const titleEl = audDock.querySelector('#dfa-title');
+    const topListenWrap = document.getElementById('reader-top-listen-wrap');
+    const topListenBtn = document.getElementById('reader-top-listen-btn');
+    const topListenLbl = document.getElementById('reader-top-listen-label');
+
+    function getActiveWritingAudioUrl() {
+      const primIsBn = getPrimaryLang(writing) === 'bn';
+      const raw = (activeLang === 'bn')
+        ? (primIsBn ? writing.audio_url : writing.alt_audio_url)
+        : (primIsBn ? writing.alt_audio_url : writing.audio_url);
+      return resolveWorkerAudioSrc(raw);
+    }
+
+    function syncWritingAudioState() {
+      const playing = Boolean(audEl && !audEl.paused && !audEl.ended);
+      audDock.classList.toggle('is-playing', playing);
+      audDock.classList.toggle('is-expanded', audExpanded);
+      if (fabBtn) fabBtn.hidden = audExpanded;
+      if (panelEl) panelEl.hidden = !audExpanded;
+      if (playBtn) {
+        playBtn.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
+        playBtn.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio');
+      }
+      if (topListenLbl) {
+        topListenLbl.textContent = playing
+          ? (activeLang === 'bn' ? 'শুনছেন...' : 'Listening...')
+          : (activeLang === 'bn' ? 'শুনুন' : 'Listen');
+      }
+      if (topListenBtn) topListenBtn.classList.toggle('is-playing', playing);
+    }
+
+    function refreshWritingAudioForLang() {
+      const src = getActiveWritingAudioUrl();
+      const hasAud = Boolean(src);
+      if (topListenWrap) topListenWrap.hidden = !hasAud;
+      audDock.hidden = !hasAud;
+      if (!hasAud) {
+        if (audEl) { audEl.pause(); audEl.removeAttribute('src'); audEl.load(); }
+        audCurrentSrc = '';
+        audExpanded = false;
+        syncWritingAudioState();
+        return;
+      }
+      const view = getWritingInLang(writing, activeLang);
+      if (titleEl) titleEl.textContent = view.title || writing.title;
+      if (audCurrentSrc !== src && audEl) {
+        audEl.pause();
+        audCurrentSrc = src;
+        audEl.src = src;
+        audEl.playbackRate = SPEEDS[audSpeedIdx];
+        if (rangeEl) rangeEl.value = '0';
+        if (curEl) curEl.textContent = '0:00';
+        if (durEl) durEl.textContent = '0:00';
+      }
+      syncWritingAudioState();
+    }
+
+    function oneTapPlayAndExpand() {
+      const src = getActiveWritingAudioUrl();
+      if (!src || !audEl) return;
+      if (audCurrentSrc !== src) {
+        audCurrentSrc = src;
+        audEl.src = src;
+      }
+      audEl.playbackRate = SPEEDS[audSpeedIdx];
+      audExpanded = true;
+      audEl.play().catch(function () {});
+      syncWritingAudioState();
+    }
+
+    if (topListenBtn) {
+      topListenBtn.addEventListener('click', function () {
+        if (audEl && !audEl.paused) {
+          audExpanded = true;
+          syncWritingAudioState();
+        } else {
+          oneTapPlayAndExpand();
+        }
+      });
+    }
+    if (fabBtn) fabBtn.addEventListener('click', oneTapPlayAndExpand);
+    if (minBtn) {
+      minBtn.addEventListener('click', function () {
+        audExpanded = false;
+        syncWritingAudioState();
+      });
+    }
+    if (playBtn && audEl) {
+      playBtn.addEventListener('click', function () {
+        if (audEl.paused) audEl.play().catch(function () {});
+        else audEl.pause();
+      });
+    }
+    if (speedBtn && audEl) {
+      speedBtn.addEventListener('click', function () {
+        audSpeedIdx = (audSpeedIdx + 1) % SPEEDS.length;
+        const spd = SPEEDS[audSpeedIdx];
+        audEl.playbackRate = spd;
+        speedBtn.textContent = spd + 'x';
+      });
+    }
+    if (rangeEl && audEl) {
+      rangeEl.addEventListener('input', function () {
+        if (Number.isFinite(audEl.duration) && audEl.duration > 0) {
+          audEl.currentTime = (Number(rangeEl.value) / 1000) * audEl.duration;
+        }
+      });
+    }
+    if (audEl) {
+      audEl.addEventListener('loadedmetadata', function () {
+        if (durEl) durEl.textContent = formatAudioTime(audEl.duration);
+      });
+      audEl.addEventListener('timeupdate', function () {
+        if (curEl) curEl.textContent = formatAudioTime(audEl.currentTime);
+        if (Number.isFinite(audEl.duration) && audEl.duration > 0) {
+          if (durEl) durEl.textContent = formatAudioTime(audEl.duration);
+          if (rangeEl) rangeEl.value = String(Math.round((audEl.currentTime / audEl.duration) * 1000));
+        }
+      });
+      audEl.addEventListener('play', syncWritingAudioState);
+      audEl.addEventListener('pause', syncWritingAudioState);
+      audEl.addEventListener('ended', syncWritingAudioState);
+    }
+
+    refreshWritingAudioForLang();
+
     // Bind Bookmark toggle inside Floating Bottom Bar
     const bmBtn = document.getElementById('reader-bookmark-btn');
     if (bmBtn) {
@@ -4158,6 +4411,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
         const view = getWritingInLang(writing, activeLang);
         document.title = view.title + ' — Duburi Writings';
+        refreshWritingAudioForLang();
 
         langBar.querySelectorAll('[data-switch-lang]').forEach(function (b) {
           const on = b.getAttribute('data-switch-lang') === activeLang;
@@ -5648,6 +5902,45 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (tLbl) tLbl.textContent = 'Second Language Title (' + altName + ')';
       if (eLbl) eLbl.textContent = 'Second Language Short Preview (' + altName + ' — Optional)';
       if (bLbl) bLbl.textContent = 'Full Writing in ' + altName;
+      const primName = altIsBn ? 'English' : 'বাংলা (Bangla)';
+      const pAudT = document.getElementById('ed-primary-audio-title');
+      if (pAudT) pAudT.innerHTML = primName + ' Audio Narration <span class="studio-subpanel__opt">(Optional &middot; .mp3 / .m4a)</span>';
+      const aAudL = document.getElementById('ed-alt-audio-label');
+      if (aAudL) aAudL.textContent = altName + ' Audio Narration (Optional · .mp3 / .m4a)';
+    }
+
+    function syncWritingAudioPreviews() {
+      const pUrl = (document.getElementById('ed-audio-url')?.value || '').trim();
+      const pPill = document.getElementById('ed-audio-pill');
+      const pRem = document.getElementById('ed-audio-remove');
+      const pLbl = document.getElementById('ed-audio-upload-label');
+      const pWrap = document.getElementById('ed-audio-preview-wrap');
+      const pAud = document.getElementById('ed-audio-preview');
+      if (pPill) pPill.textContent = pUrl ? 'Audio Attached' : 'No Audio';
+      if (pRem) pRem.hidden = !pUrl;
+      if (pLbl) pLbl.textContent = pUrl ? 'Replace .mp3 / .m4a Audio' : 'Upload .mp3 / .m4a Audio';
+      if (pWrap) pWrap.hidden = !pUrl;
+      if (pAud) {
+        const resSrc = resolveWorkerAudioSrc(pUrl);
+        if (resSrc && pAud.getAttribute('src') !== resSrc) pAud.src = resSrc;
+        if (!resSrc) { pAud.pause(); pAud.removeAttribute('src'); }
+      }
+
+      const aUrl = (document.getElementById('ed-alt-audio-url')?.value || '').trim();
+      const aPill = document.getElementById('ed-alt-audio-pill');
+      const aRem = document.getElementById('ed-alt-audio-remove');
+      const aLbl = document.getElementById('ed-alt-audio-upload-label');
+      const aWrap = document.getElementById('ed-alt-audio-preview-wrap');
+      const aAud = document.getElementById('ed-alt-audio-preview');
+      if (aPill) aPill.textContent = aUrl ? 'Audio Attached' : 'No Audio';
+      if (aRem) aRem.hidden = !aUrl;
+      if (aLbl) aLbl.textContent = aUrl ? 'Replace .mp3 / .m4a Audio' : 'Upload .mp3 / .m4a Audio';
+      if (aWrap) aWrap.hidden = !aUrl;
+      if (aAud) {
+        const resAlt = resolveWorkerAudioSrc(aUrl);
+        if (resAlt && aAud.getAttribute('src') !== resAlt) aAud.src = resAlt;
+        if (!resAlt) { aAud.pause(); aAud.removeAttribute('src'); }
+      }
     }
 
     function syncEditorSeriesUI() {
@@ -5907,7 +6200,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
       const coverFileIn = document.getElementById('ed-cover-file');
       if (coverFileIn) coverFileIn.value = '';
+      if (document.getElementById('ed-audio-url')) document.getElementById('ed-audio-url').value = writing ? (writing.audio_url || '') : '';
+      if (document.getElementById('ed-alt-audio-url')) document.getElementById('ed-alt-audio-url').value = writing ? (writing.alt_audio_url || '') : '';
+      if (document.getElementById('ed-audio-file')) document.getElementById('ed-audio-file').value = '';
+      if (document.getElementById('ed-alt-audio-file')) document.getElementById('ed-alt-audio-file').value = '';
       syncEditorBilingualLabels();
+      syncWritingAudioPreviews();
       syncEditorSeriesUI();
       setEditorSpacingInputs(writing ? writing.formatting : null);
       const spPanel = document.getElementById('ed-spacing-panel');
@@ -6544,6 +6842,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
               alt_title: biEnabled ? (document.getElementById('ed-alt-title')?.value || '') : '',
               alt_excerpt: biEnabled ? (document.getElementById('ed-alt-excerpt')?.value || '') : '',
               alt_body: biEnabled ? (document.getElementById('ed-alt-body')?.value || '') : '',
+              audio_url: (document.getElementById('ed-audio-url')?.value || '').trim(),
+              alt_audio_url: biEnabled ? (document.getElementById('ed-alt-audio-url')?.value || '').trim() : '',
               series_name: document.getElementById('ed-series-name')?.value || '',
               series_part: document.getElementById('ed-series-part')?.value || '',
               series_total: document.getElementById('ed-series-total')?.value || '',
@@ -6751,7 +7051,43 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         });
       }
 
-      // Writing Editor Access & Privacy Picker Bindings
+      // Writing Editor Primary & Bilingual Audio Upload Bindings (.mp3 / .m4a -> R2 /media/audio/...)
+      const bindWritingAudioControl = function (fileId, urlId, removeId, isAlt) {
+        const fIn = document.getElementById(fileId);
+        const uIn = document.getElementById(urlId);
+        const rBtn = document.getElementById(removeId);
+        if (uIn) uIn.addEventListener('input', syncWritingAudioPreviews);
+        if (rBtn && uIn) {
+          rBtn.addEventListener('click', function () {
+            uIn.value = '';
+            syncWritingAudioPreviews();
+            showToast('Audio removed from writing.');
+          });
+        }
+        if (fIn && uIn) {
+          fIn.addEventListener('change', async function () {
+            const f = fIn.files && fIn.files[0];
+            fIn.value = '';
+            if (!f) return;
+            const pLang = document.getElementById('ed-primary-lang')?.value === 'bn' ? 'bn' : 'en';
+            const langCode = isAlt ? (pLang === 'bn' ? 'en' : 'bn') : pLang;
+            const slugHint = document.getElementById('ed-slug')?.value || document.getElementById('ed-title')?.value || 'writing';
+            showToast('Uploading audio to R2...');
+            try {
+              const up = await uploadWritingAudioToR2(f, slugHint, langCode);
+              uIn.value = up.url;
+              syncWritingAudioPreviews();
+              showToast(up.source === 'r2' ? ('Audio uploaded to R2: ' + up.url) : 'Audio attached for local preview!');
+            } catch (err) {
+              showToast(err.message || 'Audio upload failed.', true);
+            }
+          });
+        }
+      };
+      bindWritingAudioControl('ed-audio-file', 'ed-audio-url', 'ed-audio-remove', false);
+      bindWritingAudioControl('ed-alt-audio-file', 'ed-alt-audio-url', 'ed-alt-audio-remove', true);
+
+            // Writing Editor Access & Privacy Picker Bindings
       const edAccPanel = document.getElementById('ed-access-panel');
       if (edAccPanel) {
         edAccPanel.addEventListener('change', function (e) {
