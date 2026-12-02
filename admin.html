@@ -10,7 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v41.5.css?v=41.7">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=68">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -56,7 +57,7 @@
       </nav>
 
       <div class="header-actions">
-        <a href="contact.html" class="btn btn--coral btn--sm">Join &amp; Enroll &#8599;</a>
+        <a href="account.html" class="nav-account-btn btn btn--coral btn--sm" data-account-nav>Sign In</a>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -66,6 +67,7 @@
   </header>
 
   <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile menu">
+    <div class="mobile-drawer__account" data-mobile-account-box></div>
     <ul class="mobile-drawer__links">
       <li><a href="index.html">Home <span class="arrow">&rarr;</span></a></li>
       <li><a href="courses.html">Courses &amp; Series <span class="arrow">&rarr;</span></a></li>
@@ -96,365 +98,1129 @@
 
   <main id="main-content">
 
-    <!-- STATE A: RESTRICTED ADMIN-ONLY LOGIN GATE (ZERO PUBLIC SIGNUP) -->
+    <!-- STATE A: UNIFIED SIGN-IN GATE (AUTO-DETECTS ADMIN / MODERATOR / WRITER vs MEMBER) -->
     <section id="admin-login-gate" class="section--ocean ocean-canvas-wrap admin-gate-section">
       <canvas class="water-wave-canvas" aria-hidden="true"></canvas>
       <div class="container">
-        <div class="admin-login-card">
-          <div class="admin-login-card__head">
-            <span class="admin-login-card__badge">&#128274; Admin &amp; Staff Only</span>
-            <h1 class="admin-login-card__title">Duburi Editorial Studio</h1>
-            <p class="admin-login-card__sub">Authorized access to publish and manage Duburi Writings.</p>
+        <div class="auth-portal-card">
+          <div class="auth-portal-card__head">
+            <span class="auth-logo-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h1 class="auth-portal-card__title">Duburi Studio</h1>
+            <p class="auth-portal-card__sub">Sign in with your account. Admins, Moderators &amp; Writers enter the Studio; Members go directly to their personal dashboard.</p>
           </div>
 
-          <div class="admin-notice-banner" role="note">
-            <div class="admin-notice-banner__title">&#9888; Restricted Team Login</div>
-            <p>This login is strictly for Duburi administrators and staff only. If you are not a team member, please do not attempt to sign in.</p>
-            <p>Readers looking to comment on writings can sign in or create a reader account directly at the bottom of any writing page.</p>
-          </div>
-
-          <form id="admin-login-form" class="form-grid" autocomplete="on">
+          <form id="admin-login-form" class="form-grid auth-form" autocomplete="on">
             <div class="field">
-              <label for="admin-email">Admin Email</label>
-              <input id="admin-email" name="email" type="email" required autocomplete="username" placeholder="Admin email">
+              <label for="admin-email">Email Address</label>
+              <input id="admin-email" name="email" type="email" required autocomplete="username" placeholder="you@duburi.org">
             </div>
 
             <div class="field">
-              <label for="admin-password">Admin Password</label>
+              <label for="admin-password">Password</label>
               <div class="admin-pw-wrap">
-                <input id="admin-password" name="password" type="password" required autocomplete="current-password" placeholder="Admin password">
+                <input id="admin-password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
                 <button type="button" id="toggle-pw-btn" class="admin-pw-toggle">Show</button>
               </div>
             </div>
 
             <div id="admin-login-error" class="admin-login-error" role="alert" hidden></div>
 
-            <button type="submit" class="btn btn--coral" style="width: 100%;">Sign In to Studio &rarr;</button>
+            <button type="submit" class="btn btn--coral auth-submit-btn">Sign In &rarr;</button>
           </form>
+
+          <p class="auth-switch-foot">New to Duburi? <a href="account.html#signup">Create a Member Account &rarr;</a></p>
         </div>
       </div>
     </section>
 
-    <!-- STATE B: MODERN PROFESSIONAL ADMIN DASHBOARD (WRITINGS MANAGEMENT) -->
-    <section id="admin-studio" class="section--pearl admin-studio-shell" hidden>
-      <!-- FULL-BLEED 100%-WIDTH ADMIN WRITING ROOM HERO COVER (ZERO MARGINS, ZERO BORDERS, ADMIN IDENTITY INSIDE) -->
-      <header class="admin-hero-cover" role="banner" aria-label="Duburi Admin Writing Room">
-        <div class="admin-hero-cover__scrim" aria-hidden="true"></div>
-        <div class="container admin-hero-cover__inner">
-          <div class="admin-hero-identity">
-            <span class="admin-avatar admin-avatar--hero admin-avatar--logo" aria-hidden="true">
-              <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
-                <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
-                <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </span>
-            <div class="admin-hero-identity__text">
-              <div class="admin-hero-name-row">
-                <div id="studio-admin-name" class="admin-hero-identity__name">Duburi Editorial</div>
-                <button type="button" id="hero-edit-name-btn" class="admin-hero-edit-btn" title="Change display name" aria-label="Change display name">&#9998; Edit Name</button>
+    <!-- STATE B: HANDCRAFTED EDITORIAL ADMIN STUDIO (DESKTOP SIDEBAR + MOBILE WORKBENCH) -->
+    <section id="admin-studio" class="admin-studio-shell" hidden>
+      <div class="studio-workbench">
+
+        <!-- HANDCRAFTED DESKTOP EDITORIAL SIDE PANEL -->
+        <aside class="studio-sidebar" aria-label="Admin Studio Navigation">
+          <div class="studio-sidebar__top">
+            <div class="studio-sidebar__brand">
+              <span class="studio-sidebar__logo" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                  <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <div class="studio-sidebar__brand-text">
+                <span class="studio-sidebar__brand-name">Duburi Studio</span>
+                <span id="studio-sidebar-role" class="studio-sidebar__brand-sub">Editorial Workspace</span>
               </div>
             </div>
+
+            <button type="button" class="studio-compose-cta js-new-writing" data-requires-perm="write">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+              </svg>
+              <span>New Writing</span>
+            </button>
           </div>
-          <span id="studio-storage-mode" class="admin-hero-badge">Local Preview Mode</span>
-        </div>
-      </header>
 
-      <div class="container admin-studio-body">
-        <div class="admin-studio-layout">
+          <div class="studio-nav-group" data-requires-perm="write">
+            <div class="studio-nav-label">Library</div>
+            <nav class="studio-nav" aria-label="Writings views">
+              <button type="button" class="studio-nav__item is-active" data-admin-nav="writings" data-nav-filter="all">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+                  </svg>
+                  <span>All Writings</span>
+                </span>
+                <span id="nav-count-all" class="studio-nav__count">0</span>
+              </button>
 
-          <!-- SIDEBAR NAVIGATION -->
-          <aside class="admin-sidebar" aria-label="Admin Studio Navigation">
-            <nav class="admin-nav">
-              <button type="button" class="admin-nav__btn is-active" data-admin-nav="writings">
-                <span>All Writings</span>
-                <span aria-hidden="true">&rarr;</span>
+              <button type="button" class="studio-nav__item" data-admin-nav="writings" data-nav-filter="published">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="m9 12 2 2 4-4"/>
+                  </svg>
+                  <span>Published</span>
+                </span>
+                <span id="nav-count-pub" class="studio-nav__count">0</span>
               </button>
-              <button type="button" class="admin-nav__btn" data-admin-nav="editor">
-                <span>Compose New</span>
-                <span aria-hidden="true">+</span>
+
+              <button type="button" class="studio-nav__item" data-admin-nav="writings" data-nav-filter="draft">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                  </svg>
+                  <span>Drafts</span>
+                </span>
+                <span id="nav-count-draft" class="studio-nav__count">0</span>
               </button>
-              <button type="button" class="admin-nav__btn" data-admin-nav="comments">
-                <span>Reader Comments</span>
-                <span id="admin-comments-badge" class="admin-nav__badge">0</span>
-              </button>
-              <button type="button" class="admin-nav__btn" data-admin-nav="settings">
-                <span>Profile, Categories &amp; Sync</span>
-                <span aria-hidden="true">&#9881;</span>
+
+              <button type="button" class="studio-nav__item" data-admin-nav="books" data-requires-perm="write">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/>
+                    <path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/>
+                  </svg>
+                  <span>Books</span>
+                </span>
+                <span id="nav-count-books" class="studio-nav__count">0</span>
               </button>
             </nav>
+          </div>
 
-            <div class="admin-sidebar__foot">
-              <a href="writings.html" class="btn btn--ocean btn--sm" style="width:100%;">View Live Writings &#8599;</a>
-              <button type="button" id="admin-signout-btn" class="admin-act-btn" style="width:100%;">Sign Out</button>
-            </div>
-          </aside>
+          <div class="studio-nav-group" data-staff-section="community">
+            <div class="studio-nav-label">Community</div>
+            <nav class="studio-nav" aria-label="Community management">
+              <button type="button" class="studio-nav__item" data-admin-nav="comments" data-requires-perm="comments">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  </svg>
+                  <span>Comments</span>
+                </span>
+                <span id="nav-count-comments" class="studio-nav__count">0</span>
+              </button>
 
-          <!-- MAIN WORKSPACE -->
-          <div class="admin-main">
+              <button type="button" class="studio-nav__item" data-admin-nav="users" data-requires-perm="view-users">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                  </svg>
+                  <span>Users &amp; Roles</span>
+                </span>
+                <span id="nav-count-users" class="studio-nav__count">0</span>
+              </button>
 
-            <!-- VIEW 1: WRITINGS OVERVIEW & MANAGEMENT -->
-            <div data-admin-view="writings">
-              <div class="admin-panel-head" style="margin-bottom: 1.5rem;">
-                <div>
-                  <span class="eyebrow eyebrow--coral" style="margin-bottom:0.35rem;">Writings Manager</span>
-                  <h1>Editorial Dashboard</h1>
-                </div>
-                <button type="button" id="admin-new-btn" class="btn btn--coral btn--sm">+ New Writing</button>
-              </div>
+              <button type="button" class="studio-nav__item" data-admin-nav="badges" data-requires-perm="badges">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="8.5" r="5.5"/>
+                    <path d="M8.5 13.5 7 22l5-2.6L17 22l-1.5-8.5"/>
+                  </svg>
+                  <span>Badges</span>
+                </span>
+                <span id="nav-count-badges" class="studio-nav__count">0</span>
+              </button>
 
-              <div class="admin-kpi-grid" style="margin-bottom: 1.5rem;">
-                <div class="admin-kpi">
-                  <span class="admin-kpi__label">Total Writings</span>
-                  <div id="kpi-total" class="admin-kpi__val">0</div>
-                </div>
-                <div class="admin-kpi">
-                  <span class="admin-kpi__label">Published</span>
-                  <div id="kpi-published" class="admin-kpi__val">0</div>
-                </div>
-                <div class="admin-kpi">
-                  <span class="admin-kpi__label">Drafts</span>
-                  <div id="kpi-drafts" class="admin-kpi__val">0</div>
-                </div>
-                <div class="admin-kpi">
-                  <span class="admin-kpi__label">Likes / Dislikes</span>
-                  <div id="kpi-reactions" class="admin-kpi__val">0 / 0</div>
-                </div>
-              </div>
+              <button type="button" class="studio-nav__item" data-admin-nav="quiz-submissions" data-requires-perm="comments">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 11l3 3L22 4"/>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                  </svg>
+                  <span>Quiz Answers</span>
+                </span>
+                <span id="nav-count-quiz-subs" class="studio-nav__count">0</span>
+              </button>
+            </nav>
+          </div>
 
-              <div class="admin-toolbar" style="margin-bottom: 1.25rem;">
-                <input id="admin-search" class="admin-search" type="search" placeholder="Search writings by title, category, or excerpt...">
-                <div class="editor-fmt-btns">
-                  <button type="button" class="editor-fmt-btn is-active" data-status-filter="all">All</button>
-                  <button type="button" class="editor-fmt-btn" data-status-filter="published">Published</button>
-                  <button type="button" class="editor-fmt-btn" data-status-filter="draft">Drafts</button>
-                </div>
-              </div>
+          <div class="studio-nav-group">
+            <div class="studio-nav-label">Workspace</div>
+            <nav class="studio-nav" aria-label="Studio tools">
+              <button type="button" class="studio-nav__item" data-admin-nav="editor" data-requires-perm="write">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/>
+                    <line x1="16" y1="8" x2="2" y2="22"/>
+                    <line x1="17.5" y1="15" x2="9" y2="15"/>
+                  </svg>
+                  <span>Compose Studio</span>
+                </span>
+              </button>
 
-              <div id="admin-writings-list" class="admin-list"></div>
-            </div>
+              <button type="button" class="studio-nav__item" data-admin-nav="settings" data-requires-perm="settings">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                  </svg>
+                  <span>Profile &amp; Settings</span>
+                </span>
+              </button>
 
-            <!-- VIEW 2: DISTRACTION-FREE WRITING EDITOR (CREATE & EDIT) -->
-            <div data-admin-view="editor" hidden>
-              <div class="admin-panel-head" style="margin-bottom: 1.5rem;">
-                <div>
-                  <span class="eyebrow eyebrow--coral" style="margin-bottom:0.35rem;">Writing Studio</span>
-                  <h2 id="editor-heading">Compose New Writing</h2>
-                </div>
-                <button type="button" id="ed-cancel-btn" class="admin-act-btn">&larr; Back to Writings</button>
-              </div>
+              <a href="account.html?view=member" class="studio-nav__item studio-nav__link">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                  <span>My Profile</span>
+                </span>
+              </a>
 
-              <div class="admin-editor-card">
-                <form id="admin-editor-form" class="form-grid">
-                  <input id="ed-id" type="hidden">
-                  <input id="ed-slug" type="hidden">
+              <a href="writings.html" class="studio-nav__item studio-nav__link">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                    <polyline points="15 3 21 3 21 9"/>
+                    <line x1="10" y1="14" x2="21" y2="3"/>
+                  </svg>
+                  <span>View Live Site</span>
+                </span>
+              </a>
+            </nav>
+          </div>
 
-                  <div class="form-grid form-grid--2">
-                    <div class="field">
-                      <label for="ed-title">Title</label>
-                      <input id="ed-title" type="text" required placeholder="Enter a compelling headline">
-                    </div>
-                    <div class="field">
-                      <label for="ed-bn">Bengali Subtitle (Optional)</label>
-                      <input id="ed-bn" type="text" placeholder="e.g., ক্বলবান শাকেরা — পর্ব ২">
-                    </div>
+          <div class="studio-sidebar__foot">
+            <button type="button" id="admin-signout-btn" class="studio-signout-btn js-admin-signout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- MAIN WORKSPACE STAGE -->
+        <div class="studio-stage">
+
+          <!-- FULL-BLEED 100%-WIDTH ADMIN WRITING ROOM AVIF COVER WITH OFFICIAL DUBURI LOGO PROFILE -->
+          <header class="admin-hero-cover" role="banner" aria-label="Duburi Admin Writing Room">
+            <div class="admin-hero-cover__scrim" aria-hidden="true"></div>
+            <div class="admin-hero-cover__inner">
+              <div class="admin-hero-identity">
+                <span class="admin-logo-avatar" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                    <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <div class="admin-hero-identity__text">
+                  <div class="identity-name-badges-row">
+                    <div id="studio-admin-name" class="admin-hero-identity__name">Duburi</div>
+                    <div id="studio-admin-badges" class="duburi-badge-list duburi-badge-list--on-dark"></div>
                   </div>
-
-                  <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));">
-                    <div class="field">
-                      <label for="ed-category">Category</label>
-                      <select id="ed-category">
-                        <option value="Reflections">Reflections</option>
-                        <option value="Stories">Stories</option>
-                        <option value="Tazkiyah">Tazkiyah</option>
-                        <option value="Qalban Shaakirah">Qalban Shaakirah</option>
-                        <option value="Parenting the Nafs">Parenting the Nafs</option>
-                        <option value="Ramadan">Ramadan</option>
-                        <option value="Guidance">Guidance</option>
-                      </select>
-                      <div class="cat-inline-adder">
-                        <input id="ed-new-cat-input" type="text" placeholder="Add custom category..." maxlength="40" aria-label="New custom category name">
-                        <button type="button" id="ed-new-cat-btn" class="admin-act-btn">+ Add</button>
-                      </div>
-                    </div>
-                    <div class="field">
-                      <label for="ed-status">Visibility</label>
-                      <select id="ed-status">
-                        <option value="published">Published (Live)</option>
-                        <option value="draft">Draft (Admin Only)</option>
-                      </select>
-                    </div>
-                    <div class="field">
-                      <label for="ed-date">Publish Date</label>
-                      <input id="ed-date" type="date">
-                    </div>
+                  <div class="admin-hero-subrow">
+                    <span id="studio-admin-email" class="admin-hero-identity__email">admin@duburi.org</span>
+                    <button type="button" id="studio-edit-name-btn" class="admin-hero-edit-name" data-requires-perm="settings">Edit Name &#9998;</button>
                   </div>
-
-                  <div class="field">
-                    <label for="ed-excerpt">Short Preview (Shown on the Writings Card)</label>
-                    <input id="ed-excerpt" type="text" placeholder="A concise 1-2 sentence summary before Read More...">
-                  </div>
-
-                  <div class="field">
-                    <label>Writing Cover Image (AVIF or WebP Only &mdash; Shown Below Title)</label>
-                    <div class="admin-cover-uploader">
-                      <div class="admin-cover-uploader__thumb">
-                        <img id="ed-cover-preview" src="assets/img/illus-writing-cover.webp" width="240" height="128" alt="Writing cover preview">
-                      </div>
-                      <div class="admin-cover-uploader__meta">
-                        <p id="ed-cover-status" class="upload-note">Using default Duburi study illustration &middot; Upload AVIF or WebP only</p>
-                        <div class="upload-pill-row">
-                          <label class="admin-act-btn admin-act-btn--primary" style="cursor:pointer;">
-                            <span>Upload AVIF / WebP</span>
-                            <input id="ed-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
-                          </label>
-                          <button type="button" id="ed-cover-reset" class="admin-act-btn" hidden>Reset to Default</button>
-                        </div>
-                        <small class="upload-rule-note">Strictly .avif and .webp formats only (PNG &amp; JPG are blocked for fast performance).</small>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div class="field">
-                    <label for="ed-body">Full Writing</label>
-                    <div id="ed-toolbar" class="editor-toolbar-bar">
-                      <div class="editor-fmt-btns">
-                        <button type="button" class="editor-fmt-btn" data-fmt="h2">Heading</button>
-                        <button type="button" class="editor-fmt-btn" data-fmt="bold"><strong>Bold</strong></button>
-                        <button type="button" class="editor-fmt-btn" data-fmt="italic"><em>Italic</em></button>
-                        <button type="button" class="editor-fmt-btn" data-fmt="quote">&ldquo; Quote</button>
-                        <button type="button" class="editor-fmt-btn" data-fmt="image">&#128247; Image (AVIF/WebP)</button>
-                      </div>
-                      <div class="editor-fmt-btns">
-                        <button type="button" id="ed-mode-write" class="editor-fmt-btn is-active">Write</button>
-                        <button type="button" id="ed-mode-preview" class="editor-fmt-btn">Live Preview</button>
-                      </div>
-                    </div>
-                    <input id="ed-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
-                    <div id="ed-write-pane">
-                      <textarea id="ed-body" class="editor-textarea" required placeholder="Write your full article here. Use the simple buttons above for Heading, Bold, Italic, Quote, or Image — no HTML needed."></textarea>
-                    </div>
-                    <div id="ed-preview-pane" class="editor-preview-box" hidden></div>
-                    <div id="ed-word-stats" class="editor-word-stats">0 words &middot; 1 min read</div>
-                  </div>
-
-                  <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:0.85rem;padding-top:0.5rem;">
-                    <button type="submit" class="btn btn--coral">Save Writing &rarr;</button>
-                  </div>
-                </form>
+                </div>
               </div>
             </div>
+          </header>
 
-            <!-- VIEW 3: READER COMMENTS & ADMIN REPLIES -->
-            <div data-admin-view="comments" hidden>
-              <div class="admin-panel-head" style="margin-bottom: 1.5rem;">
-                <div>
-                  <span class="eyebrow eyebrow--coral" style="margin-bottom:0.35rem;">Reader Conversations</span>
-                  <h2>Comments &amp; Replies</h2>
-                </div>
-                <div class="editor-fmt-btns">
-                  <button type="button" class="editor-fmt-btn is-active" data-comment-filter="all">All</button>
-                  <button type="button" class="editor-fmt-btn" data-comment-filter="unreplied">Needs Reply</button>
-                </div>
-              </div>
-
-              <div id="admin-comments-list" class="admin-comments-list"></div>
+          <!-- CLEAN MOBILE / TABLET STUDIO NAVIGATION BAR (AUTO-HIDDEN ON DESKTOP) -->
+          <div class="studio-mobile-bar" role="navigation" aria-label="Mobile studio navigation">
+            <div class="studio-mobile-tabs studio-mobile-tabs--scroll">
+              <button type="button" class="studio-mobile-tab is-active" data-admin-nav="writings" data-nav-filter="all" data-requires-perm="write">Writings</button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="editor" data-requires-perm="write">Compose</button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="books" data-requires-perm="write">Books</button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="comments" data-requires-perm="comments">Comments <span id="mob-comments-dot" class="mob-count-pill" hidden>0</span></button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="users" data-requires-perm="view-users">Users</button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="badges" data-requires-perm="badges">Badges</button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="quiz-submissions" data-requires-perm="comments">Quiz Answers <span id="mob-quiz-dot" class="mob-count-pill" hidden>0</span></button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="settings" data-requires-perm="settings">Settings</button>
             </div>
+            <div class="studio-mobile-utils">
+              <a href="writings.html" class="studio-mobile-util" aria-label="View live writings">Live &#8599;</a>
+              <button type="button" class="studio-mobile-util studio-mobile-util--out js-admin-signout">Sign Out</button>
+            </div>
+          </div>
 
-            <!-- VIEW 4: ADMIN PROFILE, CUSTOM CATEGORIES, BACKUP & CLOUD SYNC -->
-            <div data-admin-view="settings" hidden>
-              <div class="admin-panel-head" style="margin-bottom: 1.5rem;">
-                <div>
-                  <span class="eyebrow eyebrow--coral" style="margin-bottom:0.35rem;">Studio Settings</span>
-                  <h2>Profile, Categories &amp; Publishing</h2>
-                </div>
-              </div>
+          <!-- SPACIOUS EDITORIAL WORKSPACE CANVAS -->
+          <div class="studio-canvas">
+            <div class="studio-canvas__inner">
 
-              <div class="admin-editor-card" style="margin-bottom: 1.5rem;">
-                <h3 class="h3" style="margin-bottom: 0.5rem;">Admin Profile &amp; Display Name</h3>
-                <p style="margin-bottom: 1.25rem; color: #4A6472;">Change the author/admin name displayed on your Writing Room cover, quick composer, and replies to reader comments.</p>
-                <form id="admin-profile-form" class="form-grid" style="max-width: 520px;">
-                  <div class="field">
-                    <label for="profile-admin-name">Display Name (Username)</label>
-                    <input id="profile-admin-name" type="text" required maxlength="60" placeholder="e.g., Duburi Editorial">
-                  </div>
+              <!-- VIEW 1: WRITINGS OVERVIEW & MANAGEMENT -->
+              <div data-admin-view="writings">
+                <div class="studio-page-head">
                   <div>
-                    <button type="submit" class="btn btn--coral btn--sm">Save Display Name &rarr;</button>
+                    <span class="studio-kicker">Writings Manager</span>
+                    <h1 class="studio-page-title">Editorial Dashboard</h1>
                   </div>
-                </form>
-              </div>
-
-              <div class="admin-editor-card" style="margin-bottom: 1.5rem;">
-                <h3 class="h3" style="margin-bottom: 0.5rem;">Custom Writing Categories</h3>
-                <p style="margin-bottom: 1.25rem; color: #4A6472;">Create and organize your own custom category set. New categories appear immediately in the Writing Editor and Quick Composer.</p>
-                <form id="admin-cat-form" class="cat-manage-form">
-                  <input id="cat-new-input" type="text" maxlength="40" required placeholder="New category name (e.g., Letters, Seerah, Book Notes)">
-                  <button type="submit" class="admin-act-btn admin-act-btn--primary">+ Add Category</button>
-                </form>
-                <div id="admin-categories-list" class="admin-cat-chips"></div>
-                <div style="margin-top: 1rem;">
-                  <button type="button" id="cat-reset-btn" class="admin-act-btn">Restore Default Categories</button>
+                  <button type="button" id="admin-new-btn" class="btn btn--coral studio-head-cta">+ New Writing</button>
                 </div>
-              </div>
 
-              <div class="admin-editor-card" style="margin-bottom: 1.5rem;">
-                <h3 class="h3" style="margin-bottom: 0.6rem;">Backup &amp; Restore Writings</h3>
-                <p style="margin-bottom: 1.35rem; color: #4A6472;">Export all your writings as a clean JSON archive or restore from a previous backup anytime.</p>
-                <div style="display:flex;flex-wrap:wrap;gap:0.85rem;align-items:center;">
-                  <button type="button" id="admin-export-btn" class="btn btn--ocean btn--sm">Export JSON Backup &darr;</button>
-                  <label class="admin-act-btn" style="cursor:pointer;">
-                    <span>Import JSON Backup &uarr;</span>
-                    <input id="admin-import-input" type="file" accept="application/json" hidden>
-                  </label>
-                </div>
-              </div>
-
-              <div class="admin-editor-card" style="margin-bottom: 1.5rem;">
-                <h3 class="h3" style="margin-bottom: 0.6rem;">Change Local Preview Password</h3>
-                <p style="margin-bottom: 1.25rem; color: #4A6472;">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=41.7</code>.</p>
-                <div class="form-grid form-grid--2" style="margin-bottom: 1rem;">
-                  <div class="field">
-                    <label for="hash-email">Admin Email</label>
-                    <input id="hash-email" type="email" placeholder="Admin email">
+                <!-- CLEAN ARCHITECTURAL STAT TILES -->
+                <div class="studio-metrics" aria-label="Writings overview metrics">
+                  <div class="studio-metric">
+                    <span class="studio-metric__label">Total Writings</span>
+                    <div id="kpi-total" class="studio-metric__val">0</div>
                   </div>
-                  <div class="field">
-                    <label for="hash-pw">New Password</label>
-                    <input id="hash-pw" type="password" placeholder="Choose a strong password">
+                  <div class="studio-metric">
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--live" aria-hidden="true"></span>Published</span>
+                    <div id="kpi-published" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--draft" aria-hidden="true"></span>Comments</span>
+                    <div id="kpi-comments" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label">Members</span>
+                    <div id="kpi-users" class="studio-metric__val">0</div>
                   </div>
                 </div>
-                <div class="field" style="margin-bottom: 1rem;">
-                  <label for="hash-output">Generated SHA-256 Hash</label>
-                  <input id="hash-output" type="text" readonly placeholder="Click Generate Hash below">
+
+                <!-- HOMEPAGE FEATURED WRITINGS CONTROL BAR (ADMIN ONLY) -->
+                <div id="home-featured-bar" class="studio-featured-bar" data-requires-perm="settings">
+                  <div class="studio-featured-bar__info">
+                    <span class="studio-featured-bar__star" aria-hidden="true">&#9733;</span>
+                    <div>
+                      <div class="studio-featured-bar__title">Homepage Featured Writings</div>
+                      <div id="home-featured-summary" class="studio-featured-bar__sub">Choose which writings appear on the homepage using the star button on any writing card below.</div>
+                    </div>
+                  </div>
+                  <div class="studio-featured-bar__ctrls">
+                    <div class="studio-featured-bar__ctrl">
+                      <label for="home-featured-desktop" class="studio-featured-bar__label">Desktop</label>
+                      <div class="studio-stepper">
+                        <button type="button" id="home-feat-desk-dec" class="studio-stepper__btn" aria-label="Decrease desktop featured count">&minus;</button>
+                        <input id="home-featured-desktop" class="studio-stepper__input" type="number" min="0" max="12" value="3">
+                        <button type="button" id="home-feat-desk-inc" class="studio-stepper__btn" aria-label="Increase desktop featured count">+</button>
+                      </div>
+                    </div>
+                    <div class="studio-featured-bar__ctrl">
+                      <label for="home-featured-mobile" class="studio-featured-bar__label">Mobile</label>
+                      <div class="studio-stepper">
+                        <button type="button" id="home-feat-mob-dec" class="studio-stepper__btn" aria-label="Decrease mobile featured count">&minus;</button>
+                        <input id="home-featured-mobile" class="studio-stepper__input" type="number" min="0" max="12" value="2">
+                        <button type="button" id="home-feat-mob-inc" class="studio-stepper__btn" aria-label="Increase mobile featured count">+</button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
-                <button type="button" id="gen-hash-btn" class="admin-act-btn admin-act-btn--primary">Generate SHA-256 Hash</button>
+
+                <!-- FIXED & AIRY SEARCH + SEGMENTED FILTER BAR -->
+                <div class="studio-controls">
+                  <div class="studio-search-wrap">
+                    <svg class="studio-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8"/>
+                      <path d="m21 21-4.3-4.3"/>
+                    </svg>
+                    <input id="admin-search" class="studio-search" type="search" placeholder="Search writings by title, topic, or preview...">
+                  </div>
+                  <div class="studio-segmented studio-segmented--4" role="group" aria-label="Filter writings by visibility">
+                    <button type="button" class="studio-seg-btn is-active" data-status-filter="all">All</button>
+                    <button type="button" class="studio-seg-btn" data-status-filter="published">Published</button>
+                    <button type="button" class="studio-seg-btn" data-status-filter="draft">Drafts</button>
+                    <button type="button" class="studio-seg-btn" data-status-filter="featured">Featured</button>
+                  </div>
+                </div>
+
+                <!-- MODERN REFERENCE-INSPIRED WRITING CARDS -->
+                <div id="admin-writings-list" class="studio-list"></div>
               </div>
 
-              <div class="admin-editor-card">
-                <h3 class="h3" style="margin-bottom: 0.6rem;">Enable Global Cloud Publishing (Free Supabase)</h3>
-                <p style="color: #4A6472; margin-bottom: 0.9rem;">
-                  To let every visitor worldwide see newly published writings and persist Likes/Dislikes globally with true server-side single-admin security:
-                </p>
-                <ol style="padding-left: 1.35rem; color: #36505D; line-height: 1.8;">
-                  <li>Create a free project at <strong>supabase.com</strong> and keep Email Signups <strong>ON</strong> in <em>Authentication &rarr; Providers &rarr; Email</em> so readers can create comment-only accounts (RLS strictly protects all admin writes).</li>
-                  <li>Add your single admin email &amp; password under <em>Authentication &rarr; Users</em>.</li>
-                  <li>Run the included <code>SUPABASE-SETUP.sql</code> file in the Supabase SQL Editor, then paste your Project URL &amp; Anon Key into <code>assets/js/duburi-config.js?v=41.7</code>.</li>
-                </ol>
+              <!-- VIEW 2: DISTRACTION-FREE WRITING EDITOR (CREATE & EDIT) -->
+              <div data-admin-view="editor" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Writing Studio</span>
+                    <h2 id="editor-heading" class="studio-page-title">Compose New Writing</h2>
+                  </div>
+                  <button type="button" id="ed-cancel-btn" class="studio-ghost-btn">&larr; Back to Writings</button>
+                </div>
+
+                <div class="studio-surface-card">
+                  <form id="admin-editor-form" class="form-grid studio-form-grid">
+                    <input id="ed-id" type="hidden">
+                    <input id="ed-slug" type="hidden">
+
+                    <div class="form-grid form-grid--2">
+                      <div class="field">
+                        <label for="ed-title">Title</label>
+                        <input id="ed-title" type="text" required placeholder="Enter a compelling headline">
+                      </div>
+                      <div class="field">
+                        <label for="ed-bn">Bengali Subtitle (Optional)</label>
+                        <input id="ed-bn" type="text" placeholder="e.g., ক্বলবান শাকেরা — পর্ব ২">
+                      </div>
+                    </div>
+
+                    <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
+                      <div class="field">
+                        <label for="ed-category">Category</label>
+                        <select id="ed-category">
+                          <option value="Reflections">Reflections</option>
+                          <option value="Stories">Stories</option>
+                          <option value="Tazkiyah">Tazkiyah</option>
+                          <option value="Qalban Shaakirah">Qalban Shaakirah</option>
+                          <option value="Parenting the Nafs">Parenting the Nafs</option>
+                          <option value="Ramadan">Ramadan</option>
+                          <option value="Guidance">Guidance</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="ed-status">Visibility</label>
+                        <select id="ed-status">
+                          <option value="published">Published (Live)</option>
+                          <option value="draft">Draft (Admin Only)</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="ed-primary-lang">Primary Language</label>
+                        <select id="ed-primary-lang">
+                          <option value="en">English</option>
+                          <option value="bn">বাংলা (Bangla)</option>
+                        </select>
+                      </div>
+                      <div class="field">
+                        <label for="ed-date">Publish Date</label>
+                        <input id="ed-date" type="date">
+                      </div>
+                    </div>
+
+                    <!-- HOMEPAGE FEATURED TOGGLE (ADMIN ONLY) -->
+                    <div class="studio-subpanel studio-subpanel--featured" data-requires-perm="settings">
+                      <div class="studio-subpanel__head">
+                        <div>
+                          <div class="studio-subpanel__title">Feature on Homepage</div>
+                          <p class="studio-subpanel__desc">Include this writing in the curated Featured Writings section on the homepage.</p>
+                        </div>
+                        <label class="studio-switch">
+                          <input id="ed-featured-toggle" type="checkbox">
+                          <span class="studio-switch__track" aria-hidden="true"></span>
+                          <span class="studio-switch__text">Featured</span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <!-- SERIES / MULTI-PART GROUPING (OPTIONAL) -->
+                    <div class="studio-subpanel">
+                      <div class="studio-subpanel__head">
+                        <div>
+                          <div class="studio-subpanel__title">Series / Multi-Part Grouping <span class="studio-subpanel__opt">(Optional)</span></div>
+                          <p class="studio-subpanel__desc">Group multi-part stories, course notes, or essays into a Series so readers automatically see &ldquo;Part 2 of 4&rdquo; and move smoothly between parts.</p>
+                        </div>
+                        <span id="ed-series-preview-pill" class="series-pill-preview" hidden></span>
+                      </div>
+                      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
+                        <div class="field">
+                          <label for="ed-series-name">Series Name</label>
+                          <input id="ed-series-name" type="text" list="ed-series-datalist" placeholder="e.g., Qalban Shaakirah">
+                          <datalist id="ed-series-datalist"></datalist>
+                        </div>
+                        <div class="field">
+                          <label for="ed-series-part">Part Number</label>
+                          <input id="ed-series-part" type="number" min="1" max="99" placeholder="e.g., 1, 2, 3">
+                        </div>
+                        <div class="field">
+                          <label for="ed-series-total">Total Parts (Optional)</label>
+                          <input id="ed-series-total" type="number" min="1" max="99" placeholder="Auto-counted if blank">
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="ed-excerpt">Short Preview (Shown on the Writings Card)</label>
+                      <input id="ed-excerpt" type="text" placeholder="A concise 1-2 sentence summary before Read More...">
+                    </div>
+
+                    <div class="field">
+                      <label>Writing Cover Image (AVIF or WebP Only &mdash; Shown Below Title)</label>
+                      <div class="admin-cover-uploader">
+                        <div class="admin-cover-uploader__thumb">
+                          <img id="ed-cover-preview" src="assets/img/illus-writing-cover.webp" width="240" height="128" alt="Writing cover preview">
+                        </div>
+                        <div class="admin-cover-uploader__meta">
+                          <p id="ed-cover-status" class="upload-note">Using default Duburi study illustration &middot; Upload AVIF or WebP only</p>
+                          <div class="upload-pill-row">
+                            <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
+                              <span>Upload AVIF / WebP</span>
+                              <input id="ed-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                            </label>
+                            <button type="button" id="ed-cover-reset" class="studio-btn studio-btn--subtle" hidden>Reset to Default</button>
+                          </div>
+                          <small class="upload-rule-note">Strictly .avif and .webp formats only (PNG &amp; JPG are blocked for fast performance).</small>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="field">
+                      <label for="ed-body">Full Writing</label>
+                      <div id="ed-toolbar" class="editor-toolbar-bar">
+                        <div class="editor-fmt-btns">
+                          <button type="button" class="editor-fmt-btn" data-fmt="h2">Heading</button>
+                          <button type="button" class="editor-fmt-btn" data-fmt="bold"><strong>Bold</strong></button>
+                          <button type="button" class="editor-fmt-btn" data-fmt="italic"><em>Italic</em></button>
+                          <span class="editor-color-wrap" data-color-wrap><button type="button" class="editor-fmt-btn editor-fmt-btn--color" data-color-toggle aria-expanded="false" aria-haspopup="true" title="Color selected text"><span class="editor-color-a">A</span><span class="editor-color-caret" aria-hidden="true">&#9662;</span></button><div class="editor-color-popover" data-color-popover hidden><div class="editor-color-popover__label">Text Color</div><div class="editor-color-swatches"><button type="button" class="editor-swatch" data-apply-color="coral" title="Burnt Coral" style="--sw:#C2410C;"></button><button type="button" class="editor-swatch" data-apply-color="ocean" title="Deep Ocean" style="--sw:#054A63;"></button><button type="button" class="editor-swatch" data-apply-color="emerald" title="Emerald" style="--sw:#0F766E;"></button><button type="button" class="editor-swatch" data-apply-color="gold" title="Warm Gold" style="--sw:#B45309;"></button><button type="button" class="editor-swatch" data-apply-color="indigo" title="Royal Indigo" style="--sw:#3730A3;"></button><button type="button" class="editor-swatch" data-apply-color="crimson" title="Crimson" style="--sw:#BE123C;"></button><button type="button" class="editor-swatch" data-apply-color="plum" title="Plum" style="--sw:#7E22CE;"></button><button type="button" class="editor-swatch" data-apply-color="slate" title="Slate" style="--sw:#475569;"></button></div><div class="editor-color-custom"><input type="color" class="editor-color-native" value="#0D80A3" data-custom-color aria-label="Pick custom text color"><button type="button" class="editor-color-apply" data-apply-custom-color>Apply</button><button type="button" class="editor-color-clear" data-clear-color title="Remove color from selection">Clear</button></div></div></span>
+                          <button type="button" class="editor-fmt-btn" data-fmt="quote">&ldquo; Quote</button>
+                          <button type="button" class="editor-fmt-btn" data-fmt="ul">&bull; List</button>
+                          <button type="button" class="editor-fmt-btn" data-fmt="ol">1. List</button>
+                          <button type="button" class="editor-fmt-btn" data-fmt="indent" title="Increase list indentation">&rarr; Indent</button>
+                          <button type="button" class="editor-fmt-btn" data-fmt="outdent" title="Decrease list indentation">&larr; Outdent</button>
+                          <button type="button" class="editor-fmt-btn editor-fmt-btn--takeaway" data-fmt="takeaway" title="Mark selected sentence or section as a Key Takeaway card">&#9733; Takeaway</button>
+                          <button type="button" class="editor-fmt-btn" data-fmt="image">&#128247; Image</button>
+                        </div>
+                        <div class="editor-fmt-btns">
+                          <button type="button" id="ed-mode-write" class="editor-fmt-btn is-active">Write</button>
+                          <button type="button" id="ed-mode-preview" class="editor-fmt-btn">Live Preview</button>
+                        </div>
+                      </div>
+                      <input id="ed-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                      <div id="ed-write-pane">
+                        <textarea id="ed-body" class="editor-textarea" required placeholder="Write your full article here. Use the simple buttons above for Heading, Bold, Italic, Quote, or Image — no HTML needed."></textarea>
+                      </div>
+                      <div id="ed-preview-pane" class="editor-preview-box" hidden></div>
+                      <div id="ed-word-stats" class="editor-word-stats">0 words &middot; 1 min read</div>
+                    </div>
+
+                    <!-- MANUAL BILINGUAL EDITION (ENGLISH & BANGLA) -->
+                    <div class="studio-subpanel studio-subpanel--bilingual">
+                      <div class="studio-subpanel__head">
+                        <div>
+                          <div class="studio-subpanel__title">Bilingual Edition (Manual) <span class="studio-subpanel__opt">(Optional)</span></div>
+                          <p class="studio-subpanel__desc">Attach a manual <strong id="ed-alt-lang-label-text">বাংলা (Bangla)</strong> version of this piece so readers can switch languages smoothly while reading.</p>
+                        </div>
+                        <label class="studio-switch">
+                          <input id="ed-bilingual-toggle" type="checkbox">
+                          <span class="studio-switch__track" aria-hidden="true"></span>
+                          <span class="studio-switch__text">Attach 2nd Language</span>
+                        </label>
+                      </div>
+
+                      <div id="ed-bilingual-fields" class="studio-bilingual-fields" hidden>
+                        <div class="bilingual-lang-banner">
+                          <span id="ed-alt-lang-pill" class="bilingual-badge">বাংলা (Bangla) Version</span>
+                          <span class="bilingual-lang-banner__note">Manual author-written edition &mdash; not auto-translated.</span>
+                        </div>
+
+                        <div class="field">
+                          <label for="ed-alt-title" id="ed-alt-title-label">Second Language Title (বাংলা)</label>
+                          <input id="ed-alt-title" type="text" placeholder="Enter the title in the second language">
+                        </div>
+
+                        <div class="field">
+                          <label for="ed-alt-excerpt" id="ed-alt-excerpt-label">Second Language Short Preview (Optional)</label>
+                          <input id="ed-alt-excerpt" type="text" placeholder="A concise 1-2 sentence summary in the second language...">
+                        </div>
+
+                        <div class="field">
+                          <label for="ed-alt-body" id="ed-alt-body-label">Full Writing in Second Language</label>
+                          <div id="ed-alt-toolbar" class="editor-toolbar-bar">
+                            <div class="editor-fmt-btns">
+                              <button type="button" class="editor-fmt-btn" data-fmt="h2">Heading</button>
+                              <button type="button" class="editor-fmt-btn" data-fmt="bold"><strong>Bold</strong></button>
+                              <button type="button" class="editor-fmt-btn" data-fmt="italic"><em>Italic</em></button>
+                          <span class="editor-color-wrap" data-color-wrap><button type="button" class="editor-fmt-btn editor-fmt-btn--color" data-color-toggle aria-expanded="false" aria-haspopup="true" title="Color selected text"><span class="editor-color-a">A</span><span class="editor-color-caret" aria-hidden="true">&#9662;</span></button><div class="editor-color-popover" data-color-popover hidden><div class="editor-color-popover__label">Text Color</div><div class="editor-color-swatches"><button type="button" class="editor-swatch" data-apply-color="coral" title="Burnt Coral" style="--sw:#C2410C;"></button><button type="button" class="editor-swatch" data-apply-color="ocean" title="Deep Ocean" style="--sw:#054A63;"></button><button type="button" class="editor-swatch" data-apply-color="emerald" title="Emerald" style="--sw:#0F766E;"></button><button type="button" class="editor-swatch" data-apply-color="gold" title="Warm Gold" style="--sw:#B45309;"></button><button type="button" class="editor-swatch" data-apply-color="indigo" title="Royal Indigo" style="--sw:#3730A3;"></button><button type="button" class="editor-swatch" data-apply-color="crimson" title="Crimson" style="--sw:#BE123C;"></button><button type="button" class="editor-swatch" data-apply-color="plum" title="Plum" style="--sw:#7E22CE;"></button><button type="button" class="editor-swatch" data-apply-color="slate" title="Slate" style="--sw:#475569;"></button></div><div class="editor-color-custom"><input type="color" class="editor-color-native" value="#0D80A3" data-custom-color aria-label="Pick custom text color"><button type="button" class="editor-color-apply" data-apply-custom-color>Apply</button><button type="button" class="editor-color-clear" data-clear-color title="Remove color from selection">Clear</button></div></div></span>
+                              <button type="button" class="editor-fmt-btn" data-fmt="quote">&ldquo; Quote</button>
+                              <button type="button" class="editor-fmt-btn" data-fmt="ul">&bull; List</button>
+                              <button type="button" class="editor-fmt-btn" data-fmt="ol">1. List</button>
+                              <button type="button" class="editor-fmt-btn" data-fmt="indent">&rarr; Indent</button>
+                              <button type="button" class="editor-fmt-btn" data-fmt="outdent">&larr; Outdent</button>
+                              <button type="button" class="editor-fmt-btn editor-fmt-btn--takeaway" data-fmt="takeaway">&#9733; Takeaway</button>
+                              <button type="button" class="editor-fmt-btn" data-fmt="image">&#128247; Image</button>
+                            </div>
+                          </div>
+                          <input id="ed-alt-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                          <textarea id="ed-alt-body" class="editor-textarea" placeholder="Write the full second-language edition here. Readers will be able to switch between English and বাংলা cleanly while reading."></textarea>
+                          <div id="ed-alt-word-stats" class="editor-word-stats">0 words &middot; 1 min read</div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- CUSTOM SPACING & INDENTATION (OPTIONAL) -->
+                    <details id="ed-spacing-panel" class="studio-subpanel studio-subpanel--collapsible">
+                      <summary class="studio-subpanel__summary">
+                        <div>
+                          <div class="studio-subpanel__title">Spacing &amp; Indentation <span class="studio-subpanel__opt">(Optional)</span></div>
+                          <p class="studio-subpanel__desc">Fine-tune paragraph spacing, line height, first-line text indentation, and list indentation for this article.</p>
+                        </div>
+                        <span id="ed-spacing-badge" class="studio-subpanel__pill">Default</span>
+                      </summary>
+                      <div class="studio-subpanel__body">
+                        <div class="spacing-grid">
+                          <label class="spacing-ctrl">
+                            <span class="spacing-ctrl__top">
+                              <span>Paragraph Spacing</span>
+                              <strong id="ed-sp-para-val">1.75 rem</strong>
+                            </span>
+                            <input id="ed-sp-para" type="range" min="0.9" max="2.8" step="0.05" value="1.75">
+                          </label>
+
+                          <label class="spacing-ctrl">
+                            <span class="spacing-ctrl__top">
+                              <span>Line Spacing</span>
+                              <strong id="ed-sp-line-val">1.92</strong>
+                            </span>
+                            <input id="ed-sp-line" type="range" min="1.45" max="2.35" step="0.05" value="1.92">
+                          </label>
+
+                          <label class="spacing-ctrl">
+                            <span class="spacing-ctrl__top">
+                              <span>Text Indentation</span>
+                              <strong id="ed-sp-indent-val">0 em</strong>
+                            </span>
+                            <input id="ed-sp-indent" type="range" min="0" max="3" step="0.25" value="0">
+                          </label>
+
+                          <label class="spacing-ctrl">
+                            <span class="spacing-ctrl__top">
+                              <span>List Indentation</span>
+                              <strong id="ed-sp-list-val">1.6 rem</strong>
+                            </span>
+                            <input id="ed-sp-list" type="range" min="1" max="3.2" step="0.1" value="1.6">
+                          </label>
+                        </div>
+                        <div class="spacing-actions">
+                          <button type="button" id="ed-spacing-reset" class="studio-btn studio-btn--subtle">Reset to Default Spacing</button>
+                        </div>
+                      </div>
+                    </details>
+
+                    <!-- INTERACTIVE ARTICLE QUIZ BUILDER (LAZY-LOADED ONLY WHEN OPENED) -->
+                    <details id="ed-quiz-panel" class="studio-subpanel studio-subpanel--collapsible studio-subpanel--quiz">
+                      <summary class="studio-subpanel__summary">
+                        <div>
+                          <div class="studio-subpanel__title">Interactive Article Quiz <span class="studio-subpanel__opt">(Optional)</span></div>
+                          <p class="studio-subpanel__desc">Create a short quiz below the article with Single Choice, Multiple Selection, True/False, or Open-Ended questions and explanations.</p>
+                        </div>
+                        <span id="ed-quiz-count-pill" class="studio-subpanel__pill">0 Questions</span>
+                      </summary>
+                      <div class="studio-subpanel__body">
+                        <div id="ed-quiz-builder-host">
+                          <p class="studio-card-sub" style="margin-bottom:0;">Loading quiz builder&hellip;</p>
+                        </div>
+                      </div>
+                    </details>
+
+                    <div class="studio-form-footer">
+                      <button type="submit" class="btn btn--coral">Save Writing &rarr;</button>
+                    </div>
+                  </form>
+                </div>
               </div>
+
+              <!-- VIEW: PHYSICAL BOOKS & MANUAL PAGE-BY-PAGE MANAGER -->
+              <div data-admin-view="books" hidden>
+                <div id="admin-books-list-wrap">
+                  <div class="studio-page-head">
+                    <div>
+                      <span class="studio-kicker">Duburi Editions</span>
+                      <h2 class="studio-page-title">Books Library</h2>
+                    </div>
+                    <button type="button" id="admin-new-book-btn" class="btn btn--coral">+ New Book</button>
+                  </div>
+
+                  <!-- HOMEPAGE FEATURED BOOKS CONTROL BAR (ADMIN ONLY — SET 0 TO HIDE) -->
+                  <div id="home-featured-books-bar" class="studio-featured-bar" data-requires-perm="settings">
+                    <div class="studio-featured-bar__info">
+                      <span class="studio-featured-bar__star" aria-hidden="true">&#9733;</span>
+                      <div>
+                        <div class="studio-featured-bar__title">Homepage Featured Books</div>
+                        <div id="home-featured-books-summary" class="studio-featured-bar__sub">Set Desktop or Mobile to 0 to hide Books from the Homepage.</div>
+                      </div>
+                    </div>
+                    <div class="studio-featured-bar__ctrls">
+                      <div class="studio-featured-bar__ctrl">
+                        <label for="home-books-desktop" class="studio-featured-bar__label">Desktop</label>
+                        <div class="studio-stepper">
+                          <button type="button" id="home-books-desk-dec" class="studio-stepper__btn" aria-label="Decrease desktop featured books">&minus;</button>
+                          <input id="home-books-desktop" class="studio-stepper__input" type="number" min="0" max="12" value="3">
+                          <button type="button" id="home-books-desk-inc" class="studio-stepper__btn" aria-label="Increase desktop featured books">+</button>
+                        </div>
+                      </div>
+                      <div class="studio-featured-bar__ctrl">
+                        <label for="home-books-mobile" class="studio-featured-bar__label">Mobile</label>
+                        <div class="studio-stepper">
+                          <button type="button" id="home-books-mob-dec" class="studio-stepper__btn" aria-label="Decrease mobile featured books">&minus;</button>
+                          <input id="home-books-mobile" class="studio-stepper__input" type="number" min="0" max="12" value="2">
+                          <button type="button" id="home-books-mob-inc" class="studio-stepper__btn" aria-label="Increase mobile featured books">+</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="book-token-bar" data-requires-perm="settings">
+                    <div style="font-size:0.86rem;color:#355260;">
+                      <strong>Cloudflare D1 &amp; R2 Sync Token:</strong> Enter your Worker <code>ADMIN_API_TOKEN</code> to save books to D1 and upload covers to R2.
+                    </div>
+                    <div style="display:flex;align-items:center;gap:0.5rem;flex:1 1 260px;max-width:380px;">
+                      <input id="worker-admin-token-input" class="book-token-bar__input" type="password" placeholder="Paste ADMIN_API_TOKEN (optional locally)">
+                      <button type="button" id="worker-admin-token-save" class="studio-btn studio-btn--primary">Save</button>
+                    </div>
+                  </div>
+
+                  <div id="admin-books-list" class="books-admin-grid"></div>
+                </div>
+
+                <div id="admin-book-editor-wrap" hidden>
+                  <div class="studio-page-head">
+                    <div>
+                      <span class="studio-kicker">Manual Page-by-Page Book Studio</span>
+                      <h2 id="book-editor-heading" class="studio-page-title">Create New Book</h2>
+                    </div>
+                    <button type="button" id="bk-cancel-btn" class="studio-ghost-btn">&larr; Back to Books</button>
+                  </div>
+
+                  <div class="studio-surface-card">
+                    <form id="admin-book-form" class="form-grid studio-form-grid">
+                      <input id="bk-id" type="hidden">
+                      <input id="bk-slug" type="hidden">
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="bk-title-en">Book Title (English)</label>
+                          <input id="bk-title-en" type="text" required placeholder="e.g., From the Surface to the Depth">
+                        </div>
+                        <div class="field">
+                          <label for="bk-title-bn">Book Title (বাংলা — Optional)</label>
+                          <input id="bk-title-bn" type="text" placeholder="e.g., অগভীরতা থেকে গভীরতায়">
+                        </div>
+                      </div>
+
+                      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                        <div class="field">
+                          <label for="bk-author-en">Author Name (English)</label>
+                          <input id="bk-author-en" type="text" value="Duburi" placeholder="Author name">
+                        </div>
+                        <div class="field">
+                          <label for="bk-author-bn">Author Name (বাংলা — Optional)</label>
+                          <input id="bk-author-bn" type="text" placeholder="লেখকের নাম">
+                        </div>
+                        <div class="field">
+                          <label for="bk-status">Visibility</label>
+                          <select id="bk-status">
+                            <option value="published">Published (Live on Books Page)</option>
+                            <option value="draft">Draft (Admin Only)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="field">
+                        <label>Book Cover Image &amp; Optional Cover Writing (AVIF / WebP Only)</label>
+                        <div class="admin-cover-uploader admin-cover-uploader--book">
+                          <div class="bk-live-cover-thumb" aria-label="Live book cover preview">
+                            <img id="bk-cover-preview" src="assets/img/illus-writing-cover.webp" alt="Book cover preview">
+                            <span id="bk-cover-prev-wash" class="bk-live-cover-thumb__wash" hidden></span>
+                            <span class="bk-live-cover-thumb__spine" aria-hidden="true"></span>
+                            <div id="bk-cover-prev-print" class="bk-live-cover-thumb__print" hidden>
+                              <div id="bk-cover-prev-title" class="bk-live-cover-thumb__title"></div>
+                              <div id="bk-cover-prev-sub" class="bk-live-cover-thumb__sub"></div>
+                              <div id="bk-cover-prev-author" class="bk-live-cover-thumb__author"></div>
+                            </div>
+                          </div>
+                          <div class="admin-cover-uploader__meta">
+                            <p id="bk-cover-status" class="upload-note">Upload AVIF or WebP only (PNG &amp; JPG are blocked for fast performance).</p>
+                            <div class="upload-pill-row">
+                              <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
+                                <span>Upload AVIF / WebP Cover</span>
+                                <input id="bk-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                              </label>
+                            </div>
+                            <input id="bk-cover-url" type="text" placeholder="Or paste .avif / .webp URL (e.g., /media/books/...)" style="margin-top:0.35rem;">
+
+                            <div class="bk-cover-text-box">
+                              <div class="bk-cover-text-box__head">
+                                <span>Text Printed on Book Cover <em>(Leave all empty for a clean image-only cover)</em></span>
+                                <div class="bk-cover-text-box__btns">
+                                  <button type="button" id="bk-cover-fill-btn" class="editor-fmt-btn">Fill from Book Title</button>
+                                  <button type="button" id="bk-cover-clear-btn" class="editor-fmt-btn">Clear Cover Text</button>
+                                </div>
+                              </div>
+                              <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.65rem;">
+                                <input id="bk-cover-title" type="text" placeholder="Cover Title (empty = none)">
+                                <input id="bk-cover-subtitle" type="text" placeholder="Cover Subtitle / বাংলা (optional)">
+                                <input id="bk-cover-author" type="text" placeholder="Cover Author (empty = none)">
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- HOMEPAGE FEATURED BOOK TOGGLE (ADMIN ONLY) -->
+                      <div class="studio-subpanel studio-subpanel--featured" data-requires-perm="settings">
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Feature on Homepage</div>
+                            <p class="studio-subpanel__desc">Include this book in the Homepage Featured Books tab.</p>
+                          </div>
+                          <label class="studio-switch">
+                            <input id="bk-featured-toggle" type="checkbox">
+                            <span class="studio-switch__track" aria-hidden="true"></span>
+                            <span class="studio-switch__text">Featured</span>
+                          </label>
+                        </div>
+                      </div>
+
+                      <!-- MANUAL PAGE-BY-PAGE MANAGER (NO AUTO-PAGINATION) -->
+                      <div class="book-pages-mgr">
+                        <div class="book-pages-mgr__head">
+                          <div>
+                            <div class="studio-subpanel__title">Manual Book Pages <span id="book-pages-count-label" class="studio-subpanel__opt">(1 manual page)</span></div>
+                            <p class="studio-subpanel__desc">Write each physical page manually. Front &amp; Back Covers are generated automatically from your title, author, and cover image.</p>
+                          </div>
+                          <button type="button" id="bk-add-page-btn" class="studio-btn studio-btn--primary">+ Add Page</button>
+                        </div>
+
+                        <div id="book-pages-list" style="display:flex;flex-direction:column;gap:1.15rem;"></div>
+                      </div>
+
+                      <!-- BOOK-WIDE CUSTOM SPACING & INDENTATION (OPTIONAL) -->
+                      <details id="bk-spacing-panel" class="studio-subpanel studio-subpanel--collapsible">
+                        <summary class="studio-subpanel__summary">
+                          <div>
+                            <div class="studio-subpanel__title">Book Page Spacing &amp; Indentation <span class="studio-subpanel__opt">(Optional)</span></div>
+                            <p class="studio-subpanel__desc">Customize paragraph spacing, line spacing, text indentation, and list indentation across all text pages of this book.</p>
+                          </div>
+                          <span id="bk-spacing-badge" class="studio-subpanel__pill">Default</span>
+                        </summary>
+                        <div class="studio-subpanel__body">
+                          <div class="spacing-grid">
+                            <label class="spacing-ctrl">
+                              <span class="spacing-ctrl__top">
+                                <span>Paragraph Spacing</span>
+                                <strong id="bk-sp-para-val">0.92 rem</strong>
+                              </span>
+                              <input id="bk-sp-para" type="range" min="0.5" max="2.2" step="0.05" value="0.92">
+                            </label>
+
+                            <label class="spacing-ctrl">
+                              <span class="spacing-ctrl__top">
+                                <span>Line Spacing</span>
+                                <strong id="bk-sp-line-val">1.72</strong>
+                              </span>
+                              <input id="bk-sp-line" type="range" min="1.35" max="2.25" step="0.05" value="1.72">
+                            </label>
+
+                            <label class="spacing-ctrl">
+                              <span class="spacing-ctrl__top">
+                                <span>Text Indentation</span>
+                                <strong id="bk-sp-indent-val">0 em</strong>
+                              </span>
+                              <input id="bk-sp-indent" type="range" min="0" max="2.5" step="0.25" value="0">
+                            </label>
+
+                            <label class="spacing-ctrl">
+                              <span class="spacing-ctrl__top">
+                                <span>List Indentation</span>
+                                <strong id="bk-sp-list-val">1.4 rem</strong>
+                              </span>
+                              <input id="bk-sp-list" type="range" min="0.9" max="2.8" step="0.1" value="1.4">
+                            </label>
+                          </div>
+                          <div class="spacing-actions">
+                            <button type="button" id="bk-spacing-reset" class="studio-btn studio-btn--subtle">Reset to Default Spacing</button>
+                          </div>
+                        </div>
+                      </details>
+
+                      <div class="studio-form-footer">
+                        <button type="submit" class="btn btn--coral">Save Book &amp; Pages &rarr;</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+
+              <!-- VIEW 3: COMMENTS & DIRECT ADMIN REPLIES INBOX -->
+              <div data-admin-view="comments" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Reader Conversations</span>
+                    <h2 class="studio-page-title">Comments &amp; Replies</h2>
+                  </div>
+                </div>
+
+                <div class="studio-controls">
+                  <div class="studio-search-wrap">
+                    <svg class="studio-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8"/>
+                      <path d="m21 21-4.3-4.3"/>
+                    </svg>
+                    <input id="admin-comments-search" class="studio-search" type="search" placeholder="Search comments by reader, writing, or message...">
+                  </div>
+                  <div class="studio-segmented" role="group" aria-label="Filter comments">
+                    <button type="button" class="studio-seg-btn is-active" data-comment-filter="all">All</button>
+                    <button type="button" class="studio-seg-btn" data-comment-filter="pending">Needs Reply</button>
+                    <button type="button" class="studio-seg-btn" data-comment-filter="replied">Replied</button>
+                  </div>
+                </div>
+
+                <div id="admin-comments-list" class="thread-stack"></div>
+              </div>
+
+              <!-- VIEW 4: USERS & ROLE MANAGEMENT (ADMIN FULL CONTROL / MODERATOR VIEW-ONLY) -->
+              <div data-admin-view="users" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Community &amp; Permissions</span>
+                    <h2 class="studio-page-title">Users &amp; Roles</h2>
+                  </div>
+                </div>
+
+                <div id="users-mod-notice" class="studio-info-banner" hidden>
+                  You are signed in as a <strong>Moderator</strong>. You can moderate community comments and view members. Writing/publishing, custom badges, role assignments, and account removal are managed separately by the <strong>Admin</strong>.
+                </div>
+
+                <div class="studio-metrics" aria-label="User metrics">
+                  <div class="studio-metric">
+                    <span class="studio-metric__label">Total Accounts</span>
+                    <div id="ukpi-total" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--live" aria-hidden="true"></span>Students</span>
+                    <div id="ukpi-members" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--draft" aria-hidden="true"></span>Writers &amp; Mods</span>
+                    <div id="ukpi-staff" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label">Blocked</span>
+                    <div id="ukpi-blocked" class="studio-metric__val">0</div>
+                  </div>
+                </div>
+
+                <div class="studio-controls">
+                  <div class="studio-search-wrap">
+                    <svg class="studio-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8"/>
+                      <path d="m21 21-4.3-4.3"/>
+                    </svg>
+                    <input id="admin-users-search" class="studio-search" type="search" placeholder="Search users by name or email...">
+                  </div>
+                  <div class="studio-segmented studio-segmented--4" role="group" aria-label="Filter users by role">
+                    <button type="button" class="studio-seg-btn is-active" data-user-filter="all">All</button>
+                    <button type="button" class="studio-seg-btn" data-user-filter="user">Students</button>
+                    <button type="button" class="studio-seg-btn" data-user-filter="staff">Staff</button>
+                    <button type="button" class="studio-seg-btn" data-user-filter="blocked">Blocked</button>
+                  </div>
+                </div>
+
+                <div id="admin-users-list" class="users-grid"></div>
+              </div>
+
+              <!-- VIEW 5: BADGES STUDIO (CREATE CUSTOM BADGES WITH ICONS & ASSIGN TO USERS) -->
+              <div data-admin-view="badges" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Recognition &amp; Levels</span>
+                    <h2 class="studio-page-title">Badges Manager</h2>
+                  </div>
+                </div>
+
+                <div class="studio-settings-stack">
+                  <div class="studio-surface-card">
+                    <div class="badge-creator-head">
+                      <div>
+                        <h3 class="studio-card-heading">Create Custom Badge</h3>
+                        <p class="studio-card-sub" style="margin-bottom:0;">Design custom badges (such as discovering levels, student honors, or author distinctions) with icons and assign them to any student, writer, or moderator in <strong>Users &amp; Roles</strong>.</p>
+                      </div>
+                      <div class="badge-live-preview-box">
+                        <span class="badge-live-preview-label">Live Preview</span>
+                        <div id="badge-live-preview"></div>
+                      </div>
+                    </div>
+
+                    <form id="admin-badge-form" class="form-grid studio-form-grid" style="margin-top:1.75rem;">
+                      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+                        <div class="field">
+                          <label for="badge-name">Badge Full Name</label>
+                          <input id="badge-name" type="text" required maxlength="36" placeholder="e.g., Discovering Level 1">
+                        </div>
+                        <div class="field">
+                          <label for="badge-short">Short Badge Label (Beside Name)</label>
+                          <input id="badge-short" type="text" required maxlength="22" placeholder="e.g., Discovering">
+                        </div>
+                        <div class="field">
+                          <label for="badge-scope">Category / For</label>
+                          <select id="badge-scope">
+                            <option value="all">Any User</option>
+                            <option value="student">Students</option>
+                            <option value="writer">Writers / Authors</option>
+                            <option value="moderator">Moderators</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="field">
+                        <label>Choose Icon</label>
+                        <div id="badge-icon-picker" class="badge-icon-picker" role="radiogroup" aria-label="Badge icon"></div>
+                      </div>
+
+                      <div class="field">
+                        <label>Choose Color Style</label>
+                        <div id="badge-color-picker" class="badge-color-picker" role="radiogroup" aria-label="Badge color"></div>
+                      </div>
+
+                      <div class="studio-form-footer">
+                        <button type="submit" class="btn btn--coral">Create Badge +</button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">All Badges</h3>
+                    <p class="studio-card-sub">Built-in role badges (<strong>Author</strong>, <strong>Writer</strong>, <strong>Moderator</strong>) sync automatically when roles are updated. To award any custom or student badge, open <strong>Users &amp; Roles</strong> and click <strong>Assign Badges</strong> on any account.</p>
+                    <div id="admin-badges-list" class="badges-catalog-grid"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- VIEW: OPEN-ENDED QUIZ SUBMISSIONS (ALL QUIZZES) -->
+              <div data-admin-view="quiz-submissions" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Reader Reflections</span>
+                    <h2 class="studio-page-title">Open-Ended Quiz Answers</h2>
+                  </div>
+                </div>
+
+                <div class="studio-controls">
+                  <div class="studio-search-wrap">
+                    <svg class="studio-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="8"/>
+                      <path d="m21 21-4.3-4.3"/>
+                    </svg>
+                    <input id="admin-quiz-subs-search" class="studio-search" type="search" placeholder="Search by student, article, question, or answer...">
+                  </div>
+                  <select id="admin-quiz-subs-article" class="quiz-subs-filter-select" aria-label="Filter by article quiz">
+                    <option value="all">All Quizzes</option>
+                  </select>
+                  <div class="studio-segmented" role="group" aria-label="Filter submissions by status">
+                    <button type="button" class="studio-seg-btn is-active" data-qsub-filter="all">All</button>
+                    <button type="button" class="studio-seg-btn" data-qsub-filter="unreviewed">Unreviewed</button>
+                    <button type="button" class="studio-seg-btn" data-qsub-filter="reviewed">Reviewed</button>
+                  </div>
+                </div>
+
+                <div id="admin-quiz-subs-list" class="thread-stack"></div>
+              </div>
+
+              <!-- VIEW 6: ADMIN PROFILE, NAME CHANGE, BACKUP & GLOBAL CLOUD SYNC -->
+              <div data-admin-view="settings" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Studio Settings</span>
+                    <h2 class="studio-page-title">Admin Profile &amp; Settings</h2>
+                  </div>
+                </div>
+
+                <div class="studio-settings-stack">
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">Admin Name &amp; Author Identity</h3>
+                    <p class="studio-card-sub">Change your display name anytime. Your updated name appears immediately on the Admin Studio cover, in the header, and as the author byline beneath your writings.</p>
+                    <form id="admin-profile-form" class="form-grid studio-form-grid">
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="admin-profile-name">Admin Display Name</label>
+                          <input id="admin-profile-name" type="text" required maxlength="60" placeholder="Enter your name">
+                        </div>
+                        <div class="field">
+                          <label for="admin-profile-bio">Short Bio / Author Note (Optional)</label>
+                          <input id="admin-profile-bio" type="text" maxlength="160" placeholder="e.g., Founder & Author at Duburi">
+                        </div>
+                      </div>
+                      <div class="studio-form-footer">
+                        <button type="submit" class="btn btn--coral">Save Admin Name &rarr;</button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">Backup &amp; Restore Writings</h3>
+                    <p class="studio-card-sub">Export all your writings as a clean JSON archive or restore from a previous backup anytime.</p>
+                    <div class="studio-btn-row">
+                      <button type="button" id="admin-export-btn" class="btn btn--ocean btn--sm">Export JSON Backup &darr;</button>
+                      <label class="studio-btn studio-btn--subtle" style="cursor:pointer;">
+                        <span>Import JSON Backup &uarr;</span>
+                        <input id="admin-import-input" type="file" accept="application/json" hidden>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">Change Local Preview Password</h3>
+                    <p class="studio-card-sub">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=45</code>.</p>
+                    <div class="form-grid form-grid--2" style="margin-bottom: 1.35rem;">
+                      <div class="field">
+                        <label for="hash-email">Admin Email</label>
+                        <input id="hash-email" type="email" placeholder="Admin email">
+                      </div>
+                      <div class="field">
+                        <label for="hash-pw">New Password</label>
+                        <input id="hash-pw" type="password" placeholder="Choose a strong password">
+                      </div>
+                    </div>
+                    <div class="field" style="margin-bottom: 1.35rem;">
+                      <label for="hash-output">Generated SHA-256 Hash</label>
+                      <input id="hash-output" type="text" readonly placeholder="Click Generate Hash below">
+                    </div>
+                    <button type="button" id="gen-hash-btn" class="studio-btn studio-btn--primary">Generate SHA-256 Hash</button>
+                  </div>
+
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">Enable Live Global Accounts &amp; Comments (Free Supabase)</h3>
+                    <p class="studio-card-sub">To let readers worldwide register accounts, comment across devices, and sync roles &amp; writings globally with real server-side security:</p>
+                    <ol class="studio-steps-list">
+                      <li>Create a free project at <strong>supabase.com</strong> and ensure <em>Allow new users to sign up</em> is <strong>enabled</strong> in <em>Authentication &rarr; Providers &rarr; Email</em>.</li>
+                      <li>Add your primary Admin email &amp; password under <em>Authentication &rarr; Users</em>.</li>
+                      <li>Run the included <code>SUPABASE-SETUP.sql</code> file in the Supabase SQL Editor, then paste your Project URL &amp; Anon Key into <code>assets/js/duburi-config.js?v=45</code>.</li>
+                    </ol>
+                  </div>
+                </div>
+              </div>
+
             </div>
-
           </div>
         </div>
+
       </div>
     </section>
 
-    <!-- CLEAN DELETE CONFIRMATION MODAL -->
+    <!-- CLEAN CONFIRMATION MODAL (REUSED FOR DELETE WRITING / DELETE COMMENT / REMOVE USER) -->
     <div id="admin-delete-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="del-modal-heading" hidden>
       <div class="admin-modal__box">
-        <h3 id="del-modal-heading">Delete this writing?</h3>
-        <p style="color:#4D6A78;line-height:1.6;">Are you sure you want to permanently remove <strong id="del-modal-title"></strong>? This cannot be undone.</p>
+        <h3 id="del-modal-heading">Confirm Action</h3>
+        <p id="del-modal-body" style="color:#4D6A78;line-height:1.65;">Are you sure you want to permanently remove <strong id="del-modal-title"></strong>? This cannot be undone.</p>
         <div class="admin-modal__actions">
           <button type="button" id="del-cancel-btn" class="admin-act-btn">Cancel</button>
-          <button type="button" id="del-confirm-btn" class="admin-act-btn admin-act-btn--danger">Delete Writing</button>
+          <button type="button" id="del-confirm-btn" class="admin-act-btn admin-act-btn--danger">Confirm Delete</button>
         </div>
       </div>
     </div>
@@ -494,14 +1260,16 @@
         <p>&copy; 2026 Duburi (<a href="https://duburi.org" style="text-decoration: underline;">duburi.org</a>). All rights reserved.</p>
         <p style="display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;">
           <span>Inquiries: <a href="mailto:contact@duburi.org" style="color: var(--ocean-800); font-weight: 600;">contact@duburi.org</a></span>
-          <a href="admin.html" class="footer-admin-link" aria-label="Admin Editorial Studio">&#128274; Admin</a>
+          <a href="account.html" class="footer-admin-link" aria-label="Account &amp; Sign In">Account</a>
+          <a href="admin.html" class="footer-admin-link" aria-label="Editorial Studio">&#128274; Studio</a>
         </p>
       </div>
     </div>
   </footer>
 
-  <script src="assets/js/duburi-config.js?v=41.7" defer></script>
-  <script src="assets/js/duburi-v41.5.js" defer></script>
-  <script src="assets/js/duburi-writings.js?v=41.7" defer></script>
+  <script src="assets/js/duburi-config.js?v=45" defer></script>
+  <script src="assets/js/duburi-v45.js" defer></script>
+  <script src="assets/js/duburi-writings.js?v=45" defer></script>
+  <script src="assets/js/duburi-books.js?v=68" defer></script>
 </body>
 </html>

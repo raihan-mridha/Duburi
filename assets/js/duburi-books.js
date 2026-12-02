@@ -1,0 +1,3286 @@
+(function () {
+  'use strict';
+
+  const BOOKS_LOCAL_KEY = 'duburi_books_v57_store';
+  const READER_PREFS_KEY = 'duburi_reader_prefs_v38';
+  const WORKER_TOKEN_KEY = 'duburi_worker_admin_token';
+  const DEFAULT_COVER = 'assets/img/illus-writing-cover.webp';
+
+  const SIZE_STEPS = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'];
+  const SIZE_LABELS = {
+    'sm': '90%', 'md': '100%', 'lg': '110%', 'xl': '125%',
+    '2xl': '145%', '3xl': '170%', '4xl': '195%', '5xl': '220%', '6xl': '245%'
+  };
+
+  const DUBURI_EMBLEM_SVG =
+    '<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>' +
+      '<path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>' +
+    '</svg>';
+
+  const DUMMY_BOOK = {"id": "book-surface-to-depth", "slug": "from-the-surface-to-the-depth", "title_en": "From the Surface to the Depth", "title_bn": "অগভীরতা থেকে গভীরতায়", "author_en": "Duburi", "author_bn": "ডুবুরি এডিটোরিয়াল", "cover_url": "assets/img/illus-writing-cover.webp", "cover_title": "From the Surface to the Depth", "cover_subtitle": "অগভীরতা থেকে গভীরতায়", "cover_author": "Duburi", "featured": true, "status": "published", "created_at": "2026-12-01T00:00:00.000Z", "pages": [{"page_number": 1, "content_en": "## Chapter I · The Noise of the Surface\n\nThere is a quiet exhaustion that does not come from heavy labor. It comes from spending entire weeks skimming across the surface of our own lives—checking, reacting, hurrying from one small urgency to the next while the heart never gets a single silent minute to settle.\n\nWe recite prayers at the speed of our notifications. We carry good intentions, yet leave them no stillness in which to take root.\n\n> The ocean is restless only where the wind meets its skin. Descend a few quiet fathoms, and the storm above loses its voice.\n\nThis short volume is an invitation to step beneath the hurry—one deliberate page, one honest pause, and one sincere breath at a time.", "content_bn": "## অধ্যায় ১ · উপরিভাগের কোলাহল\n\nএক ধরনের নীরব ক্লান্তি আছে, যা কেবল কায়িক পরিশ্রম থেকে আসে না। এটি আসে সপ্তাহের পর সপ্তাহ নিজের জীবনের উপরিভাগ ছুঁয়ে ভেসে থাকার কারণে—এক ব্যস্ততা থেকে আরেক ব্যস্ততায় ছুটতে ছুটতে হৃদয় কখনো এক মিনিট স্থির হয়ে বসার সুযোগ পায় না।\n\nআমরা নামাজ পড়ি নোটিফিকেশনের গতিতে। আমাদের ভেতর ভালো নিয়ত থাকে, কিন্তু সেগুলো শিকড় গাড়ার মতো নীরবতা পায় না।\n\n> সমুদ্র অশান্ত থাকে কেবল তার উপরিভাগেই, যেখানে বাতাস আছড়ে পড়ে। কয়েক হাত গভীরে নামলেই ওপরের ঝড় তার শব্দ হারিয়ে ফেলে।\n\nএই ছোট্ট বইটি সেই তাড়াহুড়োর নিচে নেমে আসার একটি শান্ত আহ্বান—একটি করে পৃষ্ঠা, একটি করে সৎ বিরতি, এবং একটি করে সচেতন নিঃশ্বাসের মাধ্যমে।"}, {"page_number": 2, "content_en": "## Chapter II · Learning to Pause Before Dawn\n\nBefore the street wakes and before the first screen lights up, there is a narrow window of mercy. In those quiet minutes around Fajr, the soul is still unguarded by pride or noise.\n\nYou do not need an elaborate schedule to begin. Start with **ten protected minutes** where your first spoken words belong solely to Allah.\n\nRead a single page of the Qur’an slowly enough to notice how your chest responds. Sit with one verse until it stops feeling like text on paper and begins to sound like guidance addressed directly to your heart.", "content_bn": "## অধ্যায় ২ · ফজরের আগে থেমে দাঁড়ানো\n\nরাস্তা জেগে ওঠার আগে এবং ফোনের পর্দা জ্বলে ওঠার আগে রহমতের এক সংক্ষিপ্ত জানালা খোলা থাকে। ফজরের সেই নীরব মুহূর্তগুলোতে অন্তর তখনো অহংকার বা কোলাহলের আবরণে ঢাকা পড়ে না।\n\nশুরু করার জন্য জটিল কোনো রুটিনের প্রয়োজন নেই। কেবল **দশটি সুরক্ষিত মিনিট** দিয়ে শুরু করুন, যেখানে আপনার দিনের প্রথম সচেতন শব্দগুলো কেবল আল্লাহর জন্যই থাকবে।\n\nকুরআনের একটি পৃষ্ঠা এতটা ধীরে পড়ুন যেন বুঝতে পারেন আপনার হৃদয় কীভাবে সাড়া দিচ্ছে। একটি আয়াতের সামনে থেমে থাকুন, যতক্ষণ না তা কেবল কাগজের লেখা না থেকে সরাসরি আপনার অন্তরের পথনির্দেশ হয়ে ওঠে।"}, {"page_number": 3, "content_en": "## Chapter III · The Hidden Stitching of Sincerity\n\nAn old bookbinder once pointed to the linen thread hidden deep inside a book’s spine. Once the cloth cover is pressed over it, no reader ever sees those stitches—yet if the craftsman grows careless with what is unseen, the entire volume falls apart the moment it is opened.\n\nSo it is with *ikhlas*—sincerity. Public moments may attract admiration, but it is the **unseen acts of devotion** that hold a believer’s life together when hardship arrives.\n\n> A lamp lit before dawn does not ask who noticed its glow. It burns steadily because its oil was poured for the One who never sleeps.", "content_bn": "## অধ্যায় ৩ · ইখলাসের অদৃশ্য সেলাই\n\nএক প্রবীণ বই বাঁধাইকার একবার একটি বইয়ের মেরুদণ্ডের ভেতর লুকানো সুতার সেলাই দেখিয়েছিলেন। ওপরে কাপড়ের মলাট বসে গেলে কোনো পাঠক আর সেই সেলাই দেখতে পায় না—অথচ কারিগর যদি সেই অদৃশ্য সেলাইয়ে অবহেলা করেন, তবে বইটি খুলতেই পুরোটা খুলে পড়ে যায়।\n\n*ইখলাস* বা আন্তরিকতাও ঠিক তেমনই। প্রকাশ্য কাজ হয়তো মানুষের প্রশংসা আনে, কিন্তু কঠিন সময়ে মুমিনের জীবনকে শক্তভাবে ধরে রাখে সেই **অদৃশ্য ইবাদতগুলোই**।\n\n> ভোরের আগে জ্বলা প্রদীপ কখনো জিজ্ঞেস করে না কে তার আলো দেখল। তা স্থিরভাবে জ্বলে ওঠে সেই মহান রবের জন্য, যিনি কখনো ঘুমান না।"}, {"page_number": 4, "content_en": "## Chapter IV · Gratitude Inside Ordinary Days\n\nWe often wait for dramatic relief before saying *Alhamdulillah* with our whole heart. Yet the Prophet ﷺ asked Allah for *qalban shaakirah*—a deeply grateful heart that sees mercy inside ordinary afternoons.\n\nNotice three quiet gifts today that never asked for applause: the steady rhythm of your breathing, the unseen harms turned away from your home, and the fact that your heart still longs to return to its Lord.\n\nGratitude does not deny sorrow; it simply refuses to let temporary heaviness erase the memory of a Lord who has carried you through every storm thus far.", "content_bn": "## অধ্যায় ৪ · সাধারণ দিনের মাঝে কৃতজ্ঞতা\n\nআমরা প্রায়ই পূর্ণ হৃদয়ে *আলহামদুলিল্লাহ* বলার জন্য বড় কোনো সুখবরের অপেক্ষা করি। অথচ নবী ﷺ আল্লাহর কাছে চেয়েছিলেন *ক্বলবান শাকেরা*—এমন এক কৃতজ্ঞ হৃদয়, যা সাধারণ বিকেলের ভেতরেও আল্লাহর মমতা দেখতে পায়।\n\nআজকের দিনের এমন তিনটি নীরব নেয়ামত খেয়াল করুন যা কখনো করতালি চায়নি: আপনার শ্বাস-প্রশ্বাসের শান্ত ছন্দ, আপনার ঘর থেকে অদৃশ্যভাবে সরে যাওয়া বহু বিপদ, আর রবের দিকে ফিরে যাওয়ার জন্য আপনার হৃদয়ের ভেতরের সেই নীরব ব্যাকুলতা।\n\nকৃতজ্ঞতা কখনো দুঃখকে অস্বীকার করে না; বরং সাময়িক ভার যেন আপনাকে সেই মহান রবকে ভুলিয়ে না দেয়, যিনি প্রতিটি ঝড়ের ভেতর দিয়ে আপনাকে এতদূর বয়ে এনেছেন।"}, {"page_number": 5, "content_en": "## Chapter V · Parenting the Nafs With Patience\n\nPerfectionism disguises itself as high ambition, yet it quietly destroys consistency. We promise ourselves sudden transformation overnight, burn out by Thursday, and conclude that we are incapable of change.\n\nProphetic wisdom teaches gradualism. A compassionate parent does not abandon a child the first time they stumble, nor demand a marathon on the first morning.\n\nChoose one **modest daily anchor** you can keep even on your hardest day—two unhurried rak’ahs, five minutes of evening *adhkar*, or one honest pause before reacting in anger. Guard that small rhythm until it becomes who you are.", "content_bn": "## অধ্যায় ৫ · ধৈর্যের সাথে নাফসের পরিচর্যা\n\nনিখুঁত হওয়ার মোহ অনেক সময় উচ্চাকাঙ্ক্ষার ছদ্মবেশে আসে, অথচ নীরবে তা আমাদের ধারাবাহিকতাকে ভেঙে দেয়। আমরা রাতারাতি পুরো জীবন বদলে ফেলার প্রতিজ্ঞা করি, দু-তিন দিনেই ক্লান্ত হয়ে পড়ি, আর তারপর ভেবে নিই—আমাদের দ্বারা বোধহয় আর বদলানো সম্ভব নয়।\n\nনববী প্রজ্ঞা আমাদের শেখায় ক্রমান্বয়ে এগিয়ে চলার শিল্প। একজন মমতাময় অভিভাবক সন্তান প্রথমবার হোঁচট খেলেই তাকে ছেড়ে দেন না, আবার প্রথম দিনেই তাকে দৌড় প্রতিযোগিতায় নামিয়ে দেন না।\n\nএমন একটি **ছোট্ট দৈনন্দিন আমল** বেছে নিন, যা আপনার সবচেয়ে ব্যস্ত ও কঠিন দিনেও ধরে রাখতে পারবেন—দুই রাকাত ধীরস্থির নামাজ, সন্ধ্যার পাঁচ মিনিটের আজকার, কিংবা রাগের মুহূর্তে নিজেকে সামলে নেওয়ার একটি সৎ বিরতি।"}, {"page_number": 6, "content_en": "## Chapter VI · Letting the Seed Settle\n\nA farmer does not dig up his field every afternoon to check whether the seed has turned into a tree. He softens the soil, waters it faithfully, shields it from harsh winds, and trusts the unseen work Allah performs beneath the earth.\n\nTreat your own heart with that same dignified patience. Whenever you slip, decline the invitation to despair. Make fresh wudu, whisper *Astaghfirullah* with genuine hope, and take the very next calm step forward.\n\n> You do not need to repair your entire life tonight. Only step one layer deeper than yesterday—from the surface, into the depth.", "content_bn": "## অধ্যায় ৬ · বীজটিকে শিকড় গাড়তে দিন\n\nএকজন কৃষক প্রতিদিন বিকেলে মাটি খুঁড়ে দেখেন না তাঁর রোপণ করা বীজটি গাছ হলো কি না। তিনি যত্ন করে মাটি নরম করেন, নিয়মিত পানি দেন, ঝোড়ো বাতাস থেকে আগলে রাখেন এবং মাটির নিচে আল্লাহর অদৃশ্য কাজের ওপর ভরসা রাখেন।\n\nনিজের হৃদয়ের সঙ্গেও সেই মর্যাদাপূর্ণ ধৈর্য রাখুন। যখনই পা পিছলে যাবে, হতাশার আমন্ত্রণ ফিরিয়ে দিন। নতুন করে ওযু করুন, আশাবাদী হৃদয়ে *আস্তাগফিরুল্লাহ* বলুন এবং শান্তভাবে পরবর্তী ছোট্ট পদক্ষেপটি নিন।\n\n> আজ রাতেই পুরো জীবন বদলে ফেলতে হবে না। গতকালের চেয়ে কেবল এক স্তর গভীরে নামুন—অগভীরতা ছেড়ে গভীরতার প্রশান্ত আলোয়।"}]};
+
+  /* ========================================================================
+     SHARED HELPERS
+     ======================================================================== */
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function toBnDigits(val) {
+    const map = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    return String(val == null ? '' : val).replace(/[0-9]/g, d => map[Number(d)]);
+  }
+
+  function makeSlug(text) {
+    const base = String(text || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .trim()
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .slice(0, 64);
+    return base || ('book-' + Date.now().toString(36).slice(-5));
+  }
+
+  function showToast(msg, isError) {
+    let el = document.getElementById('duburi-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'duburi-toast';
+      el.className = 'duburi-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.toggle('is-error', Boolean(isError));
+    el.classList.add('is-visible');
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove('is-visible'); }, 3400);
+  }
+
+  const BOOK_THEME_KEY = 'duburi_book_theme_v67';
+  const BOOK_THEMES = [
+    { id: 'offwhite', swatch: 'offwhite', label: 'Off-White', short: 'Off-White' },
+    { id: 'light',    swatch: 'paper',    label: 'Warm Paper', short: 'Warm' },
+    { id: 'white',    swatch: 'white',    label: 'Pure White', short: 'White' },
+    { id: 'dark',     swatch: 'dark',     label: 'Dark Mode',  short: 'Dark' }
+  ];
+
+  function getReaderPrefs() {
+    let bookTheme = 'offwhite';
+    try {
+      const bt = localStorage.getItem(BOOK_THEME_KEY);
+      if (['offwhite', 'light', 'white', 'dark'].includes(bt)) bookTheme = bt;
+    } catch (_) {}
+    try {
+      const p = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') || {};
+      return {
+        theme: bookTheme,
+        size: SIZE_STEPS.includes(p.size) ? p.size : 'md',
+        lang: (p.lang === 'bn' || p.lang === 'en') ? p.lang : 'en'
+      };
+    } catch (_) {
+      return { theme: bookTheme, size: 'md', lang: 'en' };
+    }
+  }
+
+  function saveReaderPrefs(prefs) {
+    try {
+      if (['offwhite', 'light', 'white', 'dark'].includes(prefs.theme)) {
+        localStorage.setItem(BOOK_THEME_KEY, prefs.theme);
+      }
+      const prev = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') || {};
+      prev.size = prefs.size;
+      prev.lang = prefs.lang;
+      localStorage.setItem(READER_PREFS_KEY, JSON.stringify(prev));
+    } catch (_) {}
+  }
+
+  // Resolve cover overlay text: if cover fields are explicitly empty, returns hasText:false -> ZERO writing on cover!
+  function resolveCoverPrint(b) {
+    if (!b || typeof b !== 'object') return { hasText: false, title: '', subtitle: '', author: '' };
+    const hasExplicitKeys =
+      Object.prototype.hasOwnProperty.call(b, 'cover_title') ||
+      Object.prototype.hasOwnProperty.call(b, 'cover_subtitle') ||
+      Object.prototype.hasOwnProperty.call(b, 'cover_author');
+
+    let title = '';
+    let subtitle = '';
+    let author = '';
+    if (hasExplicitKeys) {
+      title = String(b.cover_title || '').trim();
+      subtitle = String(b.cover_subtitle || '').trim();
+      author = String(b.cover_author || '').trim();
+    } else {
+      // Backward compatibility for very old local records created before v67
+      title = String(b.title_en || b.title_bn || '').trim();
+      subtitle = b.title_en && b.title_bn ? String(b.title_bn).trim() : '';
+      author = String(b.author_en || '').trim();
+    }
+    return {
+      hasText: Boolean(title || subtitle || author),
+      title: title,
+      subtitle: subtitle,
+      author: author
+    };
+  }
+
+  function getWorkerToken() {
+    try { return (localStorage.getItem(WORKER_TOKEN_KEY) || '').trim(); } catch (_) { return ''; }
+  }
+
+  function setWorkerToken(tok) {
+    try {
+      const clean = String(tok || '').trim();
+      if (clean) localStorage.setItem(WORKER_TOKEN_KEY, clean);
+      else localStorage.removeItem(WORKER_TOKEN_KEY);
+    } catch (_) {}
+  }
+
+  const SAFE_BOOK_COLORS = new Set(['coral', 'ocean', 'emerald', 'gold', 'indigo', 'crimson', 'plum', 'slate']);
+  const DEFAULT_BOOK_FORMATTING = {
+    paragraph_spacing: 0.92,
+    line_spacing: 1.72,
+    text_indent: 0,
+    list_indent: 1.4
+  };
+
+  function clampNum(val, min, max, fallback) {
+    const n = parseFloat(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
+  }
+
+  function sanitizeBookFormatting(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const f = {
+      paragraph_spacing: clampNum(raw.paragraph_spacing, 0.5, 2.2, DEFAULT_BOOK_FORMATTING.paragraph_spacing),
+      line_spacing: clampNum(raw.line_spacing, 1.35, 2.25, DEFAULT_BOOK_FORMATTING.line_spacing),
+      text_indent: clampNum(raw.text_indent, 0, 2.5, DEFAULT_BOOK_FORMATTING.text_indent),
+      list_indent: clampNum(raw.list_indent, 0.9, 2.8, DEFAULT_BOOK_FORMATTING.list_indent)
+    };
+    const isDef =
+      Math.abs(f.paragraph_spacing - DEFAULT_BOOK_FORMATTING.paragraph_spacing) < 0.01 &&
+      Math.abs(f.line_spacing - DEFAULT_BOOK_FORMATTING.line_spacing) < 0.01 &&
+      Math.abs(f.text_indent - DEFAULT_BOOK_FORMATTING.text_indent) < 0.01 &&
+      Math.abs(f.list_indent - DEFAULT_BOOK_FORMATTING.list_indent) < 0.01;
+    return isDef ? null : f;
+  }
+
+  function applyBookFormattingVars(el, formatting) {
+    if (!el) return;
+    const f = sanitizeBookFormatting(formatting);
+    if (!f) {
+      el.style.removeProperty('--bk-para-space');
+      el.style.removeProperty('--bk-line-height');
+      el.style.removeProperty('--bk-text-indent');
+      el.style.removeProperty('--bk-list-indent');
+      el.classList.remove('has-custom-formatting');
+      return;
+    }
+    el.style.setProperty('--bk-para-space', f.paragraph_spacing + 'rem');
+    el.style.setProperty('--bk-line-height', String(f.line_spacing));
+    el.style.setProperty('--bk-text-indent', f.text_indent + 'em');
+    el.style.setProperty('--bk-list-indent', f.list_indent + 'rem');
+    el.classList.add('has-custom-formatting');
+  }
+
+  function isSafeBookImageUrl(src) {
+    const s = String(src || '').trim();
+    if (!s) return false;
+    if (s.startsWith('data:image/avif;') || s.startsWith('data:image/webp;')) return true;
+    if (/^(?:https?:\/\/|\/|assets\/)/i.test(s) && !/^javascript:/i.test(s)) return true;
+    return false;
+  }
+
+  function validateAvifWebpFile(file) {
+    if (!file) throw new Error('No file selected.');
+    const mime = String(file.type || '').toLowerCase();
+    const name = String(file.name || '').toLowerCase();
+    const ok =
+      mime === 'image/avif' || mime === 'image/webp' ||
+      name.endsWith('.avif') || name.endsWith('.webp');
+    if (!ok) {
+      throw new Error('Only .avif and .webp images are allowed (PNG & JPG are blocked for fast performance).');
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      throw new Error('Image exceeds 5 MB limit.');
+    }
+  }
+
+  function formatInlineBookText(raw) {
+    let out = escHtml(raw);
+    out = out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    out = out.replace(/\[color:([a-z]+|#[0-9a-fA-F]{3,6})\]([\s\S]+?)\[\/color\]/g, function (_, col, inner) {
+      const c = String(col || '').toLowerCase();
+      if (SAFE_BOOK_COLORS.has(c)) {
+        return '<span class="rt-color rt-color--' + c + '">' + inner + '</span>';
+      }
+      if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/.test(c)) {
+        return '<span class="rt-color" style="color:' + c + ';">' + inner + '</span>';
+      }
+      return inner;
+    });
+    return out;
+  }
+
+  function parseBookListLine(line) {
+    const expanded = String(line || '').replace(/\t/g, '  ');
+    const ulMatch = expanded.match(/^(\s*)(?:[-*•])\s+(.+)$/);
+    if (ulMatch) {
+      return { tag: 'ul', level: Math.min(3, Math.floor(ulMatch[1].length / 2)), text: ulMatch[2].trim() };
+    }
+    const olMatch = expanded.match(/^(\s*)\d+[.)]\s+(.+)$/);
+    if (olMatch) {
+      return { tag: 'ol', level: Math.min(3, Math.floor(olMatch[1].length / 2)), text: olMatch[2].trim() };
+    }
+    return null;
+  }
+
+  function renderBookNestedList(lines) {
+    const items = lines.map(parseBookListLine).filter(Boolean);
+    if (!items.length) return '';
+    let html = '';
+    const stack = [];
+    items.forEach(function (item) {
+      if (!stack.length) {
+        html += '<' + item.tag + ' class="book-list book-' + item.tag + '">';
+        stack.push({ tag: item.tag, level: item.level });
+        html += '<li>' + formatInlineBookText(item.text);
+        return;
+      }
+      let top = stack[stack.length - 1];
+      if (item.level > top.level) {
+        html += '<' + item.tag + ' class="book-list book-list--nested book-' + item.tag + '">';
+        stack.push({ tag: item.tag, level: item.level });
+        html += '<li>' + formatInlineBookText(item.text);
+        return;
+      }
+      while (stack.length > 1 && item.level < stack[stack.length - 1].level) {
+        const closed = stack.pop();
+        html += '</li></' + closed.tag + '>';
+      }
+      top = stack[stack.length - 1];
+      if (item.tag !== top.tag) {
+        html += '</li></' + top.tag + '>';
+        stack.pop();
+        const nestedCls = stack.length ? ' book-list--nested' : '';
+        html += '<' + item.tag + ' class="book-list' + nestedCls + ' book-' + item.tag + '">';
+        stack.push({ tag: item.tag, level: item.level });
+        html += '<li>' + formatInlineBookText(item.text);
+      } else {
+        html += '</li><li>' + formatInlineBookText(item.text);
+      }
+    });
+    while (stack.length) {
+      const closed = stack.pop();
+      html += '</li></' + closed.tag + '>';
+    }
+    return html;
+  }
+
+  function parseInlineBookImageToken(line) {
+    const m = String(line || '').trim().match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+    if (!m) return null;
+    let rawCap = m[1].trim();
+    const url = m[2].trim();
+    let size = 100;
+    let align = 'center';
+    const szMatch = rawCap.match(/\|size=(\d{2,3})/);
+    if (szMatch) {
+      size = Math.min(100, Math.max(30, parseInt(szMatch[1], 10) || 100));
+      rawCap = rawCap.replace(/\|size=\d{2,3}/, '');
+    }
+    const alMatch = rawCap.match(/\|align=(left|center|right)/i);
+    if (alMatch) {
+      align = alMatch[1].toLowerCase();
+      rawCap = rawCap.replace(/\|align=(?:left|center|right)/i, '');
+    }
+    return { caption: rawCap.trim(), url: url, size: size, align: align };
+  }
+
+  function renderBookPageMarkdown(text) {
+    const blocks = String(text || '').replace(/\r\n/g, '\n').split(/\n{2,}/);
+    return blocks
+      .map(function (blk) {
+        const t = blk.trim();
+        if (!t) return '';
+
+        const imgTok = parseInlineBookImageToken(t);
+        if (imgTok && isSafeBookImageUrl(imgTok.url)) {
+          return (
+            '<figure class="book-inline-figure book-inline-figure--' + escHtml(imgTok.align) + '" style="width:' + imgTok.size + '%;">' +
+              '<img src="' + escHtml(imgTok.url) + '" loading="lazy" decoding="async" draggable="false" alt="' + escHtml(imgTok.caption || 'Book illustration') + '">' +
+              (imgTok.caption ? '<figcaption>' + escHtml(imgTok.caption) + '</figcaption>' : '') +
+            '</figure>'
+          );
+        }
+
+        if (t.startsWith('## ')) return '<h2>' + formatInlineBookText(t.slice(3).trim()) + '</h2>';
+        if (t.startsWith('### ')) return '<h2>' + formatInlineBookText(t.slice(4).trim()) + '</h2>';
+        if (t.startsWith('> ')) {
+          const q = t.split('\n').map(l => l.replace(/^>\s?/, '')).join('<br>');
+          return '<blockquote>' + formatInlineBookText(q) + '</blockquote>';
+        }
+
+        const rawLines = blk.replace(/^\n+|\n+$/g, '').split('\n').filter(l => l.trim().length > 0);
+        if (rawLines.length && rawLines.every(l => Boolean(parseBookListLine(l)))) {
+          return renderBookNestedList(rawLines);
+        }
+        if (rawLines.some(l => Boolean(parseBookListLine(l)))) {
+          let out = '';
+          let listBuf = [];
+          let paraBuf = [];
+          const flushP = function () {
+            if (paraBuf.length) {
+              out += '<p>' + formatInlineBookText(paraBuf.join('\n')).replace(/\n/g, '<br>') + '</p>';
+              paraBuf = [];
+            }
+          };
+          const flushL = function () {
+            if (listBuf.length) {
+              out += renderBookNestedList(listBuf);
+              listBuf = [];
+            }
+          };
+          rawLines.forEach(function (ln) {
+            if (parseBookListLine(ln)) { flushP(); listBuf.push(ln); }
+            else { flushL(); paraBuf.push(ln.trim()); }
+          });
+          flushP();
+          flushL();
+          return out;
+        }
+
+        return '<p>' + formatInlineBookText(t).replace(/\n/g, '<br>') + '</p>';
+      })
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  function computeBookPageStats(text) {
+    const raw = String(text || '').replace(/\r\n/g, '\n');
+    const clean = raw
+      .replace(/!\[[^\]]*\]\([^)]+\)/g, ' ')
+      .replace(/\[color:[^\]]+\]|\[\/color\]/g, '')
+      .replace(/^(#{1,3}|>)\s*/gm, '')
+      .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '')
+      .replace(/\*\*/g, '')
+      .replace(/\*/g, '');
+    const trimmed = clean.trim();
+    const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+    const chars = trimmed.length;
+    const paragraphs = raw
+      .split(/\n{2,}/)
+      .map(b => b.trim())
+      .filter(b => b && !/^!\[[^\]]*\]\([^)]+\)$/.test(b)).length;
+    return { words, chars, paragraphs };
+  }
+
+  /* ========================================================================
+     DATA LAYER: CLOUDFLARE WORKER D1 + R2 FIRST, LOCALSTORAGE FALLBACK SECOND
+     ======================================================================== */
+  function readLocalBooks() {
+    try {
+      const raw = localStorage.getItem(BOOKS_LOCAL_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) return arr;
+      }
+    } catch (_) {}
+    const seeded = [JSON.parse(JSON.stringify(DUMMY_BOOK))];
+    try { localStorage.setItem(BOOKS_LOCAL_KEY, JSON.stringify(seeded)); } catch (_) {}
+    return seeded;
+  }
+
+  function writeLocalBooks(list) {
+    localStorage.setItem(BOOKS_LOCAL_KEY, JSON.stringify(list));
+  }
+
+  function workerAuthHeaders(extra) {
+    const h = Object.assign({}, extra || {});
+    const tok = getWorkerToken();
+    if (tok) h['Authorization'] = 'Bearer ' + tok;
+    return h;
+  }
+
+  async function apiListBooks(includeDrafts) {
+    const qs = includeDrafts ? '?includeDrafts=1' : '';
+    try {
+      const res = await fetch('/api/books' + qs, {
+        headers: workerAuthHeaders({ 'Accept': 'application/json' })
+      });
+      if (res.ok) {
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (ct.includes('application/json')) {
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.books)) {
+            if (data.books.length > 0 || includeDrafts) {
+              return { source: 'd1', books: data.books };
+            }
+          }
+        }
+      }
+    } catch (_) {}
+    const local = readLocalBooks();
+    const list = includeDrafts ? local : local.filter(b => b.status !== 'draft');
+    return {
+      source: 'local',
+      books: list.map(b => Object.assign({}, b, { page_count: Array.isArray(b.pages) ? b.pages.length : (b.page_count || 0) }))
+    };
+  }
+
+  async function apiGetBook(slugOrId, allowDraft) {
+    try {
+      const res = await fetch('/api/books/' + encodeURIComponent(slugOrId), {
+        headers: workerAuthHeaders({ 'Accept': 'application/json' })
+      });
+      if (res.ok) {
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (ct.includes('application/json')) {
+          const data = await res.json();
+          if (data && data.ok && data.book) {
+            return { source: 'd1', book: data.book, pages: Array.isArray(data.pages) ? data.pages : [] };
+          }
+        }
+      }
+    } catch (_) {}
+
+    const local = readLocalBooks();
+    let found = local.find(b => b.slug === slugOrId || b.id === slugOrId);
+    if (!found && !allowDraft) found = local.find(b => b.status !== 'draft') || DUMMY_BOOK;
+    if (!found) return null;
+    return {
+      source: 'local',
+      book: found,
+      pages: Array.isArray(found.pages) ? found.pages.slice().sort((a, b) => (a.page_number || 0) - (b.page_number || 0)) : []
+    };
+  }
+
+  async function apiSaveBook(bookPayload) {
+    const isEdit = Boolean(bookPayload.id);
+    const endpoint = isEdit ? ('/api/books/' + encodeURIComponent(bookPayload.id)) : '/api/books';
+    const method = isEdit ? 'PUT' : 'POST';
+
+    // Try Cloudflare Worker D1 first
+    try {
+      const res = await fetch(endpoint, {
+        method: method,
+        headers: workerAuthHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify(bookPayload)
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (res.ok && data && data.ok) {
+          return { source: 'd1', book: data.book, pages: data.pages || [] };
+        }
+        if (res.status === 401 || res.status === 503) {
+          throw new Error(data.error || 'Worker Admin Token required to save to D1.');
+        }
+        if (!res.ok) {
+          throw new Error(data.error || 'Could not save book to D1.');
+        }
+      }
+    } catch (err) {
+      if (err && /Token|D1|required|Unauthorized/i.test(err.message)) {
+        throw err;
+      }
+    }
+
+    // Fallback: Local Preview Storage
+    const list = readLocalBooks();
+    const id = bookPayload.id || ('book-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5));
+    const idx = list.findIndex(b => b.id === id);
+    const slug = (bookPayload.slug && bookPayload.slug.trim()) || (idx >= 0 ? list[idx].slug : makeSlug(bookPayload.title_en || bookPayload.title_bn));
+    const pages = (Array.isArray(bookPayload.pages) ? bookPayload.pages : []).map(function (p, i) {
+      const sc = parseInt(p.full_image_scale, 10);
+      return {
+        id: p.id || ('bp-' + id + '-' + (i + 1)),
+        book_id: id,
+        page_number: i + 1,
+        page_type: p.page_type === 'image' ? 'image' : 'text',
+        content_en: String(p.content_en || '').trim(),
+        content_bn: String(p.content_bn || '').trim(),
+        full_image_url: String(p.full_image_url || '').trim(),
+        full_image_fit: p.full_image_fit === 'contain' ? 'contain' : 'cover',
+        full_image_scale: (Number.isFinite(sc) && sc >= 40 && sc <= 100) ? sc : 100
+      };
+    });
+    const rec = {
+      id: id,
+      slug: slug,
+      title_en: String(bookPayload.title_en || '').trim(),
+      title_bn: String(bookPayload.title_bn || '').trim(),
+      author_en: String(bookPayload.author_en || 'Duburi').trim() || 'Duburi',
+      author_bn: String(bookPayload.author_bn || '').trim(),
+      cover_url: String(bookPayload.cover_url || '').trim(),
+      cover_title: String(bookPayload.cover_title || '').trim(),
+      cover_subtitle: String(bookPayload.cover_subtitle || '').trim(),
+      cover_author: String(bookPayload.cover_author || '').trim(),
+      formatting: sanitizeBookFormatting(bookPayload.formatting),
+      featured: bookPayload.featured !== undefined ? Boolean(bookPayload.featured) : (idx >= 0 ? Boolean(list[idx].featured) : true),
+      status: bookPayload.status === 'draft' ? 'draft' : 'published',
+      created_at: idx >= 0 ? list[idx].created_at : new Date().toISOString(),
+      pages: pages,
+      page_count: pages.length
+    };
+    if (idx >= 0) list[idx] = rec;
+    else list.unshift(rec);
+    writeLocalBooks(list);
+    return { source: 'local', book: rec, pages: pages };
+  }
+
+  async function apiDeleteBook(bookId) {
+    try {
+      const res = await fetch('/api/books/' + encodeURIComponent(bookId), {
+        method: 'DELETE',
+        headers: workerAuthHeaders()
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (res.ok && data && data.ok) return { source: 'd1' };
+        if (res.status === 401 || res.status === 503) {
+          throw new Error(data.error || 'Worker Admin Token required to delete from D1.');
+        }
+      }
+    } catch (err) {
+      if (err && /Token|D1|Unauthorized/i.test(err.message)) throw err;
+    }
+
+    const list = readLocalBooks().filter(b => b.id !== bookId);
+    writeLocalBooks(list);
+    return { source: 'local' };
+  }
+
+  async function apiUploadBookCover(file) {
+    validateAvifWebpFile(file);
+
+    // Attempt Cloudflare R2 upload via /api/media/upload?folder=books first
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('folder', 'books');
+      const res = await fetch('/api/media/upload', {
+        method: 'POST',
+        headers: workerAuthHeaders(),
+        body: fd
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (ct.includes('application/json')) {
+        const data = await res.json();
+        if (res.ok && data && data.ok && data.url) {
+          return { source: 'r2', url: data.url };
+        }
+        if (res.status === 401 || res.status === 503) {
+          throw new Error(data.error || 'Set your Worker Admin Token to upload to R2.');
+        }
+        if (!res.ok) throw new Error(data.error || 'R2 upload failed.');
+      }
+    } catch (err) {
+      if (err && /Token|R2|Unsupported|limit|Unauthorized/i.test(err.message)) throw err;
+    }
+
+    // Fallback for local/static preview: convert to base64 Data URL
+    return await new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () { resolve({ source: 'local', url: String(reader.result || '') }); };
+      reader.onerror = function () { reject(new Error('Could not read cover image file.')); };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ========================================================================
+     1. BOOKS PREVIEW PAGE: REALISTIC 3D PHYSICAL BOOKS (library.html)
+     ======================================================================== */
+  const BOOK_SITE_SETTINGS_KEY = 'duburi_site_settings_v49';
+
+  function readBookHomeSettings() {
+    try {
+      const raw = localStorage.getItem(BOOK_SITE_SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) || {};
+        const clamp0 = (v, fb) => {
+          const n = parseInt(v, 10);
+          return (Number.isFinite(n) && n >= 0 && n <= 12) ? n : fb;
+        };
+        return {
+          homeFeaturedBooksDesktop: clamp0(parsed.homeFeaturedBooksDesktop, 3),
+          homeFeaturedBooksMobile: clamp0(parsed.homeFeaturedBooksMobile, 2)
+        };
+      }
+    } catch (_) {}
+    return { homeFeaturedBooksDesktop: 3, homeFeaturedBooksMobile: 2 };
+  }
+
+  function saveBookHomeSettings(next) {
+    let existing = {};
+    try { existing = JSON.parse(localStorage.getItem(BOOK_SITE_SETTINGS_KEY) || '{}') || {}; } catch (_) {}
+    const clamp0 = (v, fb) => {
+      const n = parseInt(v, 10);
+      return (Number.isFinite(n) && n >= 0 && n <= 12) ? n : fb;
+    };
+    const merged = Object.assign({}, existing, next || {});
+    merged.homeFeaturedBooksDesktop = clamp0(merged.homeFeaturedBooksDesktop, 3);
+    merged.homeFeaturedBooksMobile = clamp0(merged.homeFeaturedBooksMobile, 2);
+    try { localStorage.setItem(BOOK_SITE_SETTINGS_KEY, JSON.stringify(merged)); } catch (_) {}
+    return merged;
+  }
+
+  function render3DBookCardHtml(b) {
+    const BOOK_ICON_SVG =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/>' +
+        '<path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/>' +
+      '</svg>';
+
+    const href = 'book.html?slug=' + encodeURIComponent(b.slug);
+    const coverSrc = b.cover_url || DEFAULT_COVER;
+    const pageCount = Number(b.page_count || (Array.isArray(b.pages) ? b.pages.length : 0));
+    const totalLeaves = pageCount + 2;
+    const ariaTitle = b.title_en || b.title_bn || 'Duburi Book';
+    const cp = resolveCoverPrint(b);
+
+    const coverOverlayHtml = cp.hasText
+      ? '<span class="book-3d__wash" aria-hidden="true"></span>' +
+        '<span class="book-3d__deboss" aria-hidden="true"></span>' +
+        '<div class="book-3d__print">' +
+          '<div class="book-3d__print-top">' +
+            '<span class="book-3d__imprint">DUBURI EDITIONS</span>' +
+            '<span class="book-3d__rule" aria-hidden="true"></span>' +
+          '</div>' +
+          '<div class="book-3d__print-bottom">' +
+            (cp.title ? '<h3 class="book-3d__title">' + escHtml(cp.title) + '</h3>' : '') +
+            (cp.subtitle ? '<p class="book-3d__title-bn">' + escHtml(cp.subtitle) + '</p>' : '') +
+            (cp.author ? '<div class="book-3d__author">' + escHtml(cp.author) + '</div>' : '') +
+          '</div>' +
+        '</div>'
+      : '';
+
+    return (
+      '<div class="book-3d-item">' +
+        '<a href="' + href + '" class="book-3d-link" aria-label="Open book: ' + escHtml(ariaTitle) + '">' +
+          '<div class="book-3d-stage">' +
+            '<span class="book-3d-shadow" aria-hidden="true"></span>' +
+            '<div class="book-3d">' +
+              '<div class="book-3d__back-board" aria-hidden="true"></div>' +
+              '<div class="book-3d__headband" aria-hidden="true"></div>' +
+              '<div class="book-3d__pages-edge" aria-hidden="true"></div>' +
+              '<div class="book-3d__cover' + (cp.hasText ? '' : ' book-3d__cover--clean') + '">' +
+                '<img class="book-3d__img" src="' + escHtml(coverSrc) + '" loading="lazy" decoding="async" alt="' + escHtml(ariaTitle) + '">' +
+                coverOverlayHtml +
+                '<span class="book-3d__spine" aria-hidden="true"></span>' +
+                '<span class="book-3d__sheen" aria-hidden="true"></span>' +
+                '<span class="book-3d__grain" aria-hidden="true"></span>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</a>' +
+        '<a href="' + href + '" class="book-neo-read-btn" aria-label="Read ' + escHtml(ariaTitle) + '">' +
+          '<span class="book-neo-read-btn__ic" aria-hidden="true">' + BOOK_ICON_SVG + '</span>' +
+          '<span class="book-neo-read-btn__label">Read</span>' +
+          '<span class="book-neo-read-btn__pill" aria-hidden="true">&rarr;</span>' +
+        '</a>' +
+        '<span class="book-3d-pages-hint">' + totalLeaves + ' pages</span>' +
+      '</div>'
+    );
+  }
+
+  async function initHomeFeaturedBooksSection() {
+    const grid = document.getElementById('home-featured-books');
+    if (!grid) return;
+
+    const mqMobile = window.matchMedia('(max-width: 779px)');
+    window.duburiHomeFeaturedState = window.duburiHomeFeaturedState || {
+      hasWritings: null, hasBooks: null, activeTab: 'writings', bound: false
+    };
+
+    try {
+      const res = await apiListBooks(false);
+      const published = (res.books && res.books.length) ? res.books : [DUMMY_BOOK];
+      let featured = published.filter(b => b.featured !== false);
+      if (!featured.length) featured = published.slice();
+
+      let lastCount = -1;
+      const renderByViewport = function () {
+        const st = readBookHomeSettings();
+        const limit = mqMobile.matches ? st.homeFeaturedBooksMobile : st.homeFeaturedBooksDesktop;
+        const shown = limit > 0 ? featured.slice(0, limit) : [];
+        window.duburiHomeFeaturedState.hasBooks = shown.length > 0;
+
+        if (shown.length !== lastCount) {
+          lastCount = shown.length;
+          grid.innerHTML = shown.map(render3DBookCardHtml).join('');
+        }
+        if (typeof window.duburiSyncHomeFeatured === 'function') {
+          window.duburiSyncHomeFeatured();
+        }
+      };
+
+      renderByViewport();
+      if (typeof mqMobile.addEventListener === 'function') {
+        mqMobile.addEventListener('change', renderByViewport);
+      }
+    } catch (_) {
+      window.duburiHomeFeaturedState.hasBooks = false;
+      if (typeof window.duburiSyncHomeFeatured === 'function') window.duburiSyncHomeFeatured();
+    }
+  }
+
+  async function initBooksLibraryPage() {
+    const shelf = document.getElementById('books-3d-shelf');
+    if (!shelf) return;
+    const res = await apiListBooks(false);
+    const books = res.books && res.books.length ? res.books : [DUMMY_BOOK];
+    shelf.innerHTML = books.map(render3DBookCardHtml).join('');
+  }
+
+  /* ========================================================================
+     0 KB WEB AUDIO API 3-STAGE PAPER PAGE-TURN SYNTHESIZER (0.45s)
+     1. Initial Lift  (0.00s - 0.08s): quiet high-passed noise (finger lifting edge)
+     2. Paper Arc     (0.08s - 0.32s): pink/white noise bandpass sweep 800->2400->900Hz
+     3. Page Settle   (0.30s - 0.45s): gentle low-passed soft flap around 250-400Hz
+     - Random ±8% pitch/filter variation per flip
+     - Single reused AudioContext resumed on first tap/click
+     - Persistent Mute / Sound toggle
+     ======================================================================== */
+  const PaperSound = (function () {
+    const MUTE_KEY = 'duburi_book_sound_muted';
+    let ctx = null;
+    let noiseBuffer = null;
+    let muted = false;
+
+    try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (_) { muted = false; }
+
+    function isMuted() {
+      return muted;
+    }
+
+    function setMuted(val) {
+      muted = Boolean(val);
+      try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (_) {}
+      return muted;
+    }
+
+    function toggleMute() {
+      return setMuted(!muted);
+    }
+
+    function getCtx() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ctx) {
+        try { ctx = new AC(); } catch (_) { return null; }
+      }
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(function () {});
+      }
+      return ctx;
+    }
+
+    // Build a single 0.6s blended pink/white noise buffer once on the reused AudioContext
+    function getNoiseBuffer(ac) {
+      if (noiseBuffer && noiseBuffer.sampleRate === ac.sampleRate) return noiseBuffer;
+      const sr = ac.sampleRate;
+      const len = Math.floor(sr * 0.6);
+      const buf = ac.createBuffer(1, len, sr);
+      const ch = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + w * 0.0555179;
+        b1 = 0.99332 * b1 + w * 0.0750759;
+        b2 = 0.96900 * b2 + w * 0.1538520;
+        b3 = 0.86650 * b3 + w * 0.3104856;
+        b4 = 0.55000 * b4 + w * 0.5329522;
+        b5 = -0.7616 * b5 - w * 0.0168980;
+        const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.16;
+        b6 = w * 0.115926;
+        // Smooth organic blend of warm pink + subtle white crispness
+        ch[i] = pink * 0.72 + w * 0.28;
+      }
+      noiseBuffer = buf;
+      return buf;
+    }
+
+    function unlock() {
+      const ac = getCtx();
+      if (ac) getNoiseBuffer(ac);
+    }
+
+    function playTurn(isSoftSettle, dir) {
+      if (muted) return;
+      const ac = getCtx();
+      if (!ac) return;
+      try {
+        const buf = getNoiseBuffer(ac);
+        const now = ac.currentTime;
+        // Organic ±8% pitch & filter variation per flip (0.92 .. 1.08)
+        const v = 0.92 + Math.random() * 0.16;
+
+        // Shared master gain + gentle directional stereo pan
+        const master = ac.createGain();
+        master.gain.setValueAtTime(1.0, now);
+
+        if (typeof ac.createStereoPanner === 'function') {
+          const pan = ac.createStereoPanner();
+          if (isSoftSettle) {
+            pan.pan.setValueAtTime(0.28, now);
+          } else {
+            const startP = dir === -1 ? -0.38 : 0.38;
+            pan.pan.setValueAtTime(startP, now);
+            pan.pan.linearRampToValueAtTime(-startP, now + 0.45);
+          }
+          master.connect(pan);
+          pan.connect(ac.destination);
+        } else {
+          master.connect(ac.destination);
+        }
+
+        // Tiny subtle corner-fold variant for dog-ear taps / gentle cancels
+        if (isSoftSettle) {
+          const s = ac.createBufferSource();
+          s.buffer = buf;
+          s.playbackRate.setValueAtTime(v, now);
+          const hp = ac.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.setValueAtTime(2200 * v, now);
+          const lp = ac.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(5200 * v, now);
+          const g = ac.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.07, now + 0.035);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+          s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master);
+          s.start(now, Math.random() * 0.2, 0.12);
+          return;
+        }
+
+        // --- STAGE 1: INITIAL LIFT (0.00s - 0.08s) ---
+        // Very quiet high-passed filtered noise simulating finger lifting the paper edge
+        const s1 = ac.createBufferSource();
+        s1.buffer = buf;
+        s1.playbackRate.setValueAtTime(v, now);
+        const hp1 = ac.createBiquadFilter();
+        hp1.type = 'highpass';
+        hp1.frequency.setValueAtTime(2800 * v, now);
+        const lp1 = ac.createBiquadFilter();
+        lp1.type = 'lowpass';
+        lp1.frequency.setValueAtTime(6400 * v, now);
+        const g1 = ac.createGain();
+        g1.gain.setValueAtTime(0.0001, now);
+        g1.gain.linearRampToValueAtTime(0.065, now + 0.028);
+        g1.gain.exponentialRampToValueAtTime(0.0001, now + 0.082);
+        s1.connect(hp1); hp1.connect(lp1); lp1.connect(g1); g1.connect(master);
+        s1.start(now, 0.0, 0.09);
+
+        // --- STAGE 2: PAPER ARC / SWOOSH (0.08s - 0.32s) ---
+        // Smooth pink/white noise swept via bandpass: ~800 Hz -> ~2,400 Hz -> ~900 Hz
+        const s2 = ac.createBufferSource();
+        s2.buffer = buf;
+        s2.playbackRate.setValueAtTime(v, now + 0.07);
+        const bp2 = ac.createBiquadFilter();
+        bp2.type = 'bandpass';
+        bp2.Q.setValueAtTime(1.35, now + 0.07);
+        bp2.frequency.setValueAtTime(800 * v, now + 0.075);
+        bp2.frequency.exponentialRampToValueAtTime(2400 * v, now + 0.195);
+        bp2.frequency.exponentialRampToValueAtTime(900 * v, now + 0.325);
+        const lp2 = ac.createBiquadFilter();
+        lp2.type = 'lowpass';
+        lp2.frequency.setValueAtTime(4800 * v, now + 0.075);
+        const g2 = ac.createGain();
+        g2.gain.setValueAtTime(0.0001, now + 0.075);
+        g2.gain.linearRampToValueAtTime(0.20, now + 0.175);
+        g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.33);
+        s2.connect(bp2); bp2.connect(lp2); lp2.connect(g2); g2.connect(master);
+        s2.start(now + 0.075, 0.11, 0.27);
+
+        // --- STAGE 3: PAGE SETTLE / SOFT FLAP (0.30s - 0.45s) ---
+        // Gentle low-passed soft thump/flutter around 250-400 Hz as page lands flat
+        const s3 = ac.createBufferSource();
+        s3.buffer = buf;
+        s3.playbackRate.setValueAtTime(v, now + 0.295);
+        const hp3 = ac.createBiquadFilter();
+        hp3.type = 'highpass';
+        hp3.frequency.setValueAtTime(140 * v, now + 0.295);
+        const lp3 = ac.createBiquadFilter();
+        lp3.type = 'lowpass';
+        lp3.Q.setValueAtTime(1.1, now + 0.295);
+        lp3.frequency.setValueAtTime(380 * v, now + 0.295);
+        lp3.frequency.exponentialRampToValueAtTime(250 * v, now + 0.45);
+        const g3 = ac.createGain();
+        g3.gain.setValueAtTime(0.0001, now + 0.295);
+        g3.gain.linearRampToValueAtTime(0.18, now + 0.345);
+        g3.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+        s3.connect(hp3); hp3.connect(lp3); lp3.connect(g3); g3.connect(master);
+        s3.start(now + 0.295, 0.25, 0.17);
+      } catch (_) {}
+    }
+
+    return {
+      unlock: unlock,
+      playTurn: playTurn,
+      isMuted: isMuted,
+      setMuted: setMuted,
+      toggleMute: toggleMute
+    };
+  })();
+
+  async function initBookReaderPage() {
+    const viewport = document.getElementById('book-reader-viewport');
+    const stageEl = document.getElementById('book-flip-stage');
+    const shellEl = document.getElementById('book-physical-shell');
+    if (!viewport || !stageEl || !shellEl) return;
+
+    // Resolve slug from ?slug=... or /books/:slug
+    const params = new URLSearchParams(window.location.search);
+    let slug = params.get('slug') || '';
+    if (!slug) {
+      const m = window.location.pathname.match(/\/books\/([^/]+)\/?$/);
+      if (m) slug = decodeURIComponent(m[1]);
+    }
+
+    const loaded = await apiGetBook(slug || DUMMY_BOOK.slug, false);
+    if (!loaded || !loaded.book) {
+      stageEl.innerHTML = '<div style="padding:2rem;text-align:center;"><h2>Book not found</h2><p><a href="library.html">Return to Books &rarr;</a></p></div>';
+      return;
+    }
+
+    const book = loaded.book;
+    const interiorPages = loaded.pages && loaded.pages.length ? loaded.pages : DUMMY_BOOK.pages;
+    const totalPhysicalPages = interiorPages.length + 2;
+    const hasBangla = Boolean(book.title_bn || interiorPages.some(p => p.content_bn && p.content_bn.trim()));
+
+    const lastPageKey = 'duburi_book_lastpage_' + book.slug;
+    const dogEarKey = 'duburi_book_dogears_' + book.slug;
+
+    const prefs = getReaderPrefs();
+    let activeLang = (prefs.lang === 'bn' && hasBangla) ? 'bn' : 'en';
+
+    function readDogEars() {
+      try {
+        const arr = JSON.parse(localStorage.getItem(dogEarKey) || '[]');
+        return Array.isArray(arr)
+          ? arr.map(n => parseInt(n, 10)).filter(n => Number.isFinite(n) && n >= 1 && n <= interiorPages.length).sort((a, b) => a - b)
+          : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveDogEars(arr) {
+      const clean = Array.from(new Set(arr)).sort((a, b) => a - b);
+      try { localStorage.setItem(dogEarKey, JSON.stringify(clean)); } catch (_) {}
+      return clean;
+    }
+
+    let dogEars = readDogEars();
+
+    function getSavedLastPage() {
+      try {
+        const n = parseInt(localStorage.getItem(lastPageKey) || '0', 10);
+        if (Number.isFinite(n) && n >= 0 && n < totalPhysicalPages) return n;
+      } catch (_) {}
+      return 0;
+    }
+
+    function saveLastPage(physPageIdx) {
+      try { localStorage.setItem(lastPageKey, String(physPageIdx)); } catch (_) {}
+    }
+
+    const stackLeftEl = document.getElementById('book-stack-left');
+    const stackRightEl = document.getElementById('book-stack-right');
+    const statusEl = document.getElementById('book-page-status');
+    const prevBtn = document.getElementById('book-prev-btn');
+    const nextBtn = document.getElementById('book-next-btn');
+    const mobPrevBtn = document.getElementById('book-mob-prev');
+    const mobNextBtn = document.getElementById('book-mob-next');
+    const mobPagePill = document.getElementById('book-mob-page-pill');
+
+    // Unified Physical Page List
+    const allPages = [{ type: 'cover-front', physIdx: 0 }];
+    interiorPages.forEach(function (pg, i) {
+      allPages.push({
+        type: 'interior',
+        physIdx: i + 1,
+        pageNumber: i + 1,
+        page_type: pg.page_type === 'image' ? 'image' : 'text',
+        content_en: pg.content_en || '',
+        content_bn: pg.content_bn || '',
+        full_image_url: pg.full_image_url || '',
+        full_image_fit: pg.full_image_fit === 'contain' ? 'contain' : 'cover',
+        full_image_scale: Number(pg.full_image_scale) || 100
+      });
+    });
+    allPages.push({ type: 'cover-back', physIdx: interiorPages.length + 1 });
+
+    // Desktop Physical 2-Sided Leaves:
+    // Leaf 0: front=FrontCover, back=Page 1
+    // Leaf 1: front=Page 2, back=Page 3 ...
+    // Leaf Last: front=Page N (or Endpaper if odd), back=BackCover
+    function buildDesktopLeaves() {
+      const padded = allPages.slice();
+      if (padded.length % 2 === 1) {
+        padded.splice(padded.length - 1, 0, { type: 'endpaper', physIdx: interiorPages.length });
+      }
+      const leaves = [];
+      for (let i = 0; i < padded.length; i += 2) {
+        leaves.push({
+          leafIdx: leaves.length,
+          front: padded[i],
+          back: padded[i + 1]
+        });
+      }
+      return leaves;
+    }
+
+    const desktopLeaves = buildDesktopLeaves();
+
+    function maxPositionForMode(mobileMode) {
+      return mobileMode ? (allPages.length - 1) : desktopLeaves.length;
+    }
+
+    function physToPosition(physIdx, mobileMode) {
+      const maxPos = maxPositionForMode(mobileMode);
+      if (mobileMode) return Math.min(Math.max(0, physIdx), maxPos);
+      if (physIdx <= 0) return 0;
+      if (physIdx >= totalPhysicalPages - 1) return maxPos;
+      return Math.min(maxPos - 1, Math.floor((physIdx - 1) / 2) + 1);
+    }
+
+    function positionToPhys(pos, mobileMode) {
+      if (mobileMode) {
+        const p = allPages[pos];
+        return p ? p.physIdx : 0;
+      }
+      if (pos <= 0) return 0;
+      if (pos >= desktopLeaves.length) return totalPhysicalPages - 1;
+      const leftPg = desktopLeaves[pos - 1].back;
+      return leftPg ? leftPg.physIdx : 0;
+    }
+
+    let isMobile = window.innerWidth < 860;
+    let currentPos = physToPosition(getSavedLastPage(), isMobile);
+    let singlePageW = 360;
+    let singlePageH = 560;
+
+    // Persistent DOM Node Pools (NEVER Destroyed During Any Drag or Swipe!)
+    let mobileSheetEls = [];
+    let desktopLeafEls = [];
+    let hoverPeelRight = null;
+    let hoverPeelLeft = null;
+
+    function getBookTitle() {
+      return (activeLang === 'bn' && book.title_bn) ? book.title_bn : (book.title_en || book.title_bn);
+    }
+
+    function getBookAuthor() {
+      return (activeLang === 'bn' && book.author_bn) ? book.author_bn : (book.author_en || 'Duburi');
+    }
+
+    function renderSinglePageHtml(pageObj, sideCls) {
+      if (!pageObj) return '';
+      const coverSrc = book.cover_url || DEFAULT_COVER;
+      const bTitle = getBookTitle();
+      const bAuthor = getBookAuthor();
+      const isBn = activeLang === 'bn';
+      const sideClass = sideCls ? (' ' + sideCls) : '';
+
+      if (pageObj.type === 'cover-front') {
+        const cp = resolveCoverPrint(book);
+        if (!cp.hasText) {
+          // Clean Image-Only Book Cover (Zero Writing / Zero Imprint / Zero Dark Wash!)
+          return (
+            '<div class="book-page book-page--cover book-page--cover-clean' + sideClass + '">' +
+              '<div class="book-cover-inner book-cover-inner--clean">' +
+                '<img class="book-cover-inner__bg" src="' + escHtml(coverSrc) + '" alt="' + escHtml(bTitle) + '" draggable="false">' +
+                '<span class="book-cover-inner__spine" aria-hidden="true"></span>' +
+                '<span class="book-cover-inner__sheen" aria-hidden="true"></span>' +
+              '</div>' +
+            '</div>'
+          );
+        }
+        const coverTitleShow = (isBn && cp.subtitle) ? cp.subtitle : (cp.title || cp.subtitle);
+        const coverAuthorShow = (isBn && book.author_bn && cp.author === (book.author_en || '')) ? book.author_bn : cp.author;
+        return (
+          '<div class="book-page book-page--cover' + sideClass + '">' +
+            '<div class="book-cover-inner">' +
+              '<img class="book-cover-inner__bg" src="' + escHtml(coverSrc) + '" alt="" draggable="false">' +
+              '<span class="book-cover-inner__wash" aria-hidden="true"></span>' +
+              '<span class="book-cover-inner__spine" aria-hidden="true"></span>' +
+              '<div class="book-cover-inner__top">' +
+                '<span class="book-cover-inner__kicker">DUBURI EDITIONS</span>' +
+                '<span class="book-3d__rule" style="display:block;" aria-hidden="true"></span>' +
+              '</div>' +
+              '<div class="book-cover-inner__bottom">' +
+                (coverTitleShow ? '<h1 class="book-cover-inner__title" data-cover-title>' + escHtml(coverTitleShow) + '</h1>' : '') +
+                (coverAuthorShow ? '<div class="book-cover-inner__author" data-cover-author>' + escHtml(coverAuthorShow) + '</div>' : '') +
+                '<div class="book-cover-inner__hint" data-cover-hint>' + (isBn ? 'খুলতে বাম দিকে টানুন &rarr;' : 'Slide left to open &rarr;') + '</div>' +
+              '</div>' +
+              '<span class="book-cover-inner__sheen" aria-hidden="true"></span>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      if (pageObj.type === 'cover-back') {
+        return (
+          '<div class="book-page book-page--cover' + sideClass + '">' +
+            '<div class="book-back-inner">' +
+              '<span class="book-back-inner__emblem" aria-hidden="true">' + DUBURI_EMBLEM_SVG + '</span>' +
+              '<p class="book-back-inner__motto">From the surface to the depth.</p>' +
+              '<p class="book-back-inner__note" data-back-note>' + escHtml(bTitle) + ' &mdash; ' + escHtml(bAuthor) + '. Published by Duburi (duburi.org).</p>' +
+              '<a href="library.html" class="book-back-inner__btn">&larr; Return to Books</a>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      if (pageObj.type === 'endpaper') {
+        return (
+          '<div class="book-page book-page--interior' + sideClass + '">' +
+            '<div class="book-endpaper" aria-hidden="true">' + DUBURI_EMBLEM_SVG + '</div>' +
+          '</div>'
+        );
+      }
+
+      const pNum = pageObj.pageNumber;
+      const folded = dogEars.includes(pNum);
+
+      // FULL-PAGE MANGA / DIGITAL ILLUSTRATION PAGE (Image ONLY — No Text!)
+      if (pageObj.page_type === 'image' && isSafeBookImageUrl(pageObj.full_image_url)) {
+        const fitCls = pageObj.full_image_fit === 'contain' ? 'is-contain' : 'is-cover';
+        const sc = Math.min(100, Math.max(40, Number(pageObj.full_image_scale) || 100));
+        return (
+          '<div class="book-page book-page--interior book-page--full-image' + sideClass + '" data-interior-page="' + pNum + '">' +
+            '<button type="button" class="book-dogear-btn' + (folded ? ' is-folded' : '') + '" data-dogear-page="' + pNum + '" aria-pressed="' + folded + '" aria-label="Fold dog-ear bookmark on page ' + pNum + '" title="' + (folded ? 'Remove dog-ear' : 'Fold corner to bookmark page') + '"></button>' +
+            '<div class="book-full-img-stage">' +
+              '<img class="book-full-img ' + fitCls + '" src="' + escHtml(pageObj.full_image_url) + '" style="width:' + sc + '%;height:' + sc + '%;" draggable="false" alt="Page ' + pNum + ' illustration">' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      const useBn = isBn && pageObj.content_bn && pageObj.content_bn.trim().length > 0;
+      const rawContent = useBn ? pageObj.content_bn : (pageObj.content_en || pageObj.content_bn || '');
+      const numLabel = useBn ? toBnDigits(pNum) : String(pNum);
+
+      return (
+        '<div class="book-page book-page--interior' + sideClass + '" data-interior-page="' + pNum + '">' +
+          '<button type="button" class="book-dogear-btn' + (folded ? ' is-folded' : '') + '" data-dogear-page="' + pNum + '" aria-pressed="' + folded + '" aria-label="Fold dog-ear bookmark on page ' + pNum + '" title="' + (folded ? 'Remove dog-ear' : 'Fold corner to bookmark page') + '"></button>' +
+          '<div class="book-page__inner">' +
+            '<div class="book-page__header">' +
+              '<span class="book-page__header-title" data-running-title>' + escHtml(bTitle) + '</span>' +
+            '</div>' +
+            '<div class="book-page__body' + (useBn ? ' is-lang-bn' : '') + '" data-page-body="' + pNum + '">' +
+              renderBookPageMarkdown(rawContent) +
+            '</div>' +
+            '<div class="book-page__footer">' +
+              '<span data-page-num-label="' + pNum + '">' + escHtml(numLabel) + '</span>' +
+            '</div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function layoutBookDimensions() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      if (isMobile) {
+        const stackAllowance = 12;
+        singlePageW = Math.max(276, Math.min(vw - 18 - stackAllowance, 540));
+        singlePageH = Math.max(360, vh - 166);
+        stageEl.classList.add('is-single');
+        stageEl.style.width = singlePageW + 'px';
+        stageEl.style.height = singlePageH + 'px';
+      } else {
+        const availW = Math.max(660, Math.min(vw - 136, 1160));
+        const availH = Math.max(460, Math.min(vh - 140, 820));
+        let pH = availH;
+        let pW = Math.round(pH * 0.74);
+        if (pW * 2 > availW) {
+          pW = Math.floor(availW / 2);
+          pH = Math.min(availH, Math.round(pW / 0.70));
+        }
+        singlePageW = Math.max(320, pW);
+        singlePageH = Math.max(440, pH);
+        stageEl.classList.remove('is-single');
+        stageEl.style.width = (singlePageW * 2) + 'px';
+        stageEl.style.height = singlePageH + 'px';
+      }
+    }
+
+    // MOUNT PERSISTENT DOM DECK ONCE (NEVER REBUILT ON SWIPE/TURN!)
+    function mountPersistentDeck() {
+      mobileSheetEls = [];
+      desktopLeafEls = [];
+      hoverPeelRight = null;
+      hoverPeelLeft = null;
+
+      if (isMobile) {
+        stageEl.innerHTML =
+          '<div class="book-mobile-deck">' +
+            allPages.map(function (pg, idx) {
+              return (
+                '<div class="book-sheet" data-sheet-idx="' + idx + '">' +
+                  '<div class="book-sheet__face book-sheet__face--front">' +
+                    renderSinglePageHtml(pg, '') +
+                    '<span class="book-turn-shade book-turn-shade--front" aria-hidden="true"></span>' +
+                    '<span class="book-sheet__shadow" aria-hidden="true"></span>' +
+                  '</div>' +
+                  '<div class="book-sheet__face book-sheet__face--back">' +
+                    '<span class="book-turn-shade book-turn-shade--back" aria-hidden="true"></span>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>';
+        mobileSheetEls = Array.from(stageEl.querySelectorAll('.book-sheet'));
+      } else {
+        stageEl.innerHTML =
+          '<div class="book-desktop-deck">' +
+            desktopLeaves.map(function (lf) {
+              return (
+                '<div class="book-leaf" data-leaf-idx="' + lf.leafIdx + '">' +
+                  '<div class="book-leaf-face book-leaf-face--front">' +
+                    renderSinglePageHtml(lf.front, 'book-page--right') +
+                    '<span class="book-turn-shade book-turn-shade--front" aria-hidden="true"></span>' +
+                    '<span class="book-leaf-cast book-leaf-cast--front" aria-hidden="true"></span>' +
+                  '</div>' +
+                  '<div class="book-leaf-face book-leaf-face--back">' +
+                    renderSinglePageHtml(lf.back, 'book-page--left') +
+                    '<span class="book-turn-shade book-turn-shade--back" aria-hidden="true"></span>' +
+                    '<span class="book-leaf-cast book-leaf-cast--back" aria-hidden="true"></span>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') +
+            '<span class="book-hover-peel book-hover-peel--left" data-peel-left aria-hidden="true"></span>' +
+            '<span class="book-hover-peel book-hover-peel--right" data-peel-right aria-hidden="true"></span>' +
+          '</div>';
+        desktopLeafEls = Array.from(stageEl.querySelectorAll('.book-leaf'));
+        hoverPeelLeft = stageEl.querySelector('[data-peel-left]');
+        hoverPeelRight = stageEl.querySelector('[data-peel-right]');
+      }
+
+      stageEl.querySelectorAll('.book-page__body').forEach(function (el) {
+        applyBookFormattingVars(el, book.formatting);
+      });
+      syncRestingDeck();
+    }
+
+    function getShiftForDesktopPos(pos) {
+      if (isMobile) return 0;
+      if (pos <= 0) return -25;
+      if (pos >= desktopLeaves.length) return 25;
+      return 0;
+    }
+
+    function updateStacksAndChrome(floatPos) {
+      const maxPos = Math.max(1, maxPositionForMode(isMobile));
+      const clamped = Math.min(maxPos, Math.max(0, floatPos));
+      const ratio = clamped / maxPos;
+      const maxStackPx = isMobile ? 9 : 18;
+
+      const leftPx = clamped <= 0.02 ? 0 : Math.max(3, Math.round(ratio * maxStackPx));
+      const rightPx = clamped >= maxPos - 0.02 ? 0 : Math.max(3, Math.round((1 - ratio) * maxStackPx));
+
+      shellEl.style.setProperty('--stack-left', leftPx + 'px');
+      shellEl.style.setProperty('--stack-right', rightPx + 'px');
+      if (stackLeftEl) stackLeftEl.classList.toggle('is-empty', leftPx === 0);
+      if (stackRightEl) stackRightEl.classList.toggle('is-empty', rightPx === 0);
+
+      if (isMobile) {
+        shellEl.style.setProperty('--book-shift-x', '0%');
+      } else {
+        const lo = Math.floor(clamped);
+        const hi = Math.min(maxPos, Math.ceil(clamped));
+        const frac = clamped - lo;
+        const shift = getShiftForDesktopPos(lo) * (1 - frac) + getShiftForDesktopPos(hi) * frac;
+        shellEl.style.setProperty('--book-shift-x', shift.toFixed(2) + '%');
+      }
+
+      const dispPos = Math.round(clamped);
+      let statusLabel = '';
+      if (dispPos <= 0) {
+        statusLabel = activeLang === 'bn' ? 'প্রচ্ছদ' : 'Front Cover';
+      } else if (dispPos >= maxPos) {
+        statusLabel = activeLang === 'bn' ? 'শেষ প্রচ্ছদ' : 'Back Cover';
+      } else if (isMobile) {
+        const pg = allPages[dispPos];
+        const pNum = pg && pg.pageNumber ? pg.pageNumber : dispPos;
+        statusLabel = activeLang === 'bn'
+          ? ('পৃষ্ঠা ' + toBnDigits(pNum) + ' / ' + toBnDigits(interiorPages.length))
+          : ('Page ' + pNum + ' of ' + interiorPages.length);
+      } else {
+        const leftPg = desktopLeaves[dispPos - 1] ? desktopLeaves[dispPos - 1].back : null;
+        const rightPg = desktopLeaves[dispPos] ? desktopLeaves[dispPos].front : null;
+        const pL = leftPg && leftPg.pageNumber ? leftPg.pageNumber : 1;
+        const pR = rightPg && rightPg.pageNumber ? rightPg.pageNumber : pL;
+        const rangeTxt = pR > pL ? (pL + '–' + pR) : String(pL);
+        statusLabel = activeLang === 'bn'
+          ? ('পৃষ্ঠা ' + toBnDigits(rangeTxt) + ' / ' + toBnDigits(interiorPages.length))
+          : ('Pages ' + rangeTxt + ' of ' + interiorPages.length);
+      }
+
+      if (statusEl) statusEl.textContent = statusLabel;
+      if (mobPagePill) mobPagePill.textContent = statusLabel;
+
+      const atStart = dispPos <= 0;
+      const atEnd = dispPos >= maxPos;
+      if (prevBtn) prevBtn.disabled = atStart;
+      if (nextBtn) nextBtn.disabled = atEnd;
+      if (mobPrevBtn) mobPrevBtn.disabled = atStart;
+      if (mobNextBtn) mobNextBtn.disabled = atEnd;
+    }
+
+    // Pure CSS resting sync (ZERO DOM mutations!)
+    function syncRestingDeck() {
+      if (isMobile) {
+        mobileSheetEls.forEach(function (el, idx) {
+          el.style.setProperty('--turn-sin', '0');
+          el.style.setProperty('--curl-y', '50%');
+          if (idx === currentPos) {
+            el.classList.add('is-visible');
+            el.style.opacity = '1';
+            el.style.zIndex = '20';
+            el.style.transform = 'translateZ(2px) rotateY(0deg)';
+            el.style.pointerEvents = 'auto';
+            el.style.setProperty('--sheet-shadow', '0');
+          } else if (idx === currentPos + 1) {
+            el.classList.add('is-visible');
+            el.style.opacity = '1';
+            el.style.zIndex = '10';
+            el.style.transform = 'translateZ(0px) rotateY(0deg)';
+            el.style.pointerEvents = 'none';
+            el.style.setProperty('--sheet-shadow', '0.42');
+          } else if (idx === currentPos - 1) {
+            el.classList.add('is-visible');
+            el.style.opacity = '0';
+            el.style.zIndex = '30';
+            el.style.transform = 'translateZ(4px) rotateY(-96deg)';
+            el.style.pointerEvents = 'none';
+            el.style.setProperty('--sheet-shadow', '0');
+          } else {
+            el.classList.remove('is-visible');
+            el.style.opacity = '0';
+            el.style.zIndex = '1';
+            el.style.pointerEvents = 'none';
+            el.style.setProperty('--sheet-shadow', '0');
+          }
+        });
+      } else {
+        const totalL = desktopLeafEls.length;
+        desktopLeafEls.forEach(function (el, idx) {
+          const isLeft = idx < currentPos;
+          const isTopLeft = idx === currentPos - 1;
+          const isTopRight = idx === currentPos;
+          const visible = Math.abs(idx - currentPos) <= 2;
+
+          el.style.display = visible ? 'block' : 'none';
+          el.style.transform = isLeft ? 'rotateY(-180deg)' : 'rotateY(0deg)';
+          el.style.zIndex = isLeft ? String(idx + 1) : String(totalL - idx);
+          el.style.pointerEvents = (isTopLeft || isTopRight) ? 'auto' : 'none';
+          el.style.setProperty('--turn-sin', '0');
+          el.style.setProperty('--curl-y', '50%');
+          el.style.setProperty('--cast-front', '0');
+          el.style.setProperty('--cast-back', '0');
+
+          const fFace = el.querySelector('.book-leaf-face--front');
+          const bFace = el.querySelector('.book-leaf-face--back');
+          if (fFace) fFace.style.pointerEvents = isTopRight ? 'auto' : 'none';
+          if (bFace) bFace.style.pointerEvents = isTopLeft ? 'auto' : 'none';
+        });
+      }
+
+      updateStacksAndChrome(currentPos);
+    }
+
+    // ======================================================================
+    // INTERACTIVE TURN CONTROLLER (PURE TRANSFORM UPDATES ON PERSISTENT DOM)
+    // ======================================================================
+    let turn = null;
+    // turn = { dir: +1|-1, fromPos, toPos, progress: 0..1, curlY: 0.5, settlingCommit: false }
+    let settleRaf = null;
+    let wheelRaf = null;
+    let wheelTarget = 0;
+    let wheelIdleTimer = null;
+
+    function finalizePendingTurnIfNeeded() {
+      if (settleRaf !== null) { cancelAnimationFrame(settleRaf); settleRaf = null; }
+      if (wheelRaf !== null) { cancelAnimationFrame(wheelRaf); wheelRaf = null; }
+      clearTimeout(wheelIdleTimer);
+      wheelIdleTimer = null;
+      wheelTarget = 0;
+      if (turn) {
+        if (turn.settlingCommit) {
+          currentPos = turn.toPos;
+          saveLastPage(positionToPhys(currentPos, isMobile));
+        }
+        turn = null;
+        syncRestingDeck();
+      }
+    }
+
+    function startTurn(dir) {
+      const maxPos = maxPositionForMode(isMobile);
+      const targetPos = currentPos + dir;
+      if (targetPos < 0 || targetPos > maxPos) return false;
+
+      if (hoverPeelLeft) hoverPeelLeft.style.opacity = '0';
+      if (hoverPeelRight) hoverPeelRight.style.opacity = '0';
+
+      turn = {
+        dir: dir,
+        fromPos: currentPos,
+        toPos: targetPos,
+        progress: 0,
+        curlY: 0.5,
+        settlingCommit: false
+      };
+
+      if (!isMobile) {
+        const activeLeafIdx = dir === 1 ? currentPos : (currentPos - 1);
+        const activeEl = desktopLeafEls[activeLeafIdx];
+        if (activeEl) {
+          activeEl.style.display = 'block';
+          activeEl.style.zIndex = '100';
+        }
+      }
+
+      renderTurnFrame(0, 0.5);
+      return true;
+    }
+
+    function renderTurnFrame(p, yNorm) {
+      if (!turn) return;
+      const clamped = Math.min(1, Math.max(0, p));
+      turn.progress = clamped;
+      if (typeof yNorm === 'number' && Number.isFinite(yNorm)) {
+        turn.curlY = Math.min(1, Math.max(0, yNorm));
+      }
+
+      const sinP = Math.sin(clamped * Math.PI);
+
+      if (isMobile) {
+        const curEl = mobileSheetEls[turn.fromPos];
+        const nxtEl = mobileSheetEls[turn.fromPos + 1];
+        const prvEl = mobileSheetEls[turn.fromPos - 1];
+        const yPct = Math.round(turn.curlY * 100) + '%';
+        const tiltDeg = (turn.curlY - 0.5) * -3.0 * sinP;
+
+        if (turn.dir === 1) {
+          // FORWARD (Right-to-Left): TRUE 3D physical page flip hinged on left spine (0deg -> -96deg)
+          // Projected right edge tracks finger 1:1 while lifting toward viewer with real 3D perspective!
+          if (prvEl) {
+            prvEl.style.opacity = '0';
+            prvEl.style.transform = 'translateZ(4px) rotateY(-96deg)';
+          }
+          if (curEl) {
+            const angle = -Math.pow(clamped, 0.72) * 96;
+            const edgeFade = clamped > 0.88 ? Math.max(0, 1 - (clamped - 0.88) / 0.12) : 1;
+            curEl.style.opacity = edgeFade.toFixed(3);
+            curEl.style.transform =
+              'translateZ(2px) rotateY(' + angle.toFixed(3) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
+            curEl.style.setProperty('--turn-sin', sinP.toFixed(4));
+            curEl.style.setProperty('--curl-y', yPct);
+            curEl.style.setProperty('--sheet-shadow', '0');
+          }
+          if (nxtEl) {
+            nxtEl.style.opacity = '1';
+            nxtEl.style.transform = 'translateZ(0px) rotateY(0deg)';
+            nxtEl.style.setProperty('--turn-sin', '0');
+            nxtEl.style.setProperty('--sheet-shadow', ((1 - clamped) * 0.52).toFixed(3));
+          }
+        } else {
+          // BACKWARD (Left-to-Right): Previous page physically flips back OVER current page (-96deg -> 0deg)
+          if (prvEl) {
+            const rev = 1 - clamped;
+            const angle = -Math.pow(rev, 0.72) * 96;
+            const edgeFade = clamped < 0.12 ? Math.min(1, clamped / 0.12) : 1;
+            prvEl.style.opacity = edgeFade.toFixed(3);
+            prvEl.style.transform =
+              'translateZ(4px) rotateY(' + angle.toFixed(3) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
+            prvEl.style.setProperty('--turn-sin', sinP.toFixed(4));
+            prvEl.style.setProperty('--curl-y', yPct);
+            prvEl.style.setProperty('--sheet-shadow', '0');
+          }
+          if (curEl) {
+            curEl.style.opacity = '1';
+            curEl.style.transform = 'translateZ(2px) rotateY(0deg)';
+            curEl.style.setProperty('--turn-sin', '0');
+            curEl.style.setProperty('--sheet-shadow', (clamped * 0.52).toFixed(3));
+          }
+        }
+      } else {
+        // DESKTOP: Persistent 3D 2-sided leaf rotating 0deg <-> -180deg following cursor X & Y!
+        const activeLeafIdx = turn.dir === 1 ? turn.fromPos : (turn.fromPos - 1);
+        const activeEl = desktopLeafEls[activeLeafIdx];
+        const underRightEl = desktopLeafEls[activeLeafIdx + 1];
+        const underLeftEl = desktopLeafEls[activeLeafIdx - 1];
+
+        const angle = turn.dir === 1 ? (-clamped * 180) : (-180 + clamped * 180);
+        const tiltDeg = (turn.curlY - 0.5) * -4.2 * sinP;
+        if (activeEl) {
+          activeEl.style.transform =
+            'rotateY(' + angle.toFixed(3) + 'deg) rotateZ(' + tiltDeg.toFixed(3) + 'deg)';
+          activeEl.style.setProperty('--turn-sin', sinP.toFixed(4));
+          activeEl.style.setProperty('--curl-y', Math.round(turn.curlY * 100) + '%');
+        }
+
+        const normAngle = Math.abs(angle) / 180;
+        if (underRightEl) {
+          const rSh = normAngle < 0.5 ? (1 - normAngle * 2) * 0.62 : 0;
+          underRightEl.style.setProperty('--cast-front', rSh.toFixed(3));
+        }
+        if (underLeftEl) {
+          const lSh = normAngle > 0.5 ? ((normAngle - 0.5) * 2) * 0.62 : 0;
+          underLeftEl.style.setProperty('--cast-back', lSh.toFixed(3));
+        }
+      }
+
+      updateStacksAndChrome(turn.fromPos + (turn.dir * clamped));
+    }
+
+    function settleTurn(commit, playAudio) {
+      if (!turn) return;
+      if (settleRaf !== null) { cancelAnimationFrame(settleRaf); settleRaf = null; }
+      if (wheelRaf !== null) { cancelAnimationFrame(wheelRaf); wheelRaf = null; }
+      clearTimeout(wheelIdleTimer);
+      wheelIdleTimer = null;
+
+      turn.settlingCommit = Boolean(commit);
+      const startP = turn.progress;
+      const startY = turn.curlY;
+      const endP = commit ? 1 : 0;
+      const dist = Math.abs(endP - startP);
+      const duration = Math.max(200, Math.min(420, Math.round(dist * 360 + 110)));
+      const t0 = performance.now();
+
+      if (playAudio !== false) {
+        if (commit) PaperSound.playTurn(false, turn.dir);
+        else if (startP > 0.14) PaperSound.playTurn(true);
+      }
+
+      function step(now) {
+        if (!turn) return;
+        const t = Math.min(1, (now - t0) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        renderTurnFrame(startP + (endP - startP) * eased, startY + (0.5 - startY) * eased);
+
+        if (t < 1) {
+          settleRaf = requestAnimationFrame(step);
+        } else {
+          settleRaf = null;
+          if (commit) {
+            currentPos = turn.toPos;
+            saveLastPage(positionToPhys(currentPos, isMobile));
+          }
+          turn = null;
+          syncRestingDeck();
+        }
+      }
+
+      settleRaf = requestAnimationFrame(step);
+    }
+
+    function animateProgrammaticTurn(dir) {
+      PaperSound.unlock();
+      finalizePendingTurnIfNeeded();
+      if (!startTurn(dir)) return;
+      settleTurn(true, true);
+    }
+
+    function jumpToPhysicalPage(physPageNum) {
+      finalizePendingTurnIfNeeded();
+      const targetPos = physToPosition(physPageNum, isMobile);
+      if (targetPos !== currentPos) {
+        PaperSound.playTurn(false);
+        currentPos = targetPos;
+        saveLastPage(positionToPhys(currentPos, isMobile));
+      }
+      syncRestingDeck();
+    }
+
+    // ======================================================================
+    // DESKTOP CURSOR-FOLLOWING CORNER PEEL ON HOVER
+    // ======================================================================
+    stageEl.addEventListener('pointermove', function (e) {
+      if (isMobile || e.pointerType === 'touch' || drag || turn) return;
+      const rect = stageEl.getBoundingClientRect();
+      const rx = e.clientX - rect.left;
+      const distRight = rect.width - rx;
+      const distLeft = rx;
+      const zone = 120;
+      const maxPos = maxPositionForMode(false);
+
+      if (hoverPeelRight) {
+        if (currentPos < maxPos && distRight >= 0 && distRight < zone) {
+          const prox = 1 - (distRight / zone);
+          const sz = Math.round(16 + prox * 42);
+          hoverPeelRight.style.width = sz + 'px';
+          hoverPeelRight.style.height = sz + 'px';
+          hoverPeelRight.style.opacity = (0.35 + prox * 0.65).toFixed(2);
+        } else {
+          hoverPeelRight.style.opacity = '0';
+        }
+      }
+
+      if (hoverPeelLeft) {
+        if (currentPos > 0 && distLeft >= 0 && distLeft < zone) {
+          const prox = 1 - (distLeft / zone);
+          const sz = Math.round(16 + prox * 42);
+          hoverPeelLeft.style.width = sz + 'px';
+          hoverPeelLeft.style.height = sz + 'px';
+          hoverPeelLeft.style.opacity = (0.35 + prox * 0.65).toFixed(2);
+        } else {
+          hoverPeelLeft.style.opacity = '0';
+        }
+      }
+    });
+
+    stageEl.addEventListener('pointerleave', function () {
+      if (hoverPeelRight) hoverPeelRight.style.opacity = '0';
+      if (hoverPeelLeft) hoverPeelLeft.style.opacity = '0';
+    });
+
+    // ======================================================================
+    // UNBREAKABLE 1:1 FINGER & CURSOR DRAG (ZERO DETACHED DOM NODES!)
+    // ======================================================================
+    let drag = null;
+
+    function isInteractiveTarget(target) {
+      return Boolean(target && target.closest('.book-dogear-btn, .book-back-inner__btn, .book-mobile-nav, #book-float-bar, a, button'));
+    }
+
+    function canElementScrollVertically(el) {
+      return Boolean(el && (el.scrollHeight > el.clientHeight + 3));
+    }
+
+    function beginDrag(clientX, clientY, id, targetEl, isTouch) {
+      PaperSound.unlock();
+      finalizePendingTurnIfNeeded();
+      const rect = stageEl.getBoundingClientRect();
+      drag = {
+        id: id,
+        isTouch: isTouch,
+        startX: clientX,
+        startY: clientY,
+        lastX: clientX,
+        lastTime: performance.now(),
+        velocity: 0,
+        axis: isTouch ? null : 'horizontal',
+        scrollBody: targetEl ? targetEl.closest('.book-page__body') : null,
+        stageTop: rect.top,
+        stageHeight: Math.max(1, rect.height),
+        active: false
+      };
+    }
+
+    function updateDrag(clientX, clientY, touchEvt) {
+      if (!drag) return;
+      const totalDx = clientX - drag.startX;
+      const totalDy = clientY - drag.startY;
+
+      // Mobile Axis Lock: vertical scroll inside enlarged page text vs horizontal 1:1 page turn
+      if (drag.axis === null) {
+        if (Math.hypot(totalDx, totalDy) < 6) return;
+        const bodyScrollable = canElementScrollVertically(drag.scrollBody);
+        if (bodyScrollable && Math.abs(totalDy) > Math.abs(totalDx) * 1.15) {
+          drag.axis = 'vertical';
+          return;
+        }
+        drag.axis = 'horizontal';
+      }
+
+      if (drag.axis === 'vertical') return;
+
+      if (touchEvt && touchEvt.cancelable) {
+        touchEvt.preventDefault();
+      }
+
+      const now = performance.now();
+      const dt = Math.max(1, now - drag.lastTime);
+      const stepDx = clientX - drag.lastX;
+      drag.velocity = drag.velocity * 0.45 + (stepDx / dt) * 0.55;
+      drag.lastX = clientX;
+      drag.lastTime = now;
+
+      if (!drag.active) {
+        if (Math.abs(totalDx) < 4) return;
+        drag.active = true;
+        stageEl.classList.add('is-dragging');
+      }
+
+      const desiredDir = totalDx < 0 ? 1 : -1;
+      const dragSpan = isMobile ? Math.max(200, singlePageW * 0.92) : Math.max(260, singlePageW * 1.10);
+
+      // Seamlessly reverse direction mid-drag without lifting finger!
+      if (!turn || turn.dir !== desiredDir) {
+        if (turn) {
+          turn = null;
+          syncRestingDeck();
+        }
+        if (!startTurn(desiredDir)) return;
+      }
+
+      const rawP = Math.abs(totalDx) / dragSpan;
+      const yNorm = (clientY - drag.stageTop) / drag.stageHeight;
+      renderTurnFrame(rawP, yNorm);
+    }
+
+    function finishDrag() {
+      if (!drag) return;
+      const finalVel = drag.velocity;
+      const wasActive = drag.active;
+      drag = null;
+      stageEl.classList.remove('is-dragging');
+
+      if (!wasActive || !turn) return;
+
+      const dirVel = turn.dir === 1 ? -finalVel : finalVel;
+      const shouldCommit = turn.progress >= 0.24 || (turn.progress >= 0.08 && dirVel >= 0.28);
+      settleTurn(shouldCommit, true);
+    }
+
+    // Desktop Mouse / Stylus Events
+    stageEl.addEventListener('pointerdown', function (e) {
+      if (e.pointerType === 'touch') return;
+      if (e.button !== 0 || isInteractiveTarget(e.target)) return;
+      e.preventDefault();
+      try { stageEl.setPointerCapture(e.pointerId); } catch (_) {}
+      beginDrag(e.clientX, e.clientY, e.pointerId, e.target, false);
+    });
+
+    stageEl.addEventListener('pointermove', function (e) {
+      if (e.pointerType === 'touch' || !drag || drag.id !== e.pointerId) return;
+      e.preventDefault();
+      updateDrag(e.clientX, e.clientY, null);
+    });
+
+    stageEl.addEventListener('pointerup', function (e) {
+      if (e.pointerType === 'touch' || !drag || drag.id !== e.pointerId) return;
+      try { stageEl.releasePointerCapture(e.pointerId); } catch (_) {}
+      finishDrag();
+    });
+
+    stageEl.addEventListener('pointercancel', function (e) {
+      if (e.pointerType === 'touch' || !drag || drag.id !== e.pointerId) return;
+      finishDrag();
+    });
+
+    // Mobile Touch Events (Persistent DOM -> touchmove & touchend NEVER drop!)
+    stageEl.addEventListener('touchstart', function (e) {
+      if (e.touches.length !== 1) return;
+      if (isInteractiveTarget(e.target)) return;
+      const t = e.touches[0];
+      // Block browser edge-swipe Back gesture when touching within 28px of screen left/right edge
+      if ((t.clientX < 28 || t.clientX > window.innerWidth - 28) && e.cancelable) {
+        e.preventDefault();
+      }
+      beginDrag(t.clientX, t.clientY, t.identifier, e.target, true);
+    }, { passive: false });
+
+    stageEl.addEventListener('touchmove', function (e) {
+      if (!drag || !drag.isTouch || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      updateDrag(t.clientX, t.clientY, e);
+    }, { passive: false });
+
+    stageEl.addEventListener('touchend', function () {
+      if (!drag || !drag.isTouch) return;
+      finishDrag();
+    }, { passive: true });
+
+    stageEl.addEventListener('touchcancel', function () {
+      if (!drag || !drag.isTouch) return;
+      finishDrag();
+    }, { passive: true });
+
+    // ======================================================================
+    // SMART FLUID MOUSE-WHEEL / TRACKPAD SCROLLING
+    // ======================================================================
+    function pumpWheelLerp() {
+      if (!turn) { wheelRaf = null; return; }
+      const diff = wheelTarget - turn.progress;
+      const nextP = Math.abs(diff) < 0.002 ? wheelTarget : (turn.progress + diff * 0.22);
+      renderTurnFrame(nextP, 0.5);
+
+      if (nextP >= 0.995) {
+        wheelRaf = null;
+        clearTimeout(wheelIdleTimer);
+        PaperSound.playTurn(false, turn.dir);
+        currentPos = turn.toPos;
+        saveLastPage(positionToPhys(currentPos, isMobile));
+        turn = null;
+        wheelTarget = 0;
+        syncRestingDeck();
+        return;
+      }
+
+      if (Math.abs(wheelTarget - nextP) > 0.002) {
+        wheelRaf = requestAnimationFrame(pumpWheelLerp);
+      } else {
+        wheelRaf = null;
+      }
+    }
+
+    viewport.addEventListener('wheel', function (e) {
+      if (e.target.closest('#book-dogear-popover')) return;
+      if (drag && drag.active) return;
+
+      const isVertWheel = Math.abs(e.deltaY) >= Math.abs(e.deltaX);
+      const scrollBody = e.target.closest('.book-page__body');
+      if (isVertWheel && !turn && canElementScrollVertically(scrollBody)) {
+        const atTop = scrollBody.scrollTop <= 2;
+        const atBottom = (scrollBody.scrollTop + scrollBody.clientHeight) >= (scrollBody.scrollHeight - 2);
+        if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) {
+          return;
+        }
+      }
+
+      e.preventDefault();
+      PaperSound.unlock();
+
+      const rawDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(rawDelta) < 1) return;
+
+      const normDelta = e.deltaMode === 1 ? rawDelta * 26 : rawDelta;
+      const scrollDir = normDelta > 0 ? 1 : -1;
+
+      if (settleRaf !== null) finalizePendingTurnIfNeeded();
+
+      if (!turn) {
+        if (!startTurn(scrollDir)) return;
+        wheelTarget = 0;
+      }
+
+      const stepAmt = Math.min(0.42, Math.abs(normDelta) / 270);
+      if (scrollDir === turn.dir) {
+        wheelTarget = Math.min(1, wheelTarget + stepAmt);
+      } else {
+        wheelTarget = Math.max(0, wheelTarget - stepAmt);
+      }
+
+      if (wheelRaf === null) wheelRaf = requestAnimationFrame(pumpWheelLerp);
+
+      clearTimeout(wheelIdleTimer);
+      wheelIdleTimer = setTimeout(function () {
+        if (!turn) return;
+        if (wheelRaf !== null) { cancelAnimationFrame(wheelRaf); wheelRaf = null; }
+        const commit = wheelTarget >= 0.30 || turn.progress >= 0.30;
+        wheelTarget = 0;
+        settleTurn(commit, true);
+      }, 150);
+    }, { passive: false });
+
+    // ======================================================================
+    // INTERACTIVE DOG-EAR CORNER FOLDING (WORKS DIRECTLY ON PERSISTENT DECK)
+    // ======================================================================
+    stageEl.addEventListener('click', function (e) {
+      const btn = e.target.closest('.book-dogear-btn');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      PaperSound.unlock();
+
+      const pNum = parseInt(btn.getAttribute('data-dogear-page'), 10);
+      if (!Number.isFinite(pNum)) return;
+
+      const exists = dogEars.includes(pNum);
+      if (exists) {
+        dogEars = saveDogEars(dogEars.filter(n => n !== pNum));
+      } else {
+        dogEars = saveDogEars(dogEars.concat([pNum]));
+      }
+
+      PaperSound.playTurn(true);
+      stageEl.querySelectorAll('[data-dogear-page="' + pNum + '"]').forEach(function (el) {
+        el.classList.toggle('is-folded', !exists);
+        el.setAttribute('aria-pressed', String(!exists));
+        el.setAttribute('title', !exists ? 'Remove dog-ear' : 'Fold corner to bookmark page');
+      });
+      renderDogEarPopover();
+      showToast(!exists ? ('Folded corner on Page ' + pNum) : ('Unfolded Page ' + pNum));
+    });
+
+    // ======================================================================
+    // FLOATING READER CONTROL BAR (3 THEMES, TEXT SIZE, EN/বাংলা, DOG-EARS)
+    // ======================================================================
+    function applyPrefsLive() {
+      document.body.classList.toggle('reader-theme-offwhite', prefs.theme === 'offwhite');
+      document.body.classList.toggle('reader-theme-paper', prefs.theme === 'light');
+      document.body.classList.toggle('reader-theme-white', prefs.theme === 'white');
+      document.body.classList.toggle('reader-theme-dark', prefs.theme === 'dark');
+      document.body.setAttribute('data-reader-size', prefs.size);
+
+      const curThemeObj = BOOK_THEMES.find(t => t.id === prefs.theme) || BOOK_THEMES[0];
+      const themeBtn = document.getElementById('book-theme-toggle');
+      if (themeBtn) {
+        themeBtn.setAttribute('title', 'Page Color: ' + curThemeObj.label + ' (Tap to change)');
+        themeBtn.innerHTML =
+          '<span class="rf-theme-swatch rf-theme-swatch--' + curThemeObj.swatch + '" aria-hidden="true"></span>' +
+          '<span class="rf-btn-label">' + curThemeObj.short + '</span>';
+      }
+      document.querySelectorAll('[data-pick-book-theme]').forEach(function (opt) {
+        const on = opt.getAttribute('data-pick-book-theme') === prefs.theme;
+        opt.classList.toggle('is-active', on);
+        opt.setAttribute('aria-checked', String(on));
+      });
+
+      const decBtn = document.getElementById('book-size-dec');
+      const incBtn = document.getElementById('book-size-inc');
+      const valBtn = document.getElementById('book-size-val');
+      const idx = SIZE_STEPS.indexOf(prefs.size);
+      if (decBtn) decBtn.disabled = idx <= 0;
+      if (incBtn) incBtn.disabled = idx >= SIZE_STEPS.length - 1;
+      if (valBtn) {
+        valBtn.textContent = SIZE_LABELS[prefs.size] || '100%';
+        valBtn.classList.toggle('is-custom', prefs.size !== 'md');
+      }
+    }
+
+    function applyLanguageLive() {
+      const bTitle = getBookTitle();
+      const bAuthor = getBookAuthor();
+      const isBn = activeLang === 'bn';
+      document.title = bTitle + ' — Duburi Books';
+
+      const cpLang = resolveCoverPrint(book);
+      if (cpLang.hasText) {
+        const covT = (isBn && cpLang.subtitle) ? cpLang.subtitle : (cpLang.title || cpLang.subtitle);
+        const covA = (isBn && book.author_bn && cpLang.author === (book.author_en || '')) ? book.author_bn : cpLang.author;
+        stageEl.querySelectorAll('[data-cover-title]').forEach(el => { el.textContent = covT; });
+        stageEl.querySelectorAll('[data-cover-author]').forEach(el => { el.textContent = covA; });
+      }
+      stageEl.querySelectorAll('[data-running-title]').forEach(el => { el.textContent = bTitle; });
+      stageEl.querySelectorAll('[data-cover-hint]').forEach(el => {
+        el.innerHTML = isBn ? 'খুলতে বাম দিকে টানুন &rarr;' : 'Slide left to open &rarr;';
+      });
+      stageEl.querySelectorAll('[data-back-note]').forEach(el => {
+        el.innerHTML = escHtml(bTitle) + ' &mdash; ' + escHtml(bAuthor) + '. Published by Duburi (duburi.org).';
+      });
+
+      interiorPages.forEach(function (pg, i) {
+        const pNum = i + 1;
+        const useBn = isBn && pg.content_bn && pg.content_bn.trim().length > 0;
+        const rawContent = useBn ? pg.content_bn : (pg.content_en || pg.content_bn || '');
+        stageEl.querySelectorAll('[data-page-body="' + pNum + '"]').forEach(function (bodyEl) {
+          bodyEl.classList.toggle('is-lang-bn', useBn);
+          bodyEl.innerHTML = renderBookPageMarkdown(rawContent);
+        });
+        stageEl.querySelectorAll('[data-page-num-label="' + pNum + '"]').forEach(function (numEl) {
+          numEl.textContent = useBn ? toBnDigits(pNum) : String(pNum);
+        });
+      });
+
+      const langSwitch = document.getElementById('book-lang-switch');
+      if (langSwitch) {
+        langSwitch.querySelectorAll('[data-book-lang]').forEach(function (btn) {
+          const on = btn.getAttribute('data-book-lang') === activeLang;
+          btn.classList.toggle('is-active', on);
+          btn.setAttribute('aria-selected', String(on));
+        });
+      }
+      updateStacksAndChrome(currentPos);
+      renderDogEarPopover();
+    }
+
+    function renderDogEarPopover() {
+      const countEl = document.getElementById('book-dogear-count');
+      const listEl = document.getElementById('book-dogear-list');
+      const btnEl = document.getElementById('book-dogear-toggle');
+      if (countEl) {
+        countEl.textContent = String(dogEars.length);
+        countEl.hidden = dogEars.length === 0;
+      }
+      if (btnEl) btnEl.classList.toggle('is-saved', dogEars.length > 0);
+      if (!listEl) return;
+
+      if (!dogEars.length) {
+        listEl.innerHTML = '<p class="rf-dogear-empty">Tap the top-right corner of any page to fold a dog-ear bookmark.</p>';
+        return;
+      }
+
+      listEl.innerHTML = dogEars.map(function (pNum) {
+        const label = activeLang === 'bn' ? ('পৃষ্ঠা ' + toBnDigits(pNum)) : ('Page ' + pNum);
+        return (
+          '<button type="button" class="rf-dogear-item" data-jump-page="' + pNum + '">' +
+            '<span>&#9733; ' + escHtml(label) + '</span>' +
+            '<span aria-hidden="true">&rarr;</span>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    function buildFloatingBar() {
+      const bar = document.getElementById('book-float-bar');
+      if (!bar) return;
+      bar.innerHTML =
+        (hasBangla
+          ? '<div id="book-lang-switch" class="rf-lang-switch" role="tablist" aria-label="Switch book language">' +
+              '<button type="button" class="rf-lang-btn' + (activeLang === 'en' ? ' is-active' : '') + '" role="tab" aria-selected="' + (activeLang === 'en') + '" data-book-lang="en">EN</button>' +
+              '<button type="button" class="rf-lang-btn rf-lang-btn--bn' + (activeLang === 'bn' ? ' is-active' : '') + '" role="tab" aria-selected="' + (activeLang === 'bn') + '" data-book-lang="bn">বাংলা</button>' +
+            '</div>' +
+            '<span class="rf-sep" aria-hidden="true"></span>'
+          : '') +
+        '<div class="rf-size-group" role="group" aria-label="Text size">' +
+          '<button type="button" id="book-size-dec" class="rf-btn rf-btn--size" aria-label="Decrease text size">A&minus;</button>' +
+          '<button type="button" id="book-size-val" class="rf-size-val" aria-label="Reset text size">100%</button>' +
+          '<button type="button" id="book-size-inc" class="rf-btn rf-btn--size" aria-label="Increase text size">A+</button>' +
+        '</div>' +
+        '<span class="rf-sep" aria-hidden="true"></span>' +
+        '<div class="rf-theme-wrap">' +
+          '<button type="button" id="book-theme-toggle" class="rf-btn" aria-expanded="false" aria-controls="book-theme-popover" aria-label="Choose page color"></button>' +
+          '<div id="book-theme-popover" class="rf-theme-popover" role="radiogroup" aria-label="Book page color" hidden>' +
+            '<div class="rf-dogear-popover__head">Page Color</div>' +
+            BOOK_THEMES.map(function (t) {
+              return (
+                '<button type="button" class="rf-theme-opt" role="radio" aria-checked="false" data-pick-book-theme="' + t.id + '">' +
+                  '<span class="rf-theme-swatch rf-theme-swatch--' + t.swatch + '" aria-hidden="true"></span>' +
+                  '<span>' + t.label + '</span>' +
+                '</button>'
+              );
+            }).join('') +
+          '</div>' +
+        '</div>' +
+        '<button type="button" id="book-sound-toggle" class="rf-btn" aria-pressed="false" aria-label="Toggle page-turn sound" title="Toggle page-turn sound"></button>' +
+        '<div class="rf-dogear-wrap">' +
+          '<button type="button" id="book-dogear-toggle" class="rf-btn" aria-expanded="false" aria-controls="book-dogear-popover" aria-label="Dog-eared pages" title="Dog-eared pages">' +
+            '<span aria-hidden="true">&#128278;</span>' +
+            '<span class="rf-btn-label">Marks</span>' +
+            '<span id="book-dogear-count" class="rf-dogear-count" hidden>0</span>' +
+          '</button>' +
+          '<div id="book-dogear-popover" class="rf-dogear-popover" hidden>' +
+            '<div class="rf-dogear-popover__head">Folded Dog-Ears</div>' +
+            '<div id="book-dogear-list"></div>' +
+          '</div>' +
+        '</div>';
+
+      const langSwitch = document.getElementById('book-lang-switch');
+      if (langSwitch) {
+        langSwitch.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-book-lang]');
+          if (!btn) return;
+          const next = btn.getAttribute('data-book-lang');
+          if (!next || next === activeLang) return;
+          activeLang = next;
+          prefs.lang = activeLang;
+          saveReaderPrefs(prefs);
+          applyLanguageLive();
+        });
+      }
+
+      document.getElementById('book-size-dec')?.addEventListener('click', function () {
+        const i = SIZE_STEPS.indexOf(prefs.size);
+        if (i > 0) { prefs.size = SIZE_STEPS[i - 1]; saveReaderPrefs(prefs); applyPrefsLive(); }
+      });
+      document.getElementById('book-size-inc')?.addEventListener('click', function () {
+        const i = SIZE_STEPS.indexOf(prefs.size);
+        if (i < SIZE_STEPS.length - 1) { prefs.size = SIZE_STEPS[i + 1]; saveReaderPrefs(prefs); applyPrefsLive(); }
+      });
+      document.getElementById('book-size-val')?.addEventListener('click', function () {
+        if (prefs.size !== 'md') { prefs.size = 'md'; saveReaderPrefs(prefs); applyPrefsLive(); }
+      });
+      const thBtn = document.getElementById('book-theme-toggle');
+      const thPop = document.getElementById('book-theme-popover');
+      if (thBtn && thPop) {
+        thBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const dgPop = document.getElementById('book-dogear-popover');
+          if (dgPop && !dgPop.hidden) {
+            dgPop.hidden = true;
+            document.getElementById('book-dogear-toggle')?.setAttribute('aria-expanded', 'false');
+          }
+          const open = thPop.hidden;
+          thPop.hidden = !open;
+          thBtn.setAttribute('aria-expanded', String(open));
+        });
+        thPop.addEventListener('click', function (e) {
+          const opt = e.target.closest('[data-pick-book-theme]');
+          if (!opt) return;
+          prefs.theme = opt.getAttribute('data-pick-book-theme') || 'offwhite';
+          saveReaderPrefs(prefs);
+          applyPrefsLive();
+          thPop.hidden = true;
+          thBtn.setAttribute('aria-expanded', 'false');
+        });
+        document.addEventListener('click', function (e) {
+          if (!thPop.hidden && !thPop.contains(e.target) && !thBtn.contains(e.target)) {
+            thPop.hidden = true;
+            thBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      const syncSoundBtn = function () {
+        const sb = document.getElementById('book-sound-toggle');
+        if (!sb) return;
+        const isOff = PaperSound.isMuted();
+        sb.setAttribute('aria-pressed', String(!isOff));
+        sb.setAttribute('title', isOff ? 'Sound muted (Tap to enable)' : 'Page sound on (Tap to mute)');
+        sb.classList.toggle('is-muted', isOff);
+        sb.innerHTML = isOff
+          ? '<span aria-hidden="true">&#128263;</span><span class="rf-btn-label">Muted</span>'
+          : '<span aria-hidden="true">&#128266;</span><span class="rf-btn-label">Sound</span>';
+      };
+      syncSoundBtn();
+      document.getElementById('book-sound-toggle')?.addEventListener('click', function () {
+        PaperSound.unlock();
+        const nowMuted = PaperSound.toggleMute();
+        syncSoundBtn();
+        if (!nowMuted) PaperSound.playTurn(true);
+      });
+
+      const dgBtn = document.getElementById('book-dogear-toggle');
+      const dgPop = document.getElementById('book-dogear-popover');
+      if (dgBtn && dgPop) {
+        dgBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const open = dgPop.hidden;
+          dgPop.hidden = !open;
+          dgBtn.setAttribute('aria-expanded', String(open));
+        });
+        dgPop.addEventListener('click', function (e) {
+          const jump = e.target.closest('[data-jump-page]');
+          if (!jump) return;
+          const targetPage = parseInt(jump.getAttribute('data-jump-page'), 10);
+          dgPop.hidden = true;
+          dgBtn.setAttribute('aria-expanded', 'false');
+          if (Number.isFinite(targetPage)) jumpToPhysicalPage(targetPage);
+        });
+        document.addEventListener('click', function (e) {
+          if (!dgPop.hidden && !dgPop.contains(e.target) && !dgBtn.contains(e.target)) {
+            dgPop.hidden = true;
+            dgBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { animateProgrammaticTurn(-1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { animateProgrammaticTurn(1); });
+    if (mobPrevBtn) mobPrevBtn.addEventListener('click', function () { animateProgrammaticTurn(-1); });
+    if (mobNextBtn) mobNextBtn.addEventListener('click', function () { animateProgrammaticTurn(1); });
+    window.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') animateProgrammaticTurn(1);
+      else if (e.key === 'ArrowLeft') animateProgrammaticTurn(-1);
+    });
+
+    // Responsive Resize Handler (Only remounts deck if switching Mobile <-> Desktop!)
+    let resizeTimer = null;
+    window.addEventListener('resize', function () {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () {
+        finalizePendingTurnIfNeeded();
+        const curPhys = positionToPhys(currentPos, isMobile);
+        const nextMobile = window.innerWidth < 860;
+        if (nextMobile !== isMobile) {
+          isMobile = nextMobile;
+          currentPos = physToPosition(curPhys, isMobile);
+          layoutBookDimensions();
+          mountPersistentDeck();
+        } else {
+          layoutBookDimensions();
+          syncRestingDeck();
+        }
+      }, 160);
+    });
+
+    document.title = getBookTitle() + ' — Duburi Books';
+    buildFloatingBar();
+    applyPrefsLive();
+    renderDogEarPopover();
+    layoutBookDimensions();
+    mountPersistentDeck();
+  }
+
+  /* ========================================================================
+     3. MANUAL PAGE-BY-PAGE ADMIN BOOKS PANEL (admin.html)
+     ======================================================================== */
+  function initBooksAdminPanel() {
+    const viewEl = document.querySelector('[data-admin-view="books"]');
+    if (!viewEl) return;
+
+    const listWrap = document.getElementById('admin-books-list-wrap');
+    const listHost = document.getElementById('admin-books-list');
+    const editorWrap = document.getElementById('admin-book-editor-wrap');
+    const editorForm = document.getElementById('admin-book-form');
+    const pagesHost = document.getElementById('book-pages-list');
+    const navCountEl = document.getElementById('nav-count-books');
+    const tokenIn = document.getElementById('worker-admin-token-input');
+    const tokenSaveBtn = document.getElementById('worker-admin-token-save');
+
+    let books = [];
+    let editingBookId = null;
+    // Each page: { id, page_type:'text'|'image', content_en, content_bn, full_image_url, full_image_fit, full_image_scale, activeTab:'en'|'bn', previewMode:false }
+    let editingPages = [];
+    let currentCoverUrl = '';
+
+    // Hidden shared AVIF/WebP file input for page inline/full-page image uploads
+    let pageImgInput = document.getElementById('bk-page-img-file');
+    if (!pageImgInput) {
+      pageImgInput = document.createElement('input');
+      pageImgInput.id = 'bk-page-img-file';
+      pageImgInput.type = 'file';
+      pageImgInput.accept = '.avif,.webp,image/avif,image/webp';
+      pageImgInput.hidden = true;
+      viewEl.appendChild(pageImgInput);
+    }
+    let pendingImgUpload = null; // { idx, mode: 'inline' | 'full' }
+
+    if (tokenIn) tokenIn.value = getWorkerToken();
+    if (tokenSaveBtn && tokenIn) {
+      tokenSaveBtn.addEventListener('click', function () {
+        setWorkerToken(tokenIn.value);
+        showToast(tokenIn.value.trim() ? 'Cloudflare Worker Admin Token saved.' : 'Worker Admin Token cleared.');
+        refreshBooks();
+      });
+    }
+
+    function readBookEditorFormatting() {
+      const pEl = document.getElementById('bk-sp-para');
+      const lEl = document.getElementById('bk-sp-line');
+      const iEl = document.getElementById('bk-sp-indent');
+      const liEl = document.getElementById('bk-sp-list');
+      if (!pEl || !lEl || !iEl || !liEl) return null;
+      return sanitizeBookFormatting({
+        paragraph_spacing: pEl.value,
+        line_spacing: lEl.value,
+        text_indent: iEl.value,
+        list_indent: liEl.value
+      });
+    }
+
+    function syncBookSpacingLabels() {
+      const pVal = clampNum(document.getElementById('bk-sp-para')?.value, 0.5, 2.2, DEFAULT_BOOK_FORMATTING.paragraph_spacing);
+      const lVal = clampNum(document.getElementById('bk-sp-line')?.value, 1.35, 2.25, DEFAULT_BOOK_FORMATTING.line_spacing);
+      const iVal = clampNum(document.getElementById('bk-sp-indent')?.value, 0, 2.5, DEFAULT_BOOK_FORMATTING.text_indent);
+      const liVal = clampNum(document.getElementById('bk-sp-list')?.value, 0.9, 2.8, DEFAULT_BOOK_FORMATTING.list_indent);
+      const setT = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+      setT('bk-sp-para-val', pVal + ' rem');
+      setT('bk-sp-line-val', String(lVal));
+      setT('bk-sp-indent-val', iVal + ' em');
+      setT('bk-sp-list-val', liVal + ' rem');
+      const bdg = document.getElementById('bk-spacing-badge');
+      if (bdg) bdg.textContent = readBookEditorFormatting() ? 'Custom' : 'Default';
+      // Update any open live previews
+      pagesHost?.querySelectorAll('.book-page-preview-body').forEach(el => {
+        applyBookFormattingVars(el, readBookEditorFormatting());
+      });
+    }
+
+    function setBookSpacingInputs(fmt) {
+      const f = sanitizeBookFormatting(fmt) || DEFAULT_BOOK_FORMATTING;
+      const setV = (id, v) => { const e = document.getElementById(id); if (e) e.value = String(v); };
+      setV('bk-sp-para', f.paragraph_spacing);
+      setV('bk-sp-line', f.line_spacing);
+      setV('bk-sp-indent', f.text_indent);
+      setV('bk-sp-list', f.list_indent);
+      syncBookSpacingLabels();
+    }
+
+    ['bk-sp-para', 'bk-sp-line', 'bk-sp-indent', 'bk-sp-list'].forEach(function (id) {
+      document.getElementById(id)?.addEventListener('input', syncBookSpacingLabels);
+    });
+    document.getElementById('bk-spacing-reset')?.addEventListener('click', function () {
+      setBookSpacingInputs(null);
+      showToast('Book spacing reset to defaults.');
+    });
+
+    function pageStatsHtml(text) {
+      const st = computeBookPageStats(text);
+      let fitText = 'Empty page';
+      let isFull = false;
+      if (st.chars > 0 && st.chars < 220) fitText = 'Light page';
+      else if (st.chars >= 220 && st.chars <= 1150) fitText = 'Balanced page';
+      else if (st.chars > 1150) { fitText = 'Full page (scrollable on reader)'; isFull = true; }
+      return (
+        '<span><strong>' + st.words + '</strong> ' + (st.words === 1 ? 'word' : 'words') +
+        ' &middot; <strong>' + st.chars + '</strong> chars' +
+        ' &middot; <strong>' + st.paragraphs + '</strong> ' + (st.paragraphs === 1 ? 'paragraph' : 'paragraphs') + '</span>' +
+        '<span class="book-page-hint__fit' + (isFull ? ' is-full' : '') + '">' + escHtml(fitText) + '</span>'
+      );
+    }
+
+    // Extract inline image tokens on a text page so writer can resize each one with a slider!
+    function extractInlineImages(text) {
+      const found = [];
+      const re = /^!\[([^\]]*)\]\(([^)]+)\)$/gm;
+      let m;
+      let imgIndex = 0;
+      while ((m = re.exec(String(text || ''))) !== null) {
+        const parsed = parseInlineBookImageToken(m[0]);
+        if (parsed && isSafeBookImageUrl(parsed.url)) {
+          found.push(Object.assign({ index: imgIndex++, raw: m[0] }, parsed));
+        }
+      }
+      return found;
+    }
+
+    function updateInlineImageInText(text, imgIdx, nextSize, nextAlign) {
+      let cur = 0;
+      return String(text || '').replace(/^!\[([^\]]*)\]\(([^)]+)\)$/gm, function (full) {
+        const parsed = parseInlineBookImageToken(full);
+        if (!parsed || !isSafeBookImageUrl(parsed.url)) return full;
+        if (cur++ !== imgIdx) return full;
+        const sz = Math.min(100, Math.max(30, parseInt(nextSize, 10) || parsed.size || 100));
+        const al = ['left', 'center', 'right'].includes(nextAlign) ? nextAlign : (parsed.align || 'center');
+        const capPart = parsed.caption || '';
+        const meta = '|size=' + sz + (al !== 'center' ? ('|align=' + al) : '');
+        return '![' + capPart + meta + '](' + parsed.url + ')';
+      });
+    }
+
+    function transformPageLines(textarea, fn) {
+      const val = textarea.value;
+      const s = textarea.selectionStart || 0;
+      const ePos = textarea.selectionEnd || 0;
+      const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+      const nextNl = val.indexOf('\n', ePos);
+      const lineEnd = nextNl === -1 ? val.length : nextNl;
+      const lines = val.slice(lineStart, lineEnd).split('\n');
+      const updated = fn(lines).join('\n');
+      textarea.value = val.slice(0, lineStart) + updated + val.slice(lineEnd);
+      textarea.focus();
+      textarea.setSelectionRange(lineStart, lineStart + updated.length);
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function applyPageFormat(textarea, kind) {
+      const s = textarea.selectionStart || 0;
+      const ePos = textarea.selectionEnd || 0;
+      const sel = textarea.value.slice(s, ePos);
+
+      if (kind === 'ul') {
+        transformPageLines(textarea, function (lines) {
+          if (!lines.some(l => l.trim())) return ['- List item'];
+          return lines.map(function (l) {
+            if (!l.trim()) return l;
+            const m = l.match(/^(\s*)(?:[-*•]|\d+[.)])\s+(.*)$/);
+            if (m) return m[1] + '- ' + m[2];
+            const lead = (l.match(/^(\s*)/) || ['', ''])[1];
+            return lead + '- ' + l.trim();
+          });
+        });
+        return;
+      }
+      if (kind === 'ol') {
+        transformPageLines(textarea, function (lines) {
+          if (!lines.some(l => l.trim())) return ['1. First item'];
+          let num = 1;
+          return lines.map(function (l) {
+            if (!l.trim()) return l;
+            const m = l.match(/^(\s*)(?:[-*•]|\d+[.)])\s+(.*)$/);
+            if (m) return m[1] + (num++) + '. ' + m[2];
+            const lead = (l.match(/^(\s*)/) || ['', ''])[1];
+            return lead + (num++) + '. ' + l.trim();
+          });
+        });
+        return;
+      }
+      if (kind === 'indent') {
+        transformPageLines(textarea, function (lines) {
+          return lines.map(function (l) {
+            if (!l.trim()) return l;
+            const lead = (l.match(/^(\s*)/) || ['', ''])[1].replace(/\t/g, '  ');
+            return lead.length >= 6 ? l : ('  ' + l);
+          });
+        });
+        return;
+      }
+      if (kind === 'outdent') {
+        transformPageLines(textarea, function (lines) {
+          return lines.map(function (l) {
+            if (l.startsWith('  ')) return l.slice(2);
+            if (l.startsWith('\t') || l.startsWith(' ')) return l.slice(1);
+            return l;
+          });
+        });
+        return;
+      }
+
+      let ins = sel;
+      if (kind === 'h2') ins = (s > 0 ? '\n\n' : '') + '## ' + (sel || 'Chapter Heading') + '\n\n';
+      else if (kind === 'bold') ins = '**' + (sel || 'important phrase') + '**';
+      else if (kind === 'italic') ins = '*' + (sel || 'emphasized word') + '*';
+      else if (kind === 'quote') ins = (s > 0 ? '\n\n' : '') + '> ' + (sel || 'A reflective thought') + '\n\n';
+      textarea.value = textarea.value.slice(0, s) + ins + textarea.value.slice(ePos);
+      textarea.focus();
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function applyPageTextColor(textarea, colorVal) {
+      const s = textarea.selectionStart || 0;
+      const ePos = textarea.selectionEnd || 0;
+      const sel = textarea.value.slice(s, ePos);
+      if (!colorVal) {
+        if (sel) {
+          const stripped = sel.replace(/\[color:[^\]]+\]|\[\/color\]/g, '');
+          textarea.value = textarea.value.slice(0, s) + stripped + textarea.value.slice(ePos);
+          textarea.focus();
+          textarea.setSelectionRange(s, s + stripped.length);
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        return;
+      }
+      const cleanSel = sel ? sel.replace(/\[color:[^\]]+\]|\[\/color\]/g, '') : 'colored text';
+      const wrapped = '[color:' + colorVal + ']' + cleanSel + '[/color]';
+      textarea.value = textarea.value.slice(0, s) + wrapped + textarea.value.slice(ePos);
+      textarea.focus();
+      const innerStart = s + ('[color:' + colorVal + ']').length;
+      textarea.setSelectionRange(innerStart, innerStart + cleanSel.length);
+      textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    function renderInlineResizerHtml(idx, textVal) {
+      const imgs = extractInlineImages(textVal);
+      if (!imgs.length) return '';
+      return (
+        '<div class="bk-inline-resizers">' +
+          '<div class="bk-inline-resizers__head">Resize Inline Images on This Page</div>' +
+          imgs.map(function (im) {
+            return (
+              '<div class="bk-img-resizer-row">' +
+                '<img class="bk-img-resizer-thumb" src="' + escHtml(im.url) + '" alt="">' +
+                '<div class="bk-img-resizer-ctrl">' +
+                  '<div class="bk-img-resizer-top">' +
+                    '<span>Image ' + (im.index + 1) + (im.caption ? (' &middot; ' + escHtml(im.caption)) : '') + '</span>' +
+                    '<strong data-bp-img-sz-lbl="' + idx + '-' + im.index + '">' + im.size + '% width</strong>' +
+                  '</div>' +
+                  '<input type="range" min="30" max="100" step="5" value="' + im.size + '" data-bp-img-scale="' + idx + '" data-img-i="' + im.index + '">' +
+                  '<div class="bk-img-resizer-btns">' +
+                    '<button type="button" class="editor-fmt-btn" data-bp-img-preset="50" data-bp-i="' + idx + '" data-img-i="' + im.index + '">50%</button>' +
+                    '<button type="button" class="editor-fmt-btn" data-bp-img-preset="75" data-bp-i="' + idx + '" data-img-i="' + im.index + '">75%</button>' +
+                    '<button type="button" class="editor-fmt-btn" data-bp-img-preset="100" data-bp-i="' + idx + '" data-img-i="' + im.index + '">100%</button>' +
+                    '<button type="button" class="editor-fmt-btn' + (im.align === 'left' ? ' is-active' : '') + '" data-bp-img-align="left" data-bp-i="' + idx + '" data-img-i="' + im.index + '">Left</button>' +
+                    '<button type="button" class="editor-fmt-btn' + (im.align === 'center' ? ' is-active' : '') + '" data-bp-img-align="center" data-bp-i="' + idx + '" data-img-i="' + im.index + '">Center</button>' +
+                    '<button type="button" class="editor-fmt-btn' + (im.align === 'right' ? ' is-active' : '') + '" data-bp-img-align="right" data-bp-i="' + idx + '" data-img-i="' + im.index + '">Right</button>' +
+                  '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>'
+      );
+    }
+
+    function colorPickerMarkup(idx) {
+      return (
+        '<span class="editor-color-wrap" data-bp-color-wrap="' + idx + '">' +
+          '<button type="button" class="editor-fmt-btn editor-fmt-btn--color" data-bp-color-toggle="' + idx + '" aria-expanded="false" title="Color selected text">' +
+            '<span class="editor-color-a">A</span>' +
+            '<span class="editor-color-caret" aria-hidden="true">&#9662;</span>' +
+          '</button>' +
+          '<div class="editor-color-popover" data-bp-color-popover="' + idx + '" hidden>' +
+            '<div class="editor-color-popover__label">Text Color</div>' +
+            '<div class="editor-color-swatches">' +
+              '<button type="button" class="editor-swatch" data-bp-apply-color="coral" data-bp-i="' + idx + '" title="Burnt Coral" style="--sw:#C2410C;"></button>' +
+              '<button type="button" class="editor-swatch" data-bp-apply-color="ocean" data-bp-i="' + idx + '" title="Deep Ocean" style="--sw:#054A63;"></button>' +
+              '<button type="button" class="editor-swatch" data-bp-apply-color="emerald" data-bp-i="' + idx + '" title="Emerald" style="--sw:#0F766E;"></button>' +
+              '<button type="button" class="editor-swatch" data-bp-apply-color="gold" data-bp-i="' + idx + '" title="Warm Gold" style="--sw:#B45309;"></button>' +
+              '<button type="button" class="editor-swatch" data-bp-apply-color="indigo" data-bp-i="' + idx + '" title="Royal Indigo" style="--sw:#3730A3;"></button>' +
+              '<button type="button" class="editor-swatch" data-bp-apply-color="crimson" data-bp-i="' + idx + '" title="Crimson" style="--sw:#BE123C;"></button>' +
+              '<button type="button" class="editor-swatch" data-bp-apply-color="plum" data-bp-i="' + idx + '" title="Plum" style="--sw:#7E22CE;"></button>' +
+              '<button type="button" class="editor-swatch" data-bp-apply-color="slate" data-bp-i="' + idx + '" title="Slate" style="--sw:#475569;"></button>' +
+            '</div>' +
+            '<div class="editor-color-custom">' +
+              '<input type="color" class="editor-color-native" value="#0D80A3" data-bp-custom-color="' + idx + '" aria-label="Pick custom text color">' +
+              '<button type="button" class="editor-color-apply" data-bp-apply-custom="' + idx + '">Apply</button>' +
+              '<button type="button" class="editor-color-clear" data-bp-clear-color="' + idx + '">Clear</button>' +
+            '</div>' +
+          '</div>' +
+        '</span>'
+      );
+    }
+
+    function renderPagesEditor() {
+      if (!pagesHost) return;
+      const countLbl = document.getElementById('book-pages-count-label');
+      if (countLbl) {
+        countLbl.textContent = editingPages.length + (editingPages.length === 1 ? ' manual page' : ' manual pages');
+      }
+
+      if (!editingPages.length) {
+        pagesHost.innerHTML = '<div class="qb-empty">No pages yet. Click <strong>+ Add Page</strong> to start writing Page 1 manually.</div>';
+        return;
+      }
+
+      pagesHost.innerHTML = editingPages.map(function (pg, idx) {
+        const isImgPage = pg.page_type === 'image';
+        const tab = pg.activeTab === 'bn' ? 'bn' : 'en';
+        const val = tab === 'bn' ? (pg.content_bn || '') : (pg.content_en || '');
+        const isPrev = Boolean(pg.previewMode);
+
+        const modeToggleHtml =
+          '<div class="book-page-mode-row">' +
+            '<span class="book-page-mode-label">Page Type:</span>' +
+            '<div class="book-page-lang-tabs" role="tablist">' +
+              '<button type="button" class="book-page-lang-tab' + (!isImgPage ? ' is-active' : '') + '" data-bp-mode="' + idx + '" data-mode="text">Text &amp; Inline Images</button>' +
+              '<button type="button" class="book-page-lang-tab' + (isImgPage ? ' is-active' : '') + '" data-bp-mode="' + idx + '" data-mode="image">Full-Page Image (Manga / Art)</button>' +
+            '</div>' +
+          '</div>';
+
+        let bodyEditorHtml = '';
+        if (isImgPage) {
+          const imgUrl = pg.full_image_url || '';
+          const fit = pg.full_image_fit === 'contain' ? 'contain' : 'cover';
+          const sc = Math.min(100, Math.max(40, Number(pg.full_image_scale) || 100));
+          bodyEditorHtml =
+            '<div class="bk-fullpage-editor">' +
+              '<div class="bk-fullpage-preview-frame">' +
+                (isSafeBookImageUrl(imgUrl)
+                  ? '<img src="' + escHtml(imgUrl) + '" style="width:' + sc + '%;height:' + sc + '%;object-fit:' + fit + ';" alt="Full page preview">'
+                  : '<div class="bk-fullpage-empty">Upload an AVIF / WebP image below to fill this entire physical book page (ideal for manga panels &amp; digital illustrations).</div>') +
+              '</div>' +
+              '<div class="bk-fullpage-controls">' +
+                '<div class="upload-pill-row">' +
+                  '<button type="button" class="studio-btn studio-btn--primary" data-bp-upload-full="' + idx + '">Upload AVIF / WebP Image</button>' +
+                  (imgUrl ? '<button type="button" class="studio-btn studio-btn--subtle" data-bp-clear-full="' + idx + '">Remove Image</button>' : '') +
+                '</div>' +
+                '<input type="text" value="' + escHtml(imgUrl) + '" placeholder="Or paste .avif / .webp image URL" data-bp-full-url="' + idx + '">' +
+                '<div class="bk-fullpage-resize-grid">' +
+                  '<label class="spacing-ctrl">' +
+                    '<span class="spacing-ctrl__top"><span>Image Size on Page</span><strong data-bp-full-sc-lbl="' + idx + '">' + sc + '%</strong></span>' +
+                    '<input type="range" min="40" max="100" step="5" value="' + sc + '" data-bp-full-scale="' + idx + '">' +
+                  '</label>' +
+                  '<div class="field" style="gap:0.4rem;">' +
+                    '<label style="font-size:0.84rem;">Fit Style</label>' +
+                    '<select data-bp-full-fit="' + idx + '">' +
+                      '<option value="cover"' + (fit === 'cover' ? ' selected' : '') + '>Edge-to-Edge Fill (Manga Bleed)</option>' +
+                      '<option value="contain"' + (fit === 'contain' ? ' selected' : '') + '>Fit Whole Image (No Crop)</option>' +
+                    '</select>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        } else {
+          bodyEditorHtml =
+            '<div class="editor-toolbar-bar">' +
+              '<div class="editor-fmt-btns">' +
+                '<button type="button" class="editor-fmt-btn" data-bp-fmt="h2" data-bp-i="' + idx + '">Heading</button>' +
+                '<button type="button" class="editor-fmt-btn" data-bp-fmt="bold" data-bp-i="' + idx + '"><strong>Bold</strong></button>' +
+                '<button type="button" class="editor-fmt-btn" data-bp-fmt="italic" data-bp-i="' + idx + '"><em>Italic</em></button>' +
+                colorPickerMarkup(idx) +
+                '<button type="button" class="editor-fmt-btn" data-bp-fmt="quote" data-bp-i="' + idx + '">&ldquo; Quote</button>' +
+                '<button type="button" class="editor-fmt-btn" data-bp-fmt="ul" data-bp-i="' + idx + '">&bull; List</button>' +
+                '<button type="button" class="editor-fmt-btn" data-bp-fmt="ol" data-bp-i="' + idx + '">1. List</button>' +
+                '<button type="button" class="editor-fmt-btn" data-bp-fmt="indent" data-bp-i="' + idx + '">&rarr; Indent</button>' +
+                '<button type="button" class="editor-fmt-btn" data-bp-fmt="outdent" data-bp-i="' + idx + '">&larr; Outdent</button>' +
+                '<button type="button" class="editor-fmt-btn" data-bp-upload-inline="' + idx + '" title="Insert AVIF or WebP image between paragraphs">&#128247; Image</button>' +
+              '</div>' +
+              '<div class="editor-fmt-btns">' +
+                '<button type="button" class="editor-fmt-btn' + (!isPrev ? ' is-active' : '') + '" data-bp-view="' + idx + '" data-view="write">Write</button>' +
+                '<button type="button" class="editor-fmt-btn' + (isPrev ? ' is-active' : '') + '" data-bp-view="' + idx + '" data-view="preview">Live Preview</button>' +
+              '</div>' +
+            '</div>' +
+            (isPrev
+              ? '<div class="editor-preview-box book-page-preview-box">' +
+                  '<div class="book-page__body book-page-preview-body' + (tab === 'bn' ? ' is-lang-bn' : '') + '">' +
+                    (renderBookPageMarkdown(val) || '<p style="opacity:0.5;">Nothing written on this page yet.</p>') +
+                  '</div>' +
+                '</div>'
+              : '<textarea class="editor-textarea book-page-textarea' + (tab === 'bn' ? ' book-page-textarea--bn' : '') + '" data-bp-text="' + idx + '" data-lang="' + tab + '" placeholder="' + (tab === 'bn' ? 'এই পৃষ্ঠার বাংলা লেখা লিখুন — উপরের বাটন দিয়ে রঙ, লিস্ট বা ছবি যোগ করুন...' : 'Write Page ' + (idx + 1) + ' here. Use the toolbar above for headings, colors, lists, or resizable AVIF/WebP images.') + '">' + escHtml(val) + '</textarea>') +
+            renderInlineResizerHtml(idx, val) +
+            '<div class="book-page-hint" data-bp-hint="' + idx + '">' + pageStatsHtml(val) + '</div>';
+        }
+
+        return (
+          '<div class="book-page-editor-card" data-bp-idx="' + idx + '">' +
+            '<div class="book-page-editor-card__top">' +
+              '<span class="book-page-editor-card__num">Page ' + (idx + 1) + '</span>' +
+              (!isImgPage
+                ? '<div class="book-page-lang-tabs" role="tablist">' +
+                    '<button type="button" class="book-page-lang-tab' + (tab === 'en' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="en">English</button>' +
+                    '<button type="button" class="book-page-lang-tab' + (tab === 'bn' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="bn">বাংলা</button>' +
+                  '</div>'
+                : '<span class="studio-subpanel__pill">Full-Page Art</span>') +
+              '<div class="book-page-editor-card__tools">' +
+                (idx > 0 ? '<button type="button" class="qb-icon-btn" data-bp-move="' + idx + '" data-dir="-1" title="Move Page Up" aria-label="Move Page Up">&uarr;</button>' : '') +
+                (idx < editingPages.length - 1 ? '<button type="button" class="qb-icon-btn" data-bp-move="' + idx + '" data-dir="1" title="Move Page Down" aria-label="Move Page Down">&darr;</button>' : '') +
+                '<button type="button" class="qb-icon-btn qb-icon-btn--del" data-bp-del="' + idx + '" title="Delete Page" aria-label="Delete Page">&times;</button>' +
+              '</div>' +
+            '</div>' +
+            modeToggleHtml +
+            bodyEditorHtml +
+          '</div>'
+        );
+      }).join('');
+
+      // Apply current book spacing vars to any open Live Preview boxes
+      const curFmt = readBookEditorFormatting();
+      pagesHost.querySelectorAll('.book-page-preview-body').forEach(el => applyBookFormattingVars(el, curFmt));
+    }
+
+    function updateBookCoverPreview() {
+      const prev = document.getElementById('bk-cover-preview');
+      const st = document.getElementById('bk-cover-status');
+      if (prev) prev.src = currentCoverUrl || DEFAULT_COVER;
+      if (st) st.textContent = currentCoverUrl
+        ? ('Cover: ' + (currentCoverUrl.startsWith('data:') ? 'AVIF/WebP preview image attached' : currentCoverUrl))
+        : 'Upload AVIF or WebP only (PNG & JPG are blocked for fast performance).';
+
+      const cTitle = (document.getElementById('bk-cover-title')?.value || '').trim();
+      const cSub = (document.getElementById('bk-cover-subtitle')?.value || '').trim();
+      const cAuth = (document.getElementById('bk-cover-author')?.value || '').trim();
+      const hasAny = Boolean(cTitle || cSub || cAuth);
+
+      const washEl = document.getElementById('bk-cover-prev-wash');
+      const printEl = document.getElementById('bk-cover-prev-print');
+      if (washEl) washEl.hidden = !hasAny;
+      if (printEl) printEl.hidden = !hasAny;
+      const tEl = document.getElementById('bk-cover-prev-title');
+      const sEl = document.getElementById('bk-cover-prev-sub');
+      const aEl = document.getElementById('bk-cover-prev-author');
+      if (tEl) tEl.textContent = cTitle;
+      if (sEl) sEl.textContent = cSub;
+      if (aEl) aEl.textContent = cAuth;
+    }
+
+    function showBooksList() {
+      if (listWrap) listWrap.hidden = false;
+      if (editorWrap) editorWrap.hidden = true;
+    }
+
+    async function openBookEditor(bookSummary) {
+      if (listWrap) listWrap.hidden = true;
+      if (editorWrap) editorWrap.hidden = false;
+
+      const heading = document.getElementById('book-editor-heading');
+      if (bookSummary && bookSummary.id) {
+        if (heading) heading.textContent = 'Edit Book & Manual Pages';
+        const full = await apiGetBook(bookSummary.id, true);
+        const b = (full && full.book) ? full.book : bookSummary;
+        const pgs = (full && Array.isArray(full.pages)) ? full.pages : [];
+        editingBookId = b.id;
+        currentCoverUrl = b.cover_url || '';
+        document.getElementById('bk-id').value = b.id;
+        document.getElementById('bk-slug').value = b.slug || '';
+        document.getElementById('bk-title-en').value = b.title_en || '';
+        document.getElementById('bk-title-bn').value = b.title_bn || '';
+        document.getElementById('bk-author-en').value = b.author_en || 'Duburi';
+        document.getElementById('bk-author-bn').value = b.author_bn || '';
+        document.getElementById('bk-cover-url').value = b.cover_url || '';
+        const cpEdit = resolveCoverPrint(b);
+        const ctIn = document.getElementById('bk-cover-title');
+        const csIn = document.getElementById('bk-cover-subtitle');
+        const caIn = document.getElementById('bk-cover-author');
+        if (ctIn) ctIn.value = cpEdit.title;
+        if (csIn) csIn.value = cpEdit.subtitle;
+        if (caIn) caIn.value = cpEdit.author;
+        document.getElementById('bk-status').value = b.status === 'draft' ? 'draft' : 'published';
+        const bkFeatEl = document.getElementById('bk-featured-toggle');
+        if (bkFeatEl) bkFeatEl.checked = b.featured !== false;
+        setBookSpacingInputs(b.formatting || null);
+        const spPanel = document.getElementById('bk-spacing-panel');
+        if (spPanel) spPanel.open = Boolean(sanitizeBookFormatting(b.formatting));
+
+        editingPages = pgs.length
+          ? pgs.map(p => ({
+              id: p.id || '',
+              page_type: p.page_type === 'image' ? 'image' : 'text',
+              content_en: p.content_en || '',
+              content_bn: p.content_bn || '',
+              full_image_url: p.full_image_url || '',
+              full_image_fit: p.full_image_fit === 'contain' ? 'contain' : 'cover',
+              full_image_scale: Number(p.full_image_scale) || 100,
+              activeTab: 'en',
+              previewMode: false
+            }))
+          : [{ id: '', page_type: 'text', content_en: '', content_bn: '', full_image_url: '', full_image_fit: 'cover', full_image_scale: 100, activeTab: 'en', previewMode: false }];
+      } else {
+        if (heading) heading.textContent = 'Create New Book';
+        editingBookId = null;
+        currentCoverUrl = '';
+        if (editorForm) editorForm.reset();
+        document.getElementById('bk-id').value = '';
+        document.getElementById('bk-slug').value = '';
+        document.getElementById('bk-author-en').value = 'Duburi';
+        const ctInN = document.getElementById('bk-cover-title');
+        const csInN = document.getElementById('bk-cover-subtitle');
+        const caInN = document.getElementById('bk-cover-author');
+        if (ctInN) ctInN.value = '';
+        if (csInN) csInN.value = '';
+        if (caInN) caInN.value = '';
+        document.getElementById('bk-status').value = 'published';
+        const bkFeatNew = document.getElementById('bk-featured-toggle');
+        if (bkFeatNew) bkFeatNew.checked = true;
+        setBookSpacingInputs(null);
+        const spPanel = document.getElementById('bk-spacing-panel');
+        if (spPanel) spPanel.open = false;
+        editingPages = [{ id: '', page_type: 'text', content_en: '', content_bn: '', full_image_url: '', full_image_fit: 'cover', full_image_scale: 100, activeTab: 'en', previewMode: false }];
+      }
+
+      updateBookCoverPreview();
+      renderPagesEditor();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderBooksList() {
+      if (navCountEl) navCountEl.textContent = String(books.length);
+      if (!listHost) return;
+      if (!books.length) {
+        listHost.innerHTML = '<div class="admin-empty"><p>No books yet. Click <strong>+ New Book</strong> to create your first physical book.</p></div>';
+        return;
+      }
+
+      updateBookHomeFeaturedSummary();
+      listHost.innerHTML = books.map(function (b) {
+        const cover = b.cover_url || DEFAULT_COVER;
+        const pCount = Number(b.page_count || (Array.isArray(b.pages) ? b.pages.length : 0));
+        const isPub = b.status !== 'draft';
+        const isFeat = b.featured !== false;
+        return (
+          '<article class="book-admin-card">' +
+            '<div class="book-admin-card__thumb"><img src="' + escHtml(cover) + '" alt=""></div>' +
+            '<div class="book-admin-card__body">' +
+              '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
+                '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
+                '<span class="book-admin-card__meta">' + pCount + (pCount === 1 ? ' interior page' : ' interior pages') + '</span>' +
+              '</div>' +
+              '<h3 class="book-admin-card__title">' + escHtml(b.title_en || b.title_bn) + '</h3>' +
+              (b.title_bn ? '<p class="book-admin-card__bn">' + escHtml(b.title_bn) + '</p>' : '') +
+              '<div class="book-admin-card__meta">By ' + escHtml(b.author_en || 'Duburi') + '</div>' +
+              '<div class="book-admin-card__actions">' +
+                '<button type="button" class="studio-btn studio-btn--primary" data-bk-edit="' + escHtml(b.id) + '">Edit Pages</button>' +
+                '<button type="button" class="studio-wcard__feat-btn studio-wcard__feat-btn--sm' + (isFeat ? ' is-featured' : '') + '" data-bk-feat="' + escHtml(b.id) + '" aria-pressed="' + isFeat + '" title="' + (isFeat ? 'Remove from Homepage Featured Books' : 'Feature on Homepage') + '">' + (isFeat ? '&#9733;' : '&#9734;') + '</button>' +
+                '<a href="book.html?slug=' + encodeURIComponent(b.slug) + '" class="studio-btn studio-btn--subtle" style="text-decoration:none;">Open Reader &#8599;</a>' +
+                '<button type="button" class="studio-wcard__icon-del studio-wcard__icon-del--sm" data-bk-del="' + escHtml(b.id) + '" aria-label="Delete book" title="Delete book">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
+                '</button>' +
+              '</div>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('');
+    }
+
+    function updateBookHomeFeaturedSummary() {
+      const st = readBookHomeSettings();
+      const dIn = document.getElementById('home-books-desktop');
+      const mIn = document.getElementById('home-books-mobile');
+      if (dIn) dIn.value = String(st.homeFeaturedBooksDesktop);
+      if (mIn) mIn.value = String(st.homeFeaturedBooksMobile);
+      const sumEl = document.getElementById('home-featured-books-summary');
+      if (!sumEl) return;
+      const featPub = books.filter(b => b.status !== 'draft' && b.featured !== false).length;
+      if (st.homeFeaturedBooksDesktop === 0 && st.homeFeaturedBooksMobile === 0) {
+        sumEl.textContent = 'Hidden on both Desktop & Mobile Homepage (set > 0 to display).';
+      } else {
+        const sD = Math.min(featPub, st.homeFeaturedBooksDesktop);
+        const sM = Math.min(featPub, st.homeFeaturedBooksMobile);
+        sumEl.textContent = featPub + ' featured book' + (featPub === 1 ? '' : 's') + ' · Showing ' + sD + ' on Desktop & ' + sM + ' on Mobile (0 hides).';
+      }
+    }
+
+    const bkDeskIn = document.getElementById('home-books-desktop');
+    const bkMobIn = document.getElementById('home-books-mobile');
+    const applyBkDesk = function (val) {
+      const n = parseInt(val, 10);
+      const clamped = Number.isFinite(n) ? Math.max(0, Math.min(12, n)) : 3;
+      saveBookHomeSettings({ homeFeaturedBooksDesktop: clamped });
+      updateBookHomeFeaturedSummary();
+      showToast(clamped === 0 ? 'Featured Books hidden on Desktop Homepage.' : ('Desktop Homepage will show up to ' + clamped + ' featured book' + (clamped === 1 ? '' : 's') + '.'));
+    };
+    const applyBkMob = function (val) {
+      const n = parseInt(val, 10);
+      const clamped = Number.isFinite(n) ? Math.max(0, Math.min(12, n)) : 2;
+      saveBookHomeSettings({ homeFeaturedBooksMobile: clamped });
+      updateBookHomeFeaturedSummary();
+      showToast(clamped === 0 ? 'Featured Books hidden on Mobile Homepage.' : ('Mobile Homepage will show up to ' + clamped + ' featured book' + (clamped === 1 ? '' : 's') + '.'));
+    };
+    if (bkDeskIn) bkDeskIn.addEventListener('change', function () { applyBkDesk(bkDeskIn.value); });
+    document.getElementById('home-books-desk-dec')?.addEventListener('click', function () { const cur = parseInt(bkDeskIn?.value, 10); applyBkDesk((Number.isFinite(cur) ? cur : 3) - 1); });
+    document.getElementById('home-books-desk-inc')?.addEventListener('click', function () { const cur = parseInt(bkDeskIn?.value, 10); applyBkDesk((Number.isFinite(cur) ? cur : 3) + 1); });
+    if (bkMobIn) bkMobIn.addEventListener('change', function () { applyBkMob(bkMobIn.value); });
+    document.getElementById('home-books-mob-dec')?.addEventListener('click', function () { const cur = parseInt(bkMobIn?.value, 10); applyBkMob((Number.isFinite(cur) ? cur : 2) - 1); });
+    document.getElementById('home-books-mob-inc')?.addEventListener('click', function () { const cur = parseInt(bkMobIn?.value, 10); applyBkMob((Number.isFinite(cur) ? cur : 2) + 1); });
+
+        async function refreshBooks() {
+      const res = await apiListBooks(true);
+      books = res.books || [];
+      renderBooksList();
+    }
+
+    // Bind Controls
+    document.getElementById('admin-new-book-btn')?.addEventListener('click', function () {
+      openBookEditor(null);
+    });
+    document.getElementById('bk-cancel-btn')?.addEventListener('click', showBooksList);
+
+    document.getElementById('bk-add-page-btn')?.addEventListener('click', function () {
+      editingPages.push({ id: '', page_type: 'text', content_en: '', content_bn: '', full_image_url: '', full_image_fit: 'cover', full_image_scale: 100, activeTab: 'en', previewMode: false });
+      renderPagesEditor();
+      const lastTa = pagesHost?.querySelector('[data-bp-text="' + (editingPages.length - 1) + '"]');
+      if (lastTa) lastTa.focus();
+    });
+
+    const coverUrlIn = document.getElementById('bk-cover-url');
+    if (coverUrlIn) {
+      coverUrlIn.addEventListener('input', function () {
+        currentCoverUrl = coverUrlIn.value.trim();
+        updateBookCoverPreview();
+      });
+    }
+    ['bk-cover-title', 'bk-cover-subtitle', 'bk-cover-author'].forEach(function (id) {
+      document.getElementById(id)?.addEventListener('input', updateBookCoverPreview);
+    });
+    document.getElementById('bk-cover-fill-btn')?.addEventListener('click', function () {
+      const t = document.getElementById('bk-title-en')?.value.trim() || '';
+      const s = document.getElementById('bk-title-bn')?.value.trim() || '';
+      const a = document.getElementById('bk-author-en')?.value.trim() || '';
+      if (document.getElementById('bk-cover-title')) document.getElementById('bk-cover-title').value = t;
+      if (document.getElementById('bk-cover-subtitle')) document.getElementById('bk-cover-subtitle').value = s;
+      if (document.getElementById('bk-cover-author')) document.getElementById('bk-cover-author').value = a;
+      updateBookCoverPreview();
+    });
+    document.getElementById('bk-cover-clear-btn')?.addEventListener('click', function () {
+      if (document.getElementById('bk-cover-title')) document.getElementById('bk-cover-title').value = '';
+      if (document.getElementById('bk-cover-subtitle')) document.getElementById('bk-cover-subtitle').value = '';
+      if (document.getElementById('bk-cover-author')) document.getElementById('bk-cover-author').value = '';
+      updateBookCoverPreview();
+    });
+
+    const coverFileIn = document.getElementById('bk-cover-file');
+    if (coverFileIn) {
+      coverFileIn.addEventListener('change', async function () {
+        const f = coverFileIn.files && coverFileIn.files[0];
+        coverFileIn.value = '';
+        if (!f) return;
+        try {
+          const uploaded = await apiUploadBookCover(f);
+          currentCoverUrl = uploaded.url;
+          if (coverUrlIn) coverUrlIn.value = uploaded.url;
+          updateBookCoverPreview();
+          showToast(uploaded.source === 'r2' ? 'AVIF/WebP cover uploaded to Cloudflare R2!' : 'AVIF/WebP cover attached!');
+        } catch (err) {
+          showToast(err.message || 'Cover upload failed.', true);
+        }
+      });
+    }
+
+    // Shared AVIF/WebP Page Image Upload Handler (Both Full-Page Manga & Inline Page Image!)
+    pageImgInput.addEventListener('change', async function () {
+      const f = pageImgInput.files && pageImgInput.files[0];
+      pageImgInput.value = '';
+      if (!f || !pendingImgUpload) return;
+      const req = pendingImgUpload;
+      pendingImgUpload = null;
+      const pg = editingPages[req.idx];
+      if (!pg) return;
+
+      try {
+        const uploaded = await apiUploadBookCover(f);
+        if (req.mode === 'full') {
+          pg.full_image_url = uploaded.url;
+          renderPagesEditor();
+          showToast('Full-page AVIF/WebP illustration added!');
+        } else {
+          const tab = pg.activeTab === 'bn' ? 'bn' : 'en';
+          const curTxt = tab === 'bn' ? (pg.content_bn || '') : (pg.content_en || '');
+          const cleanCap = String(f.name || '').replace(/\.(avif|webp)$/i, '').replace(/[-_]+/g, ' ').trim();
+          const token = '\n\n![' + cleanCap + '|size=80](' + uploaded.url + ')\n\n';
+          const ta = pagesHost?.querySelector('[data-bp-text="' + req.idx + '"]');
+          let nextTxt = '';
+          if (ta) {
+            const s = ta.selectionStart || curTxt.length;
+            const ePos = ta.selectionEnd || s;
+            nextTxt = curTxt.slice(0, s) + token + curTxt.slice(ePos);
+          } else {
+            nextTxt = curTxt + token;
+          }
+          if (tab === 'bn') pg.content_bn = nextTxt;
+          else pg.content_en = nextTxt;
+          renderPagesEditor();
+          showToast('Inline AVIF/WebP image added! Use the slider below to resize.');
+        }
+      } catch (err) {
+        showToast(err.message || 'Only .avif and .webp images are allowed.', true);
+      }
+    });
+
+    if (listHost) {
+      listHost.addEventListener('click', async function (e) {
+        const featBtn = e.target.closest('[data-bk-feat]');
+        if (featBtn) {
+          const bid = featBtn.getAttribute('data-bk-feat');
+          const b = books.find(x => x.id === bid);
+          if (b) {
+            const full = await apiGetBook(bid, true);
+            const curBook = (full && full.book) ? full.book : b;
+            const curPages = (full && Array.isArray(full.pages)) ? full.pages : (b.pages || []);
+            const nextFeat = !(curBook.featured !== false);
+            try {
+              await apiSaveBook(Object.assign({}, curBook, { featured: nextFeat, pages: curPages }));
+              await refreshBooks();
+              showToast(nextFeat ? 'Added to Homepage Featured Books!' : 'Removed from Homepage Featured Books.');
+            } catch (err) {
+              showToast(err.message || 'Could not update Featured status.', true);
+            }
+          }
+          return;
+        }
+        const editBtn = e.target.closest('[data-bk-edit]');
+        if (editBtn) {
+          const b = books.find(x => x.id === editBtn.getAttribute('data-bk-edit'));
+          if (b) openBookEditor(b);
+          return;
+        }
+        const delBtn = e.target.closest('[data-bk-del]');
+        if (delBtn) {
+          const bid = delBtn.getAttribute('data-bk-del');
+          const b = books.find(x => x.id === bid);
+          if (!window.confirm('Delete book "' + (b ? (b.title_en || b.title_bn) : 'this book') + '" and all its pages permanently?')) return;
+          try {
+            await apiDeleteBook(bid);
+            await refreshBooks();
+            showToast('Book deleted.');
+          } catch (err) {
+            showToast(err.message || 'Could not delete book.', true);
+          }
+        }
+      });
+    }
+
+    // Close open page color popovers on outside click
+    document.addEventListener('click', function (ev) {
+      if (!pagesHost) return;
+      pagesHost.querySelectorAll('[data-bp-color-popover]:not([hidden])').forEach(function (pop) {
+        const wrap = pop.closest('[data-bp-color-wrap]');
+        if (!wrap || !wrap.contains(ev.target)) {
+          pop.hidden = true;
+          const tBtn = wrap?.querySelector('[data-bp-color-toggle]');
+          if (tBtn) tBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+
+    if (pagesHost) {
+      pagesHost.addEventListener('click', function (e) {
+        // Page Mode Switch (Text & Inline Images vs Full-Page Image)
+        const modeBtn = e.target.closest('[data-bp-mode]');
+        if (modeBtn) {
+          const idx = parseInt(modeBtn.getAttribute('data-bp-mode'), 10);
+          const mode = modeBtn.getAttribute('data-mode') === 'image' ? 'image' : 'text';
+          if (editingPages[idx]) {
+            editingPages[idx].page_type = mode;
+            renderPagesEditor();
+          }
+          return;
+        }
+
+        // Upload Full-Page Image / Clear Full-Page Image / Upload Inline Image
+        const upFull = e.target.closest('[data-bp-upload-full]');
+        if (upFull) {
+          pendingImgUpload = { idx: parseInt(upFull.getAttribute('data-bp-upload-full'), 10), mode: 'full' };
+          pageImgInput.click();
+          return;
+        }
+        const clrFull = e.target.closest('[data-bp-clear-full]');
+        if (clrFull) {
+          const idx = parseInt(clrFull.getAttribute('data-bp-clear-full'), 10);
+          if (editingPages[idx]) { editingPages[idx].full_image_url = ''; renderPagesEditor(); }
+          return;
+        }
+        const upInline = e.target.closest('[data-bp-upload-inline]');
+        if (upInline) {
+          pendingImgUpload = { idx: parseInt(upInline.getAttribute('data-bp-upload-inline'), 10), mode: 'inline' };
+          pageImgInput.click();
+          return;
+        }
+
+        // Write / Live Preview toggle
+        const viewBtn = e.target.closest('[data-bp-view]');
+        if (viewBtn) {
+          const idx = parseInt(viewBtn.getAttribute('data-bp-view'), 10);
+          if (editingPages[idx]) {
+            editingPages[idx].previewMode = viewBtn.getAttribute('data-view') === 'preview';
+            renderPagesEditor();
+          }
+          return;
+        }
+
+        // Color Picker Popover actions
+        const colTog = e.target.closest('[data-bp-color-toggle]');
+        if (colTog) {
+          e.stopPropagation();
+          const idx = colTog.getAttribute('data-bp-color-toggle');
+          const pop = pagesHost.querySelector('[data-bp-color-popover="' + idx + '"]');
+          if (pop) {
+            const open = pop.hidden;
+            pop.hidden = !open;
+            colTog.setAttribute('aria-expanded', String(open));
+          }
+          return;
+        }
+        const colSw = e.target.closest('[data-bp-apply-color]');
+        if (colSw) {
+          const idx = parseInt(colSw.getAttribute('data-bp-i'), 10);
+          const col = colSw.getAttribute('data-bp-apply-color');
+          const pop = pagesHost.querySelector('[data-bp-color-popover="' + idx + '"]');
+          if (pop) pop.hidden = true;
+          const ta = pagesHost.querySelector('[data-bp-text="' + idx + '"]');
+          if (ta) applyPageTextColor(ta, col);
+          return;
+        }
+        const colCust = e.target.closest('[data-bp-apply-custom]');
+        if (colCust) {
+          const idx = parseInt(colCust.getAttribute('data-bp-apply-custom'), 10);
+          const nat = pagesHost.querySelector('[data-bp-custom-color="' + idx + '"]');
+          const pop = pagesHost.querySelector('[data-bp-color-popover="' + idx + '"]');
+          if (pop) pop.hidden = true;
+          const ta = pagesHost.querySelector('[data-bp-text="' + idx + '"]');
+          if (ta && nat) applyPageTextColor(ta, nat.value);
+          return;
+        }
+        const colClr = e.target.closest('[data-bp-clear-color]');
+        if (colClr) {
+          const idx = parseInt(colClr.getAttribute('data-bp-clear-color'), 10);
+          const pop = pagesHost.querySelector('[data-bp-color-popover="' + idx + '"]');
+          if (pop) pop.hidden = true;
+          const ta = pagesHost.querySelector('[data-bp-text="' + idx + '"]');
+          if (ta) applyPageTextColor(ta, null);
+          return;
+        }
+
+        // Inline Image Quick Preset Size & Alignment Buttons
+        const imgPreset = e.target.closest('[data-bp-img-preset]');
+        if (imgPreset) {
+          const idx = parseInt(imgPreset.getAttribute('data-bp-i'), 10);
+          const imgI = parseInt(imgPreset.getAttribute('data-img-i'), 10);
+          const sz = parseInt(imgPreset.getAttribute('data-bp-img-preset'), 10);
+          const pg = editingPages[idx];
+          if (pg) {
+            const tab = pg.activeTab === 'bn' ? 'bn' : 'en';
+            const cur = tab === 'bn' ? pg.content_bn : pg.content_en;
+            const next = updateInlineImageInText(cur, imgI, sz, null);
+            if (tab === 'bn') pg.content_bn = next; else pg.content_en = next;
+            renderPagesEditor();
+          }
+          return;
+        }
+        const imgAlign = e.target.closest('[data-bp-img-align]');
+        if (imgAlign) {
+          const idx = parseInt(imgAlign.getAttribute('data-bp-i'), 10);
+          const imgI = parseInt(imgAlign.getAttribute('data-img-i'), 10);
+          const al = imgAlign.getAttribute('data-bp-img-align');
+          const pg = editingPages[idx];
+          if (pg) {
+            const tab = pg.activeTab === 'bn' ? 'bn' : 'en';
+            const cur = tab === 'bn' ? pg.content_bn : pg.content_en;
+            const next = updateInlineImageInText(cur, imgI, null, al);
+            if (tab === 'bn') pg.content_bn = next; else pg.content_en = next;
+            renderPagesEditor();
+          }
+          return;
+        }
+
+        const tabBtn = e.target.closest('[data-bp-tab]');
+        if (tabBtn) {
+          const idx = parseInt(tabBtn.getAttribute('data-bp-tab'), 10);
+          const lang = tabBtn.getAttribute('data-lang');
+          if (editingPages[idx]) {
+            editingPages[idx].activeTab = lang === 'bn' ? 'bn' : 'en';
+            renderPagesEditor();
+          }
+          return;
+        }
+        const fmtBtn = e.target.closest('[data-bp-fmt]');
+        if (fmtBtn) {
+          const idx = parseInt(fmtBtn.getAttribute('data-bp-i'), 10);
+          const kind = fmtBtn.getAttribute('data-bp-fmt');
+          const ta = pagesHost.querySelector('[data-bp-text="' + idx + '"]');
+          if (ta) applyPageFormat(ta, kind);
+          return;
+        }
+        const moveBtn = e.target.closest('[data-bp-move]');
+        if (moveBtn) {
+          const idx = parseInt(moveBtn.getAttribute('data-bp-move'), 10);
+          const dir = parseInt(moveBtn.getAttribute('data-dir'), 10);
+          const target = idx + dir;
+          if (target >= 0 && target < editingPages.length) {
+            const tmp = editingPages[idx];
+            editingPages[idx] = editingPages[target];
+            editingPages[target] = tmp;
+            renderPagesEditor();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-bp-del]');
+        if (delBtn) {
+          const idx = parseInt(delBtn.getAttribute('data-bp-del'), 10);
+          if (editingPages.length <= 1) {
+            showToast('A book needs at least 1 interior page.', true);
+            return;
+          }
+          editingPages.splice(idx, 1);
+          renderPagesEditor();
+        }
+      });
+
+      // Tab / Shift+Tab list indentation inside book page textareas
+      pagesHost.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab') return;
+        const ta = e.target.closest('[data-bp-text]');
+        if (!ta) return;
+        const val = ta.value;
+        const s = ta.selectionStart || 0;
+        const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+        const nextNl = val.indexOf('\n', s);
+        const curLine = val.slice(lineStart, nextNl === -1 ? val.length : nextNl);
+        if (parseBookListLine(curLine)) {
+          e.preventDefault();
+          applyPageFormat(ta, e.shiftKey ? 'outdent' : 'indent');
+        }
+      });
+
+      pagesHost.addEventListener('input', function (e) {
+        // Inline image size slider
+        const imgSc = e.target.closest('[data-bp-img-scale]');
+        if (imgSc) {
+          const idx = parseInt(imgSc.getAttribute('data-bp-img-scale'), 10);
+          const imgI = parseInt(imgSc.getAttribute('data-img-i'), 10);
+          const sz = parseInt(imgSc.value, 10) || 100;
+          const pg = editingPages[idx];
+          if (pg) {
+            const tab = pg.activeTab === 'bn' ? 'bn' : 'en';
+            const cur = tab === 'bn' ? pg.content_bn : pg.content_en;
+            const next = updateInlineImageInText(cur, imgI, sz, null);
+            if (tab === 'bn') pg.content_bn = next; else pg.content_en = next;
+            const ta = pagesHost.querySelector('[data-bp-text="' + idx + '"]');
+            if (ta) ta.value = next;
+            const lbl = pagesHost.querySelector('[data-bp-img-sz-lbl="' + idx + '-' + imgI + '"]');
+            if (lbl) lbl.textContent = sz + '% width';
+            if (pg.previewMode) {
+              const prevBox = pagesHost.querySelector('[data-bp-idx="' + idx + '"] .book-page-preview-body');
+              if (prevBox) prevBox.innerHTML = renderBookPageMarkdown(next);
+            }
+          }
+          return;
+        }
+
+        // Full-page image URL or scale slider
+        const fullUrlIn = e.target.closest('[data-bp-full-url]');
+        if (fullUrlIn) {
+          const idx = parseInt(fullUrlIn.getAttribute('data-bp-full-url'), 10);
+          if (editingPages[idx]) {
+            editingPages[idx].full_image_url = fullUrlIn.value.trim();
+            const frame = pagesHost.querySelector('[data-bp-idx="' + idx + '"] .bk-fullpage-preview-frame');
+            if (frame && isSafeBookImageUrl(editingPages[idx].full_image_url)) {
+              const sc = editingPages[idx].full_image_scale || 100;
+              const fit = editingPages[idx].full_image_fit || 'cover';
+              frame.innerHTML = '<img src="' + escHtml(editingPages[idx].full_image_url) + '" style="width:' + sc + '%;height:' + sc + '%;object-fit:' + fit + ';" alt="Full page preview">';
+            }
+          }
+          return;
+        }
+        const fullScIn = e.target.closest('[data-bp-full-scale]');
+        if (fullScIn) {
+          const idx = parseInt(fullScIn.getAttribute('data-bp-full-scale'), 10);
+          const sc = parseInt(fullScIn.value, 10) || 100;
+          if (editingPages[idx]) {
+            editingPages[idx].full_image_scale = sc;
+            const lbl = pagesHost.querySelector('[data-bp-full-sc-lbl="' + idx + '"]');
+            if (lbl) lbl.textContent = sc + '%';
+            const img = pagesHost.querySelector('[data-bp-idx="' + idx + '"] .bk-fullpage-preview-frame img');
+            if (img) { img.style.width = sc + '%'; img.style.height = sc + '%'; }
+          }
+          return;
+        }
+
+        // Standard text textarea update
+        const ta = e.target.closest('[data-bp-text]');
+        if (!ta) return;
+        const idx = parseInt(ta.getAttribute('data-bp-text'), 10);
+        const lang = ta.getAttribute('data-lang');
+        if (!editingPages[idx]) return;
+        if (lang === 'bn') editingPages[idx].content_bn = ta.value;
+        else editingPages[idx].content_en = ta.value;
+        const hintEl = pagesHost.querySelector('[data-bp-hint="' + idx + '"]');
+        if (hintEl) hintEl.innerHTML = pageStatsHtml(ta.value);
+      });
+
+      pagesHost.addEventListener('change', function (e) {
+        const fitSel = e.target.closest('[data-bp-full-fit]');
+        if (fitSel) {
+          const idx = parseInt(fitSel.getAttribute('data-bp-full-fit'), 10);
+          if (editingPages[idx]) {
+            editingPages[idx].full_image_fit = fitSel.value === 'contain' ? 'contain' : 'cover';
+            renderPagesEditor();
+          }
+        }
+      });
+    }
+
+    if (editorForm) {
+      editorForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const titleEn = document.getElementById('bk-title-en').value.trim();
+        const titleBn = document.getElementById('bk-title-bn').value.trim();
+        if (!titleEn && !titleBn) {
+          showToast('Please enter a Book Title (English or Bangla).', true);
+          return;
+        }
+        const btn = editorForm.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        try {
+          const res = await apiSaveBook({
+            id: document.getElementById('bk-id').value || null,
+            slug: document.getElementById('bk-slug').value || null,
+            title_en: titleEn || titleBn,
+            title_bn: titleBn,
+            author_en: document.getElementById('bk-author-en').value.trim() || 'Duburi',
+            author_bn: document.getElementById('bk-author-bn').value.trim(),
+            cover_url: (document.getElementById('bk-cover-url').value || currentCoverUrl || '').trim(),
+            cover_title: (document.getElementById('bk-cover-title')?.value || '').trim(),
+            cover_subtitle: (document.getElementById('bk-cover-subtitle')?.value || '').trim(),
+            cover_author: (document.getElementById('bk-cover-author')?.value || '').trim(),
+            formatting: readBookEditorFormatting(),
+            featured: document.getElementById('bk-featured-toggle') ? Boolean(document.getElementById('bk-featured-toggle').checked) : true,
+            status: document.getElementById('bk-status').value,
+            pages: editingPages.map(function (p, i) {
+              return {
+                id: p.id || '',
+                page_number: i + 1,
+                page_type: p.page_type === 'image' ? 'image' : 'text',
+                content_en: p.content_en || '',
+                content_bn: p.content_bn || '',
+                full_image_url: p.full_image_url || '',
+                full_image_fit: p.full_image_fit === 'contain' ? 'contain' : 'cover',
+                full_image_scale: Number(p.full_image_scale) || 100
+              };
+            })
+          });
+          await refreshBooks();
+          showBooksList();
+          showToast(res.source === 'd1' ? 'Book & manual pages saved to Cloudflare D1!' : 'Book & manual pages saved!');
+        } catch (err) {
+          showToast(err.message || 'Could not save book.', true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
+
+    window.DuburiBooksAdmin = { refresh: refreshBooks };
+    refreshBooks();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initHomeFeaturedBooksSection();
+    initBooksLibraryPage();
+    initBookReaderPage();
+    initBooksAdminPanel();
+  });
+})();

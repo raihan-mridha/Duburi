@@ -15,7 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v41.5.css">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=68">
 </head>
 <body class="page-home">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -62,7 +63,7 @@
       </nav>
 
       <div class="header-actions">
-        <a href="contact.html" class="btn btn--coral btn--sm">Join &amp; Enroll &#8599;</a>
+        <a href="account.html" class="nav-account-btn btn btn--coral btn--sm" data-account-nav>Sign In</a>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -72,6 +73,7 @@
   </header>
 
   <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile menu">
+    <div class="mobile-drawer__account" data-mobile-account-box></div>
     <ul class="mobile-drawer__links">
       <li><a href="index.html" aria-current="page">Home <span class="arrow">&rarr;</span></a></li>
       <li><a href="courses.html">Courses &amp; Series <span class="arrow">&rarr;</span></a></li>
@@ -292,17 +294,9 @@
       <path d="M15 210h390M210 15v390" stroke="currentColor" stroke-width="0.7" opacity="0.45"/>
     </svg>
       <div class="container" data-tabs>
-        <div class="ecosystem-intro-grid">
+        <div class="ecosystem-intro-grid ecosystem-intro-grid--clean">
           <div class="ecosystem-intro-grid__copy">
-            <div class="depth-marker reveal">
-              <span>02 &middot; Current</span>
-              <span class="depth-marker__line" aria-hidden="true"></span>
-              <span>The Ecosystem</span>
-            </div>
-            <h2 class="h2" data-water-heading>Learn, reflect, and witness.</h2>
-            <p class="lead" data-water-prose>
-              Three quiet pillars: structured courses, reflective books, and ethical visual storytelling.
-            </p>
+            <h2 class="h2" data-water-heading>Three ways to learn and reflect.</h2>
           </div>
           <figure class="illus-frameless illus-frameless--streams reveal reveal-delay-1">
             <img src="assets/img/illus-three-streams.svg" width="460" height="216" loading="lazy" decoding="async" alt="Minimal editorial diagram of the Duburi emblem on the left flowing into three currents representing Courses, Books, and Duburi Studio on the right">
@@ -327,48 +321,22 @@
         <!-- Tab 1: Video Courses -->
         <div id="panel-courses" class="tab-panel is-active" role="tabpanel" aria-labelledby="tab-courses">
           <div class="eco-stage">
-            <div class="eco-stage__main">
-              <div class="eco-kicker">
-                <svg class="duburi-ic" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="19.8" fill="none" stroke="var(--ic-p,#04394E)" stroke-width="5.2"/><path fill="var(--ic-a,#E05206)" d="M41.8 21.8 C42.7 21 44 21.9 43.4 23 L35.8 41.2 C35.3 42.3 33.8 42.2 33.5 41.1 L31.2 33.4 L23.5 31.1 C22.4 30.8 22.3 29.3 23.4 28.8 L41.8 21.8 Z"/></svg>
-                <span>01 / Structured Learning</span>
+            <div class="eco-stage__main eco-stage__main--editorial">
+              <div class="eco-editorial-top">
+                <div class="eco-kicker eco-kicker--calm">
+                  <svg class="duburi-ic" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="19.8" fill="none" stroke="var(--ic-p,#04394E)" stroke-width="5.2"/><path fill="var(--ic-a,#E05206)" d="M41.8 21.8 C42.7 21 44 21.9 43.4 23 L35.8 41.2 C35.3 42.3 33.8 42.2 33.5 41.1 L31.2 33.4 L23.5 31.1 C22.4 30.8 22.3 29.3 23.4 28.8 L41.8 21.8 Z"/></svg>
+                  <span>Courses</span>
+                </div>
+                <h3 class="eco-title">Courses &amp; masterclasses.</h3>
+                <div class="eco-copy">
+                  <p>
+                    Step-by-step video series recorded for unhurried study &mdash; from foundational courses like <strong>Law of Change</strong> and <strong>Ramadan Preparation</strong> to our ongoing <strong>Dua Series</strong>.
+                  </p>
+                  <p>
+                    Each lesson moves slowly and deliberately, paired with focused masterclasses on Dhikr, Istiqamah, and the virtues of Durood, delivered privately with zero distractions.
+                  </p>
+                </div>
               </div>
-              <h3 class="eco-title">Courses &amp; masterclasses.</h3>
-              <p class="eco-lead">
-                Recorded with clarity and unhurried care to rebuild the heart from within.
-              </p>
-
-              <ol class="eco-ledger">
-                <li class="eco-ledger__row">
-                  <span class="eco-ledger__idx">01</span>
-                  <div class="eco-ledger__content">
-                    <div class="eco-ledger__head">
-                      <strong>Law of Change &amp; Ramadan Prep</strong>
-                      <span class="eco-tag eco-tag--live">Ready</span>
-                    </div>
-                    <p>Six-episode foundational video series for lasting inner growth.</p>
-                  </div>
-                </li>
-                <li class="eco-ledger__row">
-                  <span class="eco-ledger__idx">02</span>
-                  <div class="eco-ledger__content">
-                    <div class="eco-ledger__head">
-                      <strong>Dua Series (Part 1)</strong>
-                      <span class="eco-tag eco-tag--live">16 Ep.</span>
-                    </div>
-                    <p>Sixteen deep episodes open now, expanding organically toward 30.</p>
-                  </div>
-                </li>
-                <li class="eco-ledger__row">
-                  <span class="eco-ledger__idx">03</span>
-                  <div class="eco-ledger__content">
-                    <div class="eco-ledger__head">
-                      <strong>Three Masterclasses</strong>
-                      <span class="eco-tag eco-tag--info">3 Sessions</span>
-                    </div>
-                    <p>Focused recordings on Dhikr, Istiqamah, and the Virtues of Durood.</p>
-                  </div>
-                </li>
-              </ol>
 
               <div class="eco-stage__actions">
                 <a href="courses.html" class="btn btn--coral">View Course Catalog &#8599;</a>
@@ -377,7 +345,7 @@
 
             <aside class="eco-stage__spotlight eco-stage__spotlight--media" aria-label="Featured course spotlight">
               <div class="eco-spot__cover">
-                <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial illustration of a serene oceanic video-course medallion surrounded by structured episode milestone rings">
+                <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial academic illustration of a graduation cap with coral tassel, stacked scholarly volumes, an open structured course syllabus, and a glowing study lantern on a deep ocean backdrop">
               </div>
               <div class="eco-spot__inner">
               <div class="eco-spot__top">
@@ -417,48 +385,22 @@
         <!-- Tab 2: Books & Library -->
         <div id="panel-library" class="tab-panel" role="tabpanel" aria-labelledby="tab-library">
           <div class="eco-stage">
-            <div class="eco-stage__main">
-              <div class="eco-kicker">
-                <svg class="duburi-ic" viewBox="0 0 64 64" aria-hidden="true"><path fill="var(--ic-p,#04394E)" d="M14.5 15 C21.5 15.2 27.5 17.2 30.6 20.8 L30.6 43.2 C27.2 39.8 21.5 38.2 14.5 38 Z"/><path fill="var(--ic-p,#04394E)" d="M49.5 15 C42.5 15.2 36.5 17.2 33.4 20.8 L33.4 43.2 C36.8 39.8 42.5 38.2 49.5 38 Z"/><path fill="var(--ic-p,#04394E)" d="M9.5 18.5 C9.5 17.7 10.2 17 11 17 L12.2 17 L12.2 40.4 C19.5 40.6 25.8 42.2 29.8 45.4 L28 48.2 C23.6 45.2 17.5 43.8 11 43.8 C10.1 43.8 9.5 43.1 9.5 42.2 Z"/><path fill="var(--ic-p,#04394E)" d="M54.5 18.5 C54.5 17.7 53.8 17 53 17 L51.8 17 L51.8 40.4 C44.5 40.6 38.2 42.2 34.2 45.4 L36 48.2 C40.4 45.2 46.5 43.8 53 43.8 C53.9 43.8 54.5 43.1 54.5 42.2 Z"/><path fill="var(--ic-a,#E05206)" d="M28.6 42.2 L35.4 42.2 L35.4 55.6 C35.4 56.4 34.5 56.8 33.9 56.3 L32 54.5 L30.1 56.3 C29.5 56.8 28.6 56.4 28.6 55.6 Z"/></svg>
-                <span>02 / Reading Sanctuary</span>
+            <div class="eco-stage__main eco-stage__main--editorial">
+              <div class="eco-editorial-top">
+                <div class="eco-kicker eco-kicker--calm">
+                  <svg class="duburi-ic" viewBox="0 0 64 64" aria-hidden="true"><path fill="var(--ic-p,#04394E)" d="M14.5 15 C21.5 15.2 27.5 17.2 30.6 20.8 L30.6 43.2 C27.2 39.8 21.5 38.2 14.5 38 Z"/><path fill="var(--ic-p,#04394E)" d="M49.5 15 C42.5 15.2 36.5 17.2 33.4 20.8 L33.4 43.2 C36.8 39.8 42.5 38.2 49.5 38 Z"/><path fill="var(--ic-p,#04394E)" d="M9.5 18.5 C9.5 17.7 10.2 17 11 17 L12.2 17 L12.2 40.4 C19.5 40.6 25.8 42.2 29.8 45.4 L28 48.2 C23.6 45.2 17.5 43.8 11 43.8 C10.1 43.8 9.5 43.1 9.5 42.2 Z"/><path fill="var(--ic-p,#04394E)" d="M54.5 18.5 C54.5 17.7 53.8 17 53 17 L51.8 17 L51.8 40.4 C44.5 40.6 38.2 42.2 34.2 45.4 L36 48.2 C40.4 45.2 46.5 43.8 53 43.8 C53.9 43.8 54.5 43.1 54.5 42.2 Z"/><path fill="var(--ic-a,#E05206)" d="M28.6 42.2 L35.4 42.2 L35.4 55.6 C35.4 56.4 34.5 56.8 33.9 56.3 L32 54.5 L30.1 56.3 C29.5 56.8 28.6 56.4 28.6 55.6 Z"/></svg>
+                  <span>Library</span>
+                </div>
+                <h3 class="eco-title">Books &amp; quiet essays.</h3>
+                <div class="eco-copy">
+                  <p>
+                    Quiet essays, Tazkiyah reflections, and multi-part reading series like <strong>Qalban Shaakirah</strong> and <strong>Parenting the Nafs</strong> &mdash; written to be read slowly and revisited whenever the heart feels heavy.
+                  </p>
+                  <p>
+                    Originals are written in Bengali with manual English editions growing steadily, alongside upcoming printed books, short story collections, and focused study guides.
+                  </p>
+                </div>
               </div>
-              <h3 class="eco-title">Books &amp; quiet essays.</h3>
-              <p class="eco-lead">
-                Originals written in Bengali, with author-refined English editions expanding steadily.
-              </p>
-
-              <ol class="eco-ledger">
-                <li class="eco-ledger__row">
-                  <span class="eco-ledger__idx">01</span>
-                  <div class="eco-ledger__content">
-                    <div class="eco-ledger__head">
-                      <strong>Qalban Shaakirah</strong>
-                      <span class="eco-tag eco-tag--live">4 Parts</span>
-                    </div>
-                    <p>Complete reflective series on cultivating genuine, anchored gratitude.</p>
-                  </div>
-                </li>
-                <li class="eco-ledger__row">
-                  <span class="eco-ledger__idx">02</span>
-                  <div class="eco-ledger__content">
-                    <div class="eco-ledger__head">
-                      <strong>Upcoming Books</strong>
-                      <span class="eco-tag eco-tag--info">Print &amp; PDF</span>
-                    </div>
-                    <p>Short Story Collection, Law of Change book, and focused micro-eBooks.</p>
-                  </div>
-                </li>
-                <li class="eco-ledger__row">
-                  <span class="eco-ledger__idx">03</span>
-                  <div class="eco-ledger__content">
-                    <div class="eco-ledger__head">
-                      <strong>Parenting the Nafs</strong>
-                      <span class="eco-tag eco-tag--info">Ongoing</span>
-                    </div>
-                    <p>Slow-burn reflections on consistency and releasing perfectionism.</p>
-                  </div>
-                </li>
-              </ol>
 
               <div class="eco-stage__actions">
                 <a href="writings.html" class="btn btn--coral">Explore Writings &#8599;</a>
@@ -508,60 +450,33 @@
         <!-- Tab 3: Duburi Studio -->
         <div id="panel-studio" class="tab-panel" role="tabpanel" aria-labelledby="tab-studio">
           <div class="eco-stage">
-            <div class="eco-stage__main">
-              <div class="eco-kicker">
-                <svg class="duburi-ic" viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="var(--ic-p,#04394E)" stroke-width="4.4" stroke-linecap="round" d="M12.5 34.5 C12.5 21.8 21 13.5 32 13.5 C43 13.5 51.5 21.8 51.5 34.5"/><rect x="8.8" y="32" width="7.8" height="16.4" rx="3.9" fill="var(--ic-p,#04394E)"/><rect x="47.4" y="32" width="7.8" height="16.4" rx="3.9" fill="var(--ic-p,#04394E)"/><path fill="var(--ic-a,#E05206)" d="M20.2 31.2 C24.8 31.4 28.8 33.4 31 36.4 L31 52 C28.2 48.8 24.4 47.2 20.2 46.8 Z"/><path fill="var(--ic-a,#E05206)" d="M43.8 31.2 C39.2 31.4 35.2 33.4 33 36.4 L33 52 C35.8 48.8 39.6 47.2 43.8 46.8 Z"/></svg>
-                <span>03 / Duburi Studio</span>
+            <div class="eco-stage__main eco-stage__main--editorial">
+              <div class="eco-editorial-top">
+                <div class="eco-kicker eco-kicker--calm">
+                  <svg class="duburi-ic" viewBox="0 0 64 64" aria-hidden="true"><path fill="none" stroke="var(--ic-p,#04394E)" stroke-width="4.4" stroke-linecap="round" d="M12.5 34.5 C12.5 21.8 21 13.5 32 13.5 C43 13.5 51.5 21.8 51.5 34.5"/><rect x="8.8" y="32" width="7.8" height="16.4" rx="3.9" fill="var(--ic-p,#04394E)"/><rect x="47.4" y="32" width="7.8" height="16.4" rx="3.9" fill="var(--ic-p,#04394E)"/><path fill="var(--ic-a,#E05206)" d="M20.2 31.2 C24.8 31.4 28.8 33.4 31 36.4 L31 52 C28.2 48.8 24.4 47.2 20.2 46.8 Z"/><path fill="var(--ic-a,#E05206)" d="M43.8 31.2 C39.2 31.4 35.2 33.4 33 36.4 L33 52 C35.8 48.8 39.6 47.2 43.8 46.8 Z"/></svg>
+                  <span>Duburi Studio</span>
+                </div>
+                <h3 class="eco-title">Ethical short films.</h3>
+                <div class="eco-copy">
+                  <p>
+                    Thoughtful visual stories crafted with restraint and clear Islamic boundaries &mdash; made to stir honest reflection rather than chase noise or trends.
+                  </p>
+                  <p>
+                    Launching with two completed short films, <strong>The Flesh</strong> and <strong>Khuda <span class="eco-ledger__bn">(ক্ষুধা)</span></strong>, alongside new narrative works released only when they meet our standard of <em>taqwa</em>.
+                  </p>
+                </div>
               </div>
-              <h3 class="eco-title">Ethical short films.</h3>
-              <p class="eco-lead">
-                Thoughtful visual storytelling shaped by Islamic boundaries and quiet craft.
-              </p>
-
-              <ol class="eco-ledger">
-                <li class="eco-ledger__row">
-                  <span class="eco-ledger__idx">01</span>
-                  <div class="eco-ledger__content">
-                    <div class="eco-ledger__head">
-                      <strong>The Flesh</strong>
-                      <span class="eco-tag eco-tag--live">Complete</span>
-                    </div>
-                    <p>Completed official short film examining the lower self, ready at launch.</p>
-                  </div>
-                </li>
-                <li class="eco-ledger__row">
-                  <span class="eco-ledger__idx">02</span>
-                  <div class="eco-ledger__content">
-                    <div class="eco-ledger__head">
-                      <strong>Khuda <span class="eco-ledger__bn">(ক্ষুধা)</span></strong>
-                      <span class="eco-tag eco-tag--live">Complete</span>
-                    </div>
-                    <p>Contemplative visual work anchored in restraint and sincerity.</p>
-                  </div>
-                </li>
-                <li class="eco-ledger__row">
-                  <span class="eco-ledger__idx">03</span>
-                  <div class="eco-ledger__content">
-                    <div class="eco-ledger__head">
-                      <strong>Upcoming Films</strong>
-                      <span class="eco-tag eco-tag--info">In Dev</span>
-                    </div>
-                    <p>Two to three ethically vetted narrative short films in development.</p>
-                  </div>
-                </li>
-              </ol>
 
               <div class="eco-stage__actions">
                 <a href="studio.html" class="btn btn--coral">Visit Duburi Studio &#8599;</a>
               </div>
             </div>
 
-            <aside class="eco-stage__spotlight" aria-label="Featured studio screenings spotlight">
-              <svg class="eco-spot__bg" viewBox="0 0 320 320" fill="none" aria-hidden="true">
-                <circle cx="270" cy="52" r="140" stroke="#8CE2EC" stroke-width="1"/>
-                <circle cx="270" cy="52" r="92" stroke="#8CE2EC" stroke-width="1" stroke-dasharray="4 7"/>
-                <circle cx="270" cy="52" r="44" stroke="#8CE2EC" stroke-width="1"/>
-              </svg>
+            <aside class="eco-stage__spotlight eco-stage__spotlight--media" aria-label="Featured studio screenings spotlight">
+              <div class="eco-spot__cover">
+                <img src="assets/img/illus-video-cover.webp" width="1120" height="595" loading="lazy" decoding="async" alt="Minimalist editorial video illustration of a luminous play medallion framed by concentric ocean rings">
+              </div>
+              <div class="eco-spot__inner">
               <div class="eco-spot__top">
                 <span class="eco-spot__badge"><span class="eco-spot__dot" aria-hidden="true"></span>Official Screenings</span>
                 <span class="eco-spot__count">2 Films</span>
@@ -591,7 +506,60 @@
                   <span class="eco-spot__arrow" aria-hidden="true">&rarr;</span>
                 </a>
               </div>
+              </div>
             </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr id="featured-section-divider" class="section-divider">
+
+    <!-- FEATURED SHOWCASE: WRITINGS & BOOKS TABS (Admin-Curated Selection & 0-Count Auto-Hide) -->
+    <section id="featured-writings" class="section section--white home-featured-section">
+      <svg class="ocean-contour ocean-contour--bottom-left" viewBox="0 0 420 420" fill="none" aria-hidden="true">
+        <circle cx="210" cy="210" r="195" stroke="currentColor" stroke-width="1"/>
+        <circle cx="210" cy="210" r="152" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8"/>
+        <circle cx="210" cy="210" r="108" stroke="currentColor" stroke-width="1"/>
+        <circle cx="210" cy="210" r="64" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M15 210h390M210 15v390" stroke="currentColor" stroke-width="0.7" opacity="0.45"/>
+      </svg>
+      <div class="container">
+        <div class="home-featured-head">
+          <div>
+            <div class="depth-marker reveal">
+              <span id="home-feat-kicker">Featured Collection</span>
+              <span class="depth-marker__line" aria-hidden="true"></span>
+              <span>Reading Room</span>
+            </div>
+            <h2 class="h2" data-water-heading>Words meant to linger.</h2>
+            <p class="lead" data-water-prose>
+              Handpicked essays, reflections, and physical digital books chosen from the Duburi library.
+            </p>
+          </div>
+          <div class="home-featured-head__cta reveal">
+            <a id="home-feat-cta" href="writings.html" class="btn btn--coral">Explore All Writings &#8599;</a>
+          </div>
+        </div>
+
+        <div id="home-feat-tabs" class="home-feat-tabs" role="tablist" aria-label="Featured collection">
+          <button type="button" id="home-tab-writings" class="home-feat-tab is-active" role="tab" aria-selected="true" aria-controls="home-panel-writings" data-home-feat-tab="writings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            <span>Writings</span>
+          </button>
+          <button type="button" id="home-tab-books" class="home-feat-tab" role="tab" aria-selected="false" aria-controls="home-panel-books" data-home-feat-tab="books">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg>
+            <span>Books</span>
+          </button>
+        </div>
+
+        <div id="home-panel-writings" class="home-feat-panel" role="tabpanel" aria-labelledby="home-tab-writings">
+          <div id="home-featured-writings" class="writings-grid writings-grid--2 home-featured-grid" aria-live="polite">
+          </div>
+        </div>
+
+        <div id="home-panel-books" class="home-feat-panel" role="tabpanel" aria-labelledby="home-tab-books" hidden>
+          <div id="home-featured-books" class="books-shelf-grid home-featured-books-grid" aria-live="polite">
           </div>
         </div>
       </div>
@@ -646,152 +614,6 @@
       </div>
     </section>
 
-    <!-- 04 · DEPTH: 6-Stage Roadmap Accordion -->
-    <section class="section section--white">
-      <svg class="ocean-contour ocean-contour--top-right" viewBox="0 0 420 420" fill="none" aria-hidden="true">
-      <circle cx="210" cy="210" r="195" stroke="currentColor" stroke-width="1"/>
-      <circle cx="210" cy="210" r="152" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8"/>
-      <circle cx="210" cy="210" r="108" stroke="currentColor" stroke-width="1"/>
-      <circle cx="210" cy="210" r="64" stroke="currentColor" stroke-width="1.2"/>
-      <path d="M15 210h390M210 15v390" stroke="currentColor" stroke-width="0.7" opacity="0.45"/>
-    </svg>
-      <div class="container">
-        <div class="editorial-split editorial-split--sticky">
-          <div class="editorial-split__head">
-            <div class="depth-marker reveal">
-              <span>04 &middot; Depth</span>
-              <span class="depth-marker__line" aria-hidden="true"></span>
-              <span>The Roadmap</span>
-            </div>
-            <h2 class="h2" data-water-heading>Six pillars. A calm path forward.</h2>
-            <p class="lead" data-water-prose>
-              Everything ready today, and everything unfolding steadily across Duburi.
-            </p>
-            <figure class="illus-frameless illus-frameless--arch reveal reveal-delay-1">
-              <img src="assets/img/illus-calm-path.svg" width="480" height="340" loading="lazy" decoding="async" alt="Minimal architectural Islamic archway with a warm glowing lantern reflected over tranquil ocean water">
-            </figure>
-          </div>
-          <div class="editorial-split__body">
-            <div class="accordion-list accordion-list--flush reveal">
-          <div class="accordion-item">
-            <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="stage-1">
-              <span class="accordion-trigger__left">
-                <span class="accordion-index">1</span>
-                <span class="accordion-title">Flagship Video Courses</span>
-              </span>
-              <span class="accordion-icon" aria-hidden="true"></span>
-            </button>
-            <div id="stage-1" class="accordion-panel">
-              <div class="accordion-panel__inner">
-                <div class="accordion-panel__content">
-                  <ul class="accordion-points">
-                    <li><strong>Law of Change</strong> &mdash; 6 complete foundational episodes.</li>
-                    <li><strong>Ramadan Preparation</strong> &mdash; 6 timeless episodes for year-round reset.</li>
-                    <li><strong>Dua Series (Part 1)</strong> &mdash; 16 episodes open now, expanding to 30.</li>
-                    <li><strong>3 Masterclasses</strong> &mdash; Dhikr, Istiqamah, and Virtues of Durood.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="accordion-item">
-            <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="stage-2">
-              <span class="accordion-trigger__left">
-                <span class="accordion-index">2</span>
-                <span class="accordion-title">Qaanitah Series</span>
-              </span>
-              <span class="accordion-icon" aria-hidden="true"></span>
-            </button>
-            <div id="stage-2" class="accordion-panel">
-              <div class="accordion-panel__inner">
-                <div class="accordion-panel__content">
-                  <p>Concluding production (1&ndash;2 months). The <strong>Qaanitah Series (ক্বানিতা সিরিজ)</strong> explores <em>qunoot</em> &mdash; training the soul toward steady, sincere devotion to Allah.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="accordion-item">
-            <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="stage-3">
-              <span class="accordion-trigger__left">
-                <span class="accordion-index">3</span>
-                <span class="accordion-title">Surah Mulk Program</span>
-              </span>
-              <span class="accordion-icon" aria-hidden="true"></span>
-            </button>
-            <div id="stage-3" class="accordion-panel">
-              <div class="accordion-panel__inner">
-                <div class="accordion-panel__content">
-                  <p>A 44-episode two-semester journey anchored in nightly Surah Al-Mulk:</p>
-                  <ul class="accordion-points">
-                    <li><strong>Semester 1 (30 ep.)</strong> &mdash; Dismantling conditioning and expanding <em>husn adh-dhann</em>.</li>
-                    <li><strong>Semester 2 (14 ep.)</strong> &mdash; Conscious stillness, emotional regulation, and habit rewiring.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="accordion-item">
-            <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="stage-4">
-              <span class="accordion-trigger__left">
-                <span class="accordion-index">4</span>
-                <span class="accordion-title">Books &amp; Bilingual Library</span>
-              </span>
-              <span class="accordion-icon" aria-hidden="true"></span>
-            </button>
-            <div id="stage-4" class="accordion-panel">
-              <div class="accordion-panel__inner">
-                <div class="accordion-panel__content">
-                  <ul class="accordion-points">
-                    <li><strong>Live Now</strong> &mdash; Complete 4-part <em>Qalban Shaakirah</em> and curated essays.</li>
-                    <li><strong>Upcoming Books</strong> &mdash; Short Story Collection, <em>Law of Change</em>, and Micro-eBooks.</li>
-                    <li><strong>Bilingual</strong> &mdash; Bengali originals with author-refined English editions.</li>
-                  </ul>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="accordion-item">
-            <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="stage-5">
-              <span class="accordion-trigger__left">
-                <span class="accordion-index">5</span>
-                <span class="accordion-title">Duburi Studio Films</span>
-              </span>
-              <span class="accordion-icon" aria-hidden="true"></span>
-            </button>
-            <div id="stage-5" class="accordion-panel">
-              <div class="accordion-panel__inner">
-                <div class="accordion-panel__content">
-                  <p>Launching with two completed short films &mdash; <strong>The Flesh</strong> and <strong>Khuda (Hunger)</strong> &mdash; followed by 2&ndash;3 ethically vetted narrative films ahead.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div class="accordion-item">
-            <button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="stage-6">
-              <span class="accordion-trigger__left">
-                <span class="accordion-index">6</span>
-                <span class="accordion-title">Quran Tuition &amp; Arabic</span>
-              </span>
-              <span class="accordion-icon" aria-hidden="true"></span>
-            </button>
-            <div id="stage-6" class="accordion-panel">
-              <div class="accordion-panel__inner">
-                <div class="accordion-panel__content">
-                  <p>Personal one-on-one <strong>Quran Hifz &amp; Tajweed</strong> tuition with calm onboarding, plus platform readiness for future Arabic courses.</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-          </div>
-        </div>
-      </div>
-    </section>
 
     <!-- ORGANIC COMMUNITY & STUDENT IMPACT -->
     <section class="section section--mist">
@@ -994,12 +816,16 @@
         <p>&copy; 2026 Duburi (<a href="https://duburi.org" style="text-decoration: underline;">duburi.org</a>). All rights reserved.</p>
         <p style="display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;">
           <span>Inquiries: <a href="mailto:contact@duburi.org" style="color: var(--ocean-800); font-weight: 600;">contact@duburi.org</a></span>
-          <a href="admin.html" class="footer-admin-link" aria-label="Admin Editorial Studio">&#128274; Admin</a>
+          <a href="account.html" class="footer-admin-link" aria-label="Account &amp; Sign In">Account</a>
+          <a href="admin.html" class="footer-admin-link" aria-label="Editorial Studio">&#128274; Studio</a>
         </p>
       </div>
     </div>
   </footer>
 
-  <script src="assets/js/duburi-v41.5.js" defer></script>
+  <script src="assets/js/duburi-config.js?v=45" defer></script>
+  <script src="assets/js/duburi-v45.js" defer></script>
+  <script src="assets/js/duburi-writings.js?v=68" defer></script>
+  <script src="assets/js/duburi-books.js?v=68" defer></script>
 </body>
 </html>

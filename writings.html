@@ -10,20 +10,12 @@
   <meta property="og:description" content="Heartfelt Islamic writings, Tazkiyah reflections, Qalban Shaakirah, and Parenting the Nafs essays from Duburi.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://duburi.org/writings.html">
-  <meta property="og:site_name" content="Duburi">
-  <meta property="og:image" content="https://duburi.org/assets/img/og-writing-cover.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Writings — Duburi Library">
-  <meta name="twitter:description" content="Heartfelt Islamic writings, Tazkiyah reflections, Qalban Shaakirah, and Parenting the Nafs essays from Duburi.">
-  <meta name="twitter:image" content="https://duburi.org/assets/img/og-writing-cover.jpg">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v41.5.css?v=41.7">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css">
 </head>
 <body class="page-editorial page-writings-paper">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -70,7 +62,7 @@
       </nav>
 
       <div class="header-actions">
-        <a href="contact.html" class="btn btn--coral btn--sm">Join &amp; Enroll &#8599;</a>
+        <a href="account.html" class="nav-account-btn btn btn--coral btn--sm" data-account-nav>Sign In</a>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -80,6 +72,7 @@
   </header>
 
   <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile menu">
+    <div class="mobile-drawer__account" data-mobile-account-box></div>
     <ul class="mobile-drawer__links">
       <li><a href="index.html">Home <span class="arrow">&rarr;</span></a></li>
       <li><a href="courses.html">Courses &amp; Series <span class="arrow">&rarr;</span></a></li>
@@ -121,14 +114,19 @@
         <path d="M15 210h390M210 15v390" stroke="currentColor" stroke-width="0.7" opacity="0.45"/>
       </svg>
       <div class="container" style="padding-bottom: clamp(4.25rem, 7.5vw, 6.5rem);">
-        <p class="motto-line reveal">
-          <span class="motto-line__dot" aria-hidden="true"></span>
-          <span>Duburi Library &middot; Writings</span>
-        </p>
-        <h1 class="h1" data-water-heading>Quiet reflections for the seeking heart.</h1>
-        <p class="lead" data-water-prose>
-          Unhurried essays, Tazkiyah notes, and reflective series written to linger long after you finish reading.
-        </p>
+        <div class="writings-hero-stack">
+          <p class="motto-line reveal">
+            <span class="motto-line__dot" aria-hidden="true"></span>
+            <span>Duburi Library &middot; Writings</span>
+          </p>
+          <h1 class="h1 writings-hero-quote" data-water-heading>&ldquo;What we know is a drop, and what we don&rsquo;t know is an ocean.&rdquo;</h1>
+          <figure class="writings-hero-medallion reveal reveal-delay-1">
+            <img src="assets/img/illus-writings-ocean-drop.svg" width="440" height="440" decoding="async" alt="Sculptural circular illustration of a deep ocean water drop popping upward from calm layered ocean depths">
+          </figure>
+          <p class="lead writings-hero-lead" data-water-prose>
+            Unhurried essays, Tazkiyah notes, and reflective series written to linger long after you finish reading.
+          </p>
+        </div>
       </div>
       <div class="wave-separator" style="background: transparent;" aria-hidden="true">
       <svg class="wave-layer wave-layer-3" viewBox="0 0 2880 100" preserveAspectRatio="none">
@@ -160,13 +158,9 @@
           <div class="quick-composer">
             <div class="quick-composer__top">
               <div class="quick-composer__author">
-                <span class="admin-avatar admin-avatar--logo" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
-                <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
-                <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
-              </svg></span>
+                <span class="admin-avatar" aria-hidden="true">D</span>
                 <div>
-                  <span class="quick-composer__name" data-admin-name>Duburi Editorial</span>
+                  <span class="quick-composer__name" data-admin-name>Duburi</span>
                   <span class="quick-composer__role">&#9679; Admin Signed In</span>
                 </div>
               </div>
@@ -196,7 +190,7 @@
 
                 <div class="form-grid form-grid--2">
                   <div class="field">
-                    <label for="qc-category">Category</label>
+                    <label for="qc-category">Topic</label>
                     <select id="qc-category">
                       <option value="Reflections">Reflections</option>
                       <option value="Stories">Stories</option>
@@ -206,10 +200,6 @@
                       <option value="Ramadan">Ramadan</option>
                       <option value="Guidance">Guidance</option>
                     </select>
-                    <div class="cat-inline-adder">
-                      <input id="qc-new-cat-input" type="text" placeholder="Add custom category..." maxlength="40" aria-label="New custom category name">
-                      <button type="button" id="qc-new-cat-btn" class="admin-act-btn">+ Add</button>
-                    </div>
                   </div>
                   <div class="field">
                     <label for="qc-excerpt">Short Preview (Shown on Card)</label>
@@ -236,12 +226,71 @@
                       <button type="button" class="editor-fmt-btn" data-fmt="h2">Heading</button>
                       <button type="button" class="editor-fmt-btn" data-fmt="bold"><strong>Bold</strong></button>
                       <button type="button" class="editor-fmt-btn" data-fmt="italic"><em>Italic</em></button>
+                      <span class="editor-color-wrap" data-color-wrap><button type="button" class="editor-fmt-btn editor-fmt-btn--color" data-color-toggle aria-expanded="false" aria-haspopup="true" title="Color selected text"><span class="editor-color-a">A</span><span class="editor-color-caret" aria-hidden="true">&#9662;</span></button><div class="editor-color-popover" data-color-popover hidden><div class="editor-color-popover__label">Text Color</div><div class="editor-color-swatches"><button type="button" class="editor-swatch" data-apply-color="coral" title="Burnt Coral" style="--sw:#C2410C;"></button><button type="button" class="editor-swatch" data-apply-color="ocean" title="Deep Ocean" style="--sw:#054A63;"></button><button type="button" class="editor-swatch" data-apply-color="emerald" title="Emerald" style="--sw:#0F766E;"></button><button type="button" class="editor-swatch" data-apply-color="gold" title="Warm Gold" style="--sw:#B45309;"></button><button type="button" class="editor-swatch" data-apply-color="indigo" title="Royal Indigo" style="--sw:#3730A3;"></button><button type="button" class="editor-swatch" data-apply-color="crimson" title="Crimson" style="--sw:#BE123C;"></button><button type="button" class="editor-swatch" data-apply-color="plum" title="Plum" style="--sw:#7E22CE;"></button><button type="button" class="editor-swatch" data-apply-color="slate" title="Slate" style="--sw:#475569;"></button></div><div class="editor-color-custom"><input type="color" class="editor-color-native" value="#0D80A3" data-custom-color aria-label="Pick custom text color"><button type="button" class="editor-color-apply" data-apply-custom-color>Apply</button><button type="button" class="editor-color-clear" data-clear-color title="Remove color from selection">Clear</button></div></div></span>
                       <button type="button" class="editor-fmt-btn" data-fmt="quote">&ldquo; Quote</button>
-                      <button type="button" class="editor-fmt-btn" data-fmt="image">&#128247; Image (AVIF/WebP)</button>
+                      <button type="button" class="editor-fmt-btn" data-fmt="ul">&bull; List</button>
+                      <button type="button" class="editor-fmt-btn" data-fmt="ol">1. List</button>
+                      <button type="button" class="editor-fmt-btn" data-fmt="indent">&rarr; Indent</button>
+                      <button type="button" class="editor-fmt-btn" data-fmt="outdent">&larr; Outdent</button>
+                      <button type="button" class="editor-fmt-btn editor-fmt-btn--takeaway" data-fmt="takeaway">&#9733; Takeaway</button>
+                      <button type="button" class="editor-fmt-btn" data-fmt="image">&#128247; Image</button>
                     </div>
                   </div>
                   <input id="qc-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                   <textarea id="qc-body" class="editor-textarea" required placeholder="Begin writing your reflection here..."></textarea>
+                  <div id="qc-word-stats" class="editor-word-stats">0 words &middot; 0 characters &middot; 0 paragraphs &middot; 1 min read</div>
+                </div>
+
+                <div class="qc-extras-grid">
+                  <details class="qc-collapsible">
+                    <summary class="qc-collapsible__sum">+ Group into a Series (Optional)</summary>
+                    <div class="qc-collapsible__body">
+                      <div class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+                        <div class="field">
+                          <label for="qc-series-name">Series Name</label>
+                          <input id="qc-series-name" type="text" list="qc-series-datalist" placeholder="e.g., Qalban Shaakirah">
+                          <datalist id="qc-series-datalist"></datalist>
+                        </div>
+                        <div class="field">
+                          <label for="qc-series-part">Part #</label>
+                          <input id="qc-series-part" type="number" min="1" max="99" placeholder="e.g., 1">
+                        </div>
+                        <div class="field">
+                          <label for="qc-series-total">Total Parts</label>
+                          <input id="qc-series-total" type="number" min="1" max="99" placeholder="Optional">
+                        </div>
+                      </div>
+                    </div>
+                  </details>
+
+                  <details class="qc-collapsible">
+                    <summary class="qc-collapsible__sum">+ Attach Bilingual Version (EN / বাংলা)</summary>
+                    <div class="qc-collapsible__body">
+                      <div class="form-grid" style="gap: 1rem;">
+                        <div class="form-grid form-grid--2">
+                          <div class="field">
+                            <label for="qc-primary-lang">Primary Language</label>
+                            <select id="qc-primary-lang">
+                              <option value="en">English (Attach বাংলা)</option>
+                              <option value="bn">বাংলা (Attach English)</option>
+                            </select>
+                          </div>
+                          <div class="field">
+                            <label for="qc-alt-title">Second Language Title</label>
+                            <input id="qc-alt-title" type="text" placeholder="Title in the second language">
+                          </div>
+                        </div>
+                        <div class="field">
+                          <label for="qc-alt-excerpt">Second Language Preview (Optional)</label>
+                          <input id="qc-alt-excerpt" type="text" placeholder="Short summary in the second language...">
+                        </div>
+                        <div class="field">
+                          <label for="qc-alt-body">Full Writing in Second Language</label>
+                          <textarea id="qc-alt-body" class="editor-textarea" style="min-height:170px !important;border-radius:10px !important;" placeholder="Write the manual second-language edition here..."></textarea>
+                        </div>
+                      </div>
+                    </div>
+                  </details>
                 </div>
 
                 <div class="quick-composer__actions">
@@ -266,6 +315,8 @@
           <div id="writings-filters" class="topic-words-bar" role="group" aria-label="Filter writings by topic"></div>
           <span id="writings-count" class="writings-count"></span>
         </div>
+
+        <div id="writings-series-strip" class="series-strip" hidden aria-label="Multi-part writing series"></div>
 
         <div id="writings-grid" class="writings-grid writings-grid--2" aria-live="polite">
           <!-- Populated cleanly by duburi-writings.js -->
@@ -332,14 +383,15 @@
         <p>&copy; 2026 Duburi (<a href="https://duburi.org" style="text-decoration: underline;">duburi.org</a>). All rights reserved.</p>
         <p style="display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;">
           <span>Inquiries: <a href="mailto:contact@duburi.org" style="color: var(--ocean-800); font-weight: 600;">contact@duburi.org</a></span>
-          <a href="admin.html" class="footer-admin-link" aria-label="Admin Editorial Studio">&#128274; Admin</a>
+          <a href="account.html" class="footer-admin-link" aria-label="Account &amp; Sign In">Account</a>
+          <a href="admin.html" class="footer-admin-link" aria-label="Editorial Studio">&#128274; Studio</a>
         </p>
       </div>
     </div>
   </footer>
 
-  <script src="assets/js/duburi-config.js?v=41.7" defer></script>
-  <script src="assets/js/duburi-v41.5.js" defer></script>
-  <script src="assets/js/duburi-writings.js?v=41.7" defer></script>
+  <script src="assets/js/duburi-config.js?v=45" defer></script>
+  <script src="assets/js/duburi-v45.js" defer></script>
+  <script src="assets/js/duburi-writings.js?v=45" defer></script>
 </body>
 </html>

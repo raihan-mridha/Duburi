@@ -1,19 +1,180 @@
 -- ============================================================================
--- DUBURI (duburi.org) — PRODUCTION SUPABASE SETUP (v41.7)
--- Writings + Admin Profile/Custom Categories + Reader Accounts + Strict Comments
+-- DUBURI (duburi.org) — PRODUCTION SUPABASE SETUP (v45)
+-- Accounts, Role-Based Access Control (Admin / Moderator / Writer / Member),
+-- Writings, Comments, Strict Admin-Only Reply Threads & Bookmarks
 -- ============================================================================
--- SETUP CHECKLIST:
+-- SETUP STEPS:
 -- 1. In Supabase Dashboard -> Authentication -> Providers -> Email:
---    KEEP "Enable Signups" ON so readers can create comment-only accounts.
---    (Do NOT worry: the RLS policies below strictly lock ALL writing publishing,
---    editing, deleting, and site settings to ONLY your single admin email!)
+--    * Enable "Allow new users to sign up" so readers can create accounts.
+--    * Optional: Disable "Confirm email" for instant sign-up without custom SMTP.
 -- 2. In Authentication -> Users -> Add User:
---    Create your single admin account (e.g. admin@duburi.org) and confirm email.
--- 3. Replace 'admin@duburi.org' below if you use a different admin email,
---    then paste & run this entire script in the Supabase SQL Editor.
+--    * Create your main Admin user (default: admin@duburi.org).
+-- 3. If you use a different admin email, replace 'admin@duburi.org' in
+--    public.is_super_admin_email() below, then run this entire script in
+--    Supabase SQL Editor.
+-- 4. Paste your Project URL & Anon Key into assets/js/duburi-config.js.
 -- ============================================================================
 
--- 1. WRITINGS TABLE
+-- Helper: Primary super-admin email (automatically assigned 'admin' role)
+create or replace function public.is_super_admin_email(p_email text)
+returns boolean
+language sql
+immutable
+as $$
+  select lower(coalesce(p_email, '')) = lower('admin@duburi.org');
+$$;
+
+-- ============================================================================
+-- 1. USER PROFILES & ROLES ('user', 'writer', 'moderator', 'admin')
+-- ============================================================================
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text unique not null,
+  name text not null default '',
+  bio text not null default '',
+  role text not null default 'user' check (role in ('user', 'writer', 'moderator', 'admin')),
+  is_blocked boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.profiles enable row level security;
+
+-- Helper functions for RLS (SECURITY DEFINER avoids infinite recursion on profiles)
+create or replace function public.current_user_role()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select p.role from public.profiles p where p.id = auth.uid() and p.is_blocked = false),
+    case when public.is_super_admin_email(auth.jwt() ->> 'email') then 'admin' else 'user' end
+  );
+$$;
+
+create or replace function public.is_current_user_blocked()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce((select p.is_blocked from public.profiles p where p.id = auth.uid()), false);
+$$;
+
+-- Automatically create profile on new user sign-up
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  assigned_role text;
+  display_name text;
+begin
+  assigned_role := case when public.is_super_admin_email(new.email) then 'admin' else 'user' end;
+  display_name := coalesce(nullif(trim(new.raw_user_meta_data ->> 'name'), ''), split_part(new.email, '@', 1));
+  insert into public.profiles (id, email, name, role, is_blocked)
+  values (new.id, lower(new.email), display_name, assigned_role, false)
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+-- Backfill any existing auth.users into public.profiles safely
+insert into public.profiles (id, email, name, role, is_blocked)
+select
+  u.id,
+  lower(u.email),
+  coalesce(nullif(trim(u.raw_user_meta_data ->> 'name'), ''), split_part(u.email, '@', 1)),
+  case when public.is_super_admin_email(u.email) then 'admin' else 'user' end,
+  false
+from auth.users u
+on conflict (id) do update
+  set role = case when public.is_super_admin_email(excluded.email) then 'admin' else public.profiles.role end;
+
+-- Prevent regular users or moderators from escalating roles or unblocking themselves
+create or replace function public.protect_profile_role_and_block()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if public.current_user_role() <> 'admin' then
+    if new.role is distinct from old.role or new.is_blocked is distinct from old.is_blocked then
+      raise exception 'Only the Admin can change user roles or block status.';
+    end if;
+  end if;
+  if old.role = 'admin' and (new.role <> 'admin' or new.is_blocked = true) then
+    raise exception 'Primary Admin account cannot be demoted or blocked.';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_protect_profile_role on public.profiles;
+create trigger trg_protect_profile_role
+  before update on public.profiles
+  for each row execute procedure public.protect_profile_role_and_block();
+
+-- Profiles RLS Policies
+drop policy if exists "Profiles read self or staff" on public.profiles;
+create policy "Profiles read self or staff"
+  on public.profiles for select
+  using (
+    auth.uid() = id
+    or public.current_user_role() in ('admin', 'moderator')
+  );
+
+drop policy if exists "Profiles update self or admin" on public.profiles;
+create policy "Profiles update self or admin"
+  on public.profiles for update
+  using (
+    auth.uid() = id
+    or public.current_user_role() = 'admin'
+  )
+  with check (
+    auth.uid() = id
+    or public.current_user_role() = 'admin'
+  );
+
+-- Admin-only RPC to permanently remove a non-admin user (cascades cleanly)
+create or replace function public.admin_delete_user(p_target_id uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  target_role text;
+begin
+  if public.current_user_role() <> 'admin' then
+    raise exception 'Only Admin can remove users.';
+  end if;
+  select role into target_role from public.profiles where id = p_target_id;
+  if target_role = 'admin' then
+    raise exception 'Cannot remove the Admin account.';
+  end if;
+  delete from auth.users where id = p_target_id;
+  return true;
+end;
+$$;
+
+grant execute on function public.admin_delete_user(uuid) to authenticated;
+
+-- ============================================================================
+-- 2. WRITINGS TABLE & ROLE-BASED POLICIES
+-- ============================================================================
 create table if not exists public.writings (
   id text primary key,
   slug text unique not null,
@@ -34,30 +195,61 @@ create table if not exists public.writings (
 
 alter table public.writings add column if not exists cover_image text default '';
 alter table public.writings add column if not exists inline_images jsonb not null default '{}'::jsonb;
+-- v45: Manual Bilingual Support (English & Bangla) + Series / Multi-Part Grouping
+alter table public.writings add column if not exists primary_lang text not null default 'en' check (primary_lang in ('en', 'bn'));
+alter table public.writings add column if not exists alt_lang text not null default '' check (alt_lang in ('', 'en', 'bn'));
+alter table public.writings add column if not exists alt_title text not null default '';
+alter table public.writings add column if not exists alt_excerpt text not null default '';
+alter table public.writings add column if not exists alt_body text not null default '';
+alter table public.writings add column if not exists series_name text not null default '';
+alter table public.writings add column if not exists series_slug text not null default '';
+alter table public.writings add column if not exists series_part integer;
+alter table public.writings add column if not exists series_total integer;
+alter table public.writings add column if not exists formatting jsonb;
+alter table public.writings add column if not exists quiz jsonb not null default '[]'::jsonb;
+create index if not exists idx_writings_series on public.writings(series_slug, series_part);
 alter table public.writings enable row level security;
 
 drop policy if exists "Public read published writings" on public.writings;
 create policy "Public read published writings"
   on public.writings for select
-  using (status = 'published' or lower(coalesce(auth.jwt() ->> 'email', '')) = lower('admin@duburi.org'));
+  using (
+    status = 'published'
+    or public.current_user_role() in ('admin', 'moderator', 'writer')
+  );
 
 drop policy if exists "Admin insert writings" on public.writings;
-create policy "Admin insert writings"
+drop policy if exists "Staff insert writings" on public.writings;
+create policy "Staff insert writings"
   on public.writings for insert
-  with check (lower(coalesce(auth.jwt() ->> 'email', '')) = lower('admin@duburi.org'));
+  with check (
+    public.current_user_role() in ('admin', 'moderator', 'writer')
+    and not public.is_current_user_blocked()
+  );
 
 drop policy if exists "Admin update writings" on public.writings;
-create policy "Admin update writings"
+drop policy if exists "Staff update writings" on public.writings;
+create policy "Staff update writings"
   on public.writings for update
-  using (lower(coalesce(auth.jwt() ->> 'email', '')) = lower('admin@duburi.org'))
-  with check (lower(coalesce(auth.jwt() ->> 'email', '')) = lower('admin@duburi.org'));
+  using (
+    public.current_user_role() in ('admin', 'moderator', 'writer')
+    and not public.is_current_user_blocked()
+  )
+  with check (
+    public.current_user_role() in ('admin', 'moderator', 'writer')
+    and not public.is_current_user_blocked()
+  );
 
 drop policy if exists "Admin delete writings" on public.writings;
-create policy "Admin delete writings"
+drop policy if exists "AdminMod delete writings" on public.writings;
+create policy "AdminMod delete writings"
   on public.writings for delete
-  using (lower(coalesce(auth.jwt() ->> 'email', '')) = lower('admin@duburi.org'));
+  using (
+    public.current_user_role() in ('admin', 'moderator')
+    and not public.is_current_user_blocked()
+  );
 
--- Secure public Like / Dislike counter RPC
+-- Secure public Like / Dislike RPC
 create or replace function public.react_to_writing(
   p_id text,
   p_like_delta integer,
@@ -84,102 +276,122 @@ $$;
 
 grant execute on function public.react_to_writing(text, integer, integer) to anon, authenticated;
 
--- 2. SITE SETTINGS TABLE (Admin Display Name + Custom Writing Categories)
-create table if not exists public.site_settings (
-  id text primary key default 'default',
-  admin_display_name text not null default 'Duburi Editorial',
-  categories jsonb not null default '["Reflections","Stories","Tazkiyah","Qalban Shaakirah","Parenting the Nafs","Ramadan","Guidance"]'::jsonb,
-  updated_at timestamptz not null default now()
-);
-
-insert into public.site_settings (id) values ('default') on conflict (id) do nothing;
-alter table public.site_settings enable row level security;
-
-drop policy if exists "Public read site settings" on public.site_settings;
-create policy "Public read site settings"
-  on public.site_settings for select
-  using (true);
-
-drop policy if exists "Admin write site settings" on public.site_settings;
-create policy "Admin write site settings"
-  on public.site_settings for all
-  using (lower(coalesce(auth.jwt() ->> 'email', '')) = lower('admin@duburi.org'))
-  with check (lower(coalesce(auth.jwt() ->> 'email', '')) = lower('admin@duburi.org'));
-
--- 3. WRITING COMMENTS TABLE (Strict Rule: Users Comment Only; Users Reply ONLY to Admin; Admin Replies to Anyone)
-create table if not exists public.writing_comments (
+-- ============================================================================
+-- 3. COMMENTS & STRICT ADMIN-ONLY REPLY THREADS
+--    - Any authenticated, non-blocked user can comment on a writing (parent_id IS NULL).
+--    - Other users CANNOT reply to each other.
+--    - Admin & Moderator can reply to any comment thread.
+--    - Original comment author can reply back ONLY after Admin/Moderator replied.
+-- ============================================================================
+create table if not exists public.comments (
   id text primary key,
   writing_id text not null,
-  parent_id text null references public.writing_comments(id) on delete cascade,
-  thread_owner_email text not null default '',
-  author_email text not null,
+  writing_slug text not null,
+  writing_title text not null default '',
+  parent_id text references public.comments(id) on delete cascade,
+  root_id text not null,
+  user_id uuid not null references auth.users(id) on delete cascade,
   author_name text not null,
-  author_role text not null check (author_role in ('admin', 'user')),
-  body text not null check (char_length(trim(body)) >= 1 and char_length(body) <= 2000),
+  author_email text not null,
+  author_role text not null default 'user' check (author_role in ('user', 'writer', 'moderator', 'admin')),
+  body text not null check (length(trim(body)) > 0),
+  is_read_by_user boolean not null default true,
+  is_read_by_admin boolean not null default false,
   created_at timestamptz not null default now()
 );
 
-create index if not exists idx_writing_comments_writing on public.writing_comments (writing_id, created_at);
-alter table public.writing_comments enable row level security;
+create index if not exists idx_comments_writing on public.comments(writing_id, created_at);
+create index if not exists idx_comments_root on public.comments(root_id, created_at);
+create index if not exists idx_comments_user on public.comments(user_id);
 
--- Everyone can read comments
-drop policy if exists "Public read comments" on public.writing_comments;
-create policy "Public read comments"
-  on public.writing_comments for select
-  using (true);
+alter table public.comments enable row level security;
 
--- Helper: check if a user is allowed to reply to a given parent comment (ONLY Admin replies, in own thread or top-level admin note)
-create or replace function public.can_user_reply_to_comment(p_parent_id text, p_user_email text)
+-- Helper: check if caller is allowed to reply to a root comment
+create or replace function public.can_reply_to_comment(p_root_id text)
 returns boolean
 language sql
 stable
 security definer
+set search_path = public
 as $$
-  select exists (
-    select 1
-    from public.writing_comments c
-    where c.id = p_parent_id
-      and c.author_role = 'admin'
-      and (
-        c.parent_id is null
-        or lower(coalesce(c.thread_owner_email, '')) = lower(coalesce(p_user_email, ''))
+  select
+    not public.is_current_user_blocked()
+    and (
+      public.current_user_role() in ('admin', 'moderator')
+      or (
+        exists (
+          select 1 from public.comments root
+          where root.id = p_root_id and root.parent_id is null and root.user_id = auth.uid()
+        )
+        and exists (
+          select 1 from public.comments rep
+          where rep.root_id = p_root_id
+            and rep.parent_id is not null
+            and rep.author_role in ('admin', 'moderator')
+        )
       )
-  );
+    );
 $$;
 
-grant execute on function public.can_user_reply_to_comment(text, text) to authenticated;
+drop policy if exists "Public read comments" on public.comments;
+create policy "Public read comments"
+  on public.comments for select
+  using (true);
 
--- Admin can post any comment or reply
-drop policy if exists "Admin insert comments" on public.writing_comments;
-create policy "Admin insert comments"
-  on public.writing_comments for insert
-  to authenticated
+drop policy if exists "Authenticated insert comments with strict reply rules" on public.comments;
+create policy "Authenticated insert comments with strict reply rules"
+  on public.comments for insert
   with check (
-    lower(coalesce(auth.jwt() ->> 'email', '')) = lower('admin@duburi.org')
-    and author_role = 'admin'
-  );
-
--- Signed-in readers can ONLY post top-level comments OR reply strictly to Admin
-drop policy if exists "Users insert own comments or reply only to admin" on public.writing_comments;
-create policy "Users insert own comments or reply only to admin"
-  on public.writing_comments for insert
-  to authenticated
-  with check (
-    lower(coalesce(auth.jwt() ->> 'email', '')) <> lower('admin@duburi.org')
-    and author_role = 'user'
-    and lower(author_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    auth.uid() = user_id
+    and not public.is_current_user_blocked()
     and (
-      (parent_id is null and lower(thread_owner_email) = lower(coalesce(auth.jwt() ->> 'email', '')))
-      or (parent_id is not null and public.can_user_reply_to_comment(parent_id, auth.jwt() ->> 'email'))
+      parent_id is null
+      or public.can_reply_to_comment(root_id)
     )
   );
 
--- Admin can delete any comment; readers can delete their own comments
-drop policy if exists "Admin or owner delete comments" on public.writing_comments;
-create policy "Admin or owner delete comments"
-  on public.writing_comments for delete
-  to authenticated
+drop policy if exists "Update comment read flags" on public.comments;
+create policy "Update comment read flags"
+  on public.comments for update
   using (
-    lower(coalesce(auth.jwt() ->> 'email', '')) = lower('admin@duburi.org')
-    or lower(author_email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    public.current_user_role() in ('admin', 'moderator')
+    or exists (
+      select 1 from public.comments root
+      where root.id = comments.root_id and root.user_id = auth.uid()
+    )
+  )
+  with check (
+    public.current_user_role() in ('admin', 'moderator')
+    or exists (
+      select 1 from public.comments root
+      where root.id = comments.root_id and root.user_id = auth.uid()
+    )
   );
+
+drop policy if exists "Delete own comment or staff moderate" on public.comments;
+create policy "Delete own comment or staff moderate"
+  on public.comments for delete
+  using (
+    auth.uid() = user_id
+    or public.current_user_role() in ('admin', 'moderator')
+  );
+
+-- ============================================================================
+-- 4. SAVED WRITINGS / BOOKMARKS (Member Sanctuary)
+-- ============================================================================
+create table if not exists public.bookmarks (
+  id text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  writing_id text not null,
+  writing_slug text not null,
+  created_at timestamptz not null default now(),
+  unique(user_id, writing_id)
+);
+
+alter table public.bookmarks enable row level security;
+
+drop policy if exists "Bookmarks self access" on public.bookmarks;
+create policy "Bookmarks self access"
+  on public.bookmarks for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);

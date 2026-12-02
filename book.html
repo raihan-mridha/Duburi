@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" class="book-reader-html">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Book Reader — Duburi</title>
+  <meta name="description" content="Read physical digital editions from Duburi in a full-screen distraction-free book sanctuary.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=68">
+</head>
+<body class="page-book-reader">
+
+  <!-- Minimal Subtle Top-Left Back Button -->
+  <a href="library.html" class="book-back-btn" aria-label="Back to Books">
+    <span aria-hidden="true">&larr;</span>
+    <span>Books</span>
+  </a>
+
+  <!-- Subtle Page Position Indicator -->
+  <div id="book-page-status" class="book-page-status" aria-live="polite">Front Cover</div>
+
+  <!-- Desktop Subtle Side Turn Arrows -->
+  <button type="button" id="book-prev-btn" class="book-edge-nav book-edge-nav--prev" aria-label="Previous page">&larr;</button>
+  <button type="button" id="book-next-btn" class="book-edge-nav book-edge-nav--next" aria-label="Next page">&rarr;</button>
+
+  <!-- True 100vw x 100dvh Full-Screen Physical Book Stage -->
+  <main id="book-reader-viewport" class="book-viewport">
+    <div id="book-physical-shell" class="book-physical-shell">
+      <span class="book-desk-shadow" aria-hidden="true"></span>
+      <div id="book-stack-left" class="book-stack book-stack--left is-empty" aria-hidden="true"></div>
+      <div id="book-flip-stage" class="book-flip-stage" aria-label="Interactive book pages"></div>
+      <div id="book-stack-right" class="book-stack book-stack--right" aria-hidden="true"></div>
+    </div>
+
+    <!-- Mobile Bottom Left & Right Page Turn Arrows (Directly Below the Book) -->
+    <div class="book-mobile-nav" role="group" aria-label="Turn book pages">
+      <button type="button" id="book-mob-prev" class="book-mob-nav-btn" aria-label="Previous page">
+        <span aria-hidden="true">&larr;</span>
+        <span>Prev</span>
+      </button>
+      <span id="book-mob-page-pill" class="book-mob-page-pill" aria-hidden="true">Cover</span>
+      <button type="button" id="book-mob-next" class="book-mob-nav-btn" aria-label="Next page">
+        <span>Next</span>
+        <span aria-hidden="true">&rarr;</span>
+      </button>
+    </div>
+  </main>
+
+  <!-- Reused Floating Reader Control Bar (EN/বাংলা, A-/A+, 3 Themes, Dog-Ear Marks) -->
+  <div id="book-float-bar" class="reader-float-bar" role="toolbar" aria-label="Book reading controls"></div>
+
+  <script src="assets/js/duburi-config.js?v=45" defer></script>
+  <script src="assets/js/duburi-books.js?v=68" defer></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440" width="440" height="440" fill="none" role="img" aria-label="Sculptural circular editorial illustration of a deep ocean water drop popping upward from layered ocean depths with calm concentric ripples">
+  <defs>
+    <!-- Soft Outer Atmospheric Halo -->
+    <radialGradient id="wd-outer-halo" cx="220" cy="220" r="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0C6E8E" stop-opacity="0.34"/>
+      <stop offset="72%" stop-color="#054860" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#022332" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Upper Pure Porcelain-White Sky -->
+    <linearGradient id="wd-sky" x1="220" y1="22" x2="220" y2="212" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="68%" stop-color="#FAFBFD"/>
+      <stop offset="100%" stop-color="#EFF4F7"/>
+    </linearGradient>
+
+    <!-- Four Rich Deep-Ocean Brand Strata -->
+    <linearGradient id="wd-sea-1" x1="220" y1="202" x2="220" y2="266" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#096380"/>
+      <stop offset="56%" stop-color="#06506A"/>
+      <stop offset="100%" stop-color="#043F55"/>
+    </linearGradient>
+    <linearGradient id="wd-sea-2" x1="220" y1="246" x2="220" y2="318" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#054860"/>
+      <stop offset="56%" stop-color="#03374B"/>
+      <stop offset="100%" stop-color="#022939"/>
+    </linearGradient>
+    <linearGradient id="wd-sea-3" x1="220" y1="294" x2="220" y2="368" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#033245"/>
+      <stop offset="56%" stop-color="#022332"/>
+      <stop offset="100%" stop-color="#011824"/>
+    </linearGradient>
+    <linearGradient id="wd-sea-4" x1="220" y1="340" x2="220" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#011A27"/>
+      <stop offset="100%" stop-color="#010C13"/>
+    </linearGradient>
+
+    <!-- Soft Underwater Depth Beam -->
+    <linearGradient id="wd-beam" x1="220" y1="210" x2="220" y2="388" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24"/>
+      <stop offset="52%" stop-color="#5EB6CA" stop-opacity="0.11"/>
+      <stop offset="100%" stop-color="#033245" stop-opacity="0"/>
+    </linearGradient>
+
+    <filter id="wd-soft-blur" x="80" y="185" width="280" height="225" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+
+    <!-- Sculpted 3D Deep-Ocean Glass Water Drop -->
+    <radialGradient id="wd-drop-fill" cx="204" cy="120" r="68" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="16%" stop-color="#59A8BE"/>
+      <stop offset="46%" stop-color="#0A627F"/>
+      <stop offset="78%" stop-color="#043A4F"/>
+      <stop offset="100%" stop-color="#02202E"/>
+    </radialGradient>
+
+    <!-- Inner Bottom Lens Glow Inside the Drop -->
+    <radialGradient id="wd-drop-lens" cx="220" cy="156" r="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#9BDCE9" stop-opacity="0.56"/>
+      <stop offset="60%" stop-color="#0A627F" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#02202E" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Rising Liquid Column in Deep Ocean Gradient -->
+    <linearGradient id="wd-spire" x1="220" y1="176" x2="220" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2884A0"/>
+      <stop offset="46%" stop-color="#085A75"/>
+      <stop offset="100%" stop-color="#043C51"/>
+    </linearGradient>
+
+    <clipPath id="wd-portal-clip">
+      <circle cx="220" cy="220" r="198"/>
+    </clipPath>
+  </defs>
+
+  <circle cx="220" cy="220" r="218" fill="url(#wd-outer-halo)"/>
+  <circle cx="220" cy="220" r="210" stroke="#FFFFFF" stroke-opacity="0.24" stroke-width="1.2"/>
+
+  <g clip-path="url(#wd-portal-clip)">
+    <rect x="16" y="16" width="408" height="202" fill="url(#wd-sky)"/>
+
+    <circle cx="220" cy="134" r="58" stroke="#054860" stroke-opacity="0.12" stroke-width="1.05"/>
+    <circle cx="220" cy="134" r="86" stroke="#054860" stroke-opacity="0.08" stroke-width="1" stroke-dasharray="4 6"/>
+
+    <path d="M16 212 Q118 201 220 212 T424 212 L424 424 L16 424 Z" fill="url(#wd-sea-1)"/>
+    <path d="M16 258 C100 242 170 274 266 258 C332 248 382 254 424 264 L424 424 L16 424 Z" fill="url(#wd-sea-2)"/>
+    <path d="M16 306 C98 322 176 290 270 306 C336 318 384 306 424 298 L424 424 L16 424 Z" fill="url(#wd-sea-3)"/>
+    <path d="M16 352 C116 374 324 374 424 352 L424 424 L16 424 Z" fill="url(#wd-sea-4)"/>
+
+    <g filter="url(#wd-soft-blur)">
+      <path d="M194 212 L246 212 L286 382 L154 382 Z" fill="url(#wd-beam)"/>
+    </g>
+
+    <path d="M16 212 Q118 201 220 212 T424 212" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="1.6"/>
+    <path d="M16 258 C100 242 170 274 266 258 C332 248 382 254 424 264" stroke="#8CE2EC" stroke-opacity="0.22" stroke-width="1.15"/>
+    <path d="M16 306 C98 322 176 290 270 306 C336 318 384 306 424 298" stroke="#62C7DA" stroke-opacity="0.16" stroke-width="1.05"/>
+
+    <ellipse cx="220" cy="226" rx="34" ry="8.5" fill="#FFFFFF" opacity="0.22"/>
+    <ellipse cx="220" cy="226" rx="56" ry="13" stroke="#FFFFFF" stroke-opacity="0.76" stroke-width="1.7"/>
+    <ellipse cx="220" cy="227" rx="88" ry="20" stroke="#BFE8F0" stroke-opacity="0.46" stroke-width="1.35"/>
+    <ellipse cx="220" cy="228" rx="126" ry="28" stroke="#7AD4E3" stroke-opacity="0.26" stroke-width="1.1" stroke-dasharray="6 6"/>
+
+    <rect x="196" y="252" width="48" height="3.2" rx="1.6" fill="#EA4F08" opacity="0.82"/>
+    <rect x="207" y="264" width="26" height="2.4" rx="1.2" fill="#FF9E66" opacity="0.52"/>
+
+    <path d="M196 223 C186 210 176 205 166 206 C174 215 182 222 190 227 Z" fill="#0B6B8A" opacity="0.92"/>
+    <path d="M244 223 C254 210 264 205 274 206 C266 215 258 222 250 227 Z" fill="#0B6B8A" opacity="0.92"/>
+    <path d="M220 176 C223 196 230 214 252 226 C240 230 230 231 220 231 C210 231 200 230 188 226 C210 214 217 196 220 176 Z" fill="url(#wd-spire)"/>
+    <path d="M220 178 C217.5 196 212 212 194 224" stroke="#FFFFFF" stroke-opacity="0.65" stroke-width="1.5" stroke-linecap="round"/>
+
+    <path d="M220 72 C220 72 257 118 257 143 C257 164 240.5 179 220 179 C199.5 179 183 164 183 143 C183 118 220 72 220 72 Z" fill="url(#wd-drop-fill)"/>
+    <circle cx="220" cy="155" r="28" fill="url(#wd-drop-lens)"/>
+    <path d="M210 99 C200 114 194.5 129 194.5 141.5 C194.5 148.5 196.5 154 200 158.5" stroke="#FFFFFF" stroke-opacity="0.94" stroke-width="4.2" stroke-linecap="round"/>
+    <circle cx="206" cy="164.5" r="2.8" fill="#FFFFFF" opacity="0.88"/>
+    <path d="M206 171 C215 175 226 175 235 170" stroke="#FFFFFF" stroke-opacity="0.62" stroke-width="1.8" stroke-linecap="round"/>
+
+    <circle cx="171" cy="155" r="4" fill="#096380" stroke="#FFFFFF" stroke-width="1.2"/>
+    <circle cx="269" cy="150" r="3.6" fill="#096380" stroke="#FFFFFF" stroke-width="1.2"/>
+    <circle cx="220" cy="54" r="3.4" fill="#054860" opacity="0.55"/>
+    <circle cx="256" cy="95" r="4.5" fill="#EA4F08"/>
+  </g>
+
+  <circle cx="220" cy="220" r="198" stroke="#FFFFFF" stroke-opacity="0.46" stroke-width="2"/>
+</svg>

@@ -3,7 +3,7 @@
 
   const CFG = window.DUBURI_CONFIG || {
     ADMIN_EMAIL: 'admin@duburi.org',
-    ADMIN_NAME: 'Duburi Editorial',
+    ADMIN_NAME: 'Duburi',
     ADMIN_ROLE: 'Founder & Author',
     ADMIN_PASSWORD_HASH: '',
     SUPABASE_URL: '',
@@ -18,47 +18,57 @@
   const PROGRESS_KEY = 'duburi_reading_progress_v38';
   const READER_PREFS_KEY = 'duburi_reader_prefs_v38';
 
-  /* v41.7 Storage Keys: Site Settings (Admin Name + Custom Categories), Members & Comments */
-  const SITE_SETTINGS_KEY = 'duburi_site_settings_v41';
-  const MEMBERS_KEY = 'duburi_members_v41';
-  const MEMBER_SESSION_KEY = 'duburi_member_session_v41';
-  const COMMENTS_KEY = 'duburi_comments_v41';
-
-  const DEFAULT_CATEGORIES = [
-    'Reflections',
-    'Stories',
-    'Tazkiyah',
-    'Qalban Shaakirah',
-    'Parenting the Nafs',
-    'Ramadan',
-    'Guidance'
-  ];
-
   const DEFAULT_COVER_SRC = 'assets/img/illus-writing-cover.webp';
-  const DEFAULT_OG_IMAGE_URL = 'https://duburi.org/assets/img/og-writing-cover.jpg';
+  const DEFAULT_COVER_ALT = 'Editorial risograph study illustration of stacked hardcover books, an open illuminated manuscript, a brass-nibbed scholar pen, and a ceramic inkwell';
   const MAX_IMG_BYTES = 2.5 * 1024 * 1024; // 2.5 MB limit for fast loading & safe storage
 
-  const DUBURI_LOGO_SVG =
-    '<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
-      '<circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>' +
-      '<path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>' +
-      '<path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>' +
-    '</svg>';
-
-  const ICON_LIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
-  const ICON_DISLIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V3"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>';
-  const ICON_SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
-
   /* ========================================================================
-     PRE-LOADED LONG-FORM WRITINGS
+     PRE-LOADED LONG-FORM WRITINGS (Reflections, Stories, Tazkiyah, Qalban Shaakirah)
      ======================================================================== */
   const SEED_WRITINGS = [
     {
       id: 'w-surface-to-depth-01',
+      featured: true,
+      author_id: 'u-admin-primary',
       slug: 'from-the-surface-to-the-depth-why-the-heart-tires',
       title: 'From the Surface to the Depth: Why the Heart Tires Before the Body',
       bn_subtitle: 'অগভীরতা থেকে গভীরতায় — হৃদয়ের ক্লান্তি ও প্রশান্তির পথ',
       category: 'Reflections',
+      primary_lang: 'en',
+      alt_lang: 'bn',
+      alt_title: 'অগভীরতা থেকে গভীরতায়: শরীরের আগেই কেন হৃদয় ক্লান্ত হয়ে পড়ে',
+      alt_excerpt: 'কেন আধুনিক ক্লান্তি কেবল কাজের চাপে আসে না, এবং ব্যস্ত উপরিভাগের জীবন ছেড়ে আল্লাহর সামনে স্থির উপস্থিতিতে ফিরে এলে কীভাবে হৃদয় নীরব শক্তি ফিরে পায়।',
+      alt_body: `এক অদ্ভুত ধরনের ক্লান্তি আছে, যা ঘুমেও দূর হয় না। সাত ঘণ্টা বিশ্রাম নিয়ে সকালে ঘুম থেকে ওঠার পর, এক কাপ চা খেয়ে, ফোনের বার্তাগুলো দেখার আগেই বুকের ভেতর এক অচেনা ভারী ভাব জমে থাকে। শরীর তখনো ভেঙে পড়েনি—কিন্তু ভেতরের কোথাও যেন এক নীরব শূন্যতা ও বিক্ষিপ্ততা কাজ করে।
+
+আমরা যখন আমাদের পুরো দিনটা কেবল উপরিভাগে কাটিয়ে দিই, তখন হৃদয়কে শত শত টুকরো তথ্য ও ব্যস্ততা হজম না করেই বয়ে বেড়াতে হয়। খবর, তুলনা, অসমাপ্ত কাজ, তাড়াহুড়োর নামাজ আর আধশোনা নসিহত শুকনো পাতার ওপর বয়ে যাওয়া বাতাসের মতো মনের ওপর দিয়ে চলে যায়। সবকিছু দ্রুত চলে, কিন্তু কিছুই গভীরে থিতু হয় না।
+
+## তাড়াহুড়োর ইবাদতের নীরব মূল্য
+
+অনেক সময় আমাদের ভালো নিয়তগুলোও উপরিভাগের গতির স্রোতে ভেসে যায়। আমরা ওযু করি আগামীকালের দুশ্চিন্তা মাথায় নিয়ে। ছোটবেলা থেকে মুখস্থ সূরা তিলাওয়াত করি একটি আয়াতের সামনেও দম না ফেলে। কাজের ফাঁকে দ্বিগুণ গতিতে লেকচার শুনি—এই আশায় যে দ্বীনি কনটেন্টের পরিমাণই হয়তো অন্তরের স্থিরতার বিকল্প হবে।
+
+কিন্তু হৃদয় পরিমাণে বদলায় না; হৃদয় বদলায় গভীরতায়। ফজরের আগে নীরবতায় একটি আয়াতের সামনে সত্যিকার অর্থে বসে থাকা সেই পাথরকেও নরম করে দিতে পারে, যা শত শত তাড়াহুড়োর ক্লিপ ছুঁতে পারেনি।
+
+> সমুদ্রের কোলাহল কেবল তার উপরিভাগেই। অস্থির ঢেউয়ের কয়েক হাত নিচে নামলেই শুরু হয় এক বিশাল, ধীরস্থির নীরবতা—যেখানে ওপরের ঝড় তার ক্ষমতা হারিয়ে ফেলে।
+
+ডুবুরির মূলমন্ত্রের আধ্যাত্মিক অর্থ এখানেই: **অগভীরতা থেকে গভীরতায়।** এটি আধুনিক জীবনের অবিরাম তাড়াহুড়ো ছেড়ে রবের সামনে ধীরস্থির উপস্থিতিতে ফিরে আসার এক শান্ত আহ্বান।
+
+## অন্তরের প্রশান্তি ফিরে পাওয়ার তিনটি নোঙর
+
+গভীরতায় ফিরে আসতে হলে আপনাকে পরিবার বা দায়িত্ব ছেড়ে নির্জন গুহায় চলে যেতে হবে না। সাধারণ দিনের ভেতরেই ছোট ছোট পবিত্র আশ্রয় গড়ে তোলা যায়:
+
+**১. কোলাহল ঢোকার আগে প্রথম দশ মিনিট রক্ষা করুন।** সকালে স্ক্রিন বা কোনো কথাবার্তায় ঢোকার আগেই আপনার প্রথম সচেতন শব্দগুলো আল্লাহর জন্য রাখুন। সকালের আজকারগুলো ধীরে ধীরে পড়ুন, যেন প্রতিটি বাক্যের অর্থ হৃদয়ে পৌঁছায়।
+
+**২. প্রতিদিনের অন্তত একটি নামাজকে ধীর করুন।** পাঁচ ওয়াক্তে পূর্ণ খুশু আনা কঠিন মনে হলে আজ একটি নামাজ দিয়েই শুরু করুন—হয়তো মাগরিব বা এশা। ফোন অন্য ঘরে রাখুন। *আল্লাহু আকবার* বলার আগে পাঁচ সেকেন্ড স্থির হয়ে দাঁড়ান এবং রুকু-সিজদায় তাড়াহুড়ো করবেন না।
+
+**৩. আত্ম-নিন্দার বদলে কোমল মুহাসাবা করুন।** ক্লান্ত হৃদয় অনেক সময় কঠোরতাকেই তাকওয়া মনে করে। রাতে নিজেকে ধিক্কার না দিয়ে তিন মিনিট আল্লাহর সামনে বিনীতভাবে বসুন—ভুল স্বীকার করুন, ক্ষমা চান, সারাদিনের নেয়ামতের শোকর আদায় করুন এবং আগামীকালের জন্য ছোট্ট একটি নিয়ত করুন।
+
+## বীজটিকে শিকড় গাড়তে দিন
+
+একজন কৃষক প্রতিদিন বিকেলে মাটি খুঁড়ে দেখেন না বীজটি গাছ হলো কি না। তিনি যত্ন করে মাটি তৈরি করেন, নিয়মিত পানি দেন এবং মাটির নিচে আল্লাহর অদৃশ্য কাজের ওপর ভরসা রাখেন। আপনার হৃদয়ের সঙ্গেও সেই ধৈর্য ও মমতা রাখুন। আজ রাতেই পুরো জীবন বদলে ফেলতে হবে না—গতকালের চেয়ে কেবল এক স্তর গভীরে নামুন।`,
+      series_name: '',
+      series_slug: '',
+      series_part: null,
+      series_total: null,
       excerpt: 'Why modern exhaustion rarely comes from too much work alone, and how returning from hurried surface living to deliberate presence before Allah restores quiet strength.',
       body: `There is a peculiar kind of tiredness that sleep does not cure. You wake up after seven hours of rest, drink your morning cup, check your messages, and still carry an unnamed heaviness behind the ribs before the day has even properly begun. Your body is not truly broken — yet something deeper inside feels thin, scattered, and quietly worn out.
 
@@ -98,10 +108,21 @@ Treat your own heart with that same dignified patience. You do not need to fix y
     },
     {
       id: 'w-lantern-keeper-story-01',
+      featured: true,
+      author_id: 'u-admin-primary',
       slug: 'the-quiet-lantern-before-fajr',
       title: 'The Quiet Lantern Before Fajr',
       bn_subtitle: 'ফজরের আগে নিঃশব্দ প্রদীপ — একটি ছোটগল্প',
       category: 'Stories',
+      primary_lang: 'en',
+      alt_lang: '',
+      alt_title: '',
+      alt_excerpt: '',
+      alt_body: '',
+      series_name: '',
+      series_slug: '',
+      series_part: null,
+      series_total: null,
       excerpt: 'A short story about an elderly bookbinder whose unseen pre-dawn habit quietly steadied an entire neighborhood without ever asking for recognition.',
       body: `Every morning, forty minutes before the adhan of Fajr drifted across the tiled roofs of the old quarter, a single pale light appeared in the narrow window above Kareem’s bookbinding shop.
 
@@ -138,11 +159,94 @@ The rain slowed to a mist. Tariq tucked his notebook beneath his coat, thanked t
       published_at: '2026-11-26'
     },
     {
+      id: 'w-qalban-shaakirah-02',
+      featured: false,
+      author_id: 'u-admin-primary',
+      slug: 'qalban-shaakirah-shukr-amidst-trial',
+      title: 'Qalban Shaakirah: Shukr Amidst Trial',
+      bn_subtitle: 'ক্বলবান শাকেরা — পর্ব ২',
+      category: 'Qalban Shaakirah',
+      primary_lang: 'en',
+      alt_lang: 'bn',
+      alt_title: 'ক্বলবান শাকেরা: পরীক্ষার মাঝে কৃতজ্ঞ হৃদয়',
+      alt_excerpt: 'জীবনের গতি যখন থমকে দাঁড়ায়, তখন বাস্তব দুঃখকে অস্বীকার না করেও কীভাবে শোকর মুমিনের হৃদয়কে তিক্ততা থেকে রক্ষা করে।',
+      alt_body: `সুখের দিনে কৃতজ্ঞ থাকা সহজ; কিন্তু আসল শোকরের পরীক্ষা শুরু হয় সেই মৌসুমে, যখন দোয়ার উত্তর দেরি হয়, পরিকল্পনাগুলো ভেঙে পড়ে, আর দিনগুলো ভারী মনে হয়।
+
+অনেকে মনে করেন, কষ্টের সময় শোকর করার মানে হলো নিজের ব্যথাকে অস্বীকার করা বা জোর করে হাসা। ইসলাম কখনো আমাদের মানবিক অশ্রু লুকাতে বলে না। আমাদের প্রিয় নবী ﷺ-এর চোখও বেদনায় অশ্রুসিক্ত হয়েছে। তবু তাঁর হৃদয় কখনো আল্লাহর প্রজ্ঞা ও দয়ার প্রতি অভিযোগে তিক্ত হয়ে ওঠেনি।
+
+## দুঃখের মাঝেও দয়ার জানালা খোলা রাখা
+
+পরীক্ষার সময় শয়তানের সবচেয়ে বড় চক্রান্ত হলো আমাদের দৃষ্টিকে কেবল যা হারিয়েছে তার দিকেই আটকে রাখা। যখন একটি দরজা বন্ধ হয়, তখন মন চিৎকার করে বলে—সব শেষ হয়ে গেল। অথচ শান্ত হয়ে তাকালে দেখা যায়, সেই কঠিন দিনের ভেতরেও আল্লাহ বহু অদৃশ্য মমতা রেখে দিয়েছেন: ভেঙে পড়ার পরও যে ঈমান টিকে আছে, যে সিজদায় অশ্রু ফেলার তাওফিক মিলছে, যে বিপদ আরও বড় হতে পারত কিন্তু হয়নি।
+
+> পরীক্ষার মাঝে শোকর মানে কষ্টকে অস্বীকার করা নয়; বরং কষ্টের ঘন মেঘের ওপারে যিনি আছেন, তাঁর রহমতের ওপর আস্থা হারানো থেকে হৃদয়কে রক্ষা করা।
+
+## তিক্ততার বদলে প্রশান্ত সবর
+
+যে হৃদয় কষ্টের মাঝেও *আলহামদুলিল্লাহি আলা কুল্লি হাল* বলতে শেখে, তার ভেতরে এক অদম্য স্থিরতা জন্মায়। পরিস্থিতি তাৎক্ষণিকভাবে না বদলালেও, পরিস্থিতির সামনে দাঁড়িয়ে থাকার শক্তি বদলে যায়।
+
+আজ যদি কোনো ভারী মৌসুমের ভেতর দিয়ে যান, তবে নিজেকে জোর করবেন না—শুধু আল্লাহর সামনে বসে সত্য কথাটি বলুন: *হে আল্লাহ, এটি আমার জন্য কঠিন; তবু আপনি আমাকে একা ছাড়েননি, এর জন্য আপনারই প্রশংসা।* এই একটি সৎ বাক্যই হৃদয়কে তিক্ততা থেকে বাঁচিয়ে প্রশান্তির দিকে ফিরিয়ে আনতে যথেষ্ট।`,
+      series_name: 'Qalban Shaakirah',
+      series_slug: 'qalban-shaakirah',
+      series_part: 2,
+      series_total: 2,
+      excerpt: 'How gratitude guards the believer from bitterness when life slows down, without denying real human grief or forcing artificial positivity.',
+      body: `Gratitude comes easily in seasons of visible ease. The deeper test of *shukr* begins when prayers seem delayed, carefully laid plans unravel, and ordinary days feel heavier than we expected.
+
+Many sincere believers hesitate to speak of gratitude during hardship because they assume it means pretending pain does not hurt. Islam never asks us to deny real human sorrow. The eyes of the Prophet ﷺ wept in grief — yet his heart never soured into bitterness toward Allah’s wisdom and mercy.
+
+## Keeping a Window Open Inside the Storm
+
+In difficult seasons, the quietest whisper of despair is to shrink our entire vision down to the single door that closed. When grief fills the room, it convinces the heart that nothing good remains. Yet if we pause and breathe slowly before Allah, we notice mercies woven directly into the trial itself: the iman still beating beneath the ache, the ability to fall into sujood and be heard, the heavier harms quietly turned away without our knowledge.
+
+> Shukr amidst trial is not pretending the weight is light. It is refusing to let temporary heaviness make you forget the One who has never abandoned you.
+
+## From Bitterness to Anchored Steadiness
+
+When a servant whispers *Alhamdulillahi ‘ala kulli haal* — all praise belongs to Allah in every condition — something profound shifts inside the chest. Even before outer circumstances change, the inner posture transforms from fragile panic to dignified reliance.
+
+If you are walking through a heavy season today, do not force artificial cheerfulness. Simply speak honestly to your Lord: *“Ya Allah, this is hard for me — yet You have carried me to this breath, and for Your unseen mercy I praise You.”* One honest sentence of gratitude inside a storm anchors the heart deeper than a hundred effortless praises in sunshine.`,
+      cover_image: '',
+      inline_images: {},
+      status: 'published',
+      likes: 24,
+      dislikes: 0,
+      published_at: '2026-11-24'
+    },
+    {
       id: 'w-qalban-shaakirah-01',
+      featured: true,
+      author_id: 'u-admin-primary',
       slug: 'qalban-shaakirah-awakening-the-grateful-heart',
       title: 'Qalban Shaakirah: Awakening the Grateful Heart',
       bn_subtitle: 'ক্বলবান শাকেরা — পর্ব ১',
-      category: 'Reflections',
+      category: 'Qalban Shaakirah',
+      primary_lang: 'en',
+      alt_lang: 'bn',
+      alt_title: 'ক্বলবান শাকেরা: কৃতজ্ঞ হৃদয়ের জাগরণ',
+      alt_excerpt: 'সাধারণ দিনের নীরব নেয়ামতগুলো চিনতে শেখা—কৃতজ্ঞতাকে কেবল মুখের অভ্যাস থেকে হৃদয়ের স্থির অবস্থানে নিয়ে যাওয়ার সূচনা।',
+      alt_body: `আমরা প্রায়ই কৃতজ্ঞতাকে এমন একটি ভদ্র বাক্য মনে করি, যা কেবল অসাধারণ কিছু ঘটলেই উচ্চারণ করতে হয়—দীর্ঘ প্রতীক্ষার পর কোনো সুখবর, হঠাৎ কোনো স্বস্তি কিংবা দৃশ্যমান কোনো সাফল্য। জীবন যখন মসৃণ চলে, তখন *আলহামদুলিল্লাহ* বলা খুব সহজ। কিন্তু কুরআন *শোকর*-কে কেবল ভালো খবরের প্রতিক্রিয়া হিসেবে নয়, বরং জাগ্রত হৃদয়ের স্বাভাবিক শ্বাস-প্রশ্বাস হিসেবে বর্ণনা করে।
+
+## যে নীরব নেয়ামতগুলো আমাদের বয়ে নিয়ে চলছে
+
+একটি সন্ধ্যা একটু থেমে কেবল সেই নেয়ামতগুলোর কথা ভাবুন, যেগুলো কখনো করতালি চায় না: ঘুমের ভেতর আপনার শ্বাস-প্রশ্বাসের শান্ত ছন্দ, রাতের বাতাস থেকে রক্ষা করা মাথার ওপরের ছাদ, অজানা বহু বিপদ থেকে অদৃশ্য সুরক্ষা—এবং সবচেয়ে বড় কথা, আল্লাহর আরও কাছে যাওয়ার জন্য আপনার হৃদয়ের ভেতরের সেই নীরব ব্যাকুলতা।
+
+নবী ﷺ যখন আল্লাহর কাছে *"ক্বলবান শাকেরা"*—একটি গভীরভাবে কৃতজ্ঞ হৃদয়—চেয়েছিলেন, তখন তিনি আমাদের শিখিয়েছিলেন যে কৃতজ্ঞতা আগে দৃষ্টির একটি গুণ, তারপর জিহ্বার উচ্চারণ।
+
+> কৃতজ্ঞতা মানে এই অভিনয় করা নয় যে জীবনে কোনো ভার নেই। বরং জীবনের ভার যেন আপনাকে সেই মহান রবকে ভুলে যেতে বাধ্য না করে, যিনি প্রতিটি ঝড়ের ভেতর দিয়ে আপনাকে এতদূর নিয়ে এসেছেন।
+
+## তুলনা কেন শোকরকে চুরি করে নেয়
+
+নিজের অদৃশ্য সংগ্রামকে অন্যের সাজানো উপরিভাগের সঙ্গে তুলনা করার চেয়ে দ্রুত আর কিছুই কৃতজ্ঞতাকে নিঃশেষ করে না। আমাদের চোখ যখন বারবার অন্যের হাতে আল্লাহ কী দিয়েছেন তার দিকে ঘুরে যায়, তখন নিজের ঘরের শান্ত নেয়ামতগুলো অকারণেই ছোট মনে হতে শুরু করে।
+
+তাই *শোকর* রক্ষা করার অর্থ হলো নিজের মনোযোগকে রক্ষা করা। যখনই মনে অস্থির তুলনা জাগবে, দৃষ্টিকে কোমলভাবে নিজের গল্পে আল্লাহর বিশেষ প্রজ্ঞার দিকে ফিরিয়ে আনুন।
+
+## মুখের অভ্যাস থেকে জীবন্ত উপস্থিতিতে
+
+আজ রাতেই ছোট্ট একটি আমল শুরু করুন। ঘুমানোর আগে সারাদিনের এমন তিনটি নীরব নেয়ামতের নাম মনে করুন যা আর কেউ খেয়াল করেনি—একটি ধৈর্যের মুহূর্ত, এক বেলা তৃপ্তিদায়ক খাবার, নামাজের একটি শান্ত রাকাত—এবং ধীরে ধীরে প্রতিটি নেয়ামতের জন্য আল্লাহর শোকর আদায় করুন।`,
+      series_name: 'Qalban Shaakirah',
+      series_slug: 'qalban-shaakirah',
+      series_part: 1,
+      series_total: 2,
       excerpt: 'Recognizing quiet blessings inside ordinary days — moving gratitude from a polite spoken habit into an anchored posture of the heart.',
       body: `We often think of gratitude as a polite sentence spoken only after something extraordinary arrives — a long-awaited answer, a sudden relief, a visible milestone. When life feels smooth and prayers are answered on our preferred timeline, saying *Alhamdulillah* feels effortless. Yet the Qur’an speaks of *shukr* not as a seasonal reaction to good news, but as the steady breathing of an awake heart.
 
@@ -174,10 +278,21 @@ Begin with one small, sincere practice tonight. Before resting, name three quiet
     },
     {
       id: 'w-parenting-nafs-01',
+      featured: false,
+      author_id: 'u-admin-primary',
       slug: 'parenting-the-nafs-consistency-over-perfectionism',
       title: 'Parenting the Nafs: Consistency Over Perfectionism',
       bn_subtitle: 'প্যারেন্টিং দ্য নাফ্‌স — ধারাবাহিকতার শিল্প',
       category: 'Tazkiyah',
+      primary_lang: 'en',
+      alt_lang: '',
+      alt_title: '',
+      alt_excerpt: '',
+      alt_body: '',
+      series_name: '',
+      series_slug: '',
+      series_part: null,
+      series_total: null,
       excerpt: 'Why sudden bursts of spiritual intensity fade so quickly, and how small, unhurried daily steps inspired by the Prophet ﷺ reshape the heart.',
       body: `One of the quietest traps on the path of spiritual growth is the illusion of sudden perfection. After a moving reminder or a deeply felt night of worship, we promise ourselves that everything will change overnight — hours of extra recitation, spotless focus, zero slips, complete mastery of every desire by sunrise.
 
@@ -263,6 +378,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
   /* ========================================================================
      STRICT AVIF & WEBP IMAGE VALIDATOR + DATA URL READER
+     (Strictly blocks PNG, JPG, JPEG, GIF, SVG, BMP — ONLY .avif & .webp!)
      ======================================================================== */
   function isSafeImageSrc(src) {
     if (!src || typeof src !== 'string') return false;
@@ -313,6 +429,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       reader.onload = function () {
         let dataUrl = String(reader.result || '');
         const ext = String(file.name || '').toLowerCase().endsWith('.avif') ? 'avif' : 'webp';
+        // Normalize generic octet-stream prefix on older OSes for .avif files
         if (dataUrl.startsWith('data:application/octet-stream;base64,') || dataUrl.startsWith('data:;base64,')) {
           dataUrl = 'data:image/' + ext + ';base64,' + dataUrl.split(',')[1];
         }
@@ -370,37 +487,296 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
   }
 
-  function formatDateTime(iso) {
-    if (!iso) return '';
-    try {
-      const d = new Date(iso);
-      if (isNaN(d.getTime())) return iso;
-      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
-        ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
-    } catch (_) {
-      return iso;
-    }
-  }
-
   function todayIso() {
     return new Date().toISOString().slice(0, 10);
   }
 
+  const DEFAULT_FORMATTING = {
+    paragraph_spacing: 1.75,
+    line_spacing: 1.92,
+    text_indent: 0,
+    list_indent: 1.6
+  };
+
+  function clampNum(val, min, max, fallback) {
+    const n = parseFloat(val);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.round(Math.min(max, Math.max(min, n)) * 100) / 100;
+  }
+
+  function sanitizeFormatting(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    const f = {
+      paragraph_spacing: clampNum(raw.paragraph_spacing, 0.9, 2.8, DEFAULT_FORMATTING.paragraph_spacing),
+      line_spacing: clampNum(raw.line_spacing, 1.45, 2.35, DEFAULT_FORMATTING.line_spacing),
+      text_indent: clampNum(raw.text_indent, 0, 3.0, DEFAULT_FORMATTING.text_indent),
+      list_indent: clampNum(raw.list_indent, 1.0, 3.2, DEFAULT_FORMATTING.list_indent)
+    };
+    const isDefault =
+      Math.abs(f.paragraph_spacing - DEFAULT_FORMATTING.paragraph_spacing) < 0.01 &&
+      Math.abs(f.line_spacing - DEFAULT_FORMATTING.line_spacing) < 0.01 &&
+      Math.abs(f.text_indent - DEFAULT_FORMATTING.text_indent) < 0.01 &&
+      Math.abs(f.list_indent - DEFAULT_FORMATTING.list_indent) < 0.01;
+    return isDefault ? null : f;
+  }
+
+  function applyFormattingVars(el, formatting) {
+    if (!el) return;
+    const f = sanitizeFormatting(formatting);
+    if (!f) {
+      el.style.removeProperty('--art-para-space');
+      el.style.removeProperty('--art-line-height');
+      el.style.removeProperty('--art-text-indent');
+      el.style.removeProperty('--art-list-indent');
+      el.classList.remove('has-custom-formatting');
+      return;
+    }
+    el.style.setProperty('--art-para-space', f.paragraph_spacing + 'rem');
+    el.style.setProperty('--art-line-height', String(f.line_spacing));
+    el.style.setProperty('--art-text-indent', f.text_indent + 'em');
+    el.style.setProperty('--art-list-indent', f.list_indent + 'rem');
+    el.classList.add('has-custom-formatting');
+  }
+
+  function extractTakeaways(bodyText) {
+    const raw = String(bodyText || '').replace(/\r\n/g, '\n');
+    const items = [];
+    const seen = new Set();
+    const pushItem = function (txt) {
+      const cleaned = String(txt || '')
+        .replace(/==/g, '')
+        .replace(/^::\s*/gm, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      if (cleaned && !seen.has(cleaned)) {
+        seen.add(cleaned);
+        items.push(cleaned);
+      }
+    };
+
+    // Match ==...== even if writer selected across line breaks
+    const inlineRe = /==([\s\S]+?)==/g;
+    let m;
+    while ((m = inlineRe.exec(raw)) !== null) {
+      pushItem(m[1]);
+    }
+
+    // Also support :: block takeaways
+    const blocks = raw.split(/\n{2,}/);
+    blocks.forEach(function (blk) {
+      const t = blk.trim();
+      if (/^::\s+/.test(t)) {
+        const blockTxt = t.split('\n').map(l => l.replace(/^::\s?/, '').trim()).join(' ');
+        pushItem(blockTxt);
+      }
+    });
+    return items;
+  }
+
+  function renderTakeawaysHtml(bodyText, isBn) {
+    const items = extractTakeaways(bodyText);
+    if (!items.length) return '';
+    const kicker = isBn ? 'মূল বার্তা' : 'Key Takeaways';
+    const heading = isBn ? 'এক নজরে মূল কথাগুলো' : 'Reading Cards';
+    return (
+      '<section class="reader-takeaways' + (isBn ? ' is-lang-bn' : '') + '" aria-label="Key Takeaways">' +
+        '<div class="reader-takeaways__head">' +
+          '<div>' +
+            '<span class="reader-takeaways__kicker">' + escHtml(kicker) + '</span>' +
+            '<h2 class="reader-takeaways__title">' + escHtml(heading) + '</h2>' +
+          '</div>' +
+          '<span class="reader-takeaways__count">' + (isBn ? toBnDigits(items.length) : items.length) + '</span>' +
+        '</div>' +
+        '<div class="reader-takeaways__grid">' +
+          items.map(function (txt, idx) {
+            const num = isBn ? toBnDigits(String(idx + 1).padStart(2, '0')) : String(idx + 1).padStart(2, '0');
+            return (
+              '<article class="takeaway-card">' +
+                '<span class="takeaway-card__num" aria-hidden="true">' + escHtml(num) + '</span>' +
+                '<p class="takeaway-card__text">' + formatInline(txt) + '</p>' +
+              '</article>'
+            );
+          }).join('') +
+        '</div>' +
+      '</section>'
+    );
+  }
+
+  function computeWritingStats(bodyText) {
+    const raw = String(bodyText || '').replace(/\r\n/g, '\n');
+    const clean = raw
+      .replace(/!\[[^\]]*\]\([^)]+\)/g, ' ')
+      .replace(/\[color:[^\]]+\]|\[\/color\]/g, '')
+      .replace(/==/g, '')
+      .replace(/^(#{1,3}|>|::)\s*/gm, '')
+      .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, '')
+      .replace(/\*\*/g, '')
+      .replace(/\*/g, '');
+    const trimmed = clean.trim();
+    const words = trimmed ? trimmed.split(/\s+/).filter(Boolean).length : 0;
+    const chars = trimmed.length;
+    const paragraphs = raw
+      .split(/\n{2,}/)
+      .map(b => b.trim())
+      .filter(b => b && !/^!\[[^\]]*\]\([^)]+\)$/.test(b)).length;
+    const takeaways = extractTakeaways(raw).length;
+    const mins = Math.max(1, Math.round(words / 185));
+    return { words, chars, paragraphs, takeaways, mins };
+  }
+
+  function renderWordStatsHtml(bodyText) {
+    const st = computeWritingStats(bodyText);
+    return (
+      '<span><strong>' + st.words + '</strong> ' + (st.words === 1 ? 'word' : 'words') + '</span>' +
+      '<span class="ews-dot" aria-hidden="true">&middot;</span>' +
+      '<span><strong>' + st.chars + '</strong> ' + (st.chars === 1 ? 'character' : 'characters') + '</span>' +
+      '<span class="ews-dot" aria-hidden="true">&middot;</span>' +
+      '<span><strong>' + st.paragraphs + '</strong> ' + (st.paragraphs === 1 ? 'paragraph' : 'paragraphs') + '</span>' +
+      '<span class="ews-dot" aria-hidden="true">&middot;</span>' +
+      '<span>' + st.mins + ' min read</span>' +
+      (st.takeaways > 0
+        ? '<span class="ews-dot" aria-hidden="true">&middot;</span><span class="ews-takeaway">&#9733; ' + st.takeaways + (st.takeaways === 1 ? ' takeaway' : ' takeaways') + '</span>'
+        : '')
+    );
+  }
+
+  let quizModulePromise = null;
+  function loadQuizModule() {
+    if (window.DuburiQuiz) return Promise.resolve(window.DuburiQuiz);
+    if (quizModulePromise) return quizModulePromise;
+    quizModulePromise = new Promise(function (resolve, reject) {
+      const s = document.createElement('script');
+      s.src = 'assets/js/duburi-quiz.js?v=63';
+      s.async = true;
+      s.onload = function () {
+        if (window.DuburiQuiz) resolve(window.DuburiQuiz);
+        else reject(new Error('Quiz module failed to initialize.'));
+      };
+      s.onerror = function () {
+        quizModulePromise = null;
+        reject(new Error('Could not load quiz module.'));
+      };
+      document.head.appendChild(s);
+    });
+    return quizModulePromise;
+  }
+
+  const SAFE_TEXT_COLORS = new Set(['coral', 'ocean', 'emerald', 'gold', 'indigo', 'crimson', 'plum', 'slate']);
+
   function formatInline(raw) {
     let out = escHtml(raw);
+    out = out.replace(/==([\s\S]+?)==/g, '<strong>$1</strong>');
+    out = out.replace(/==/g, '');
     out = out.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    out = out.replace(/\[color:([a-z]+|#[0-9a-fA-F]{3,6})\]([\s\S]+?)\[\/color\]/g, function (_, col, inner) {
+      const c = String(col || '').toLowerCase();
+      if (SAFE_TEXT_COLORS.has(c)) {
+        return '<span class="rt-color rt-color--' + c + '">' + inner + '</span>';
+      }
+      if (/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/.test(c)) {
+        return '<span class="rt-color" style="color:' + c + ';">' + inner + '</span>';
+      }
+      return inner;
+    });
     return out;
+  }
+
+  function parseListLine(line) {
+    const expanded = String(line || '').replace(/\t/g, '  ');
+    const ulMatch = expanded.match(/^(\s*)(?:[-*•])\s+(.+)$/);
+    if (ulMatch) {
+      return {
+        tag: 'ul',
+        level: Math.min(3, Math.floor(ulMatch[1].length / 2)),
+        text: ulMatch[2].trim()
+      };
+    }
+    const olMatch = expanded.match(/^(\s*)\d+[.)]\s+(.+)$/);
+    if (olMatch) {
+      return {
+        tag: 'ol',
+        level: Math.min(3, Math.floor(olMatch[1].length / 2)),
+        text: olMatch[2].trim()
+      };
+    }
+    return null;
+  }
+
+  function renderNestedListBlock(lines) {
+    const items = lines.map(parseListLine).filter(Boolean);
+    if (!items.length) return '';
+
+    let html = '';
+    const stack = []; // [{ tag, level }]
+
+    items.forEach(function (item) {
+      if (!stack.length) {
+        html += '<' + item.tag + ' class="reader-list reader-' + item.tag + '">';
+        stack.push({ tag: item.tag, level: item.level });
+        html += '<li>' + formatInline(item.text);
+        return;
+      }
+
+      let top = stack[stack.length - 1];
+
+      if (item.level > top.level) {
+        // Nest inside current <li>
+        html += '<' + item.tag + ' class="reader-list reader-list--nested reader-' + item.tag + '">';
+        stack.push({ tag: item.tag, level: item.level });
+        html += '<li>' + formatInline(item.text);
+        return;
+      }
+
+      while (stack.length > 1 && item.level < stack[stack.length - 1].level) {
+        const closed = stack.pop();
+        html += '</li></' + closed.tag + '>';
+      }
+
+      top = stack[stack.length - 1];
+      if (item.tag !== top.tag) {
+        html += '</li></' + top.tag + '>';
+        stack.pop();
+        const nestedCls = stack.length ? ' reader-list--nested' : '';
+        html += '<' + item.tag + ' class="reader-list' + nestedCls + ' reader-' + item.tag + '">';
+        stack.push({ tag: item.tag, level: item.level });
+        html += '<li>' + formatInline(item.text);
+      } else {
+        html += '</li><li>' + formatInline(item.text);
+      }
+    });
+
+    while (stack.length) {
+      const closed = stack.pop();
+      html += '</li></' + closed.tag + '>';
+    }
+
+    return html;
   }
 
   function renderArticleBody(bodyText, inlineImages) {
     const imgMap = (inlineImages && typeof inlineImages === 'object') ? inlineImages : {};
-    const blocks = String(bodyText || '').replace(/\r\n/g, '\n').split(/\n{2,}/);
+    // If a writer wrapped ==...== across multiple lines/paragraphs, split cleanly per line so bold renders cleanly with zero stray ==
+    const normalizedText = String(bodyText || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/==([\s\S]+?)==/g, function (_, inner) {
+        return inner
+          .split('\n')
+          .map(function (ln) {
+            const tr = ln.trim();
+            if (!tr) return '';
+            const lead = (ln.match(/^(\s*)/) || ['', ''])[1];
+            return lead + '==' + tr + '==';
+          })
+          .join('\n');
+      });
+    const blocks = normalizedText.split(/\n{2,}/);
     return blocks
       .map(function (blk) {
         const trimmed = blk.trim();
         if (!trimmed) return '';
 
+        // Inline image token: ![Optional caption](img:img-1) or ![Caption](https://...webp)
         const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
         if (imgMatch) {
           const cap = imgMatch[1].trim();
@@ -421,6 +797,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           );
         }
 
+        // Dedicated block takeaway: render purely as bold text in the article (collected in Reading Cards below)
+        if (/^::\s+/.test(trimmed)) {
+          const tk = trimmed.split('\n').map(l => l.replace(/^::\s?/, '').trim()).join('<br>');
+          return '<p><strong>' + formatInline(tk) + '</strong></p>';
+        }
+
         if (trimmed.startsWith('## ')) {
           return '<h2 class="reader-h2">' + formatInline(trimmed.slice(3).trim()) + '</h2>';
         }
@@ -431,6 +813,44 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           const q = trimmed.split('\n').map(l => l.replace(/^>\s?/, '')).join('<br>');
           return '<blockquote class="reader-quote">' + formatInline(q) + '</blockquote>';
         }
+
+        // Bulleted & Numbered Lists (including nested lists!)
+        const rawLines = blk.replace(/^\n+|\n+$/g, '').split('\n').filter(l => l.trim().length > 0);
+        if (rawLines.length && rawLines.every(l => Boolean(parseListLine(l)))) {
+          return renderNestedListBlock(rawLines);
+        }
+
+        // Mixed block (e.g., intro line immediately followed by list lines without blank line)
+        if (rawLines.some(l => Boolean(parseListLine(l)))) {
+          let out = '';
+          let listBuf = [];
+          let paraBuf = [];
+          const flushPara = function () {
+            if (paraBuf.length) {
+              out += '<p>' + formatInline(paraBuf.join('\n')).replace(/\n/g, '<br>') + '</p>';
+              paraBuf = [];
+            }
+          };
+          const flushList = function () {
+            if (listBuf.length) {
+              out += renderNestedListBlock(listBuf);
+              listBuf = [];
+            }
+          };
+          rawLines.forEach(function (ln) {
+            if (parseListLine(ln)) {
+              flushPara();
+              listBuf.push(ln);
+            } else {
+              flushList();
+              paraBuf.push(ln.trim());
+            }
+          });
+          flushPara();
+          flushList();
+          return out;
+        }
+
         return '<p>' + formatInline(trimmed).replace(/\n/g, '<br>') + '</p>';
       })
       .filter(Boolean)
@@ -455,117 +875,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     SITE SETTINGS STORE: ADMIN DISPLAY NAME (USERNAME) & CUSTOM CATEGORIES
-     ======================================================================== */
-  function readLocalSiteSettings() {
-    try {
-      const raw = localStorage.getItem(SITE_SETTINGS_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const name = String(parsed.admin_display_name || CFG.ADMIN_NAME || 'Duburi Editorial').trim();
-        const cats = Array.isArray(parsed.categories) && parsed.categories.length
-          ? parsed.categories.map(c => String(c || '').trim()).filter(Boolean)
-          : DEFAULT_CATEGORIES.slice();
-        return { admin_display_name: name || 'Duburi Editorial', categories: Array.from(new Set(cats)) };
-      }
-    } catch (_) {}
-    return {
-      admin_display_name: String(CFG.ADMIN_NAME || 'Duburi Editorial').trim(),
-      categories: DEFAULT_CATEGORIES.slice()
-    };
-  }
-
-  function writeLocalSiteSettings(settings) {
-    try {
-      localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify({
-        admin_display_name: String(settings.admin_display_name || 'Duburi Editorial').trim(),
-        categories: Array.isArray(settings.categories) && settings.categories.length
-          ? Array.from(new Set(settings.categories.map(c => String(c || '').trim()).filter(Boolean)))
-          : DEFAULT_CATEGORIES.slice()
-      }));
-    } catch (_) {}
-  }
-
-  let cachedSiteSettings = readLocalSiteSettings();
-
-  function getAdminDisplayName() {
-    return cachedSiteSettings.admin_display_name || CFG.ADMIN_NAME || 'Duburi Editorial';
-  }
-
-  function getCustomCategories() {
-    return (cachedSiteSettings.categories && cachedSiteSettings.categories.length)
-      ? cachedSiteSettings.categories.slice()
-      : DEFAULT_CATEGORIES.slice();
-  }
-
-  async function syncSiteSettingsFromCloud() {
-    cachedSiteSettings = readLocalSiteSettings();
-    if (!IS_CLOUD) return cachedSiteSettings;
-    try {
-      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_settings?id=eq.default&select=*';
-      const res = await fetch(url, { headers: cloudHeaders(false) });
-      if (res.ok) {
-        const rows = await res.json();
-        if (Array.isArray(rows) && rows[0]) {
-          const row = rows[0];
-          const next = {
-            admin_display_name: String(row.admin_display_name || cachedSiteSettings.admin_display_name).trim(),
-            categories: Array.isArray(row.categories) && row.categories.length
-              ? row.categories.map(c => String(c || '').trim()).filter(Boolean)
-              : cachedSiteSettings.categories
-          };
-          cachedSiteSettings = next;
-          writeLocalSiteSettings(next);
-        }
-      }
-    } catch (_) {}
-    return cachedSiteSettings;
-  }
-
-  async function saveSiteSettings(partial) {
-    if (!isAdminLoggedIn()) throw new Error('Admin session expired. Please sign in again.');
-    const next = Object.assign({}, readLocalSiteSettings(), partial || {});
-    next.admin_display_name = String(next.admin_display_name || 'Duburi Editorial').trim().slice(0, 60);
-    if (!next.admin_display_name) throw new Error('Display name cannot be empty.');
-    next.categories = Array.from(new Set((next.categories || DEFAULT_CATEGORIES).map(c => String(c || '').trim()).filter(Boolean)));
-    if (!next.categories.length) next.categories = DEFAULT_CATEGORIES.slice();
-
-    cachedSiteSettings = next;
-    writeLocalSiteSettings(next);
-
-    if (IS_CLOUD) {
-      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/site_settings?on_conflict=id';
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: Object.assign(cloudHeaders(true), { 'Prefer': 'resolution=merge-duplicates,return=representation' }),
-        body: JSON.stringify({
-          id: 'default',
-          admin_display_name: next.admin_display_name,
-          categories: next.categories,
-          updated_at: new Date().toISOString()
-        })
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Could not sync settings to Supabase.');
-      }
-    }
-    return next;
-  }
-
-  function populateCategorySelect(selectEl, selectedVal) {
-    if (!selectEl) return;
-    const cats = getCustomCategories();
-    const sel = String(selectedVal || selectEl.value || cats[0] || 'Reflections').trim();
-    if (sel && !cats.includes(sel)) cats.push(sel);
-    selectEl.innerHTML = cats.map(c =>
-      '<option value="' + escHtml(c) + '">' + escHtml(c) + '</option>'
-    ).join('');
-    selectEl.value = sel;
-  }
-
-  /* ========================================================================
-     CONTINUE READING PROGRESS + READER PREFERENCES
+     CONTINUE READING PROGRESS + READER PREFERENCES (Light/Dark + Text Size)
      ======================================================================== */
   function getAllProgress() {
     try {
@@ -615,12 +925,128 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     try {
       const p = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') || {};
       return {
-        theme: p.theme === 'dark' ? 'dark' : 'light',
-        size: ['sm', 'md', 'lg', 'xl'].includes(p.size) ? p.size : 'md'
+        theme: ['offwhite', 'light', 'white', 'dark'].includes(p.theme) ? p.theme : 'light',
+        size: ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'].includes(p.size) ? p.size : 'md',
+        lang: (p.lang === 'bn' || p.lang === 'en') ? p.lang : ''
       };
     } catch (_) {
-      return { theme: 'light', size: 'md' };
+      return { theme: 'light', size: 'md', lang: '' };
     }
+  }
+
+  /* ========================================================================
+     v45 MANUAL BILINGUAL (EN / বাংলা) & SERIES / MULTI-PART HELPERS
+     ======================================================================== */
+  function toBnDigits(val) {
+    const map = ['০','১','২','৩','৪','৫','৬','৭','৮','৯'];
+    return String(val == null ? '' : val).replace(/[0-9]/g, function (d) { return map[Number(d)]; });
+  }
+
+  function normalizeSeriesSlug(name) {
+    const raw = String(name || '').trim().toLowerCase();
+    if (!raw) return '';
+    const ascii = raw.replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-').slice(0, 64);
+    if (ascii) return ascii;
+    // Support pure Bangla / Unicode series titles cleanly
+    return 'series-' + sha256Hex(raw).slice(0, 10);
+  }
+
+  function getPrimaryLang(w) {
+    return (w && w.primary_lang === 'bn') ? 'bn' : 'en';
+  }
+
+  function getOppositeLang(lang) {
+    return lang === 'bn' ? 'en' : 'bn';
+  }
+
+  function hasBilingualVersion(w) {
+    return Boolean(w && w.alt_body && String(w.alt_body).trim().length > 0);
+  }
+
+  function getWritingInLang(w, requestedLang) {
+    const prim = getPrimaryLang(w);
+    const hasAlt = hasBilingualVersion(w);
+    const alt = hasAlt ? ((w.alt_lang === 'en' || w.alt_lang === 'bn') ? w.alt_lang : getOppositeLang(prim)) : '';
+    const useAlt = Boolean(hasAlt && requestedLang && requestedLang === alt);
+    const activeLang = useAlt ? alt : prim;
+    return {
+      lang: activeLang,
+      primaryLang: prim,
+      altLang: alt,
+      hasAlt: hasAlt,
+      isBn: activeLang === 'bn',
+      title: (useAlt && w.alt_title && w.alt_title.trim()) ? w.alt_title.trim() : (w.title || ''),
+      excerpt: (useAlt && w.alt_excerpt && w.alt_excerpt.trim()) ? w.alt_excerpt.trim() : (w.excerpt || ''),
+      body: useAlt ? String(w.alt_body || '') : String(w.body || '')
+    };
+  }
+
+  function getSeriesInfo(writing, allWritings) {
+    if (!writing || !writing.series_name || !String(writing.series_name).trim()) return null;
+    const sName = String(writing.series_name).trim();
+    const sSlug = String(writing.series_slug || normalizeSeriesSlug(sName)).trim();
+    if (!sSlug) return null;
+
+    const pool = Array.isArray(allWritings) && allWritings.length ? allWritings : [writing];
+    const parts = pool
+      .filter(function (item) {
+        if (!item || !item.series_name) return false;
+        const itemSlug = String(item.series_slug || normalizeSeriesSlug(item.series_name)).trim();
+        return itemSlug === sSlug;
+      })
+      .slice()
+      .sort(function (a, b) {
+        const pa = Number(a.series_part) || 9999;
+        const pb = Number(b.series_part) || 9999;
+        if (pa !== pb) return pa - pb;
+        return String(a.published_at || '').localeCompare(String(b.published_at || ''));
+      });
+
+    const idx = parts.findIndex(function (p) { return p.id === writing.id; });
+    const partNumber = Number(writing.series_part) > 0 ? Number(writing.series_part) : (idx >= 0 ? idx + 1 : 1);
+    const maxDeclared = parts.reduce(function (m, p) {
+      return Math.max(m, Number(p.series_total) || 0, Number(p.series_part) || 0);
+    }, Math.max(Number(writing.series_total) || 0, partNumber));
+    const totalParts = Math.max(maxDeclared, parts.length);
+
+    return {
+      name: sName,
+      slug: sSlug,
+      partNumber: partNumber,
+      totalParts: totalParts,
+      parts: parts,
+      currentIndex: idx,
+      prevPart: idx > 0 ? parts[idx - 1] : null,
+      nextPart: (idx >= 0 && idx < parts.length - 1) ? parts[idx + 1] : null,
+      labelEn: 'Part ' + partNumber + ' of ' + totalParts,
+      labelBn: 'পর্ব ' + toBnDigits(partNumber) + ' / ' + toBnDigits(totalParts)
+    };
+  }
+
+  function getAllSeriesSummaries(writings) {
+    const map = {};
+    (writings || []).forEach(function (w) {
+      if (!w || !w.series_name || !String(w.series_name).trim()) return;
+      const name = String(w.series_name).trim();
+      const slug = String(w.series_slug || normalizeSeriesSlug(name)).trim();
+      if (!slug) return;
+      if (!map[slug]) {
+        map[slug] = { name: name, slug: slug, parts: [], declaredTotal: 0 };
+      }
+      map[slug].parts.push(w);
+      map[slug].declaredTotal = Math.max(map[slug].declaredTotal, Number(w.series_total) || 0, Number(w.series_part) || 0);
+    });
+    return Object.keys(map).map(function (slug) {
+      const entry = map[slug];
+      entry.parts.sort(function (a, b) {
+        const pa = Number(a.series_part) || 9999;
+        const pb = Number(b.series_part) || 9999;
+        if (pa !== pb) return pa - pb;
+        return String(a.published_at || '').localeCompare(String(b.published_at || ''));
+      });
+      entry.totalParts = Math.max(entry.declaredTotal, entry.parts.length);
+      return entry;
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
   }
 
   function saveReaderPrefs(prefs) {
@@ -630,18 +1056,670 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     ADMIN AUTH SESSION MANAGER (Single Authorized Admin Only)
+     v44 UNIFIED AUTH, ROLES (RBAC), USERS, COMMENTS & BOOKMARKS ENGINE
+     - Roles: 'admin' | 'moderator' (Moderator & Writer) | 'writer' | 'user'
+     - Strict Permissions:
+       * writer    -> Compose, edit, publish/unpublish writings
+       * moderator -> Everything admin does on writings & comments, view users
+                      (CANNOT change roles, CANNOT block, CANNOT remove users)
+       * admin     -> Full authority including roles, block/unblock, remove users
+       * user      -> Comment on writings, see Admin replies in Dashboard, reply
+                      back to Admin, save writings, manage own profile/password
      ======================================================================== */
+  const USERS_KEY = 'duburi_users_v44';
+  const COMMENTS_KEY = 'duburi_comments_v44';
+  const BOOKMARKS_KEY = 'duburi_bookmarks_v44';
+  const SESSION_V44_KEY = 'duburi_session_v44';
+
+  const DUBURI_MINI_LOGO =
+    '<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+      '<circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>' +
+      '<path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>' +
+    '</svg>';
+
+  const BADGES_KEY = 'duburi_badges_v49';
+  const SITE_SETTINGS_KEY = 'duburi_site_settings_v49';
+
+  const BADGE_ICONS = {
+    quill:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>',
+    feather:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+    shield:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+    compass:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>',
+    sprout:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20h10"/><path d="M10 20c5.5-2.5.8-6.4 3-10"/><path d="M9.5 9.4c1.1.8 1.8 2.2 2.3 3.7-2 .4-3.5.4-4.8-.3-1.2-.6-2.3-1.9-3-4.2 2.8-.5 4.4 0 5.5.8z"/><path d="M14.1 6a7 7 0 0 0-1.1 4c1.9-.1 3.3-.6 4.3-1.4 1-1 1.6-2.3 1.7-4.6-2.7.1-4 1-4.9 2z"/></svg>',
+    wave:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-2 5 0"/><path d="M2 16c2.5-2 5-2 7.5 0s5 2 7.5 0 3.5-2 5 0"/></svg>',
+    pearl:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M9.5 9.5a3.5 3.5 0 0 1 4-1"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>',
+    lantern:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h6l2 5-2 7H9l-2-7 2-5z"/><path d="M10 3h4"/><path d="M9 21h6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+    book:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg>',
+    star:      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>',
+    crown:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 2-10 4.5 4L12 5l2.5 7L19 8l2 10z"/><line x1="3" y1="21" x2="21" y2="21"/></svg>',
+    spark:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>',
+    award:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="5.5"/><path d="M8.5 13.5 7 22l5-2.6L17 22l-1.5-8.5"/></svg>',
+    heart:     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'
+  };
+
+  const BADGE_ICON_LABELS = {
+    quill: 'Author Quill',
+    feather: 'Writer Pen',
+    shield: 'Moderator Shield',
+    compass: 'Discovering Compass',
+    sprout: 'Growing Sprout',
+    wave: 'Ocean Depth',
+    pearl: 'Wisdom Pearl',
+    lantern: 'Lantern Guide',
+    book: 'Student Book',
+    star: 'Star Honor',
+    crown: 'Crown',
+    spark: 'Milestone Spark',
+    award: 'Award Ribbon',
+    heart: 'Sincere Heart'
+  };
+
+  const BADGE_COLORS = [
+    { id: 'ocean',   label: 'Deep Ocean' },
+    { id: 'coral',   label: 'Burnt Coral' },
+    { id: 'emerald', label: 'Emerald' },
+    { id: 'gold',    label: 'Warm Gold' },
+    { id: 'indigo',  label: 'Indigo' },
+    { id: 'plum',    label: 'Royal Plum' },
+    { id: 'slate',   label: 'Calm Slate' }
+  ];
+
+  const CORE_BADGE_IDS = new Set(['b-author', 'b-writer', 'b-moderator', 'b-student']);
+  const DEFAULT_BADGES = [
+    { id: 'b-author',      name: 'Author',             short: 'Author',       icon: 'quill',   color: 'ocean',   scope: 'writer',    is_system: true },
+    { id: 'b-writer',      name: 'Writer',             short: 'Writer',       icon: 'feather', color: 'coral',   scope: 'writer',    is_system: true },
+    { id: 'b-moderator',   name: 'Moderator',          short: 'Moderator',    icon: 'shield',  color: 'indigo',  scope: 'moderator', is_system: true },
+    { id: 'b-student',     name: 'Student',            short: 'Student',      icon: 'book',    color: 'emerald', scope: 'student',   is_system: true },
+    { id: 'b-discovering', name: 'Discovering Level',  short: 'Discovering',  icon: 'compass', color: 'ocean',   scope: 'student',   is_system: false },
+    { id: 'b-seeker',      name: 'Depth Seeker',       short: 'Depth Seeker', icon: 'pearl',   color: 'gold',    scope: 'student',   is_system: false },
+    { id: 'b-lantern',     name: 'Lantern Bearer',     short: 'Lantern',      icon: 'lantern', color: 'plum',    scope: 'all',       is_system: false }
+  ];
+
+  function readBadges() {
+    try {
+      const raw = localStorage.getItem(BADGES_KEY);
+      if (!raw) {
+        const seeded = DEFAULT_BADGES.map(b => Object.assign({}, b));
+        localStorage.setItem(BADGES_KEY, JSON.stringify(seeded));
+        return seeded;
+      }
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length) {
+        let changed = false;
+        // Only ensure the 4 core role badges stay present; allow Admin to permanently delete all other badges!
+        arr.forEach(function (b) {
+          if (b && !CORE_BADGE_IDS.has(b.id) && b.is_system) {
+            b.is_system = false;
+            changed = true;
+          }
+        });
+        DEFAULT_BADGES.filter(d => CORE_BADGE_IDS.has(d.id)).forEach(function (def) {
+          if (!arr.some(x => x && x.id === def.id)) {
+            arr.push(Object.assign({}, def));
+            changed = true;
+          }
+        });
+        if (changed) localStorage.setItem(BADGES_KEY, JSON.stringify(arr));
+        return arr;
+      }
+    } catch (_) {}
+    const fb = DEFAULT_BADGES.map(b => Object.assign({}, b));
+    localStorage.setItem(BADGES_KEY, JSON.stringify(fb));
+    return fb;
+  }
+
+  function writeBadges(list) {
+    localStorage.setItem(BADGES_KEY, JSON.stringify(list));
+  }
+
+  function createCustomBadge(data) {
+    const sess = getSession();
+    if (!sess || !canManageUsers(sess.role)) {
+      throw new Error('Only Admin can create custom badges.');
+    }
+    const name = String(data.name || '').trim();
+    const shortLabel = String(data.short || name).trim().slice(0, 22);
+    if (name.length < 2) throw new Error('Please enter a badge name (at least 2 characters).');
+    const icon = BADGE_ICONS[data.icon] ? data.icon : 'compass';
+    const color = BADGE_COLORS.some(c => c.id === data.color) ? data.color : 'ocean';
+    const scope = ['all', 'student', 'writer', 'moderator'].includes(data.scope) ? data.scope : 'all';
+
+    const list = readBadges();
+    const badge = {
+      id: 'b-custom-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5),
+      name: name,
+      short: shortLabel || name.slice(0, 18),
+      icon: icon,
+      color: color,
+      scope: scope,
+      is_system: false
+    };
+    list.push(badge);
+    writeBadges(list);
+    return badge;
+  }
+
+  function deleteCustomBadge(badgeId) {
+    const sess = getSession();
+    if (!sess || !canManageUsers(sess.role)) {
+      throw new Error('Only Admin can delete custom badges.');
+    }
+    const list = readBadges();
+    const target = list.find(b => b.id === badgeId);
+    if (!target) return true;
+    if (CORE_BADGE_IDS.has(target.id)) throw new Error('Core role badges (Author, Writer, Moderator, Student) cannot be deleted.');
+    writeBadges(list.filter(b => b.id !== badgeId));
+    // Clean up deleted badge ID from all users
+    const users = readLocalUsers();
+    let changed = false;
+    users.forEach(function (u) {
+      if (Array.isArray(u.badges) && u.badges.includes(badgeId)) {
+        u.badges = u.badges.filter(id => id !== badgeId);
+        changed = true;
+      }
+    });
+    if (changed) writeLocalUsers(users);
+    notifyNavSync();
+    return true;
+  }
+
+  function defaultBadgesForRole(role) {
+    if (role === 'admin') return ['b-author'];
+    if (role === 'writer') return ['b-writer', 'b-author'];
+    if (role === 'moderator') return ['b-moderator'];
+    return ['b-student'];
+  }
+
+  function syncRoleBadgesOnList(existingBadges, newRole) {
+    const base = Array.isArray(existingBadges) ? existingBadges.slice() : [];
+    const cleaned = base.filter(id => id !== 'b-writer' && id !== 'b-author' && id !== 'b-moderator');
+    if (newRole === 'admin') {
+      if (!cleaned.includes('b-author')) cleaned.unshift('b-author');
+    } else if (newRole === 'writer') {
+      if (!cleaned.includes('b-author')) cleaned.unshift('b-author');
+      if (!cleaned.includes('b-writer')) cleaned.unshift('b-writer');
+    } else if (newRole === 'moderator') {
+      if (!cleaned.includes('b-moderator')) cleaned.unshift('b-moderator');
+    } else {
+      if (!cleaned.includes('b-student')) cleaned.unshift('b-student');
+    }
+    return Array.from(new Set(cleaned));
+  }
+
+  function getUserBadges(userOrId) {
+    const catalog = readBadges();
+    let badgeIds = [];
+    if (userOrId && typeof userOrId === 'object') {
+      if (Array.isArray(userOrId.badges)) {
+        badgeIds = userOrId.badges;
+      } else {
+        const users = readLocalUsers();
+        const found = users.find(x => (userOrId.id && x.id === userOrId.id) || (userOrId.email && x.email.toLowerCase() === String(userOrId.email).toLowerCase()));
+        badgeIds = found && Array.isArray(found.badges) ? found.badges : defaultBadgesForRole(userOrId.role);
+      }
+    } else if (typeof userOrId === 'string') {
+      const users = readLocalUsers();
+      const found = users.find(x => x.id === userOrId || x.email.toLowerCase() === userOrId.toLowerCase());
+      badgeIds = found && Array.isArray(found.badges) ? found.badges : [];
+    }
+    return badgeIds
+      .map(id => catalog.find(b => b.id === id))
+      .filter(Boolean);
+  }
+
+  function renderBadgePillHtml(badge, opts) {
+    if (!badge) return '';
+    const size = opts && opts.size === 'sm' ? ' duburi-badge--sm' : '';
+    const useFull = Boolean(opts && opts.full);
+    const ic = BADGE_ICONS[badge.icon] || BADGE_ICONS.compass;
+    const label = useFull ? (badge.name || badge.short) : (badge.short || badge.name);
+    return (
+      '<span class="duburi-badge duburi-badge--' + escHtml(badge.color || 'ocean') + size + '" title="' + escHtml(badge.name) + '">' +
+        '<span class="duburi-badge__ic" aria-hidden="true">' + ic + '</span>' +
+        '<span class="duburi-badge__txt">' + escHtml(label) + '</span>' +
+      '</span>'
+    );
+  }
+
+  function renderUserBadgesHtml(userOrId, opts) {
+    const badges = getUserBadges(userOrId);
+    if (!badges.length) return '';
+    const limit = (opts && opts.max) ? opts.max : badges.length;
+    return badges.slice(0, limit).map(b => renderBadgePillHtml(b, opts)).join('');
+  }
+
+  async function toggleUserBadge(targetId, badgeId) {
+    const sess = getSession();
+    if (!sess || !canManageUsers(sess.role)) {
+      throw new Error('Only Admin can assign or remove badges.');
+    }
+    const users = readLocalUsers();
+    const u = users.find(x => x.id === targetId);
+    if (!u) throw new Error('User not found.');
+    if (!Array.isArray(u.badges)) u.badges = defaultBadgesForRole(u.role);
+    const has = u.badges.includes(badgeId);
+    if (has) {
+      u.badges = u.badges.filter(id => id !== badgeId);
+    } else {
+      u.badges.push(badgeId);
+    }
+    writeLocalUsers(users);
+    notifyNavSync();
+    return !has;
+  }
+
+  function resolveWritingAuthor(w) {
+    const users = readLocalUsers();
+    let user = null;
+    if (w && w.author_id) {
+      user = users.find(u => u.id === w.author_id) || null;
+    }
+    if (!user && w && w.author_email) {
+      user = users.find(u => u.email.toLowerCase() === String(w.author_email).toLowerCase()) || null;
+    }
+    if (!user) {
+      const adminEmail = String(CFG.ADMIN_EMAIL || 'admin@duburi.org').trim().toLowerCase();
+      user = users.find(u => u.role === 'admin' || u.email.toLowerCase() === adminEmail) || users[0] || null;
+    }
+    const name = (user && user.name) || (w && w.author_name) || CFG.ADMIN_NAME || 'Duburi';
+    const role = (user && user.role) || 'admin';
+    const badges = user ? getUserBadges(user) : getUserBadges({ role: 'admin', badges: ['b-author'] });
+    return {
+      id: user ? user.id : 'u-admin-primary',
+      name: name,
+      role: role,
+      isAdmin: role === 'admin',
+      badges: badges
+    };
+  }
+
+  function readSiteSettings() {
+    try {
+      const raw = localStorage.getItem(SITE_SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) || {};
+        const clamp0 = (v, fb) => {
+          const n = parseInt(v, 10);
+          return (Number.isFinite(n) && n >= 0 && n <= 12) ? n : fb;
+        };
+        const legacy = parseInt(parsed.homeFeaturedLimit, 10);
+        const legOk = Number.isFinite(legacy) && legacy >= 0 && legacy <= 12;
+        return {
+          homeFeaturedDesktop: clamp0(parsed.homeFeaturedDesktop, legOk ? legacy : 3),
+          homeFeaturedMobile: clamp0(parsed.homeFeaturedMobile, legOk ? Math.min(legacy, 2) : 2),
+          homeFeaturedBooksDesktop: clamp0(parsed.homeFeaturedBooksDesktop, 3),
+          homeFeaturedBooksMobile: clamp0(parsed.homeFeaturedBooksMobile, 2)
+        };
+      }
+    } catch (_) {}
+    return { homeFeaturedDesktop: 3, homeFeaturedMobile: 2, homeFeaturedBooksDesktop: 3, homeFeaturedBooksMobile: 2 };
+  }
+
+  function saveSiteSettings(next) {
+    const current = readSiteSettings();
+    const merged = Object.assign({}, current, next || {});
+    const clamp0 = (v, fb) => {
+      const n = parseInt(v, 10);
+      return (Number.isFinite(n) && n >= 0 && n <= 12) ? n : fb;
+    };
+    merged.homeFeaturedDesktop = clamp0(merged.homeFeaturedDesktop, 3);
+    merged.homeFeaturedMobile = clamp0(merged.homeFeaturedMobile, 2);
+    merged.homeFeaturedBooksDesktop = clamp0(merged.homeFeaturedBooksDesktop, 3);
+    merged.homeFeaturedBooksMobile = clamp0(merged.homeFeaturedBooksMobile, 2);
+    localStorage.setItem(SITE_SETTINGS_KEY, JSON.stringify(merged));
+    return merged;
+  }
+
+  function getRoleLabel(role) {
+    if (role === 'admin') return 'Admin';
+    if (role === 'moderator') return 'Moderator';
+    if (role === 'writer') return 'Writer';
+    return 'Student';
+  }
+
+  function hasStudioAccess(role) {
+    return role === 'admin' || role === 'moderator' || role === 'writer';
+  }
+
+  function canWrite(role) {
+    return role === 'admin' || role === 'writer';
+  }
+
+  function canManageComments(role) {
+    return role === 'admin' || role === 'moderator';
+  }
+
+  function canDeleteWritings(role) {
+    return role === 'admin';
+  }
+
+  function canViewUsers(role) {
+    return role === 'admin' || role === 'moderator';
+  }
+
+  function canManageUsers(role) {
+    return role === 'admin';
+  }
+
+  function formatDateTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return formatDate(iso);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    } catch (_) {
+      return iso;
+    }
+  }
+
+  function getInitial(name) {
+    const s = String(name || 'D').trim();
+    return (s.charAt(0) || 'D').toUpperCase();
+  }
+
+  function notifyNavSync() {
+    if (typeof window.duburiSyncAccountNav === 'function') {
+      window.duburiSyncAccountNav();
+    }
+  }
+
+  function getSafeRedirect() {
+    const params = new URLSearchParams(window.location.search);
+    const r = params.get('redirect') || '';
+    if (!r) return '';
+    // Strictly allow relative internal .html pages only (blocks open redirects)
+    if (/^[a-z0-9_-]+\.html(\?[a-zA-Z0-9_=&%+-]*)?(#[a-zA-Z0-9_-]+)?$/.test(r)) {
+      return r;
+    }
+    return '';
+  }
+
+  /* ---- LOCAL USERS STORE (with clean sample members for instant preview) ---- */
+  function seedLocalUsers() {
+    const adminEmail = String(CFG.ADMIN_EMAIL || 'admin@duburi.org').trim().toLowerCase();
+    return [
+      {
+        id: 'u-admin-primary',
+        email: adminEmail,
+        name: CFG.ADMIN_NAME || 'Duburi',
+        bio: 'Founder & Author at Duburi.',
+        role: 'admin',
+        badges: ['b-author'],
+        is_blocked: false,
+        password_hash: CFG.ADMIN_PASSWORD_HASH,
+        created_at: '2026-10-01T08:00:00.000Z'
+      },
+      {
+        id: 'u-member-tariq',
+        email: 'tariq@duburi-demo.org',
+        name: 'Tariq Hasan',
+        bio: 'Student of Tazkiyah and daily reflections.',
+        role: 'user',
+        badges: ['b-student', 'b-discovering'],
+        is_blocked: false,
+        password_hash: sha256Hex('tariq@duburi-demo.org::member123'),
+        created_at: '2026-11-18T11:30:00.000Z'
+      },
+      {
+        id: 'u-member-amina',
+        email: 'amina@duburi-demo.org',
+        name: 'Amina Rahman',
+        bio: 'Reader from Dhaka.',
+        role: 'user',
+        badges: ['b-student'],
+        is_blocked: false,
+        password_hash: sha256Hex('amina@duburi-demo.org::member123'),
+        created_at: '2026-11-24T14:15:00.000Z'
+      }
+    ];
+  }
+
+  function readLocalUsers() {
+    try {
+      const raw = localStorage.getItem(USERS_KEY);
+      if (!raw) {
+        const seeded = seedLocalUsers();
+        localStorage.setItem(USERS_KEY, JSON.stringify(seeded));
+        return seeded;
+      }
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr) && arr.length) {
+        // Ensure primary admin record stays synced with CFG.ADMIN_EMAIL & repairs empty hash
+        const adminEmail = String(CFG.ADMIN_EMAIL || 'admin@duburi.org').trim().toLowerCase();
+        const adminRec = arr.find(u => u && u.email && u.email.toLowerCase() === adminEmail);
+        if (!adminRec) {
+          arr.unshift(seedLocalUsers()[0]);
+          localStorage.setItem(USERS_KEY, JSON.stringify(arr));
+        } else if (!adminRec.password_hash && CFG.ADMIN_PASSWORD_HASH) {
+          adminRec.password_hash = CFG.ADMIN_PASSWORD_HASH;
+          localStorage.setItem(USERS_KEY, JSON.stringify(arr));
+        }
+        let bChanged = false;
+        arr.forEach(function (u) {
+          if (u && !Array.isArray(u.badges)) {
+            u.badges = defaultBadgesForRole(u.role);
+            bChanged = true;
+          }
+        });
+        if (!localStorage.getItem('duburi_v63_name_migrated')) {
+          arr.forEach(function (u) {
+            if (u && u.role === 'admin' && u.name === 'Duburi Editorial') {
+              u.name = 'Duburi';
+              bChanged = true;
+            }
+          });
+          try {
+            const sRaw = localStorage.getItem(SESSION_V44_KEY);
+            if (sRaw) {
+              const sObj = JSON.parse(sRaw);
+              if (sObj && sObj.role === 'admin' && sObj.name === 'Duburi Editorial') {
+                sObj.name = 'Duburi';
+                localStorage.setItem(SESSION_V44_KEY, JSON.stringify(sObj));
+              }
+            }
+          } catch (_) {}
+          localStorage.setItem('duburi_v63_name_migrated', '1');
+        }
+        if (bChanged) localStorage.setItem(USERS_KEY, JSON.stringify(arr));
+        return arr;
+      }
+    } catch (_) {}
+    const fallback = seedLocalUsers();
+    localStorage.setItem(USERS_KEY, JSON.stringify(fallback));
+    return fallback;
+  }
+
+  function writeLocalUsers(users) {
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+  }
+
+  /* ---- LOCAL COMMENTS STORE (with realistic sample thread + pending comment) ---- */
+  function seedLocalComments() {
+    const adminEmail = String(CFG.ADMIN_EMAIL || 'admin@duburi.org').trim().toLowerCase();
+    return [
+      {
+        id: 'c-seed-root-1',
+        writing_id: 'w-surface-to-depth-01',
+        writing_slug: 'from-the-surface-to-the-depth-why-the-heart-tires',
+        writing_title: 'From the Surface to the Depth: Why the Heart Tires Before the Body',
+        parent_id: null,
+        root_id: 'c-seed-root-1',
+        user_id: 'u-member-tariq',
+        author_name: 'Tariq Hasan',
+        author_email: 'tariq@duburi-demo.org',
+        author_role: 'user',
+        body: 'SubhanAllah, the point about slowing down just one daily prayer really resonated with me. I have been rushing through Maghrib for months without noticing how scattered my heart became.',
+        is_read_by_user: true,
+        is_read_by_admin: true,
+        created_at: '2026-11-30T09:15:00.000Z'
+      },
+      {
+        id: 'c-seed-rep-1',
+        writing_id: 'w-surface-to-depth-01',
+        writing_slug: 'from-the-surface-to-the-depth-why-the-heart-tires',
+        writing_title: 'From the Surface to the Depth: Why the Heart Tires Before the Body',
+        parent_id: 'c-seed-root-1',
+        root_id: 'c-seed-root-1',
+        user_id: 'u-admin-primary',
+        author_name: CFG.ADMIN_NAME || 'Duburi',
+        author_email: adminEmail,
+        author_role: 'admin',
+        body: 'Wa iyyakum, Tariq. Guarding even one unhurried prayer each evening quietly anchors the rest of the day. May Allah place deep sakinah in your Maghrib and beyond.',
+        is_read_by_user: false,
+        is_read_by_admin: true,
+        created_at: '2026-11-30T11:40:00.000Z'
+      },
+      {
+        id: 'c-seed-root-2',
+        writing_id: 'w-lantern-keeper-story-01',
+        writing_slug: 'the-quiet-lantern-before-fajr',
+        writing_title: 'The Quiet Lantern Before Fajr',
+        parent_id: null,
+        root_id: 'c-seed-root-2',
+        user_id: 'u-member-amina',
+        author_name: 'Amina Rahman',
+        author_email: 'amina@duburi-demo.org',
+        author_role: 'user',
+        body: 'The metaphor of hidden stitching inside the book spine stayed with me all afternoon. JazakAllahu khayran for writing stories that heal instead of rushing.',
+        is_read_by_user: true,
+        is_read_by_admin: false,
+        created_at: '2026-11-30T15:20:00.000Z'
+      }
+    ];
+  }
+
+  function readLocalComments() {
+    try {
+      const raw = localStorage.getItem(COMMENTS_KEY);
+      if (!raw) {
+        const seeded = seedLocalComments();
+        localStorage.setItem(COMMENTS_KEY, JSON.stringify(seeded));
+        return seeded;
+      }
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) {
+        // Safe one-time v45 hydration: never overwrites user edits or custom posts
+        if (!localStorage.getItem('duburi_v45_hydrated')) {
+          let changed = false;
+          const byId = {};
+          arr.forEach(function (item) { if (item && item.id) byId[item.id] = item; });
+          SEED_WRITINGS.forEach(function (seed) {
+            const existing = byId[seed.id];
+            if (!existing) {
+              if (seed.id === 'w-qalban-shaakirah-02') {
+                arr.push(Object.assign({}, seed, { inline_images: Object.assign({}, seed.inline_images || {}) }));
+                changed = true;
+              }
+            } else {
+              if (!existing.primary_lang) { existing.primary_lang = seed.primary_lang || 'en'; changed = true; }
+              if (!existing.alt_body && seed.alt_body) {
+                existing.alt_lang = seed.alt_lang;
+                existing.alt_title = seed.alt_title;
+                existing.alt_excerpt = seed.alt_excerpt;
+                existing.alt_body = seed.alt_body;
+                changed = true;
+              }
+              if (!existing.series_name && seed.series_name) {
+                existing.series_name = seed.series_name;
+                existing.series_slug = seed.series_slug;
+                existing.series_part = seed.series_part;
+                existing.series_total = seed.series_total;
+                changed = true;
+              }
+            }
+          });
+          if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+          localStorage.setItem('duburi_v45_hydrated', '1');
+        }
+        return arr;
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  function writeLocalComments(list) {
+    localStorage.setItem(COMMENTS_KEY, JSON.stringify(list));
+  }
+
+  /* ---- LOCAL BOOKMARKS STORE ---- */
+  function readLocalBookmarks() {
+    try {
+      const raw = localStorage.getItem(BOOKMARKS_KEY);
+      if (!raw) return {};
+      return JSON.parse(raw) || {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function writeLocalBookmarks(map) {
+    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(map));
+  }
+
+  /* ---- UNIFIED SESSION MANAGER ---- */
+  function saveSession(sess) {
+    localStorage.setItem(SESSION_V44_KEY, JSON.stringify(sess));
+    if (hasStudioAccess(sess.role)) {
+      localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+    } else {
+      localStorage.removeItem(SESSION_KEY);
+    }
+    notifyNavSync();
+  }
+
+  function signOut() {
+    localStorage.removeItem(SESSION_V44_KEY);
+    localStorage.removeItem(SESSION_KEY);
+    notifyNavSync();
+  }
+
   function getSession() {
     try {
-      const raw = localStorage.getItem(SESSION_KEY);
+      let raw = localStorage.getItem(SESSION_V44_KEY);
+      if (!raw) {
+        // Seamless migration from v43 admin session
+        const leg = localStorage.getItem(SESSION_KEY);
+        if (leg) {
+          const ls = JSON.parse(leg);
+          if (ls && ls.email && (!ls.expiresAt || Date.now() <= ls.expiresAt)) {
+            const adminEmail = String(CFG.ADMIN_EMAIL || 'admin@duburi.org').trim().toLowerCase();
+            if (ls.email.toLowerCase() === adminEmail) {
+              const migrated = {
+                mode: ls.mode || (IS_CLOUD ? 'cloud' : 'local'),
+                id: 'u-admin-primary',
+                email: ls.email.toLowerCase(),
+                name: CFG.ADMIN_NAME || 'Duburi',
+                role: 'admin',
+                token: ls.token || 'local-admin-session',
+                expiresAt: ls.expiresAt || (Date.now() + 1000 * 60 * 60 * 24 * 7)
+              };
+              localStorage.setItem(SESSION_V44_KEY, JSON.stringify(migrated));
+              raw = JSON.stringify(migrated);
+            }
+          }
+        }
+      }
       if (!raw) return null;
       const s = JSON.parse(raw);
       if (!s || !s.email) return null;
-      if (s.email.toLowerCase() !== String(CFG.ADMIN_EMAIL).toLowerCase()) return null;
       if (s.expiresAt && Date.now() > s.expiresAt) {
-        localStorage.removeItem(SESSION_KEY);
+        signOut();
         return null;
+      }
+      // In local mode, always refresh role & enforce block/removal live
+      if (s.mode !== 'cloud') {
+        const users = readLocalUsers();
+        const u = users.find(x => x.email.toLowerCase() === s.email.toLowerCase());
+        if (!u || u.is_blocked) {
+          signOut();
+          return null;
+        }
+        s.id = u.id;
+        s.name = u.name;
+        s.bio = u.bio || '';
+        s.role = u.role;
+        s.created_at = u.created_at;
       }
       return s;
     } catch (_) {
@@ -649,24 +1727,53 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
   }
 
-  function isAdminLoggedIn() {
+  function isLoggedIn() {
     return Boolean(getSession());
   }
 
-  function signOut() {
-    localStorage.removeItem(SESSION_KEY);
+  function isAdminLoggedIn() {
+    const s = getSession();
+    return Boolean(s && hasStudioAccess(s.role));
+  }
+
+  async function refreshCloudSessionProfile(sess) {
+    if (!IS_CLOUD || !sess || !sess.token) return sess;
+    try {
+      const res = await fetch(
+        CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/profiles?id=eq.' + encodeURIComponent(sess.id) + '&select=*',
+        {
+          headers: {
+            'apikey': CFG.SUPABASE_ANON_KEY,
+            'Authorization': 'Bearer ' + sess.token
+          }
+        }
+      );
+      if (!res.ok) return sess;
+      const rows = await res.json();
+      const prof = Array.isArray(rows) && rows[0] ? rows[0] : null;
+      if (prof) {
+        if (prof.is_blocked) {
+          signOut();
+          throw new Error('Your account has been suspended by an administrator.');
+        }
+        sess.name = prof.name || sess.name;
+        sess.bio = prof.bio || '';
+        sess.role = prof.role || 'user';
+        sess.created_at = prof.created_at || sess.created_at;
+        saveSession(sess);
+      }
+    } catch (err) {
+      if (err && /suspended/i.test(err.message)) throw err;
+    }
+    return sess;
   }
 
   async function signIn(emailInput, passwordInput) {
     const email = String(emailInput || '').trim().toLowerCase();
     const pass = String(passwordInput || '');
-    const allowed = String(CFG.ADMIN_EMAIL || '').trim().toLowerCase();
 
     if (!email || !pass) {
-      throw new Error('Please enter both your admin email and password.');
-    }
-    if (email !== allowed) {
-      throw new Error('Access denied. This portal is restricted to Duburi administrators and staff only.');
+      throw new Error('Please enter both your email address and password.');
     }
 
     if (IS_CLOUD) {
@@ -679,85 +1786,67 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         body: JSON.stringify({ email: email, password: pass })
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.access_token) {
-        throw new Error(data.error_description || data.msg || 'Invalid admin email or password.');
+      if (!res.ok || !data.access_token || !data.user) {
+        throw new Error(data.error_description || data.msg || 'Invalid email or password.');
       }
-      const sess = {
+      const isPrimaryAdmin = email === String(CFG.ADMIN_EMAIL || '').trim().toLowerCase();
+      let sess = {
         mode: 'cloud',
+        id: data.user.id,
         email: email,
+        name: (data.user.user_metadata && data.user.user_metadata.name) || (isPrimaryAdmin ? (CFG.ADMIN_NAME || 'Duburi') : email.split('@')[0]),
+        bio: '',
+        role: isPrimaryAdmin ? 'admin' : 'user',
         token: data.access_token,
+        created_at: data.user.created_at || new Date().toISOString(),
         expiresAt: Date.now() + (Number(data.expires_in || 3600) * 1000) - 60000
       };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+      saveSession(sess);
+      sess = await refreshCloudSessionProfile(sess);
       return sess;
     }
 
+    // Local Preview Mode: check unified users directory (includes Admin, Moderators, Writers, Members)
+    const users = readLocalUsers();
+    const user = users.find(u => u.email.toLowerCase() === email);
+    if (!user) {
+      throw new Error('No account found for this email. Please check your email or create an account.');
+    }
+    if (user.is_blocked) {
+      throw new Error('This account has been blocked by an administrator and cannot sign in.');
+    }
     const computed = sha256Hex(email + '::' + pass);
-    if (computed !== CFG.ADMIN_PASSWORD_HASH) {
-      throw new Error('Incorrect admin password. Please verify and try again.');
+    if (computed !== user.password_hash) {
+      throw new Error('Incorrect password. Please verify and try again.');
     }
     const sess = {
       mode: 'local',
-      email: email,
-      token: 'local-admin-session',
-      expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 7
+      id: user.id,
+      email: user.email.toLowerCase(),
+      name: user.name,
+      bio: user.bio || '',
+      role: user.role,
+      created_at: user.created_at,
+      token: 'local-session-' + user.id,
+      expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
     };
-    localStorage.setItem(SESSION_KEY, JSON.stringify(sess));
+    saveSession(sess);
     return sess;
   }
 
-  /* ========================================================================
-     READER / USER AUTH SYSTEM (Comment-Only Accounts — Strictly Separate from Admin)
-     ======================================================================== */
-  function readLocalMembers() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(MEMBERS_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function writeLocalMembers(arr) {
-    try {
-      localStorage.setItem(MEMBERS_KEY, JSON.stringify(arr));
-    } catch (_) {}
-  }
-
-  function getMemberSession() {
-    try {
-      const raw = localStorage.getItem(MEMBER_SESSION_KEY);
-      if (!raw) return null;
-      const s = JSON.parse(raw);
-      if (!s || !s.email || !s.name) return null;
-      if (s.email.toLowerCase() === String(CFG.ADMIN_EMAIL).toLowerCase()) {
-        localStorage.removeItem(MEMBER_SESSION_KEY);
-        return null;
-      }
-      if (s.expiresAt && Date.now() > s.expiresAt) {
-        localStorage.removeItem(MEMBER_SESSION_KEY);
-        return null;
-      }
-      return s;
-    } catch (_) {
-      return null;
-    }
-  }
-
-  function memberSignOut() {
-    localStorage.removeItem(MEMBER_SESSION_KEY);
-  }
-
-  async function memberSignUp(nameInput, emailInput, passwordInput) {
-    const name = String(nameInput || '').trim().slice(0, 50);
+  async function signUp(nameInput, emailInput, passwordInput) {
+    const name = String(nameInput || '').trim();
     const email = String(emailInput || '').trim().toLowerCase();
     const pass = String(passwordInput || '');
-    const adminEmail = String(CFG.ADMIN_EMAIL || '').trim().toLowerCase();
 
-    if (!name || name.length < 2) throw new Error('Please enter your name (at least 2 characters).');
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Please enter a valid email address.');
-    if (email === adminEmail) throw new Error('This email is reserved for Duburi Editorial.');
-    if (!pass || pass.length < 6) throw new Error('Please choose a password with at least 6 characters.');
+    if (name.length < 2) throw new Error('Please enter your full name (at least 2 characters).');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Please enter a valid email address.');
+    if (pass.length < 6) throw new Error('Password must be at least 6 characters long.');
+
+    const adminEmail = String(CFG.ADMIN_EMAIL || 'admin@duburi.org').trim().toLowerCase();
+    if (email === adminEmail) {
+      throw new Error('This email is reserved for the Duburi administrator. Please sign in instead.');
+    }
 
     if (IS_CLOUD) {
       const res = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/signup', {
@@ -769,124 +1858,653 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         body: JSON.stringify({
           email: email,
           password: pass,
-          data: { full_name: name }
+          data: { name: name }
         })
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data.msg || data.error_description || data.message || 'Could not create reader account.');
+        throw new Error(data.msg || data.error_description || 'Could not create account.');
       }
       if (!data.access_token) {
-        throw new Error('Account created! Please check your email to confirm, then sign in to comment.');
+        return { pendingConfirmation: true, email: email };
       }
       const sess = {
         mode: 'cloud',
+        id: data.user.id,
         email: email,
         name: name,
+        bio: '',
+        role: 'user',
         token: data.access_token,
+        created_at: new Date().toISOString(),
         expiresAt: Date.now() + (Number(data.expires_in || 3600) * 1000) - 60000
       };
-      localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(sess));
+      saveSession(sess);
       return sess;
     }
 
-    const members = readLocalMembers();
-    if (members.some(m => m.email === email)) {
+    const users = readLocalUsers();
+    if (users.some(u => u.email.toLowerCase() === email)) {
       throw new Error('An account with this email already exists. Please sign in instead.');
     }
-    const hash = sha256Hex('member::' + email + '::' + pass);
-    members.push({ email: email, name: name, hash: hash, created_at: new Date().toISOString() });
-    writeLocalMembers(members);
+    const newUser = {
+      id: 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      email: email,
+      name: name,
+      bio: '',
+      role: 'user',
+      badges: ['b-student'],
+      is_blocked: false,
+      password_hash: sha256Hex(email + '::' + pass),
+      created_at: new Date().toISOString()
+    };
+    users.push(newUser);
+    writeLocalUsers(users);
 
     const sess = {
       mode: 'local',
-      email: email,
-      name: name,
-      token: 'local-member-session',
+      id: newUser.id,
+      email: newUser.email,
+      name: newUser.name,
+      bio: '',
+      role: 'user',
+      created_at: newUser.created_at,
+      token: 'local-session-' + newUser.id,
       expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
     };
-    localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(sess));
+    saveSession(sess);
     return sess;
   }
 
-  async function memberSignIn(emailInput, passwordInput) {
-    const email = String(emailInput || '').trim().toLowerCase();
-    const pass = String(passwordInput || '');
-    const adminEmail = String(CFG.ADMIN_EMAIL || '').trim().toLowerCase();
+  async function updateOwnProfile(newName, newBio) {
+    const sess = getSession();
+    if (!sess) throw new Error('Please sign in first.');
+    const name = String(newName || '').trim();
+    const bio = String(newBio || '').trim().slice(0, 160);
+    if (name.length < 2) throw new Error('Display name must be at least 2 characters.');
 
-    if (!email || !pass) throw new Error('Please enter your email and password.');
-    if (email === adminEmail) {
-      throw new Error('Admin accounts sign in through the Admin Editorial Studio.');
+    if (IS_CLOUD) {
+      const res = await fetch(
+        CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/profiles?id=eq.' + encodeURIComponent(sess.id),
+        {
+          method: 'PATCH',
+          headers: Object.assign(cloudHeaders(true), { 'Prefer': 'return=representation' }),
+          body: JSON.stringify({ name: name, bio: bio })
+        }
+      );
+      if (!res.ok) throw new Error('Could not update profile.');
+      sess.name = name;
+      sess.bio = bio;
+      saveSession(sess);
+      return sess;
+    }
+
+    const users = readLocalUsers();
+    const u = users.find(x => x.id === sess.id);
+    if (!u) throw new Error('Account not found.');
+    u.name = name;
+    u.bio = bio;
+    writeLocalUsers(users);
+
+    // Sync updated display name to local comments by this user
+    const comments = readLocalComments();
+    let changed = false;
+    comments.forEach(c => {
+      if (c.user_id === sess.id) { c.author_name = name; changed = true; }
+    });
+    if (changed) writeLocalComments(comments);
+
+    sess.name = name;
+    sess.bio = bio;
+    saveSession(sess);
+    return sess;
+  }
+
+  async function updateOwnPassword(curPw, newPw) {
+    const sess = getSession();
+    if (!sess) throw new Error('Please sign in first.');
+    if (!newPw || newPw.length < 6) throw new Error('New password must be at least 6 characters.');
+
+    if (IS_CLOUD) {
+      const res = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/user', {
+        method: 'PUT',
+        headers: cloudHeaders(true),
+        body: JSON.stringify({ password: newPw })
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.msg || d.error_description || 'Could not update password.');
+      }
+      return true;
+    }
+
+    const users = readLocalUsers();
+    const u = users.find(x => x.id === sess.id);
+    if (!u) throw new Error('Account not found.');
+    if (sha256Hex(u.email.toLowerCase() + '::' + curPw) !== u.password_hash) {
+      throw new Error('Current password is incorrect.');
+    }
+    u.password_hash = sha256Hex(u.email.toLowerCase() + '::' + newPw);
+    writeLocalUsers(users);
+    return true;
+  }
+
+  /* ---- USER MANAGEMENT (ADMIN FULL CONTROL / MODERATOR VIEW-ONLY) ---- */
+  async function fetchUsers() {
+    const sess = getSession();
+    if (!sess || !canViewUsers(sess.role)) return [];
+    if (IS_CLOUD) {
+      const res = await fetch(
+        CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/profiles?select=*&order=created_at.desc',
+        { headers: cloudHeaders(true) }
+      );
+      if (!res.ok) throw new Error('Could not load users.');
+      return await res.json();
+    }
+    return readLocalUsers().slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  }
+
+  async function updateUserRole(targetId, newRole) {
+    const sess = getSession();
+    if (!sess || !canManageUsers(sess.role)) {
+      throw new Error('Only the primary Admin can change user roles.');
+    }
+    if (!['user', 'writer', 'moderator'].includes(newRole)) {
+      throw new Error('Invalid role selected.');
     }
 
     if (IS_CLOUD) {
-      const res = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/auth/v1/token?grant_type=password', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'apikey': CFG.SUPABASE_ANON_KEY
-        },
-        body: JSON.stringify({ email: email, password: pass })
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.access_token) {
-        throw new Error(data.error_description || data.msg || 'Invalid email or password.');
+      const res = await fetch(
+        CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/profiles?id=eq.' + encodeURIComponent(targetId),
+        {
+          method: 'PATCH',
+          headers: Object.assign(cloudHeaders(true), { 'Prefer': 'return=representation' }),
+          body: JSON.stringify({ role: newRole })
+        }
+      );
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || 'Could not update user role.');
       }
-      const metaName = data.user && data.user.user_metadata && data.user.user_metadata.full_name
-        ? String(data.user.user_metadata.full_name).trim()
-        : email.split('@')[0];
-      const sess = {
-        mode: 'cloud',
-        email: email,
-        name: metaName,
-        token: data.access_token,
-        expiresAt: Date.now() + (Number(data.expires_in || 3600) * 1000) - 60000
-      };
-      localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(sess));
-      return sess;
+      return true;
     }
 
-    const members = readLocalMembers();
-    const found = members.find(m => m.email === email);
-    const hash = sha256Hex('member::' + email + '::' + pass);
-    if (!found || found.hash !== hash) {
-      throw new Error('Invalid email or password. If you are new here, switch to Create Account.');
-    }
-    const sess = {
-      mode: 'local',
-      email: found.email,
-      name: found.name,
-      token: 'local-member-session',
-      expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
-    };
-    localStorage.setItem(MEMBER_SESSION_KEY, JSON.stringify(sess));
-    return sess;
+    const users = readLocalUsers();
+    const u = users.find(x => x.id === targetId);
+    if (!u) throw new Error('User not found.');
+    if (u.role === 'admin') throw new Error('The primary Admin role cannot be modified.');
+    u.role = newRole;
+    u.badges = syncRoleBadgesOnList(u.badges, newRole);
+    writeLocalUsers(users);
+    notifyNavSync();
+    return u;
   }
 
-  function getActiveCommentActor() {
-    const adminSess = getSession();
-    if (adminSess) {
-      return {
-        role: 'admin',
-        email: adminSess.email,
-        name: getAdminDisplayName(),
-        token: adminSess.token
-      };
+  async function toggleUserBlock(targetId) {
+    const sess = getSession();
+    if (!sess || !canManageUsers(sess.role)) {
+      throw new Error('Only the primary Admin can block or unblock users.');
     }
-    const memSess = getMemberSession();
-    if (memSess) {
-      return {
-        role: 'user',
-        email: memSess.email,
-        name: memSess.name,
-        token: memSess.token
-      };
+
+    if (IS_CLOUD) {
+      const all = await fetchUsers();
+      const target = all.find(x => x.id === targetId);
+      if (!target) throw new Error('User not found.');
+      if (target.role === 'admin') throw new Error('Cannot block the primary Admin.');
+      const nextBlocked = !target.is_blocked;
+      const res = await fetch(
+        CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/profiles?id=eq.' + encodeURIComponent(targetId),
+        {
+          method: 'PATCH',
+          headers: Object.assign(cloudHeaders(true), { 'Prefer': 'return=representation' }),
+          body: JSON.stringify({ is_blocked: nextBlocked })
+        }
+      );
+      if (!res.ok) throw new Error('Could not update block status.');
+      return nextBlocked;
     }
-    return null;
+
+    const users = readLocalUsers();
+    const u = users.find(x => x.id === targetId);
+    if (!u) throw new Error('User not found.');
+    if (u.role === 'admin') throw new Error('Cannot block the primary Admin.');
+    u.is_blocked = !u.is_blocked;
+    writeLocalUsers(users);
+    return u.is_blocked;
+  }
+
+  async function removeUser(targetId) {
+    const sess = getSession();
+    if (!sess || !canManageUsers(sess.role)) {
+      throw new Error('Only the primary Admin can remove users.');
+    }
+
+    if (IS_CLOUD) {
+      const res = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/rpc/admin_delete_user', {
+        method: 'POST',
+        headers: cloudHeaders(true),
+        body: JSON.stringify({ p_target_id: targetId })
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || 'Could not remove user.');
+      }
+      return true;
+    }
+
+    const users = readLocalUsers();
+    const target = users.find(x => x.id === targetId);
+    if (!target) throw new Error('User not found.');
+    if (target.role === 'admin') throw new Error('Cannot remove the primary Admin account.');
+    writeLocalUsers(users.filter(x => x.id !== targetId));
+    // Clean up removed user's comments & bookmarks
+    const comments = readLocalComments().filter(c => c.user_id !== targetId);
+    writeLocalComments(comments);
+    const bm = readLocalBookmarks();
+    if (bm[targetId]) {
+      delete bm[targetId];
+      writeLocalBookmarks(bm);
+    }
+    return true;
   }
 
   /* ========================================================================
-     DATA STORE: WRITINGS (Local Browser Storage OR Supabase Cloud)
+     COMMENTS & STRICT ADMIN-ONLY REPLY ENGINE
+     ======================================================================== */
+  async function fetchComments(writingId) {
+    if (IS_CLOUD) {
+      let url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/comments?select=*&order=created_at.asc';
+      if (writingId) url += '&writing_id=eq.' + encodeURIComponent(writingId);
+      const res = await fetch(url, { headers: cloudHeaders(Boolean(getSession())) });
+      if (!res.ok) return [];
+      return await res.json();
+    }
+    const all = readLocalComments();
+    const list = writingId ? all.filter(c => c.writing_id === writingId) : all.slice();
+    list.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+    return list;
+  }
+
+  function groupThreads(comments) {
+    const roots = comments
+      .filter(c => !c.parent_id)
+      .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+    const byRoot = {};
+    comments.forEach(c => {
+      if (c.parent_id) {
+        const rk = c.root_id || c.parent_id;
+        if (!byRoot[rk]) byRoot[rk] = [];
+        byRoot[rk].push(c);
+      }
+    });
+    return roots.map(root => {
+      const replies = (byRoot[root.id] || []).slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
+      const hasAdminReply = replies.some(r => r.author_role === 'admin' || r.author_role === 'moderator');
+      const lastMsg = replies.length ? replies[replies.length - 1] : root;
+      const needsAdminReply = lastMsg.author_role !== 'admin' && lastMsg.author_role !== 'moderator';
+      const hasUnreadAdminReply = replies.some(r => (r.author_role === 'admin' || r.author_role === 'moderator') && r.is_read_by_user === false);
+      const hasUnreadForAdmin = [root].concat(replies).some(m => m.author_role !== 'admin' && m.author_role !== 'moderator' && m.is_read_by_admin === false);
+      return {
+        root: root,
+        replies: replies,
+        hasAdminReply: hasAdminReply,
+        needsAdminReply: needsAdminReply,
+        hasUnreadAdminReply: hasUnreadAdminReply,
+        hasUnreadForAdmin: hasUnreadForAdmin,
+        lastActivity: lastMsg.created_at || root.created_at
+      };
+    });
+  }
+
+  async function postComment(writing, bodyText) {
+    const sess = getSession();
+    if (!sess) throw new Error('Please sign in to comment on writings.');
+    const body = String(bodyText || '').trim();
+    if (!body) throw new Error('Please write a comment before posting.');
+    if (body.length > 2000) throw new Error('Comment is too long (maximum 2,000 characters).');
+
+    const id = 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const isStaff = canManageComments(sess.role);
+    const rec = {
+      id: id,
+      writing_id: writing.id,
+      writing_slug: writing.slug,
+      writing_title: writing.title,
+      parent_id: null,
+      root_id: id,
+      user_id: sess.id,
+      author_name: sess.name || sess.email.split('@')[0],
+      author_email: sess.email,
+      author_role: sess.role || 'user',
+      body: body,
+      is_read_by_user: true,
+      is_read_by_admin: isStaff,
+      created_at: new Date().toISOString()
+    };
+
+    if (IS_CLOUD) {
+      const res = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/comments', {
+        method: 'POST',
+        headers: Object.assign(cloudHeaders(true), { 'Prefer': 'return=representation' }),
+        body: JSON.stringify(rec)
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || 'Could not post comment.');
+      }
+      const rows = await res.json();
+      notifyNavSync();
+      return Array.isArray(rows) && rows[0] ? rows[0] : rec;
+    }
+
+    const list = readLocalComments();
+    list.push(rec);
+    writeLocalComments(list);
+    notifyNavSync();
+    return rec;
+  }
+
+  async function postReply(rootComment, allThreadReplies, bodyText) {
+    const sess = getSession();
+    if (!sess) throw new Error('Please sign in first.');
+    const body = String(bodyText || '').trim();
+    if (!body) throw new Error('Please write a reply before sending.');
+    if (body.length > 2000) throw new Error('Reply is too long (maximum 2,000 characters).');
+
+    const isStaffReplying = canManageComments(sess.role);
+    const isOwner = rootComment.user_id === sess.id || (rootComment.author_email && rootComment.author_email.toLowerCase() === sess.email.toLowerCase());
+    const hasAdminAlreadyReplied = (allThreadReplies || []).some(r => r.author_role === 'admin' || r.author_role === 'moderator');
+
+    // STRICT REPLY RULE:
+    // - Admin & Moderator can reply to any thread.
+    // - Thread owner can reply back ONLY after Admin/Moderator has replied.
+    // - Other users CANNOT reply to each other.
+    if (!isStaffReplying && !(isOwner && hasAdminAlreadyReplied)) {
+      throw new Error('Only Duburi Admin can reply to reader comments.');
+    }
+
+    const id = 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const rec = {
+      id: id,
+      writing_id: rootComment.writing_id,
+      writing_slug: rootComment.writing_slug,
+      writing_title: rootComment.writing_title || '',
+      parent_id: rootComment.id,
+      root_id: rootComment.id,
+      user_id: sess.id,
+      author_name: sess.name || (isStaffReplying ? (CFG.ADMIN_NAME || 'Duburi') : sess.email.split('@')[0]),
+      author_email: sess.email,
+      author_role: sess.role || 'user',
+      body: body,
+      is_read_by_user: !isStaffReplying,
+      is_read_by_admin: isStaffReplying,
+      created_at: new Date().toISOString()
+    };
+
+    if (IS_CLOUD) {
+      const res = await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/comments', {
+        method: 'POST',
+        headers: Object.assign(cloudHeaders(true), { 'Prefer': 'return=representation' }),
+        body: JSON.stringify(rec)
+      });
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}));
+        throw new Error(d.message || 'Could not send reply.');
+      }
+      const rows = await res.json();
+      notifyNavSync();
+      return Array.isArray(rows) && rows[0] ? rows[0] : rec;
+    }
+
+    const list = readLocalComments();
+    list.push(rec);
+    writeLocalComments(list);
+    notifyNavSync();
+    return rec;
+  }
+
+  async function markUserAdminRepliesRead(userId, userEmail) {
+    if (IS_CLOUD) {
+      const all = await fetchComments();
+      const myRootIds = new Set(
+        all.filter(c => !c.parent_id && c.user_id === userId).map(c => c.id)
+      );
+      const unreadIds = all
+        .filter(c => c.parent_id && myRootIds.has(c.root_id) && (c.author_role === 'admin' || c.author_role === 'moderator') && c.is_read_by_user === false)
+        .map(c => c.id);
+      for (const cid of unreadIds) {
+        await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/comments?id=eq.' + encodeURIComponent(cid), {
+          method: 'PATCH',
+          headers: cloudHeaders(true),
+          body: JSON.stringify({ is_read_by_user: true })
+        }).catch(() => {});
+      }
+      notifyNavSync();
+      return;
+    }
+
+    const list = readLocalComments();
+    const myRoots = new Set(
+      list.filter(c => !c.parent_id && (c.user_id === userId || (c.author_email && userEmail && c.author_email.toLowerCase() === userEmail.toLowerCase()))).map(c => c.id)
+    );
+    let changed = false;
+    list.forEach(c => {
+      if (c.parent_id && myRoots.has(c.root_id) && (c.author_role === 'admin' || c.author_role === 'moderator') && c.is_read_by_user === false) {
+        c.is_read_by_user = true;
+        changed = true;
+      }
+    });
+    if (changed) {
+      writeLocalComments(list);
+      notifyNavSync();
+    }
+  }
+
+  async function markAdminCommentsRead() {
+    if (IS_CLOUD) {
+      const all = await fetchComments();
+      const unreadIds = all
+        .filter(c => c.author_role !== 'admin' && c.author_role !== 'moderator' && c.is_read_by_admin === false)
+        .map(c => c.id);
+      for (const cid of unreadIds) {
+        await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/comments?id=eq.' + encodeURIComponent(cid), {
+          method: 'PATCH',
+          headers: cloudHeaders(true),
+          body: JSON.stringify({ is_read_by_admin: true })
+        }).catch(() => {});
+      }
+      notifyNavSync();
+      return unreadIds.length > 0;
+    }
+
+    const list = readLocalComments();
+    let changed = false;
+    list.forEach(c => {
+      if (c && c.author_role !== 'admin' && c.author_role !== 'moderator' && c.is_read_by_admin === false) {
+        c.is_read_by_admin = true;
+        changed = true;
+      }
+    });
+    if (changed) {
+      writeLocalComments(list);
+      notifyNavSync();
+    }
+    return changed;
+  }
+
+  async function deleteComment(commentId) {
+    const sess = getSession();
+    if (!sess) throw new Error('Please sign in first.');
+
+    if (IS_CLOUD) {
+      const res = await fetch(
+        CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/comments?id=eq.' + encodeURIComponent(commentId),
+        { method: 'DELETE', headers: cloudHeaders(true) }
+      );
+      if (!res.ok) throw new Error('Could not delete comment.');
+      notifyNavSync();
+      return true;
+    }
+
+    const list = readLocalComments();
+    const target = list.find(c => c.id === commentId);
+    if (!target) return true;
+    const isOwner = target.user_id === sess.id || (target.author_email && target.author_email.toLowerCase() === sess.email.toLowerCase());
+    if (!isOwner && !canManageComments(sess.role)) {
+      throw new Error('You do not have permission to delete this comment.');
+    }
+    const next = list.filter(c => c.id !== commentId && c.parent_id !== commentId && c.root_id !== commentId);
+    writeLocalComments(next);
+    notifyNavSync();
+    return true;
+  }
+
+
+  /* ========================================================================
+     OPEN-ENDED QUIZ SUBMISSIONS STORE (LocalStorage + Cloudflare Worker D1)
+     ======================================================================== */
+  const QUIZ_SUBS_KEY = 'duburi_quiz_submissions_v63';
+
+  function getWorkerApiTokenSafe() {
+    try { return (localStorage.getItem('duburi_worker_admin_token') || '').trim(); } catch (_) { return ''; }
+  }
+
+  function readLocalQuizSubmissions() {
+    try {
+      const raw = localStorage.getItem(QUIZ_SUBS_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeLocalQuizSubmissions(list) {
+    try { localStorage.setItem(QUIZ_SUBS_KEY, JSON.stringify(list)); } catch (_) {}
+  }
+
+  async function fetchQuizSubmissions() {
+    const local = readLocalQuizSubmissions();
+    const tok = getWorkerApiTokenSafe();
+    try {
+      const headers = { 'Accept': 'application/json' };
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
+      const res = await fetch('/api/quiz-submissions', { headers: headers });
+      if (res.ok && (res.headers.get('Content-Type') || '').toLowerCase().includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.submissions)) {
+          // Merge D1 + local cleanly by id so neither is ever lost
+          const byId = {};
+          data.submissions.forEach(s => { if (s && s.id) byId[s.id] = s; });
+          local.forEach(s => { if (s && s.id && !byId[s.id]) byId[s.id] = s; });
+          return Object.values(byId).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+        }
+      }
+    } catch (_) {}
+    return local.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  }
+
+  async function toggleQuizSubmissionReviewed(subId) {
+    const list = readLocalQuizSubmissions();
+    let nextVal = true;
+    const item = list.find(x => x.id === subId);
+    if (item) {
+      item.is_reviewed = !item.is_reviewed;
+      nextVal = item.is_reviewed;
+      writeLocalQuizSubmissions(list);
+    }
+    const tok = getWorkerApiTokenSafe();
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
+      await fetch('/api/quiz-submissions/' + encodeURIComponent(subId), {
+        method: 'PATCH',
+        headers: headers,
+        body: JSON.stringify({ is_reviewed: nextVal })
+      }).catch(() => {});
+    } catch (_) {}
+    return nextVal;
+  }
+
+  async function deleteQuizSubmission(subId) {
+    const list = readLocalQuizSubmissions().filter(x => x.id !== subId);
+    writeLocalQuizSubmissions(list);
+    const tok = getWorkerApiTokenSafe();
+    try {
+      const headers = {};
+      if (tok) headers['Authorization'] = 'Bearer ' + tok;
+      await fetch('/api/quiz-submissions/' + encodeURIComponent(subId), {
+        method: 'DELETE',
+        headers: headers
+      }).catch(() => {});
+    } catch (_) {}
+    return true;
+  }
+
+  /* ========================================================================
+     BOOKMARKS / SAVED WRITINGS
+     ======================================================================== */
+  async function fetchSavedWritingIds() {
+    const sess = getSession();
+    if (!sess) return [];
+    if (IS_CLOUD) {
+      const res = await fetch(
+        CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/bookmarks?user_id=eq.' + encodeURIComponent(sess.id) + '&select=writing_id',
+        { headers: cloudHeaders(true) }
+      );
+      if (!res.ok) return [];
+      const rows = await res.json();
+      return Array.isArray(rows) ? rows.map(r => r.writing_id) : [];
+    }
+    const bm = readLocalBookmarks();
+    return Array.isArray(bm[sess.id]) ? bm[sess.id] : [];
+  }
+
+  async function toggleBookmark(writing) {
+    const sess = getSession();
+    if (!sess) throw new Error('Sign in to save writings to your personal reading list.');
+
+    if (IS_CLOUD) {
+      const current = await fetchSavedWritingIds();
+      const exists = current.includes(writing.id);
+      if (exists) {
+        await fetch(
+          CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/bookmarks?user_id=eq.' + encodeURIComponent(sess.id) + '&writing_id=eq.' + encodeURIComponent(writing.id),
+          { method: 'DELETE', headers: cloudHeaders(true) }
+        );
+        return false;
+      }
+      await fetch(CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/bookmarks', {
+        method: 'POST',
+        headers: cloudHeaders(true),
+        body: JSON.stringify({
+          id: 'bm-' + Date.now().toString(36),
+          user_id: sess.id,
+          writing_id: writing.id,
+          writing_slug: writing.slug
+        })
+      });
+      return true;
+    }
+
+    const bm = readLocalBookmarks();
+    const arr = Array.isArray(bm[sess.id]) ? bm[sess.id] : [];
+    const idx = arr.indexOf(writing.id);
+    let saved = false;
+    if (idx >= 0) {
+      arr.splice(idx, 1);
+      saved = false;
+    } else {
+      arr.unshift(writing.id);
+      saved = true;
+    }
+    bm[sess.id] = arr;
+    writeLocalBookmarks(bm);
+    return saved;
+  }
+
+  /* ========================================================================
+     WRITINGS DATA STORE (Local Storage OR Supabase Global Cloud)
      ======================================================================== */
   function readLocalWritings() {
     try {
@@ -910,7 +2528,27 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         return merged;
       }
       const arr = JSON.parse(raw);
-      if (Array.isArray(arr)) return arr;
+      if (Array.isArray(arr)) {
+        if (!localStorage.getItem('duburi_v49_hydrated')) {
+          const defaultFeatIds = new Set(['w-surface-to-depth-01', 'w-lantern-keeper-story-01', 'w-qalban-shaakirah-01']);
+          const hasAnyFeat = arr.some(x => x && typeof x.featured === 'boolean');
+          let changed = false;
+          arr.forEach(function (item) {
+            if (!item) return;
+            if (!hasAnyFeat && defaultFeatIds.has(item.id)) {
+              item.featured = true;
+              changed = true;
+            }
+            if (!item.author_id) {
+              item.author_id = 'u-admin-primary';
+              changed = true;
+            }
+          });
+          if (changed) localStorage.setItem(STORAGE_KEY, JSON.stringify(arr));
+          localStorage.setItem('duburi_v49_hydrated', '1');
+        }
+        return arr;
+      }
     } catch (_) {}
     return SEED_WRITINGS.map(w => Object.assign({}, w));
   }
@@ -923,19 +2561,13 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
   }
 
-  function cloudHeaders(authTokenOrBool) {
+  function cloudHeaders(withAuth) {
     const h = {
       'Content-Type': 'application/json',
       'apikey': CFG.SUPABASE_ANON_KEY
     };
-    let tok = CFG.SUPABASE_ANON_KEY;
-    if (typeof authTokenOrBool === 'string' && authTokenOrBool && authTokenOrBool !== 'local-admin-session' && authTokenOrBool !== 'local-member-session') {
-      tok = authTokenOrBool;
-    } else if (authTokenOrBool === true) {
-      const sess = getSession();
-      if (sess && sess.token) tok = sess.token;
-    }
-    h['Authorization'] = 'Bearer ' + tok;
+    const sess = getSession();
+    h['Authorization'] = 'Bearer ' + (withAuth && sess && sess.token ? sess.token : CFG.SUPABASE_ANON_KEY);
     return h;
   }
 
@@ -955,7 +2587,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   async function saveWriting(payload) {
-    if (!isAdminLoggedIn()) throw new Error('Admin session expired. Please sign in again.');
+    const sess = getSession();
+    if (!sess || !canWrite(sess.role)) throw new Error('Writer or Admin permission required to publish writings.');
     const isEdit = Boolean(payload.id);
     const id = payload.id || ('w-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6));
     const safeCover = (payload.cover_image && isSafeImageSrc(payload.cover_image)) ? payload.cover_image : '';
@@ -965,16 +2598,62 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (isSafeImageSrc(rawInline[k])) safeInline[k] = rawInline[k];
     });
 
+    const primaryLang = payload.primary_lang === 'bn' ? 'bn' : 'en';
+    const altBodyRaw = String(payload.alt_body || '').trim();
+    const hasAlt = altBodyRaw.length > 0;
+    const altLang = hasAlt ? getOppositeLang(primaryLang) : '';
+    const altTitleRaw = hasAlt ? String(payload.alt_title || '').trim() : '';
+    let altExcerptRaw = hasAlt ? String(payload.alt_excerpt || '').trim() : '';
+
+    const seriesNameRaw = String(payload.series_name || '').trim();
+    const seriesSlugRaw = seriesNameRaw ? normalizeSeriesSlug(seriesNameRaw) : '';
+    const rawPart = parseInt(payload.series_part, 10);
+    const rawTotal = parseInt(payload.series_total, 10);
+    const seriesPart = (seriesNameRaw && Number.isFinite(rawPart) && rawPart > 0) ? rawPart : null;
+    const seriesTotal = (seriesNameRaw && Number.isFinite(rawTotal) && rawTotal > 0) ? rawTotal : null;
+
+    const makeAutoExcerpt = function (txt) {
+      const plain = String(txt || '')
+        .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+        .replace(/\[color:[^\]]+\]|\[\/color\]/g, '')
+        .replace(/==/g, '')
+        .replace(/^(?:#+|\s*(?:[-*•]|\d+[.)])|>|::)\s*/gm, '')
+        .replace(/\*\*/g, '')
+        .replace(/\*/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      return plain.length > 155 ? plain.slice(0, 152).trim() + '…' : plain;
+    };
+
+    if (hasAlt && !altExcerptRaw) {
+      altExcerptRaw = makeAutoExcerpt(altBodyRaw);
+    }
+
     const record = {
       id: id,
       slug: payload.slug || makeSlug(payload.title),
       title: String(payload.title || '').trim(),
       bn_subtitle: String(payload.bn_subtitle || '').trim(),
       category: String(payload.category || 'Reflections').trim(),
+      primary_lang: primaryLang,
+      alt_lang: altLang,
+      alt_title: altTitleRaw,
+      alt_excerpt: altExcerptRaw,
+      alt_body: altBodyRaw,
+      series_name: seriesNameRaw,
+      series_slug: seriesSlugRaw,
+      series_part: seriesPart,
+      series_total: seriesTotal,
       excerpt: String(payload.excerpt || '').trim(),
       body: String(payload.body || '').trim(),
       cover_image: safeCover,
       inline_images: safeInline,
+      formatting: sanitizeFormatting(payload.formatting),
+      quiz: Array.isArray(payload.quiz) ? payload.quiz : [],
+      featured: Boolean(payload.featured),
+      author_id: payload.author_id || sess.id || 'u-admin-primary',
+      author_name: payload.author_name || sess.name || CFG.ADMIN_NAME || 'Duburi',
+      author_email: payload.author_email || sess.email || CFG.ADMIN_EMAIL || 'admin@duburi.org',
       status: payload.status === 'draft' ? 'draft' : 'published',
       likes: Number.isFinite(Number(payload.likes)) ? Number(payload.likes) : 0,
       dislikes: Number.isFinite(Number(payload.dislikes)) ? Number(payload.dislikes) : 0,
@@ -985,15 +2664,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       throw new Error('Title and writing content are required.');
     }
     if (!record.excerpt) {
-      const plain = record.body
-        .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
-        .replace(/^#+\s*/gm, '')
-        .replace(/^>\s*/gm, '')
-        .replace(/\*\*/g, '')
-        .replace(/\*/g, '')
-        .replace(/\s+/g, ' ')
-        .trim();
-      record.excerpt = plain.length > 155 ? plain.slice(0, 152).trim() + '…' : plain;
+      record.excerpt = makeAutoExcerpt(record.body);
     }
 
     if (IS_CLOUD) {
@@ -1016,6 +2687,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     if (idx >= 0) {
       record.likes = items[idx].likes || 0;
       record.dislikes = items[idx].dislikes || 0;
+      if (!payload.author_id && items[idx].author_id) record.author_id = items[idx].author_id;
+      if (!payload.author_name && items[idx].author_name) record.author_name = items[idx].author_name;
+      if (!payload.author_email && items[idx].author_email) record.author_email = items[idx].author_email;
+      if (payload.featured === undefined && typeof items[idx].featured === 'boolean') record.featured = items[idx].featured;
+      if (payload.formatting === undefined && items[idx].formatting) record.formatting = items[idx].formatting;
+      if (payload.quiz === undefined && Array.isArray(items[idx].quiz)) record.quiz = items[idx].quiz;
       items[idx] = record;
     } else {
       items.unshift(record);
@@ -1025,7 +2702,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   async function deleteWriting(id) {
-    if (!isAdminLoggedIn()) throw new Error('Admin session expired. Please sign in again.');
+    const sess = getSession();
+    if (!sess || !canDeleteWritings(sess.role)) {
+      throw new Error('Only Admin or Moderator can delete writings.');
+    }
     if (IS_CLOUD) {
       const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/writings?id=eq.' + encodeURIComponent(id);
       const res = await fetch(url, { method: 'DELETE', headers: cloudHeaders(true) });
@@ -1038,419 +2718,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     COMMENTS STORE & STRICT REPLY RULES
-     - Logged-in Users can ONLY comment on writings and reply ONLY to Admin!
-     - Users CANNOT reply to other users or comment between each other!
-     - Admin can reply to any user comment or follow-up!
-     ======================================================================== */
-  function readLocalComments() {
-    try {
-      const arr = JSON.parse(localStorage.getItem(COMMENTS_KEY) || '[]');
-      return Array.isArray(arr) ? arr : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function writeLocalComments(arr) {
-    try {
-      localStorage.setItem(COMMENTS_KEY, JSON.stringify(arr));
-    } catch (_) {}
-  }
-
-  function canActorReplyTo(parentComment, actor) {
-    if (!actor || !parentComment) return false;
-    // Admin can reply to anyone
-    if (actor.role === 'admin') return true;
-    // Users can NEVER reply to another user's comment
-    if (parentComment.author_role !== 'admin') return false;
-    // Users can ONLY reply to Admin:
-    // - If Admin left a top-level note (no parent), any signed-in user can reply directly to Admin
-    // - If Admin replied inside a reader's thread, ONLY that thread's reader can reply back to Admin
-    if (!parentComment.parent_id) return true;
-    return String(parentComment.thread_owner_email || '').toLowerCase() === String(actor.email || '').toLowerCase();
-  }
-
-  function canActorDeleteComment(comment, actor) {
-    if (!actor || !comment) return false;
-    if (actor.role === 'admin') return true;
-    return String(comment.author_email || '').toLowerCase() === String(actor.email || '').toLowerCase();
-  }
-
-  async function fetchCommentsForWriting(writingId) {
-    if (IS_CLOUD) {
-      const url = CFG.SUPABASE_URL.replace(/\/$/, '') +
-        '/rest/v1/writing_comments?select=*&writing_id=eq.' + encodeURIComponent(writingId) +
-        '&order=created_at.asc';
-      const res = await fetch(url, { headers: cloudHeaders(false) });
-      if (!res.ok) throw new Error('Could not load comments.');
-      const rows = await res.json();
-      return Array.isArray(rows) ? rows : [];
-    }
-    return readLocalComments()
-      .filter(c => c.writing_id === writingId)
-      .sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
-  }
-
-  async function fetchAllComments() {
-    if (IS_CLOUD) {
-      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/writing_comments?select=*&order=created_at.desc';
-      const res = await fetch(url, { headers: cloudHeaders(true) });
-      if (!res.ok) throw new Error('Could not load comments.');
-      const rows = await res.json();
-      return Array.isArray(rows) ? rows : [];
-    }
-    return readLocalComments().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
-  }
-
-  async function postComment(writingId, bodyText, parentComment) {
-    const actor = getActiveCommentActor();
-    if (!actor) throw new Error('Please sign in first to post a comment.');
-
-    const cleanBody = String(bodyText || '').trim();
-    if (!cleanBody) throw new Error('Please write your comment before posting.');
-    if (cleanBody.length > 2000) throw new Error('Comment is too long (max 2,000 characters).');
-
-    let parentId = null;
-    let threadOwnerEmail = '';
-
-    if (parentComment) {
-      if (!canActorReplyTo(parentComment, actor)) {
-        throw new Error('Readers can only reply directly to Duburi Editorial — user-to-user replies are disabled.');
-      }
-      parentId = parentComment.id;
-      threadOwnerEmail = parentComment.thread_owner_email ||
-        (parentComment.author_role === 'user' ? parentComment.author_email : actor.email);
-    } else {
-      threadOwnerEmail = actor.role === 'user' ? actor.email : '';
-    }
-
-    const record = {
-      id: 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-      writing_id: writingId,
-      parent_id: parentId,
-      thread_owner_email: String(threadOwnerEmail || '').toLowerCase(),
-      author_email: String(actor.email || '').toLowerCase(),
-      author_name: actor.role === 'admin' ? getAdminDisplayName() : actor.name,
-      author_role: actor.role,
-      body: cleanBody,
-      created_at: new Date().toISOString()
-    };
-
-    if (IS_CLOUD) {
-      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/writing_comments';
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: Object.assign(cloudHeaders(actor.token), { 'Prefer': 'return=representation' }),
-        body: JSON.stringify(record)
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || 'Could not post comment.');
-      }
-      const out = await res.json();
-      return Array.isArray(out) && out[0] ? out[0] : record;
-    }
-
-    const all = readLocalComments();
-    all.push(record);
-    writeLocalComments(all);
-    return record;
-  }
-
-  async function deleteCommentById(commentId) {
-    const actor = getActiveCommentActor();
-    if (!actor) throw new Error('Please sign in first.');
-
-    if (IS_CLOUD) {
-      const url = CFG.SUPABASE_URL.replace(/\/$/, '') + '/rest/v1/writing_comments?id=eq.' + encodeURIComponent(commentId);
-      const res = await fetch(url, { method: 'DELETE', headers: cloudHeaders(actor.token) });
-      if (!res.ok) throw new Error('Could not delete comment.');
-      return true;
-    }
-
-    const all = readLocalComments();
-    const target = all.find(c => c.id === commentId);
-    if (!target) return true;
-    if (!canActorDeleteComment(target, actor)) {
-      throw new Error('You can only delete your own comments.');
-    }
-    // Cascade delete any child replies under this comment
-    const toRemove = new Set([commentId]);
-    let added = true;
-    while (added) {
-      added = false;
-      all.forEach(function (c) {
-        if (c.parent_id && toRemove.has(c.parent_id) && !toRemove.has(c.id)) {
-          toRemove.add(c.id);
-          added = true;
-        }
-      });
-    }
-    writeLocalComments(all.filter(c => !toRemove.has(c.id)));
-    return true;
-  }
-
-  /* ========================================================================
-     READER AUTH MODAL (Sign In / Create Comment-Only Reader Account)
-     ======================================================================== */
-  function openReaderAuthModal(defaultTab, onSuccess) {
-    let modal = document.getElementById('duburi-reader-auth-modal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'duburi-reader-auth-modal';
-      modal.className = 'admin-modal reader-auth-modal';
-      modal.setAttribute('role', 'dialog');
-      modal.setAttribute('aria-modal', 'true');
-      modal.setAttribute('aria-labelledby', 'reader-auth-heading');
-      modal.innerHTML =
-        '<div class="admin-modal__box reader-auth-box">' +
-          '<div class="reader-auth-head">' +
-            '<span class="reader-auth-eyebrow">Duburi Reader Account</span>' +
-            '<button type="button" class="reader-modal-close" data-close-auth aria-label="Close">&times;</button>' +
-          '</div>' +
-          '<h3 id="reader-auth-heading">Sign in to join the reflection</h3>' +
-          '<p class="reader-auth-sub">Reader accounts can leave comments on writings and reply directly to ' + escHtml(getAdminDisplayName()) + '.</p>' +
-          '<div class="auth-tabs" role="tablist">' +
-            '<button type="button" class="auth-tab is-active" data-auth-tab="signin" role="tab" aria-selected="true">Sign In</button>' +
-            '<button type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false">Create Account</button>' +
-          '</div>' +
-          '<form id="reader-auth-form" class="form-grid" style="gap:1rem;">' +
-            '<div class="field" id="ra-name-field" hidden>' +
-              '<label for="ra-name">Your Name</label>' +
-              '<input id="ra-name" type="text" maxlength="50" autocomplete="name" placeholder="e.g., Ayesha Rahman">' +
-            '</div>' +
-            '<div class="field">' +
-              '<label for="ra-email">Email Address</label>' +
-              '<input id="ra-email" type="email" required autocomplete="email" placeholder="you@example.com">' +
-            '</div>' +
-            '<div class="field">' +
-              '<label for="ra-password">Password</label>' +
-              '<input id="ra-password" type="password" required minlength="6" autocomplete="current-password" placeholder="At least 6 characters">' +
-            '</div>' +
-            '<div id="ra-error" class="admin-login-error" role="alert" hidden></div>' +
-            '<button type="submit" id="ra-submit-btn" class="btn btn--coral" style="width:100%;">Sign In &rarr;</button>' +
-          '</form>' +
-        '</div>';
-      document.body.appendChild(modal);
-
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal || e.target.closest('[data-close-auth]')) {
-          modal.hidden = true;
-        }
-      });
-      window.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;
-      });
-    }
-
-    let mode = defaultTab === 'signup' ? 'signup' : 'signin';
-    const nameField = modal.querySelector('#ra-name-field');
-    const nameInput = modal.querySelector('#ra-name');
-    const emailInput = modal.querySelector('#ra-email');
-    const pwInput = modal.querySelector('#ra-password');
-    const errBox = modal.querySelector('#ra-error');
-    const submitBtn = modal.querySelector('#ra-submit-btn');
-    const heading = modal.querySelector('#reader-auth-heading');
-    const subEl = modal.querySelector('.reader-auth-sub');
-    if (subEl) {
-      subEl.textContent = 'Reader accounts can leave comments on writings and reply directly to ' + getAdminDisplayName() + '.';
-    }
-
-    function applyTab(tab) {
-      mode = tab === 'signup' ? 'signup' : 'signin';
-      modal.querySelectorAll('[data-auth-tab]').forEach(function (b) {
-        const active = b.getAttribute('data-auth-tab') === mode;
-        b.classList.toggle('is-active', active);
-        b.setAttribute('aria-selected', String(active));
-      });
-      if (nameField) nameField.hidden = mode !== 'signup';
-      if (nameInput) nameInput.required = mode === 'signup';
-      if (pwInput) pwInput.setAttribute('autocomplete', mode === 'signup' ? 'new-password' : 'current-password');
-      if (heading) heading.textContent = mode === 'signup' ? 'Create a Reader Account' : 'Sign in to join the reflection';
-      if (submitBtn) submitBtn.textContent = mode === 'signup' ? 'Create Account & Comment →' : 'Sign In →';
-      if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
-    }
-
-    modal.querySelectorAll('[data-auth-tab]').forEach(function (b) {
-      b.onclick = function () { applyTab(b.getAttribute('data-auth-tab')); };
-    });
-
-    const form = modal.querySelector('#reader-auth-form');
-    if (form) {
-      form.reset();
-      form.onsubmit = async function (e) {
-        e.preventDefault();
-        if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
-        if (submitBtn) submitBtn.disabled = true;
-        try {
-          if (mode === 'signup') {
-            await memberSignUp(nameInput.value, emailInput.value, pwInput.value);
-            showToast('Welcome! Your reader account is ready.');
-          } else {
-            await memberSignIn(emailInput.value, pwInput.value);
-            showToast('Signed in cleanly.');
-          }
-          modal.hidden = true;
-          if (typeof onSuccess === 'function') onSuccess();
-        } catch (err) {
-          if (errBox) {
-            errBox.textContent = err.message || 'Authentication failed.';
-            errBox.hidden = false;
-          }
-        } finally {
-          if (submitBtn) submitBtn.disabled = false;
-        }
-      };
-    }
-
-    applyTab(mode);
-    modal.hidden = false;
-    setTimeout(function () {
-      if (mode === 'signup' && nameInput) nameInput.focus();
-      else if (emailInput) emailInput.focus();
-    }, 30);
-  }
-
-  /* ========================================================================
-     SOCIAL SHARING SYSTEM + BEAUTIFUL LIVE SOCIAL PREVIEW MODAL
-     ======================================================================== */
-  function getWritingShareUrl(writing) {
-    const slug = encodeURIComponent(writing.slug || '');
-    if (window.location && /^https?:/.test(window.location.protocol)) {
-      const base = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
-      return base + 'writing.html?slug=' + slug;
-    }
-    return 'https://duburi.org/writing.html?slug=' + slug;
-  }
-
-  function updateSocialMetaTags(writing) {
-    if (!writing) return;
-    const url = getWritingShareUrl(writing);
-    const fullTitle = writing.title + ' — Duburi Writings';
-    const desc = writing.excerpt || "Read full reflections and Tazkiyah essays in Duburi's distraction-free reading sanctuary.";
-    let ogImg = DEFAULT_OG_IMAGE_URL;
-    if (writing.cover_image && /^https:\/\//i.test(writing.cover_image)) {
-      ogImg = writing.cover_image;
-    } else if (writing.cover_image && /^data:image\/(webp|avif);base64,/i.test(writing.cover_image) && /^https?:/.test(window.location.protocol)) {
-      ogImg = window.location.origin + '/api/og-image?slug=' + encodeURIComponent(writing.slug);
-    }
-
-    document.title = fullTitle;
-    const setMeta = function (sel, attr, val) {
-      const el = document.querySelector(sel);
-      if (el) el.setAttribute(attr, val);
-    };
-    setMeta('meta[name="description"]', 'content', desc);
-    setMeta('link[rel="canonical"]', 'href', url);
-    setMeta('meta[property="og:title"]', 'content', fullTitle);
-    setMeta('meta[property="og:description"]', 'content', desc);
-    setMeta('meta[property="og:url"]', 'content', url);
-    setMeta('meta[property="og:image"]', 'content', ogImg);
-    setMeta('meta[name="twitter:title"]', 'content', fullTitle);
-    setMeta('meta[name="twitter:description"]', 'content', desc);
-    setMeta('meta[name="twitter:image"]', 'content', ogImg);
-  }
-
-  function openShareModal(writing) {
-    if (!writing) return;
-    let modal = document.getElementById('duburi-share-modal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'duburi-share-modal';
-      modal.className = 'admin-modal share-modal';
-      modal.setAttribute('role', 'dialog');
-      modal.setAttribute('aria-modal', 'true');
-      modal.setAttribute('aria-labelledby', 'share-modal-heading');
-      document.body.appendChild(modal);
-
-      modal.addEventListener('click', function (e) {
-        if (e.target === modal || e.target.closest('[data-close-share]')) {
-          modal.hidden = true;
-        }
-      });
-      window.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && !modal.hidden) modal.hidden = true;
-      });
-    }
-
-    const shareUrl = getWritingShareUrl(writing);
-    const shareTitle = writing.title;
-    const shareText = writing.title + ' — ' + (writing.excerpt || 'Duburi Writings');
-    const coverSrc = getCoverSrc(writing);
-    const encUrl = encodeURIComponent(shareUrl);
-    const encText = encodeURIComponent(shareText);
-    const encTitle = encodeURIComponent(shareTitle);
-    const canNative = Boolean(navigator && typeof navigator.share === 'function');
-
-    modal.innerHTML =
-      '<div class="admin-modal__box share-modal__box">' +
-        '<div class="reader-auth-head">' +
-          '<span class="reader-auth-eyebrow">Share This Writing</span>' +
-          '<button type="button" class="reader-modal-close" data-close-share aria-label="Close">&times;</button>' +
-        '</div>' +
-        '<h3 id="share-modal-heading" style="margin-bottom:1rem;">Share with someone who needs it</h3>' +
-        '<div class="share-preview-card" aria-label="Social media link preview">' +
-          '<div class="share-preview-card__img">' +
-            '<img src="' + coverSrc + '" alt="' + escHtml(writing.title) + '">' +
-            '<span class="share-preview-card__badge">' + escHtml(writing.category || 'Writings') + '</span>' +
-          '</div>' +
-          '<div class="share-preview-card__body">' +
-            '<span class="share-preview-card__domain">duburi.org</span>' +
-            '<div class="share-preview-card__title">' + escHtml(writing.title) + '</div>' +
-            '<p class="share-preview-card__desc">' + escHtml(writing.excerpt || '') + '</p>' +
-          '</div>' +
-        '</div>' +
-        '<div class="share-grid">' +
-          '<a class="share-platform-btn share-platform-btn--wa" href="https://wa.me/?text=' + encodeURIComponent(shareTitle + '\n' + shareUrl) + '" target="_blank" rel="noopener noreferrer">WhatsApp</a>' +
-          '<a class="share-platform-btn share-platform-btn--fb" href="https://www.facebook.com/sharer/sharer.php?u=' + encUrl + '" target="_blank" rel="noopener noreferrer">Facebook</a>' +
-          '<a class="share-platform-btn share-platform-btn--x" href="https://twitter.com/intent/tweet?text=' + encTitle + '&url=' + encUrl + '" target="_blank" rel="noopener noreferrer">X / Twitter</a>' +
-          '<a class="share-platform-btn share-platform-btn--tg" href="https://t.me/share/url?url=' + encUrl + '&text=' + encTitle + '" target="_blank" rel="noopener noreferrer">Telegram</a>' +
-          '<a class="share-platform-btn share-platform-btn--li" href="https://www.linkedin.com/sharing/share-offsite/?url=' + encUrl + '" target="_blank" rel="noopener noreferrer">LinkedIn</a>' +
-          '<a class="share-platform-btn share-platform-btn--mail" href="mailto:?subject=' + encTitle + '&body=' + encText + '%0A%0A' + encUrl + '">Email</a>' +
-        '</div>' +
-        (canNative ? '<button type="button" id="share-native-btn" class="btn btn--ocean btn--sm" style="width:100%;margin-bottom:0.85rem;">Share via Device Apps &rarr;</button>' : '') +
-        '<div class="share-copy-row">' +
-          '<input id="share-url-input" type="text" readonly value="' + escHtml(shareUrl) + '" aria-label="Shareable link">' +
-          '<button type="button" id="share-copy-btn" class="btn btn--coral btn--sm">Copy Link</button>' +
-        '</div>' +
-      '</div>';
-
-    modal.hidden = false;
-
-    const copyBtn = modal.querySelector('#share-copy-btn');
-    const urlInput = modal.querySelector('#share-url-input');
-    if (copyBtn && urlInput) {
-      copyBtn.addEventListener('click', async function () {
-        try {
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(shareUrl);
-          } else {
-            urlInput.select();
-            document.execCommand('copy');
-          }
-          copyBtn.textContent = 'Copied ✓';
-          showToast('Link copied — ready to share!');
-          setTimeout(function () { copyBtn.textContent = 'Copy Link'; }, 2400);
-        } catch (_) {
-          urlInput.select();
-          showToast('Press Ctrl+C / Cmd+C to copy the link.');
-        }
-      });
-    }
-
-    const nativeBtn = modal.querySelector('#share-native-btn');
-    if (nativeBtn && canNative) {
-      nativeBtn.addEventListener('click', async function () {
-        try {
-          await navigator.share({ title: shareTitle, text: writing.excerpt || shareTitle, url: shareUrl });
-        } catch (_) {}
-      });
-    }
-  }
-
-  /* ========================================================================
-     SHARED BASIC WRITING TOOLBAR HELPER
+     SHARED BASIC WRITING TOOLBAR HELPER (Heading, Bold, Italic, Quote, Image)
      ======================================================================== */
   function attachBasicWritingToolbar(opts) {
     const toolbar = opts.toolbar;
@@ -1460,10 +2728,118 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     const onChanged = opts.onChanged || function () {};
     if (!toolbar || !textarea) return;
 
+    function transformSelectedLines(fn) {
+      const val = textarea.value;
+      const s = textarea.selectionStart || 0;
+      const ePos = textarea.selectionEnd || 0;
+      const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+      const nextNl = val.indexOf('\n', ePos);
+      const lineEnd = nextNl === -1 ? val.length : nextNl;
+      const block = val.slice(lineStart, lineEnd);
+      const lines = block.split('\n');
+      const updated = fn(lines).join('\n');
+      textarea.value = val.slice(0, lineStart) + updated + val.slice(lineEnd);
+      textarea.focus();
+      textarea.setSelectionRange(lineStart, lineStart + updated.length);
+      onChanged();
+    }
+
     function insertFormat(kind) {
       const s = textarea.selectionStart || 0;
       const ePos = textarea.selectionEnd || 0;
       const sel = textarea.value.slice(s, ePos);
+
+      if (kind === 'ul') {
+        transformSelectedLines(function (lines) {
+          const hasText = lines.some(l => l.trim().length > 0);
+          if (!hasText) return ['- List item'];
+          return lines.map(function (l) {
+            if (!l.trim()) return l;
+            const m = l.match(/^(\s*)(?:[-*•]|\d+[.)])\s+(.*)$/);
+            if (m) return m[1] + '- ' + m[2];
+            const lead = (l.match(/^(\s*)/) || ['', ''])[1];
+            return lead + '- ' + l.trim();
+          });
+        });
+        return;
+      }
+
+      if (kind === 'ol') {
+        transformSelectedLines(function (lines) {
+          const hasText = lines.some(l => l.trim().length > 0);
+          if (!hasText) return ['1. First item'];
+          let num = 1;
+          return lines.map(function (l) {
+            if (!l.trim()) return l;
+            const m = l.match(/^(\s*)(?:[-*•]|\d+[.)])\s+(.*)$/);
+            if (m) return m[1] + (num++) + '. ' + m[2];
+            const lead = (l.match(/^(\s*)/) || ['', ''])[1];
+            return lead + (num++) + '. ' + l.trim();
+          });
+        });
+        return;
+      }
+
+      if (kind === 'indent') {
+        transformSelectedLines(function (lines) {
+          return lines.map(function (l) {
+            if (!l.trim()) return l;
+            const lead = (l.match(/^(\s*)/) || ['', ''])[1].replace(/\t/g, '  ');
+            if (lead.length >= 6) return l;
+            return '  ' + l;
+          });
+        });
+        return;
+      }
+
+      if (kind === 'outdent') {
+        transformSelectedLines(function (lines) {
+          return lines.map(function (l) {
+            if (l.startsWith('  ')) return l.slice(2);
+            if (l.startsWith('\t')) return l.slice(1);
+            if (l.startsWith(' ')) return l.slice(1);
+            return l;
+          });
+        });
+        return;
+      }
+
+      if (kind === 'takeaway') {
+        if (!sel || !sel.trim()) {
+          const wrapped = '==Important key takeaway sentence==';
+          textarea.value = textarea.value.slice(0, s) + wrapped + textarea.value.slice(ePos);
+          textarea.focus();
+          textarea.setSelectionRange(s + 2, s + wrapped.length - 2);
+          onChanged();
+          return;
+        }
+        const leadWs = (sel.match(/^(\s*)/) || ['', ''])[1];
+        const trailWs = (sel.match(/(\s*)$/) || ['', ''])[1];
+        const core = sel.slice(leadWs.length, sel.length - trailWs.length);
+        // Toggle off if already wrapped in ==...==
+        if (core.startsWith('==') && core.endsWith('==') && core.length > 4) {
+          const unwrapped = leadWs + core.slice(2, -2) + trailWs;
+          textarea.value = textarea.value.slice(0, s) + unwrapped + textarea.value.slice(ePos);
+        } else if (core.includes('\n')) {
+          const wrappedMulti = core
+            .split('\n')
+            .map(function (ln) {
+              const t = ln.trim();
+              if (!t) return ln;
+              const lws = (ln.match(/^(\s*)/) || ['', ''])[1];
+              return lws + '==' + t.replace(/==/g, '') + '==';
+            })
+            .join('\n');
+          textarea.value = textarea.value.slice(0, s) + leadWs + wrappedMulti + trailWs + textarea.value.slice(ePos);
+        } else {
+          const wrapped = leadWs + '==' + core.replace(/==/g, '') + '==' + trailWs;
+          textarea.value = textarea.value.slice(0, s) + wrapped + textarea.value.slice(ePos);
+        }
+        textarea.focus();
+        onChanged();
+        return;
+      }
+
       let ins = sel;
       if (kind === 'h2') ins = '\n\n## ' + (sel || 'Section Heading') + '\n\n';
       else if (kind === 'quote') ins = '\n\n> ' + (sel || 'A reflective thought worth pausing on.') + '\n\n';
@@ -1474,7 +2850,94 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       onChanged();
     }
 
+    // Native Tab / Shift+Tab indentation when editing list lines
+    textarea.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      const val = textarea.value;
+      const s = textarea.selectionStart || 0;
+      const lineStart = val.lastIndexOf('\n', s - 1) + 1;
+      const nextNl = val.indexOf('\n', s);
+      const curLine = val.slice(lineStart, nextNl === -1 ? val.length : nextNl);
+      if (parseListLine(curLine)) {
+        e.preventDefault();
+        insertFormat(e.shiftKey ? 'outdent' : 'indent');
+      }
+    });
+
+    function applyTextColor(colorVal) {
+      const s = textarea.selectionStart || 0;
+      const ePos = textarea.selectionEnd || 0;
+      const sel = textarea.value.slice(s, ePos);
+      if (!colorVal) {
+        // Clear color tags from selection
+        if (sel) {
+          const stripped = sel.replace(/\[color:[^\]]+\]|\[\/color\]/g, '');
+          textarea.value = textarea.value.slice(0, s) + stripped + textarea.value.slice(ePos);
+          textarea.focus();
+          textarea.setSelectionRange(s, s + stripped.length);
+          onChanged();
+        }
+        return;
+      }
+      const cleanSel = sel ? sel.replace(/\[color:[^\]]+\]|\[\/color\]/g, '') : 'colored text';
+      const wrapped = '[color:' + colorVal + ']' + cleanSel + '[/color]';
+      textarea.value = textarea.value.slice(0, s) + wrapped + textarea.value.slice(ePos);
+      textarea.focus();
+      const innerStart = s + ('[color:' + colorVal + ']').length;
+      textarea.setSelectionRange(innerStart, innerStart + cleanSel.length);
+      onChanged();
+    }
+
+    const colorWrap = toolbar.querySelector('[data-color-wrap]');
+    const colorToggleBtn = toolbar.querySelector('[data-color-toggle]');
+    const colorPopover = toolbar.querySelector('[data-color-popover]');
+    const closeColorPopover = function () {
+      if (colorPopover) colorPopover.hidden = true;
+      if (colorToggleBtn) colorToggleBtn.setAttribute('aria-expanded', 'false');
+    };
+
+    if (colorWrap && colorPopover) {
+      document.addEventListener('click', function (ev) {
+        if (!colorPopover.hidden && !colorWrap.contains(ev.target)) {
+          closeColorPopover();
+        }
+      });
+    }
+
     toolbar.addEventListener('click', function (e) {
+      if (e.target.closest('[data-color-toggle]')) {
+        e.stopPropagation();
+        if (colorPopover) {
+          const open = colorPopover.hidden;
+          colorPopover.hidden = !open;
+          if (colorToggleBtn) colorToggleBtn.setAttribute('aria-expanded', String(open));
+        }
+        return;
+      }
+      const swBtn = e.target.closest('[data-apply-color]');
+      if (swBtn) {
+        const col = swBtn.getAttribute('data-apply-color');
+        if (colorToggleBtn) {
+          const swStyle = swBtn.style.getPropertyValue('--sw');
+          if (swStyle) colorToggleBtn.style.setProperty('--active-col', swStyle);
+        }
+        closeColorPopover();
+        applyTextColor(col);
+        return;
+      }
+      if (e.target.closest('[data-apply-custom-color]')) {
+        const nativeIn = toolbar.querySelector('[data-custom-color]');
+        const hex = nativeIn ? nativeIn.value : '#0D80A3';
+        if (colorToggleBtn) colorToggleBtn.style.setProperty('--active-col', hex);
+        closeColorPopover();
+        applyTextColor(hex);
+        return;
+      }
+      if (e.target.closest('[data-clear-color]')) {
+        closeColorPopover();
+        applyTextColor(null);
+        return;
+      }
       const btn = e.target.closest('[data-fmt]');
       if (!btn) return;
       const kind = btn.getAttribute('data-fmt');
@@ -1577,7 +3040,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     return { likes: 0, dislikes: 0, state: next };
   }
 
-  function reactionButtonsHtml(w, includeShare) {
+  const ICON_LIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>';
+  const ICON_DISLIKE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V3"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>';
+
+  function reactionButtonsHtml(w) {
     const reactions = getUserReactions();
     const st = reactions[w.id] || null;
     return (
@@ -1588,28 +3054,14 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         '<button type="button" class="reaction-btn reaction-btn--dislike' + (st === 'dislike' ? ' is-active' : '') + '" data-react-id="' + escHtml(w.id) + '" data-react-type="dislike" aria-pressed="' + (st === 'dislike') + '" aria-label="Dislike this writing">' +
           ICON_DISLIKE + '<span class="reaction-count" data-dislike-count>' + (Number(w.dislikes) || 0) + '</span>' +
         '</button>' +
-        (includeShare
-          ? '<button type="button" class="reaction-btn reaction-btn--share" data-share-id="' + escHtml(w.id) + '" aria-label="Share this writing">' +
-              ICON_SHARE + '<span>Share</span>' +
-            '</button>'
-          : '') +
       '</div>'
     );
   }
 
-  function bindReactionAndShareClicks(root, getWritingsList) {
+  function bindReactionClicks(root) {
     if (!root || root._reactBound) return;
     root._reactBound = true;
     root.addEventListener('click', async function (e) {
-      const shareBtn = e.target.closest('[data-share-id]');
-      if (shareBtn) {
-        const sid = shareBtn.getAttribute('data-share-id');
-        const list = typeof getWritingsList === 'function' ? getWritingsList() : [];
-        const w = list.find(x => x.id === sid);
-        if (w) openShareModal(w);
-        return;
-      }
-
       const btn = e.target.closest('[data-react-id]');
       if (!btn) return;
       const id = btn.getAttribute('data-react-id');
@@ -1634,39 +3086,148 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   /* ========================================================================
-     CLEAN EDITORIAL WRITING CARD (Includes Share Button on Every Card)
+     SHARED EDITORIAL WRITING CARD (Title First -> Clean Image Below)
      ======================================================================== */
-  function writingCardHtml(w, adminMode) {
+  const ICON_CAL_META = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+  const ICON_CLK_META = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>';
+  const ICON_HEART_FAV = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 12.57 12 20l-7.5-7.43A5.25 5.25 0 0 1 12 5.3a5.25 5.25 0 0 1 7.5 7.27Z"/></svg>';
+
+  function bindFavoriteCardClicks(root, getWritingsList) {
+    if (!root || root._favCardBound) return;
+    root._favCardBound = true;
+    root.addEventListener('click', async function (e) {
+      const btn = e.target.closest('[data-fav-id]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const wid = btn.getAttribute('data-fav-id');
+      if (!getSession()) {
+        showToast('Sign in to add writings to your Favorites dashboard.');
+        const curPage = (window.location.pathname.split('/').pop() || 'writings.html') + (window.location.search || '');
+        window.location.href = 'account.html?redirect=' + encodeURIComponent(curPage);
+        return;
+      }
+      const list = typeof getWritingsList === 'function' ? (getWritingsList() || []) : [];
+      const writing = list.find(x => x && x.id === wid);
+      if (!writing) return;
+      btn.disabled = true;
+      try {
+        const nowSaved = await toggleBookmark(writing);
+        document.querySelectorAll('[data-fav-id="' + wid + '"]').forEach(function (el) {
+          el.classList.toggle('is-favorited', nowSaved);
+          el.setAttribute('aria-pressed', String(nowSaved));
+          el.setAttribute('aria-label', nowSaved ? 'Remove from favorites' : 'Add to favorites');
+          el.setAttribute('title', nowSaved ? 'Saved in Favorites' : 'Add to Favorites');
+        });
+        showToast(nowSaved ? 'Added to Favorites in your Dashboard.' : 'Removed from Favorites.');
+      } catch (err) {
+        showToast(err.message || 'Could not update Favorites.', true);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  function writingCardHtml(w, staffMode, allWritings, savedIds) {
     const href = 'writing.html?slug=' + encodeURIComponent(w.slug);
     const prog = getWritingProgress(w.slug);
     const ctaText = prog ? ('Continue (' + prog.percent + '%) &rarr;') : 'Read More &rarr;';
     const coverSrc = getCoverSrc(w);
+    const sInfo = getSeriesInfo(w, allWritings || [w]);
+    const isBi = hasBilingualVersion(w);
+    const isPrimaryBn = getPrimaryLang(w) === 'bn';
+    const isFav = Array.isArray(savedIds) && savedIds.includes(w.id);
+    const auth = resolveWritingAuthor(w);
+    const badgesHtml = auth.badges.slice(0, 2).map(b => renderBadgePillHtml(b, { size: 'sm' })).join('');
+    const authAvHtml = auth.isAdmin
+      ? '<span class="wc-author-avatar wc-author-avatar--logo" aria-hidden="true">' + DUBURI_MINI_LOGO + '</span>'
+      : '<span class="wc-author-avatar" aria-hidden="true">' + escHtml(getInitial(auth.name)) + '</span>';
+
+    const sameAsCat = Boolean(sInfo && sInfo.name.trim().toLowerCase() === String(w.category || '').trim().toLowerCase());
+    const seriesHtml = sInfo
+      ? '<button type="button" class="writing-series-chip" data-filter-series="' + escHtml(sInfo.slug) + '" title="' + escHtml(sInfo.name + ' — ' + sInfo.labelEn) + '">' +
+          (sameAsCat ? '' : '<span class="writing-series-chip__name">' + escHtml(sInfo.name) + '</span>') +
+          '<span class="writing-series-chip__part">' + escHtml(sInfo.labelEn) + '</span>' +
+        '</button>'
+      : '';
+
     return (
-      '<article class="writing-card writing-card--editorial" data-category="' + escHtml(w.category) + '">' +
-        '<div class="writing-card__head">' +
-          '<div class="writing-card__meta-line">' +
-            '<span class="writing-card__topic">' + escHtml(w.category) + '</span>' +
-            '<span class="writing-card__dot" aria-hidden="true">&middot;</span>' +
-            '<time datetime="' + escHtml(w.published_at) + '">' + escHtml(formatDate(w.published_at)) + '</time>' +
-            '<span class="writing-card__dot" aria-hidden="true">&middot;</span>' +
-            '<span>' + escHtml(calcReadTime(w.body)) + '</span>' +
-            (adminMode ? '<a href="admin.html?edit=' + encodeURIComponent(w.id) + '" class="writing-card__admin-edit">Edit &#9998;</a>' : '') +
+      '<article class="writing-card writing-card--editorial' + (isPrimaryBn ? ' is-lang-bn' : '') + '" data-category="' + escHtml(w.category) + '">' +
+        '<div class="wc-hero">' +
+          '<a href="' + href + '" class="wc-hero__img-link" aria-label="Read ' + escHtml(w.title) + '">' +
+            '<img src="' + coverSrc + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(w.title) + '">' +
+          '</a>' +
+          '<div class="wc-hero__top">' +
+            '<div class="wc-hero__top-left">' +
+              '<span class="wc-cat-pill">' + escHtml(w.category) + '</span>' +
+              seriesHtml +
+            '</div>' +
+            ((isBi || staffMode)
+              ? '<div class="wc-hero__top-right">' +
+                  (isBi ? '<span class="wc-glass-pill" title="Available in both English and বাংলা">EN &middot; বাংলা</span>' : '') +
+                  (staffMode ? '<a href="admin.html?edit=' + encodeURIComponent(w.id) + '" class="wc-glass-pill wc-glass-pill--edit">Edit &#9998;</a>' : '') +
+                '</div>'
+              : '') +
           '</div>' +
-          '<h3 class="writing-card__title"><a href="' + href + '">' + escHtml(w.title) + '</a></h3>' +
-          (w.bn_subtitle ? '<p class="writing-card__bn">' + escHtml(w.bn_subtitle) + '</p>' : '') +
+          '<span class="wc-hero__scrim" aria-hidden="true"></span>' +
+          '<a href="' + href + '" class="wc-hero__title-wrap">' +
+            '<h3 class="writing-card__title">' + escHtml(w.title) + '</h3>' +
+            (w.bn_subtitle ? '<p class="writing-card__bn">' + escHtml(w.bn_subtitle) + '</p>' : '') +
+          '</a>' +
         '</div>' +
-        '<a href="' + href + '" class="writing-card__figure" aria-label="Read ' + escHtml(w.title) + '">' +
-          '<img src="' + coverSrc + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(w.title) + '">' +
-        '</a>' +
-        '<div class="writing-card__foot-wrap">' +
+        '<div class="wc-content">' +
           '<p class="writing-card__desc">' + escHtml(w.excerpt) + '</p>' +
+          '<div class="wc-meta-block">' +
+            '<div class="writing-card__author">' +
+              authAvHtml +
+              '<div class="wc-author-text">' +
+                '<span class="writing-card__author-by">By <strong>' + escHtml(auth.name) + '</strong></span>' +
+                (badgesHtml ? '<span class="duburi-badge-list">' + badgesHtml + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+            '<div class="wc-details-row">' +
+              '<span class="wc-detail-item">' + ICON_CAL_META + '<time datetime="' + escHtml(w.published_at) + '">' + escHtml(formatDate(w.published_at)) + '</time></span>' +
+              '<span class="wc-detail-item">' + ICON_CLK_META + '<span>' + escHtml(calcReadTime(w.body)) + '</span></span>' +
+            '</div>' +
+          '</div>' +
           (prog ? '<div class="writing-card__resume-bar" aria-label="Reading progress ' + prog.percent + '%"><span style="width:' + prog.percent + '%"></span></div>' : '') +
           '<div class="writing-card__footer">' +
-            reactionButtonsHtml(w, true) +
-            '<a href="' + href + '" class="btn btn--coral btn--sm">' + ctaText + '</a>' +
+            '<a href="' + href + '" class="btn btn--coral wc-cta-btn">' + ctaText + '</a>' +
+            '<button type="button" class="wc-fav-btn' + (isFav ? ' is-favorited' : '') + '" data-fav-id="' + escHtml(w.id) + '" aria-pressed="' + isFav + '" aria-label="' + (isFav ? 'Remove from favorites' : 'Add to favorites') + '" title="' + (isFav ? 'Saved in Favorites' : 'Add to Favorites') + '">' +
+              ICON_HEART_FAV +
+            '</button>' +
           '</div>' +
         '</div>' +
       '</article>'
+    );
+  }
+
+  /* ========================================================================
+     SHARED COMMENT BUBBLE HTML (Used on writing.html, account.html & admin.html)
+     ======================================================================== */
+  function renderCommentBubbleHtml(msg, isReply) {
+    const isStaffMsg = msg.author_role === 'admin' || msg.author_role === 'moderator';
+    const badgeLabel = msg.author_role === 'admin'
+      ? 'Duburi Admin'
+      : (msg.author_role === 'moderator' ? 'Moderator' : '');
+    const customBadgesHtml = renderUserBadgesHtml({ id: msg.user_id, email: msg.author_email, role: msg.author_role }, { size: 'sm', max: 3 });
+    return (
+      '<div class="cmt-item' + (isReply ? ' cmt-item--reply' : '') + (isStaffMsg ? ' cmt-item--staff' : '') + '">' +
+        '<div class="cmt-item__head">' +
+          '<div class="cmt-item__author">' +
+            (isStaffMsg
+              ? '<span class="cmt-avatar cmt-avatar--logo" aria-hidden="true">' + DUBURI_MINI_LOGO + '</span>'
+              : '<span class="cmt-avatar" aria-hidden="true">' + escHtml(getInitial(msg.author_name)) + '</span>') +
+            '<div class="cmt-item__meta">' +
+              '<span class="cmt-item__name">' + escHtml(msg.author_name) + '</span>' +
+              (badgeLabel ? '<span class="cmt-role-pill cmt-role-pill--' + escHtml(msg.author_role) + '">' + escHtml(badgeLabel) + '</span>' : '') +
+              (customBadgesHtml ? '<span class="duburi-badge-list">' + customBadgesHtml + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<time class="cmt-item__date" datetime="' + escHtml(msg.created_at) + '">' + escHtml(formatDateTime(msg.created_at)) + '</time>' +
+        '</div>' +
+        '<p class="cmt-item__body">' + escHtml(msg.body).replace(/\n/g, '<br>') + '</p>' +
+      '</div>'
     );
   }
 
@@ -1677,42 +3238,19 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     const grid = document.getElementById('writings-grid');
     if (!grid) return;
 
-    await syncSiteSettingsFromCloud();
-
     const filterHost = document.getElementById('writings-filters');
     const countEl = document.getElementById('writings-count');
     const composerSec = document.getElementById('admin-quick-composer');
-    const adminLogged = isAdminLoggedIn();
+    const sess = getSession();
+    const staffLogged = Boolean(sess && canWrite(sess.role));
 
     if (composerSec) {
-      if (adminLogged) {
+      if (staffLogged) {
         composerSec.hidden = false;
         const nameEl = composerSec.querySelector('[data-admin-name]');
-        if (nameEl) nameEl.textContent = getAdminDisplayName();
-
-        const qcCatSelect = document.getElementById('qc-category');
-        populateCategorySelect(qcCatSelect);
-
-        const qcNewCatIn = document.getElementById('qc-new-cat-input');
-        const qcNewCatBtn = document.getElementById('qc-new-cat-btn');
-        if (qcNewCatBtn && qcNewCatIn) {
-          qcNewCatBtn.addEventListener('click', async function () {
-            const val = qcNewCatIn.value.trim();
-            if (!val) return;
-            try {
-              const cats = getCustomCategories();
-              if (!cats.some(c => c.toLowerCase() === val.toLowerCase())) {
-                cats.push(val);
-                await saveSiteSettings({ categories: cats });
-              }
-              populateCategorySelect(qcCatSelect, val);
-              qcNewCatIn.value = '';
-              showToast('Custom category "' + val + '" added.');
-            } catch (err) {
-              showToast(err.message || 'Could not add category.', true);
-            }
-          });
-        }
+        if (nameEl) nameEl.textContent = sess.name || CFG.ADMIN_NAME || 'Duburi';
+        const roleEl = composerSec.querySelector('.quick-composer__role');
+        if (roleEl) roleEl.textContent = '● ' + getRoleLabel(sess.role) + ' Signed In';
 
         const triggerBtn = document.getElementById('qc-open-btn');
         const formWrap = document.getElementById('qc-form-wrap');
@@ -1770,11 +3308,20 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
         if (qcCoverReset) qcCoverReset.addEventListener('click', resetQcMedia);
 
+        const qcBodyEl = document.getElementById('qc-body');
+        const qcStatsEl = document.getElementById('qc-word-stats');
+        const updateQcStats = function () {
+          if (qcStatsEl && qcBodyEl) qcStatsEl.innerHTML = renderWordStatsHtml(qcBodyEl.value);
+        };
+        if (qcBodyEl) qcBodyEl.addEventListener('input', updateQcStats);
+        updateQcStats();
+
         attachBasicWritingToolbar({
           toolbar: document.getElementById('qc-toolbar'),
-          textarea: document.getElementById('qc-body'),
+          textarea: qcBodyEl,
           inlineFileInput: document.getElementById('qc-inline-img-file'),
-          getInlineMap: function () { return qcInlineMap; }
+          getInlineMap: function () { return qcInlineMap; },
+          onChanged: updateQcStats
         });
 
         if (form) {
@@ -1790,6 +3337,13 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                 title: document.getElementById('qc-title').value,
                 bn_subtitle: document.getElementById('qc-bn').value,
                 category: document.getElementById('qc-category').value,
+                primary_lang: document.getElementById('qc-primary-lang')?.value || 'en',
+                alt_title: document.getElementById('qc-alt-title')?.value || '',
+                alt_excerpt: document.getElementById('qc-alt-excerpt')?.value || '',
+                alt_body: document.getElementById('qc-alt-body')?.value || '',
+                series_name: document.getElementById('qc-series-name')?.value || '',
+                series_part: document.getElementById('qc-series-part')?.value || '',
+                series_total: document.getElementById('qc-series-total')?.value || '',
                 excerpt: document.getElementById('qc-excerpt').value,
                 body: document.getElementById('qc-body').value,
                 cover_image: qcCoverData,
@@ -1797,10 +3351,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                 status: submitStatus
               });
               form.reset();
-              populateCategorySelect(qcCatSelect);
               resetQcMedia();
               setOpen(false);
-              showToast(saved.status === 'draft' ? 'Saved as draft in Admin Studio.' : 'Published to Writings!');
+              showToast(saved.status === 'draft' ? 'Saved as draft in Editorial Studio.' : 'Published to Writings!');
               await loadAndRender();
             } catch (err) {
               showToast(err.message || 'Could not publish writing.', true);
@@ -1812,31 +3365,80 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }
     }
 
+    const urlPrm = new URLSearchParams(window.location.search);
     let currentFilter = 'all';
+    let currentSeries = urlPrm.get('series') || '';
     let writings = [];
+    let savedWritingIds = [];
+    const seriesStrip = document.getElementById('writings-series-strip');
+
+    function populateQcSeriesList() {
+      const dl = document.getElementById('qc-series-datalist');
+      if (!dl) return;
+      const summaries = getAllSeriesSummaries(writings);
+      dl.innerHTML = summaries.map(s => '<option value="' + escHtml(s.name) + '"></option>').join('');
+    }
+
+    function renderSeriesStrip() {
+      if (!seriesStrip) return;
+      const summaries = getAllSeriesSummaries(writings);
+      if (!summaries.length) {
+        seriesStrip.hidden = true;
+        return;
+      }
+      seriesStrip.hidden = false;
+      seriesStrip.innerHTML =
+        '<div class="series-strip__head">' +
+          '<span class="series-strip__label">Multi-Part Series</span>' +
+          (currentSeries ? '<button type="button" class="series-strip__clear" data-clear-series>Show All Writings &times;</button>' : '') +
+        '</div>' +
+        '<div class="series-strip__cards">' +
+          summaries.map(function (s) {
+            const active = currentSeries === s.slug;
+            return (
+              '<button type="button" class="series-card-pill' + (active ? ' is-active' : '') + '" data-select-series="' + escHtml(s.slug) + '">' +
+                '<span class="series-card-pill__title">' + escHtml(s.name) + '</span>' +
+                '<span class="series-card-pill__meta">' + s.parts.length + (s.parts.length === 1 ? ' Part' : ' Parts') + '</span>' +
+              '</button>'
+            );
+          }).join('') +
+        '</div>';
+    }
 
     function renderGrid() {
-      const list = currentFilter === 'all'
-        ? writings
-        : writings.filter(w => w.category === currentFilter);
+      let list = writings.slice();
+      if (currentSeries) {
+        list = list
+          .filter(w => w.series_name && (w.series_slug || normalizeSeriesSlug(w.series_name)) === currentSeries)
+          .sort(function (a, b) {
+            const pa = Number(a.series_part) || 9999;
+            const pb = Number(b.series_part) || 9999;
+            if (pa !== pb) return pa - pb;
+            return String(a.published_at || '').localeCompare(String(b.published_at || ''));
+          });
+      } else if (currentFilter !== 'all') {
+        list = list.filter(w => w.category === currentFilter);
+      }
 
       if (countEl) {
-        countEl.textContent = list.length + (list.length === 1 ? ' writing' : ' writings');
+        countEl.textContent = currentSeries
+          ? ('Series · ' + list.length + (list.length === 1 ? ' part' : ' parts'))
+          : (list.length + (list.length === 1 ? ' writing' : ' writings'));
       }
 
       if (!list.length) {
-        grid.innerHTML = '<div class="empty-sanctuary"><p>No writings in this category yet.</p></div>';
+        grid.innerHTML = '<div class="empty-sanctuary"><p>No writings in this view yet.</p></div>';
         return;
       }
-      grid.innerHTML = list.map(w => writingCardHtml(w, adminLogged)).join('');
+      grid.innerHTML = list.map(w => writingCardHtml(w, staffLogged, writings, savedWritingIds)).join('');
     }
 
     function renderFilters() {
       if (!filterHost) return;
       const cats = Array.from(new Set(writings.map(w => w.category).filter(Boolean)));
-      const btns = ['<button type="button" class="topic-word' + (currentFilter === 'all' ? ' is-active' : '') + '" data-wcat="all">All</button>']
+      const btns = ['<button type="button" class="topic-word' + (!currentSeries && currentFilter === 'all' ? ' is-active' : '') + '" data-wcat="all">All</button>']
         .concat(cats.map(c =>
-          '<button type="button" class="topic-word' + (currentFilter === c ? ' is-active' : '') + '" data-wcat="' + escHtml(c) + '">' + escHtml(c) + '</button>'
+          '<button type="button" class="topic-word' + (!currentSeries && currentFilter === c ? ' is-active' : '') + '" data-wcat="' + escHtml(c) + '">' + escHtml(c) + '</button>'
         ));
       filterHost.innerHTML = btns.join('');
     }
@@ -1845,332 +3447,130 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       filterHost.addEventListener('click', function (e) {
         const pill = e.target.closest('[data-wcat]');
         if (!pill) return;
+        currentSeries = '';
         currentFilter = pill.getAttribute('data-wcat') || 'all';
-        filterHost.querySelectorAll('.topic-word').forEach(p => p.classList.toggle('is-active', p === pill));
+        renderFilters();
+        renderSeriesStrip();
         renderGrid();
       });
     }
 
+    if (seriesStrip) {
+      seriesStrip.addEventListener('click', function (e) {
+        if (e.target.closest('[data-clear-series]')) {
+          currentSeries = '';
+          renderFilters();
+          renderSeriesStrip();
+          renderGrid();
+          return;
+        }
+        const btn = e.target.closest('[data-select-series]');
+        if (!btn) return;
+        const slug = btn.getAttribute('data-select-series') || '';
+        currentSeries = currentSeries === slug ? '' : slug;
+        renderFilters();
+        renderSeriesStrip();
+        renderGrid();
+      });
+    }
+
+    grid.addEventListener('click', function (e) {
+      const sBtn = e.target.closest('[data-filter-series]');
+      if (!sBtn) return;
+      currentSeries = sBtn.getAttribute('data-filter-series') || '';
+      renderFilters();
+      renderSeriesStrip();
+      renderGrid();
+      if (seriesStrip) seriesStrip.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
     async function loadAndRender() {
       try {
-        writings = await fetchWritings(false);
+        const [wRes, sRes] = await Promise.all([
+          fetchWritings(false),
+          getSession() ? fetchSavedWritingIds() : Promise.resolve([])
+        ]);
+        writings = wRes;
+        savedWritingIds = sRes;
+        populateQcSeriesList();
         renderFilters();
+        renderSeriesStrip();
         renderGrid();
       } catch (err) {
         grid.innerHTML = '<div class="empty-sanctuary"><p>' + escHtml(err.message) + '</p></div>';
       }
     }
 
-    bindReactionAndShareClicks(grid, function () { return writings; });
+    bindFavoriteCardClicks(grid, function () { return writings; });
     await loadAndRender();
   }
 
   /* ========================================================================
-     COMMENTS SECTION RENDERER ON writing.html
-     ======================================================================== */
-  function buildCommentTree(flatComments) {
-    const byId = {};
-    flatComments.forEach(function (c) {
-      byId[c.id] = Object.assign({}, c, { replies: [] });
-    });
-    const roots = [];
-    flatComments.forEach(function (c) {
-      const node = byId[c.id];
-      if (c.parent_id && byId[c.parent_id]) {
-        byId[c.parent_id].replies.push(node);
-      } else {
-        roots.push(node);
-      }
-    });
-    return { roots: roots, byId: byId };
-  }
-
-  function renderCommentNodeHtml(node, actor, depth) {
-    const isAdmin = node.author_role === 'admin';
-    const displayName = isAdmin ? getAdminDisplayName() : (node.author_name || 'Reader');
-    const initial = escHtml((displayName || 'R').charAt(0).toUpperCase());
-    const allowReply = canActorReplyTo(node, actor);
-    const allowDelete = canActorDeleteComment(node, actor);
-    const replyLabel = actor && actor.role === 'admin'
-      ? 'Reply'
-      : ('Reply to ' + getAdminDisplayName());
-
-    const avatarHtml = isAdmin
-      ? '<span class="comment-avatar comment-avatar--admin" aria-hidden="true">' + DUBURI_LOGO_SVG + '</span>'
-      : '<span class="comment-avatar" aria-hidden="true">' + initial + '</span>';
-
-    const childrenHtml = (node.replies && node.replies.length)
-      ? '<div class="comment-replies">' +
-          node.replies.map(ch => renderCommentNodeHtml(ch, actor, depth + 1)).join('') +
-        '</div>'
-      : '';
-
-    return (
-      '<article class="comment-card' + (isAdmin ? ' comment-card--admin' : '') + (depth > 0 ? ' comment-card--nested' : '') + '" data-comment-id="' + escHtml(node.id) + '">' +
-        '<div class="comment-card__head">' +
-          avatarHtml +
-          '<div class="comment-card__meta">' +
-            '<div class="comment-card__author-row">' +
-              '<strong class="comment-card__author">' + escHtml(displayName) + '</strong>' +
-              (isAdmin ? '<span class="comment-role-badge comment-role-badge--admin">Author</span>' : '<span class="comment-role-badge">Reader</span>') +
-            '</div>' +
-            '<time class="comment-card__time" datetime="' + escHtml(node.created_at) + '">' + escHtml(formatDateTime(node.created_at)) + '</time>' +
-          '</div>' +
-        '</div>' +
-        '<div class="comment-card__body">' + escHtml(node.body).replace(/\n/g, '<br>') + '</div>' +
-        '<div class="comment-card__actions">' +
-          (allowReply ? '<button type="button" class="comment-act-link" data-reply-to="' + escHtml(node.id) + '">&#8617; ' + escHtml(replyLabel) + '</button>' : '') +
-          (allowDelete ? '<button type="button" class="comment-act-link comment-act-link--danger" data-delete-comment="' + escHtml(node.id) + '">Delete</button>' : '') +
-        '</div>' +
-        '<div class="comment-reply-slot" data-reply-slot="' + escHtml(node.id) + '" hidden></div>' +
-        childrenHtml +
-      '</article>'
-    );
-  }
-
-  async function mountCommentsSection(container, writing) {
-    if (!container || !writing) return;
-    let flatComments = [];
-    let byId = {};
-
-    async function refreshComments() {
-      try {
-        flatComments = await fetchCommentsForWriting(writing.id);
-      } catch (err) {
-        flatComments = [];
-      }
-      const tree = buildCommentTree(flatComments);
-      byId = tree.byId;
-      const actor = getActiveCommentActor();
-      const adminName = getAdminDisplayName();
-
-      let authBarHtml = '';
-      if (actor && actor.role === 'admin') {
-        authBarHtml =
-          '<div class="comment-auth-bar comment-auth-bar--signed">' +
-            '<div class="comment-auth-bar__who">' +
-              '<span class="comment-avatar comment-avatar--admin" aria-hidden="true">' + DUBURI_LOGO_SVG + '</span>' +
-              '<div><strong>' + escHtml(adminName) + '</strong> <span class="comment-role-badge comment-role-badge--admin">Admin</span>' +
-              '<div class="comment-auth-bar__sub">You can reply to any reader comment or post an author note.</div></div>' +
-            '</div>' +
-            '<a href="admin.html" class="admin-act-btn">Admin Studio &#8599;</a>' +
-          '</div>';
-      } else if (actor && actor.role === 'user') {
-        authBarHtml =
-          '<div class="comment-auth-bar comment-auth-bar--signed">' +
-            '<div class="comment-auth-bar__who">' +
-              '<span class="comment-avatar" aria-hidden="true">' + escHtml(actor.name.charAt(0).toUpperCase()) + '</span>' +
-              '<div><strong>' + escHtml(actor.name) + '</strong> <span class="comment-role-badge">Reader</span>' +
-              '<div class="comment-auth-bar__sub">Signed in to comment &amp; reply to ' + escHtml(adminName) + '.</div></div>' +
-            '</div>' +
-            '<button type="button" id="comment-member-signout" class="admin-act-btn">Sign Out</button>' +
-          '</div>';
-      } else {
-        authBarHtml =
-          '<div class="comment-auth-bar">' +
-            '<div>' +
-              '<strong>Join the reflection</strong>' +
-              '<div class="comment-auth-bar__sub">Sign in with a reader account to comment on this writing.</div>' +
-            '</div>' +
-            '<div class="comment-auth-bar__btns">' +
-              '<button type="button" id="comment-open-signin" class="admin-act-btn admin-act-btn--primary">Sign In</button>' +
-              '<button type="button" id="comment-open-signup" class="admin-act-btn">Create Account</button>' +
-            '</div>' +
-          '</div>';
-      }
-
-      const composerHtml = actor
-        ? '<form id="new-comment-form" class="comment-composer">' +
-            '<label for="new-comment-input" class="skip-link">Write a comment</label>' +
-            '<textarea id="new-comment-input" rows="3" maxlength="2000" required placeholder="' +
-              (actor.role === 'admin'
-                ? 'Write an author note or reflection...'
-                : 'Share your reflection on this writing...') +
-            '"></textarea>' +
-            '<div class="comment-composer__foot">' +
-              '<span class="comment-policy-note">' +
-                (actor.role === 'admin'
-                  ? 'Posting as ' + escHtml(adminName) + ' (Admin)'
-                  : 'Posting as ' + escHtml(actor.name) + ' · Only ' + escHtml(adminName) + ' can reply to reader comments.') +
-              '</span>' +
-              '<button type="submit" class="btn btn--coral btn--sm">Post Comment &rarr;</button>' +
-            '</div>' +
-          '</form>'
-        : '';
-
-      const listHtml = tree.roots.length
-        ? '<div class="comments-list">' +
-            tree.roots.map(r => renderCommentNodeHtml(r, actor, 0)).join('') +
-          '</div>'
-        : '<div class="comments-empty">No comments yet. Be the first reader to share a quiet reflection.</div>';
-
-      container.innerHTML =
-        '<div class="comments-head">' +
-          '<h2 class="comments-title">Comments <span class="comments-count">(' + flatComments.length + ')</span></h2>' +
-          '<p class="comments-rule-note">Readers can comment on this writing and reply directly to <strong>' + escHtml(adminName) + '</strong>. Reader-to-reader replies are disabled to keep discussions calm and respectful.</p>' +
-        '</div>' +
-        authBarHtml +
-        composerHtml +
-        listHtml;
-
-      const signInBtn = container.querySelector('#comment-open-signin');
-      const signUpBtn = container.querySelector('#comment-open-signup');
-      const signOutBtn = container.querySelector('#comment-member-signout');
-
-      if (signInBtn) signInBtn.addEventListener('click', function () { openReaderAuthModal('signin', refreshComments); });
-      if (signUpBtn) signUpBtn.addEventListener('click', function () { openReaderAuthModal('signup', refreshComments); });
-      if (signOutBtn) {
-        signOutBtn.addEventListener('click', function () {
-          memberSignOut();
-          showToast('Signed out.');
-          refreshComments();
-        });
-      }
-
-      const newForm = container.querySelector('#new-comment-form');
-      if (newForm) {
-        newForm.addEventListener('submit', async function (e) {
-          e.preventDefault();
-          const ta = newForm.querySelector('#new-comment-input');
-          const btn = newForm.querySelector('button[type="submit"]');
-          if (!ta || !ta.value.trim()) return;
-          if (btn) btn.disabled = true;
-          try {
-            await postComment(writing.id, ta.value, null);
-            showToast('Comment posted!');
-            await refreshComments();
-          } catch (err) {
-            showToast(err.message || 'Could not post comment.', true);
-          } finally {
-            if (btn) btn.disabled = false;
-          }
-        });
-      }
-    }
-
-    if (!container._commentEventsBound) {
-      container._commentEventsBound = true;
-      container.addEventListener('click', async function (e) {
-        const delBtn = e.target.closest('[data-delete-comment]');
-        if (delBtn) {
-          const cid = delBtn.getAttribute('data-delete-comment');
-          if (!confirm('Delete this comment?')) return;
-          try {
-            await deleteCommentById(cid);
-            showToast('Comment deleted.');
-            await refreshComments();
-          } catch (err) {
-            showToast(err.message || 'Delete failed.', true);
-          }
-          return;
-        }
-
-        const repBtn = e.target.closest('[data-reply-to]');
-        if (repBtn) {
-          const pid = repBtn.getAttribute('data-reply-to');
-          const parentComment = byId[pid];
-          const actor = getActiveCommentActor();
-          if (!parentComment || !canActorReplyTo(parentComment, actor)) {
-            showToast('Only replies to ' + getAdminDisplayName() + ' are permitted.', true);
-            return;
-          }
-          const slot = container.querySelector('[data-reply-slot="' + pid + '"]');
-          if (!slot) return;
-          if (!slot.hidden) {
-            slot.hidden = true;
-            slot.innerHTML = '';
-            return;
-          }
-          // Close other open reply slots
-          container.querySelectorAll('.comment-reply-slot').forEach(function (s) {
-            s.hidden = true;
-            s.innerHTML = '';
-          });
-          const targetLabel = parentComment.author_role === 'admin'
-            ? getAdminDisplayName()
-            : (parentComment.author_name || 'Reader');
-          slot.innerHTML =
-            '<form class="comment-reply-form">' +
-              '<textarea rows="2" maxlength="2000" required placeholder="Write a reply to ' + escHtml(targetLabel) + '..."></textarea>' +
-              '<div class="comment-reply-form__actions">' +
-                '<button type="button" class="admin-act-btn" data-cancel-reply>Cancel</button>' +
-                '<button type="submit" class="btn btn--coral btn--sm">Send Reply &rarr;</button>' +
-              '</div>' +
-            '</form>';
-          slot.hidden = false;
-          const rta = slot.querySelector('textarea');
-          if (rta) rta.focus();
-
-          const cancelBtn = slot.querySelector('[data-cancel-reply]');
-          if (cancelBtn) {
-            cancelBtn.addEventListener('click', function () {
-              slot.hidden = true;
-              slot.innerHTML = '';
-            });
-          }
-
-          const rform = slot.querySelector('form');
-          if (rform) {
-            rform.addEventListener('submit', async function (ev) {
-              ev.preventDefault();
-              const subBtn = rform.querySelector('button[type="submit"]');
-              if (subBtn) subBtn.disabled = true;
-              try {
-                await postComment(writing.id, rta.value, parentComment);
-                showToast('Reply posted!');
-                await refreshComments();
-              } catch (err) {
-                showToast(err.message || 'Could not post reply.', true);
-              } finally {
-                if (subBtn) subBtn.disabled = false;
-              }
-            });
-          }
-        }
-      });
-    }
-
-    await refreshComments();
-  }
-
-  /* ========================================================================
      PAGE 2: SINGLE WRITING READER PAGE (writing.html?slug=...)
+     - Warm paper + Lora/Literata + Light/Dark + A-/A+ + Continue Reading
+     - Bookmark / Save button for signed-in users
+     - Full Comments Section with Strict Admin-Only Reply Rules!
      ======================================================================== */
   async function initReaderPage() {
     const shell = document.getElementById('writing-reader-shell');
     if (!shell) return;
 
-    await syncSiteSettingsFromCloud();
-
     const params = new URLSearchParams(window.location.search);
     const reqSlug = params.get('slug') || '';
     const reqId = params.get('id') || '';
-    const adminLogged = isAdminLoggedIn();
+    const sess = getSession();
+    const staffLogged = Boolean(sess && canWrite(sess.role));
 
     const prefs = getReaderPrefs();
-    const SIZE_STEPS = ['sm', 'md', 'lg', 'xl'];
+    const SIZE_STEPS = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'];
+    const SIZE_LABELS = {
+      'sm': '90%',
+      'md': '100%',
+      'lg': '110%',
+      'xl': '125%',
+      '2xl': '145%',
+      '3xl': '170%',
+      '4xl': '195%',
+      '5xl': '220%',
+      '6xl': '245%'
+    };
 
     function applyReaderPrefs() {
+      document.body.classList.toggle('reader-theme-offwhite', prefs.theme === 'offwhite');
       document.body.classList.toggle('reader-theme-dark', prefs.theme === 'dark');
+      document.body.classList.toggle('reader-theme-white', prefs.theme === 'white');
       document.body.setAttribute('data-reader-size', prefs.size);
       const themeBtn = document.getElementById('reader-theme-toggle');
       if (themeBtn) {
-        const isDark = prefs.theme === 'dark';
-        themeBtn.setAttribute('aria-pressed', String(isDark));
-        themeBtn.innerHTML = isDark
-          ? '<span aria-hidden="true">&#9728;</span><span>Light</span>'
-          : '<span aria-hidden="true">&#9790;</span><span>Dark</span>';
+        const meta = prefs.theme === 'dark'
+          ? { swatch: 'dark',     label: 'Dark',      title: 'Theme: Dark (Tap for Off-White)' }
+          : (prefs.theme === 'white'
+            ? { swatch: 'white',    label: 'White',     title: 'Theme: Pure White (Tap for Dark)' }
+            : (prefs.theme === 'offwhite'
+              ? { swatch: 'offwhite', label: 'Off-White', title: 'Theme: Off-White (Tap for Warm Paper)' }
+              : { swatch: 'paper',    label: 'Paper',     title: 'Theme: Warm Paper (Tap for Pure White)' }));
+        themeBtn.setAttribute('aria-pressed', String(prefs.theme !== 'light'));
+        themeBtn.setAttribute('title', meta.title);
+        themeBtn.innerHTML =
+          '<span class="rf-theme-swatch rf-theme-swatch--' + meta.swatch + '" aria-hidden="true"></span>' +
+          '<span class="rf-btn-label">' + meta.label + '</span>';
       }
       const decBtn = document.getElementById('reader-size-dec');
       const incBtn = document.getElementById('reader-size-inc');
+      const valBtn = document.getElementById('reader-size-val');
       const idx = SIZE_STEPS.indexOf(prefs.size);
       if (decBtn) decBtn.disabled = idx <= 0;
       if (incBtn) incBtn.disabled = idx >= SIZE_STEPS.length - 1;
+      if (valBtn) {
+        valBtn.textContent = SIZE_LABELS[prefs.size] || '100%';
+        valBtn.classList.toggle('is-custom', prefs.size !== 'md');
+        valBtn.setAttribute('title', prefs.size === 'md' ? 'Default text size' : 'Tap to reset text size to 100%');
+      }
     }
 
     applyReaderPrefs();
 
-    const all = await fetchWritings(adminLogged);
+    const all = await fetchWritings(staffLogged);
     let writing = all.find(w => (reqSlug && w.slug === reqSlug) || (reqId && w.id === reqId));
     if (!writing && all.length) writing = all[0];
 
@@ -2179,23 +3579,119 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       return;
     }
 
-    updateSocialMetaTags(writing);
+    const reqLangParam = params.get('lang') || '';
+    const hasAltLang = hasBilingualVersion(writing);
+    const primLang = getPrimaryLang(writing);
+    let activeLang = primLang;
+    if (hasAltLang) {
+      if (reqLangParam === 'en' || reqLangParam === 'bn') activeLang = reqLangParam;
+      else if (prefs.lang === 'en' || prefs.lang === 'bn') activeLang = prefs.lang;
+    }
 
+    const seriesInfo = getSeriesInfo(writing, all);
     const savedProg = getWritingProgress(writing.slug);
     const coverSrc = getCoverSrc(writing);
+    const savedIds = sess ? await fetchSavedWritingIds() : [];
+    let isSaved = savedIds.includes(writing.id);
+    const returnUrl = 'writing.html?slug=' + encodeURIComponent(writing.slug);
+
+    function partHref(targetWriting) {
+      let h = 'writing.html?slug=' + encodeURIComponent(targetWriting.slug);
+      if (hasBilingualVersion(targetWriting) && activeLang) h += '&lang=' + encodeURIComponent(activeLang);
+      return h;
+    }
+
+    function buildSeriesTopHtml() {
+      if (!seriesInfo) return '';
+      const isBnView = activeLang === 'bn';
+      const partLabel = isBnView ? seriesInfo.labelBn : seriesInfo.labelEn;
+      const pct = Math.min(100, Math.round((seriesInfo.partNumber / Math.max(1, seriesInfo.totalParts)) * 100));
+      return (
+        '<div class="reader-series-banner" role="region" aria-label="Writing series">' +
+          '<div class="reader-series-banner__top">' +
+            '<div class="reader-series-banner__info">' +
+              '<a href="writings.html?series=' + encodeURIComponent(seriesInfo.slug) + '" class="reader-series-banner__kicker">' +
+                '<span class="reader-series-banner__dot" aria-hidden="true"></span>' +
+                '<span>' + escHtml(seriesInfo.name) + '</span>' +
+              '</a>' +
+              '<span class="reader-series-banner__badge">' + escHtml(partLabel) + '</span>' +
+            '</div>' +
+            '<button type="button" id="reader-series-toc-btn" class="reader-series-toc-btn" aria-expanded="false">' +
+              '<span>' + (isBnView ? 'সব পর্ব দেখুন' : 'All ' + seriesInfo.parts.length + ' parts') + '</span>' +
+              '<span class="reader-series-toc-btn__chev" aria-hidden="true">&#9662;</span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="reader-series-progress" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
+          '<ol id="reader-series-toc-list" class="reader-series-toc" hidden>' +
+            seriesInfo.parts.map(function (pt, i) {
+              const pNum = Number(pt.series_part) || (i + 1);
+              const isCur = pt.id === writing.id;
+              const ptView = getWritingInLang(pt, activeLang);
+              const numTxt = isBnView ? ('পর্ব ' + toBnDigits(pNum)) : ('Part ' + pNum);
+              return (
+                '<li class="reader-series-toc__item' + (isCur ? ' is-current' : '') + '">' +
+                  (isCur
+                    ? '<div class="reader-series-toc__link">' +
+                        '<span class="reader-series-toc__num">' + escHtml(numTxt) + '</span>' +
+                        '<span class="reader-series-toc__title">' + escHtml(ptView.title) + '</span>' +
+                        '<span class="reader-series-toc__now">' + (isBnView ? 'পড়ছেন' : 'Reading') + '</span>' +
+                      '</div>'
+                    : '<a href="' + partHref(pt) + '" class="reader-series-toc__link">' +
+                        '<span class="reader-series-toc__num">' + escHtml(numTxt) + '</span>' +
+                        '<span class="reader-series-toc__title">' + escHtml(ptView.title) + '</span>' +
+                        '<span class="reader-series-toc__arrow" aria-hidden="true">&rarr;</span>' +
+                      '</a>') +
+                '</li>'
+              );
+            }).join('') +
+          '</ol>' +
+        '</div>'
+      );
+    }
+
+    function buildSeriesBottomHtml() {
+      if (!seriesInfo || (!seriesInfo.prevPart && !seriesInfo.nextPart)) return '';
+      const isBnView = activeLang === 'bn';
+      const prevV = seriesInfo.prevPart ? getWritingInLang(seriesInfo.prevPart, activeLang) : null;
+      const nextV = seriesInfo.nextPart ? getWritingInLang(seriesInfo.nextPart, activeLang) : null;
+      const prevNum = seriesInfo.prevPart ? (Number(seriesInfo.prevPart.series_part) || (seriesInfo.partNumber - 1)) : 0;
+      const nextNum = seriesInfo.nextPart ? (Number(seriesInfo.nextPart.series_part) || (seriesInfo.partNumber + 1)) : 0;
+      return (
+        '<nav class="reader-series-nav" aria-label="Series navigation">' +
+          '<div class="reader-series-nav__head">' +
+            '<span class="reader-series-nav__series">' + escHtml(seriesInfo.name) + '</span>' +
+            '<span class="reader-series-nav__count">' + escHtml(isBnView ? seriesInfo.labelBn : seriesInfo.labelEn) + '</span>' +
+          '</div>' +
+          '<div class="reader-series-nav__grid">' +
+            (seriesInfo.prevPart
+              ? '<a href="' + partHref(seriesInfo.prevPart) + '" class="series-nav-card series-nav-card--prev">' +
+                  '<span class="series-nav-card__dir">&larr; ' + (isBnView ? ('পূর্ববর্তী · পর্ব ' + toBnDigits(prevNum)) : ('Previous · Part ' + prevNum)) + '</span>' +
+                  '<span class="series-nav-card__title">' + escHtml(prevV.title) + '</span>' +
+                '</a>'
+              : '<div class="series-nav-card series-nav-card--empty">' +
+                  '<span class="series-nav-card__dir">' + (isBnView ? 'সিরিজের সূচনা' : 'Start of Series') + '</span>' +
+                  '<span class="series-nav-card__sub">' + (isBnView ? 'আপনি প্রথম পর্ব পড়ছেন।' : 'You are reading the opening part.') + '</span>' +
+                '</div>') +
+            (seriesInfo.nextPart
+              ? '<a href="' + partHref(seriesInfo.nextPart) + '" class="series-nav-card series-nav-card--next">' +
+                  '<span class="series-nav-card__dir">' + (isBnView ? ('পরবর্তী · পর্ব ' + toBnDigits(nextNum)) : ('Next · Part ' + nextNum)) + ' &rarr;</span>' +
+                  '<span class="series-nav-card__title">' + escHtml(nextV.title) + '</span>' +
+                '</a>'
+              : '<div class="series-nav-card series-nav-card--empty series-nav-card--next">' +
+                  '<span class="series-nav-card__dir">' + (isBnView ? 'সর্বশেষ প্রকাশিত পর্ব' : 'Latest Published Part') + '</span>' +
+                  '<span class="series-nav-card__sub">' + (isBnView ? 'আরও পর্ব শিগগিরই আসছে, ইন শা আল্লাহ।' : 'More parts will be added soon, in shaa Allah.') + '</span>' +
+                '</div>') +
+          '</div>' +
+        '</nav>'
+      );
+    }
+
+    const initialView = getWritingInLang(writing, activeLang);
+    document.title = initialView.title + ' — Duburi Writings';
 
     shell.innerHTML =
       '<div class="reader-topbar">' +
         '<a href="writings.html" class="reader-back">&larr; All Writings</a>' +
-        '<div class="reader-controls" role="group" aria-label="Reading comfort settings">' +
-          '<button type="button" id="reader-theme-toggle" class="reader-ctrl-btn" aria-pressed="false" aria-label="Switch light or dark reading theme"></button>' +
-          '<span class="reader-ctrl-sep" aria-hidden="true"></span>' +
-          '<button type="button" id="reader-size-dec" class="reader-ctrl-btn reader-ctrl-btn--size" aria-label="Decrease text size">A&minus;</button>' +
-          '<button type="button" id="reader-size-inc" class="reader-ctrl-btn reader-ctrl-btn--size" aria-label="Increase text size">A+</button>' +
-          '<span class="reader-ctrl-sep" aria-hidden="true"></span>' +
-          '<button type="button" class="reader-ctrl-btn" data-share-id="' + escHtml(writing.id) + '" aria-label="Share this writing">' + ICON_SHARE + '<span>Share</span></button>' +
-          (adminLogged ? '<a href="admin.html?edit=' + encodeURIComponent(writing.id) + '" class="reader-ctrl-btn reader-ctrl-btn--edit">Edit &#9998;</a>' : '') +
-        '</div>' +
       '</div>' +
       (savedProg
         ? '<div id="reader-resume-bar" class="reader-resume-bar" role="region" aria-label="Continue reading">' +
@@ -2206,42 +3702,203 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             '</div>' +
           '</div>'
         : '') +
-      '<header class="reader-header">' +
-        '<div class="reader-meta-row">' +
-          '<span class="reader-cat">' + escHtml(writing.category) + '</span>' +
-          '<span class="reader-sep" aria-hidden="true">&middot;</span>' +
-          '<time datetime="' + escHtml(writing.published_at) + '">' + escHtml(formatDate(writing.published_at)) + '</time>' +
-          '<span class="reader-sep" aria-hidden="true">&middot;</span>' +
-          '<span>' + escHtml(calcReadTime(writing.body)) + '</span>' +
-          (writing.status === 'draft' ? '<span class="eco-tag eco-tag--info">Draft Preview</span>' : '') +
-        '</div>' +
-        '<h1 class="reader-title">' + escHtml(writing.title) + '</h1>' +
-        (writing.bn_subtitle ? '<p class="reader-bn">' + escHtml(writing.bn_subtitle) + '</p>' : '') +
-        '<p class="reader-excerpt">' + escHtml(writing.excerpt) + '</p>' +
-      '</header>' +
-      '<figure class="reader-cover">' +
-        '<img src="' + coverSrc + '" width="1280" height="680" alt="' + escHtml(writing.title) + '">' +
-      '</figure>' +
-      '<article id="reader-article-body" class="reader-article">' +
-        renderArticleBody(writing.body, writing.inline_images) +
-      '</article>' +
+      '<div id="reader-series-top-host">' + buildSeriesTopHtml() + '</div>' +
+      '<div id="reader-lang-content" class="' + (initialView.isBn ? 'is-lang-bn' : '') + '">' +
+        '<header class="reader-header">' +
+          '<div class="reader-meta-row">' +
+            '<span class="reader-cat">' + escHtml(writing.category) + '</span>' +
+            '<span class="reader-sep" aria-hidden="true">&middot;</span>' +
+            '<time datetime="' + escHtml(writing.published_at) + '">' + escHtml(formatDate(writing.published_at)) + '</time>' +
+            '<span class="reader-sep" aria-hidden="true">&middot;</span>' +
+            '<span id="reader-readtime">' + escHtml(calcReadTime(initialView.body)) + '</span>' +
+            (writing.status === 'draft' ? '<span class="eco-tag eco-tag--info">Draft Preview</span>' : '') +
+          '</div>' +
+          '<h1 id="reader-title" class="reader-title">' + escHtml(initialView.title) + '</h1>' +
+          (writing.bn_subtitle ? '<p id="reader-bn-sub" class="reader-bn"' + (initialView.isBn ? ' hidden' : '') + '>' + escHtml(writing.bn_subtitle) + '</p>' : '') +
+          (function () {
+            const auth = resolveWritingAuthor(writing);
+            const avHtml = auth.isAdmin
+              ? '<span class="reader-author-avatar reader-author-avatar--logo" aria-hidden="true">' + DUBURI_MINI_LOGO + '</span>'
+              : '<span class="reader-author-avatar" aria-hidden="true">' + escHtml(getInitial(auth.name)) + '</span>';
+            const badgesHtml = auth.badges.map(b => renderBadgePillHtml(b)).join('');
+            return (
+              '<div class="reader-author-byline">' +
+                avHtml +
+                '<div class="reader-author-info">' +
+                  '<span class="reader-author-label">Written by</span>' +
+                  '<div class="reader-author-name-row">' +
+                    '<strong class="reader-author-name">' + escHtml(auth.name) + '</strong>' +
+                    (badgesHtml ? '<span class="duburi-badge-list">' + badgesHtml + '</span>' : '') +
+                  '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          })() +
+          '<p id="reader-excerpt" class="reader-excerpt">' + escHtml(initialView.excerpt) + '</p>' +
+        '</header>' +
+        '<figure class="reader-cover">' +
+          '<img src="' + coverSrc + '" width="1280" height="680" alt="' + escHtml(initialView.title) + '">' +
+        '</figure>' +
+        '<article id="reader-article-body" class="reader-article">' +
+          renderArticleBody(initialView.body, writing.inline_images) +
+        '</article>' +
+        '<div id="reader-takeaways-host">' + renderTakeawaysHtml(initialView.body, initialView.isBn) + '</div>' +
+      '</div>' +
+      '<div id="reader-series-bottom-host">' + buildSeriesBottomHtml() + '</div>' +
+      '<section id="reader-quiz-host" class="reader-quiz" aria-label="Article Quiz" hidden></section>' +
       '<div class="reader-reaction-box">' +
         '<div>' +
           '<p class="reader-reaction-box__title">Did this reflection benefit you?</p>' +
-          '<p class="reader-reaction-box__sub">React or share this piece with someone who may find comfort in it.</p>' +
+          '<p class="reader-reaction-box__sub">Share a quiet reaction &mdash; or leave a reflection below.</p>' +
         '</div>' +
-        reactionButtonsHtml(writing, true) +
+        reactionButtonsHtml(writing) +
       '</div>' +
-      '<section id="writing-comments-section" class="comments-section" aria-label="Reader comments"></section>';
+      '<section id="writing-comments-section" class="reader-comments" aria-label="Comments">' +
+        '<div class="reader-comments__head">' +
+          '<div>' +
+            '<span class="studio-kicker" style="margin-bottom:0.35rem;">Reader Reflections</span>' +
+            '<h2 class="reader-comments__title">Comments <span id="reader-comments-count" class="reader-comments__count">0</span></h2>' +
+          '</div>' +
+        '</div>' +
+        '<div id="reader-comment-composer"></div>' +
+        '<div id="reader-comments-list" class="reader-comments__list"></div>' +
+      '</section>';
 
+    // Sticky Fixed Floating Bottom Menu (Mobile & Desktop — Always Accessible While Scrolling)
+    const prevBar = document.getElementById('reader-float-bar');
+    if (prevBar) prevBar.remove();
+    const floatBar = document.createElement('div');
+    floatBar.id = 'reader-float-bar';
+    floatBar.className = 'reader-float-bar';
+    floatBar.setAttribute('role', 'toolbar');
+    floatBar.setAttribute('aria-label', 'Reading controls');
+    floatBar.innerHTML =
+      (hasAltLang
+        ? '<div id="reader-lang-bar" class="rf-lang-switch" role="tablist" aria-label="Switch writing language">' +
+            '<button type="button" class="rf-lang-btn' + (activeLang === 'en' ? ' is-active' : '') + '" role="tab" aria-selected="' + (activeLang === 'en') + '" data-switch-lang="en">EN</button>' +
+            '<button type="button" class="rf-lang-btn rf-lang-btn--bn' + (activeLang === 'bn' ? ' is-active' : '') + '" role="tab" aria-selected="' + (activeLang === 'bn') + '" data-switch-lang="bn">বাংলা</button>' +
+          '</div>' +
+          '<span class="rf-sep" aria-hidden="true"></span>'
+        : '') +
+      '<div class="rf-size-group" role="group" aria-label="Text size">' +
+        '<button type="button" id="reader-size-dec" class="rf-btn rf-btn--size" aria-label="Decrease text size" title="Decrease text size">A&minus;</button>' +
+        '<button type="button" id="reader-size-val" class="rf-size-val" aria-label="Reset text size to default">100%</button>' +
+        '<button type="button" id="reader-size-inc" class="rf-btn rf-btn--size" aria-label="Increase text size" title="Increase text size">A+</button>' +
+      '</div>' +
+      '<span class="rf-sep" aria-hidden="true"></span>' +
+      '<button type="button" id="reader-theme-toggle" class="rf-btn" aria-pressed="false" aria-label="Switch light or dark reading theme"></button>' +
+      '<button type="button" id="reader-bookmark-btn" class="rf-btn' + (isSaved ? ' is-saved' : '') + '" aria-pressed="' + isSaved + '" aria-label="Save this writing" title="' + (isSaved ? 'Saved' : 'Save writing') + '">' +
+        '<span aria-hidden="true">' + (isSaved ? '&#9733;' : '&#9734;') + '</span><span class="rf-btn-label">' + (isSaved ? 'Saved' : 'Save') + '</span>' +
+      '</button>' +
+      (staffLogged
+        ? '<span class="rf-sep" aria-hidden="true"></span>' +
+          '<a href="admin.html?edit=' + encodeURIComponent(writing.id) + '" class="rf-btn rf-btn--edit" title="Edit this writing"><span aria-hidden="true">&#9998;</span><span class="rf-btn-label">Edit</span></a>'
+        : '');
+    document.body.appendChild(floatBar);
+
+    // Bind Bookmark toggle inside Floating Bottom Bar
+    const bmBtn = document.getElementById('reader-bookmark-btn');
+    if (bmBtn) {
+      bmBtn.addEventListener('click', async function () {
+        if (!getSession()) {
+          showToast('Sign in to save writings to your personal dashboard.');
+          window.location.href = 'account.html?redirect=' + encodeURIComponent(returnUrl);
+          return;
+        }
+        try {
+          isSaved = await toggleBookmark(writing);
+          bmBtn.classList.toggle('is-saved', isSaved);
+          bmBtn.setAttribute('aria-pressed', String(isSaved));
+          bmBtn.setAttribute('title', isSaved ? 'Saved' : 'Save writing');
+          bmBtn.innerHTML = '<span aria-hidden="true">' + (isSaved ? '&#9733;' : '&#9734;') + '</span><span class="rf-btn-label">' + (isSaved ? 'Saved' : 'Save') + '</span>';
+          showToast(isSaved ? 'Saved to your Member Sanctuary.' : 'Removed from Saved Writings.');
+        } catch (err) {
+          showToast(err.message || 'Could not update bookmark.', true);
+        }
+      });
+    }
+
+    // Bind Series Table-of-Contents toggle
+    function bindSeriesToc() {
+      const tocBtn = document.getElementById('reader-series-toc-btn');
+      const tocList = document.getElementById('reader-series-toc-list');
+      if (tocBtn && tocList) {
+        tocBtn.addEventListener('click', function () {
+          const open = tocList.hidden;
+          tocList.hidden = !open;
+          tocBtn.setAttribute('aria-expanded', String(open));
+          tocBtn.classList.toggle('is-open', open);
+        });
+      }
+    }
+    bindSeriesToc();
+
+    // Bind Manual Bilingual Language Switcher (English <-> বাংলা) inside Floating Bottom Bar
+    const langBar = document.getElementById('reader-lang-bar');
+    if (langBar && hasAltLang) {
+      langBar.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-switch-lang]');
+        if (!btn) return;
+        const nextLang = btn.getAttribute('data-switch-lang');
+        if (!nextLang || nextLang === activeLang) return;
+        activeLang = nextLang;
+        prefs.lang = activeLang;
+        saveReaderPrefs(prefs);
+
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.set('lang', activeLang);
+          window.history.replaceState({}, '', u.toString());
+        } catch (_) {}
+
+        const view = getWritingInLang(writing, activeLang);
+        document.title = view.title + ' — Duburi Writings';
+
+        langBar.querySelectorAll('[data-switch-lang]').forEach(function (b) {
+          const on = b.getAttribute('data-switch-lang') === activeLang;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+
+        const wrap = document.getElementById('reader-lang-content');
+        const tEl = document.getElementById('reader-title');
+        const subEl = document.getElementById('reader-bn-sub');
+        const exEl = document.getElementById('reader-excerpt');
+        const rtEl = document.getElementById('reader-readtime');
+        const bodyEl = document.getElementById('reader-article-body');
+
+        if (wrap) wrap.classList.toggle('is-lang-bn', view.isBn);
+        if (tEl) tEl.textContent = view.title;
+        if (subEl) subEl.hidden = view.isBn;
+        if (exEl) exEl.textContent = view.excerpt;
+        if (rtEl) rtEl.textContent = calcReadTime(view.body);
+        if (bodyEl) {
+          bodyEl.innerHTML = renderArticleBody(view.body, writing.inline_images);
+          applyFormattingVars(bodyEl, writing.formatting);
+        }
+        const tkHost = document.getElementById('reader-takeaways-host');
+        if (tkHost) tkHost.innerHTML = renderTakeawaysHtml(view.body, view.isBn);
+
+        const sTop = document.getElementById('reader-series-top-host');
+        const sBot = document.getElementById('reader-series-bottom-host');
+        if (sTop) { sTop.innerHTML = buildSeriesTopHtml(); bindSeriesToc(); }
+        if (sBot) { sBot.innerHTML = buildSeriesBottomHtml(); }
+
+        showToast(view.isBn ? 'বাংলা সংস্করণ চালু হয়েছে।' : 'Switched to English edition.');
+      });
+    }
+
+    // Bind Light/Dark & Expanded Text Size controls inside Floating Bottom Bar
     applyReaderPrefs();
     const themeBtn = document.getElementById('reader-theme-toggle');
     const decBtn = document.getElementById('reader-size-dec');
     const incBtn = document.getElementById('reader-size-inc');
-
+    const valSizeBtn = document.getElementById('reader-size-val');
     if (themeBtn) {
       themeBtn.addEventListener('click', function () {
-        prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark';
+        const order = ['offwhite', 'light', 'white', 'dark'];
+        const curIdx = order.indexOf(prefs.theme);
+        prefs.theme = order[(curIdx + 1) % order.length];
         saveReaderPrefs(prefs);
         applyReaderPrefs();
       });
@@ -2249,24 +3906,26 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     if (decBtn) {
       decBtn.addEventListener('click', function () {
         const i = SIZE_STEPS.indexOf(prefs.size);
-        if (i > 0) {
-          prefs.size = SIZE_STEPS[i - 1];
-          saveReaderPrefs(prefs);
-          applyReaderPrefs();
-        }
+        if (i > 0) { prefs.size = SIZE_STEPS[i - 1]; saveReaderPrefs(prefs); applyReaderPrefs(); }
       });
     }
     if (incBtn) {
       incBtn.addEventListener('click', function () {
         const i = SIZE_STEPS.indexOf(prefs.size);
-        if (i < SIZE_STEPS.length - 1) {
-          prefs.size = SIZE_STEPS[i + 1];
+        if (i < SIZE_STEPS.length - 1) { prefs.size = SIZE_STEPS[i + 1]; saveReaderPrefs(prefs); applyReaderPrefs(); }
+      });
+    }
+    if (valSizeBtn) {
+      valSizeBtn.addEventListener('click', function () {
+        if (prefs.size !== 'md') {
+          prefs.size = 'md';
           saveReaderPrefs(prefs);
           applyReaderPrefs();
         }
       });
     }
 
+    // Continue Reading banner & progress tracking
     const resumeBar = document.getElementById('reader-resume-bar');
     const resumeGo = document.getElementById('reader-resume-go');
     const resumeDismiss = document.getElementById('reader-resume-dismiss');
@@ -2284,30 +3943,252 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
 
     const articleEl = document.getElementById('reader-article-body');
+    applyFormattingVars(articleEl, writing.formatting);
+
+    // Smooth Top Article Reading Progress Bar (tracks exact article completion)
+    const topProgBar = document.querySelector('.scroll-progress');
+    if (topProgBar) {
+      topProgBar.setAttribute('role', 'progressbar');
+      topProgBar.setAttribute('aria-label', 'Article reading progress');
+      topProgBar.setAttribute('aria-valuemin', '0');
+      topProgBar.setAttribute('aria-valuemax', '100');
+      topProgBar.setAttribute('aria-valuenow', '0');
+      topProgBar.removeAttribute('aria-hidden');
+      topProgBar.style.width = '100%';
+    }
+
+    function computeArticleCompletion() {
+      if (!articleEl) return 0;
+      const rect = articleEl.getBoundingClientRect();
+      const artTop = rect.top + window.scrollY;
+      const artHeight = Math.max(1, articleEl.offsetHeight);
+      const startY = Math.max(0, artTop - 120);
+      const endY = Math.max(startY + 1, artTop + artHeight - window.innerHeight * 0.65);
+      const rawPct = ((window.scrollY - startY) / (endY - startY)) * 100;
+      return Math.min(100, Math.max(0, rawPct));
+    }
+
+    let barRaf = null;
+    function paintReadingBar() {
+      barRaf = null;
+      if (!topProgBar) return;
+      const pct = computeArticleCompletion();
+      topProgBar.style.transform = 'scaleX(' + (pct / 100).toFixed(4) + ')';
+      topProgBar.setAttribute('aria-valuenow', String(Math.round(pct)));
+    }
+
     let progTimer = null;
     function recordProgress() {
       if (!articleEl) return;
-      const rect = articleEl.getBoundingClientRect();
-      const artTop = rect.top + window.scrollY;
-      const artEnd = artTop + articleEl.offsetHeight;
-      const viewBottom = window.scrollY + window.innerHeight * 0.65;
-      const span = Math.max(1, artEnd - artTop);
-      const pct = ((viewBottom - artTop) / span) * 100;
-      if (window.scrollY > 180 && pct > 5) {
-        saveWritingProgress(writing.slug, window.scrollY, pct);
-      }
+      const pct = computeArticleCompletion();
+      if (window.scrollY > 180 && pct > 5) saveWritingProgress(writing.slug, window.scrollY, pct);
     }
     window.addEventListener('scroll', function () {
+      if (barRaf === null) barRaf = requestAnimationFrame(paintReadingBar);
       clearTimeout(progTimer);
       progTimer = setTimeout(recordProgress, 260);
     }, { passive: true });
+    window.addEventListener('resize', function () {
+      if (barRaf === null) barRaf = requestAnimationFrame(paintReadingBar);
+    }, { passive: true });
     window.addEventListener('pagehide', recordProgress);
+    paintReadingBar();
 
-    bindReactionAndShareClicks(shell, function () { return all; });
+    // Lazy-Load Interactive Quiz Module ONLY when this article actually has quiz questions
+    const quizHost = document.getElementById('reader-quiz-host');
+    if (quizHost && Array.isArray(writing.quiz) && writing.quiz.length > 0) {
+      loadQuizModule()
+        .then(function (Q) {
+          Q.mountReader(quizHost, writing.quiz, {
+            writingId: writing.id,
+            writingSlug: writing.slug,
+            writingTitle: writing.title,
+            session: getSession()
+          });
+        })
+        .catch(function () { quizHost.hidden = true; });
+    }
 
-    // Mount Comments section on every writing
-    const commentsHost = document.getElementById('writing-comments-section');
-    await mountCommentsSection(commentsHost, writing);
+    // ---- RENDER & BIND COMMENTS SECTION ON THIS WRITING ----
+    const composerHost = document.getElementById('reader-comment-composer');
+    const commentsListHost = document.getElementById('reader-comments-list');
+    const commentsCountEl = document.getElementById('reader-comments-count');
+
+    let writingComments = [];
+    let writingThreads = [];
+
+    function renderCommentComposer() {
+      const curSess = getSession();
+      if (!composerHost) return;
+      if (!curSess) {
+        composerHost.innerHTML =
+          '<div class="cmt-auth-prompt">' +
+            '<div>' +
+              '<p class="cmt-auth-prompt__title">Join the quiet conversation</p>' +
+              '<p class="cmt-auth-prompt__sub">Sign in or create a free member account to leave a reflection on this writing. Replies from Duburi will appear directly in your dashboard.</p>' +
+            '</div>' +
+            '<div class="cmt-auth-prompt__actions">' +
+              '<a href="account.html?redirect=' + encodeURIComponent(returnUrl) + '" class="studio-btn studio-btn--primary">Sign In</a>' +
+              '<a href="account.html?mode=signup&redirect=' + encodeURIComponent(returnUrl) + '" class="studio-btn studio-btn--subtle">Create Account</a>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+      composerHost.innerHTML =
+        '<form id="reader-new-comment-form" class="cmt-composer">' +
+          '<div class="cmt-composer__top">' +
+            '<span class="cmt-avatar" aria-hidden="true">' + escHtml(getInitial(curSess.name)) + '</span>' +
+            '<div>' +
+              '<div class="cmt-composer__name">' + escHtml(curSess.name) + '</div>' +
+              '<div class="cmt-composer__hint">Commenting as ' + escHtml(getRoleLabel(curSess.role)) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<textarea id="reader-comment-input" class="cmt-textarea" rows="3" required maxlength="2000" placeholder="Share a thoughtful reflection or question on this writing..."></textarea>' +
+          '<div class="cmt-composer__foot">' +
+            '<span class="cmt-composer__rule">Replies from Duburi Admin will appear in your dashboard.</span>' +
+            '<button type="submit" class="btn btn--coral btn--sm">Post Comment &rarr;</button>' +
+          '</div>' +
+        '</form>';
+
+      const form = document.getElementById('reader-new-comment-form');
+      if (form) {
+        form.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const input = document.getElementById('reader-comment-input');
+          const btn = form.querySelector('button[type="submit"]');
+          if (!input) return;
+          if (btn) btn.disabled = true;
+          try {
+            await postComment(writing, input.value);
+            input.value = '';
+            showToast('Your reflection has been posted.');
+            await loadWritingComments();
+          } catch (err) {
+            showToast(err.message || 'Could not post comment.', true);
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+      }
+    }
+
+    function renderWritingComments() {
+      if (!commentsListHost) return;
+      const curSess = getSession();
+      const isStaffMod = Boolean(curSess && canManageComments(curSess.role));
+      writingThreads = groupThreads(writingComments);
+
+      if (commentsCountEl) commentsCountEl.textContent = String(writingThreads.length);
+
+      if (!writingThreads.length) {
+        commentsListHost.innerHTML = '<div class="cmt-empty"><p>No reflections yet. Be the first to share a quiet thought on this writing.</p></div>';
+        return;
+      }
+
+      commentsListHost.innerHTML = writingThreads.map(function (th) {
+        const root = th.root;
+        const isOwner = Boolean(curSess && (root.user_id === curSess.id || (root.author_email && root.author_email.toLowerCase() === curSess.email.toLowerCase())));
+        // Strict reply visibility: ONLY Admin/Moderator OR (thread owner AFTER Admin has replied!)
+        const canReplyHere = Boolean(curSess && (isStaffMod || (isOwner && th.hasAdminReply)));
+        const canDeleteRoot = Boolean(curSess && (isOwner || isStaffMod));
+
+        return (
+          '<article class="cmt-thread" data-thread-root="' + escHtml(root.id) + '">' +
+            renderCommentBubbleHtml(root, false) +
+            (th.replies.length
+              ? '<div class="cmt-replies">' + th.replies.map(r => renderCommentBubbleHtml(r, true)).join('') + '</div>'
+              : '') +
+            '<div class="cmt-thread__foot">' +
+              (canReplyHere
+                ? '<button type="button" class="cmt-action-btn" data-open-reply="' + escHtml(root.id) + '">' + (isStaffMod ? 'Reply as Editorial' : 'Reply to Admin') + '</button>'
+                : '') +
+              (canDeleteRoot
+                ? '<button type="button" class="cmt-action-btn cmt-action-btn--danger" data-del-cmt="' + escHtml(root.id) + '">Delete</button>'
+                : '') +
+            '</div>' +
+            (canReplyHere
+              ? '<form class="cmt-inline-reply" data-reply-form="' + escHtml(root.id) + '" hidden>' +
+                  '<textarea class="cmt-textarea cmt-textarea--sm" rows="2" required maxlength="2000" placeholder="' + (isStaffMod ? 'Write an official reply to ' + escHtml(root.author_name) + '...' : 'Reply back to Duburi Admin...') + '"></textarea>' +
+                  '<div class="cmt-inline-reply__btns">' +
+                    '<button type="button" class="studio-btn studio-btn--subtle" data-cancel-reply="' + escHtml(root.id) + '">Cancel</button>' +
+                    '<button type="submit" class="studio-btn studio-btn--primary">Send Reply &rarr;</button>' +
+                  '</div>' +
+                '</form>'
+              : '') +
+          '</article>'
+        );
+      }).join('');
+    }
+
+    async function loadWritingComments() {
+      writingComments = await fetchComments(writing.id);
+      renderWritingComments();
+    }
+
+    if (commentsListHost) {
+      commentsListHost.addEventListener('click', async function (e) {
+        const openBtn = e.target.closest('[data-open-reply]');
+        if (openBtn) {
+          const rid = openBtn.getAttribute('data-open-reply');
+          const form = commentsListHost.querySelector('[data-reply-form="' + rid + '"]');
+          if (form) {
+            form.hidden = !form.hidden;
+            if (!form.hidden) {
+              const ta = form.querySelector('textarea');
+              if (ta) ta.focus();
+            }
+          }
+          return;
+        }
+        const cancelBtn = e.target.closest('[data-cancel-reply]');
+        if (cancelBtn) {
+          const rid = cancelBtn.getAttribute('data-cancel-reply');
+          const form = commentsListHost.querySelector('[data-reply-form="' + rid + '"]');
+          if (form) form.hidden = true;
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-cmt]');
+        if (delBtn) {
+          const cid = delBtn.getAttribute('data-del-cmt');
+          if (!window.confirm('Delete this comment thread permanently?')) return;
+          try {
+            await deleteComment(cid);
+            showToast('Comment removed.');
+            await loadWritingComments();
+          } catch (err) {
+            showToast(err.message || 'Could not delete comment.', true);
+          }
+        }
+      });
+
+      commentsListHost.addEventListener('submit', async function (e) {
+        const form = e.target.closest('[data-reply-form]');
+        if (!form) return;
+        e.preventDefault();
+        const rid = form.getAttribute('data-reply-form');
+        const th = writingThreads.find(t => t.root.id === rid);
+        const ta = form.querySelector('textarea');
+        const btn = form.querySelector('button[type="submit"]');
+        if (!th || !ta) return;
+        if (btn) btn.disabled = true;
+        try {
+          await postReply(th.root, th.replies, ta.value);
+          ta.value = '';
+          form.hidden = true;
+          showToast('Reply sent.');
+          await loadWritingComments();
+        } catch (err) {
+          showToast(err.message || 'Could not send reply.', true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
+
+    renderCommentComposer();
+    await loadWritingComments();
+
+    bindReactionClicks(shell);
 
     const moreHost = document.getElementById('reader-more-writings');
     if (moreHost) {
@@ -2318,23 +4199,577 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             '<span class="eyebrow eyebrow--coral">Continue Reading</span>' +
             '<h2 class="h2">More from Duburi Writings.</h2>' +
             '<div class="writings-grid writings-grid--2">' +
-              others.map(w => writingCardHtml(w, adminLogged)).join('') +
+              others.map(w => writingCardHtml(w, staffLogged, all, savedIds)).join('') +
             '</div>' +
           '</div>';
-        bindReactionAndShareClicks(moreHost, function () { return others; });
+        bindFavoriteCardClicks(moreHost, function () { return all; });
       }
     }
   }
 
   /* ========================================================================
-     PAGE 3: RESTRICTED ADMIN LOGIN + EDITORIAL STUDIO (admin.html)
+     PAGE 3: UNIFIED ACCOUNT PORTAL & MODERN MEMBER DASHBOARD (account.html)
+     ======================================================================== */
+  async function initAccountPage() {
+    const authGate = document.getElementById('account-auth-gate');
+    const memberDash = document.getElementById('member-dashboard');
+    if (!authGate || !memberDash) return;
+
+    const signinForm = document.getElementById('unified-signin-form');
+    const signupForm = document.getElementById('unified-signup-form');
+    const inErr = document.getElementById('auth-in-error');
+    const upErr = document.getElementById('auth-up-error');
+    const portalTitle = document.getElementById('auth-portal-title');
+    const portalSub = document.getElementById('auth-portal-sub');
+
+    function switchAuthTab(mode) {
+      const isUp = mode === 'signup';
+      authGate.querySelectorAll('[data-auth-tab]').forEach(function (b) {
+        const active = b.getAttribute('data-auth-tab') === mode;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-selected', String(active));
+      });
+      if (signinForm) signinForm.hidden = isUp;
+      if (signupForm) signupForm.hidden = !isUp;
+      if (inErr) inErr.hidden = true;
+      if (upErr) upErr.hidden = true;
+      if (portalTitle) portalTitle.textContent = isUp ? 'Create Your Account' : 'Welcome to Duburi';
+      if (portalSub) {
+        portalSub.textContent = isUp
+          ? 'Join Duburi to comment on writings, receive direct replies from Duburi, and save your favorite essays.'
+          : 'Sign in to your personal reading sanctuary, or enter the Editorial Studio.';
+      }
+    }
+
+    authGate.querySelectorAll('[data-auth-tab]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        switchAuthTab(b.getAttribute('data-auth-tab') || 'signin');
+      });
+    });
+
+    authGate.querySelectorAll('.js-pw-toggle').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const inp = document.getElementById(btn.getAttribute('data-target') || '');
+        if (!inp) return;
+        const show = inp.type === 'password';
+        inp.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+      });
+    });
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (window.location.hash === '#signup' || urlParams.get('mode') === 'signup') {
+      switchAuthTab('signup');
+    }
+
+    if (signinForm) {
+      signinForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (inErr) { inErr.hidden = true; inErr.textContent = ''; }
+        const btn = signinForm.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        try {
+          const sess = await signIn(
+            document.getElementById('auth-in-email').value,
+            document.getElementById('auth-in-password').value
+          );
+          const redir = getSafeRedirect();
+          if (redir) {
+            window.location.href = redir;
+            return;
+          }
+          if (hasStudioAccess(sess.role)) {
+            window.location.href = 'admin.html';
+            return;
+          }
+          showToast('Welcome back, ' + sess.name + '.');
+          await bootMemberDashboard();
+        } catch (err) {
+          if (inErr) {
+            inErr.textContent = err.message || 'Sign in failed.';
+            inErr.hidden = false;
+          }
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
+
+    if (signupForm) {
+      signupForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (upErr) { upErr.hidden = true; upErr.textContent = ''; }
+        const pw = document.getElementById('auth-up-password').value;
+        const conf = document.getElementById('auth-up-confirm').value;
+        if (pw !== conf) {
+          if (upErr) { upErr.textContent = 'Passwords do not match. Please re-enter carefully.'; upErr.hidden = false; }
+          return;
+        }
+        const btn = signupForm.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        try {
+          const res = await signUp(
+            document.getElementById('auth-up-name').value,
+            document.getElementById('auth-up-email').value,
+            pw
+          );
+          if (res && res.pendingConfirmation) {
+            showToast('Account created! Please check your email to confirm, then sign in.');
+            switchAuthTab('signin');
+            return;
+          }
+          const redir = getSafeRedirect();
+          if (redir) {
+            window.location.href = redir;
+            return;
+          }
+          showToast('Welcome to Duburi! Your sanctuary is ready.');
+          await bootMemberDashboard();
+        } catch (err) {
+          if (upErr) {
+            upErr.textContent = err.message || 'Could not create account.';
+            upErr.hidden = false;
+          }
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
+
+    let memberWritings = [];
+    let memberComments = [];
+    let memberSavedIds = [];
+    let memberBound = false;
+
+    function switchMemberView(view) {
+      memberDash.querySelectorAll('[data-member-nav]').forEach(function (b) {
+        b.classList.toggle('is-active', b.getAttribute('data-member-nav') === view);
+      });
+      memberDash.querySelectorAll('[data-member-view]').forEach(function (p) {
+        p.hidden = p.getAttribute('data-member-view') !== view;
+      });
+      if (view === 'replies') {
+        const s = getSession();
+        if (s) {
+          markUserAdminRepliesRead(s.id, s.email).then(function () {
+            const b1 = document.getElementById('member-nav-replies-badge');
+            const b2 = document.getElementById('member-mob-replies-dot');
+            if (b1) b1.classList.remove('studio-nav__count--alert');
+            if (b2) b2.hidden = true;
+          });
+        }
+      }
+    }
+
+    function renderMemberReplyCard(th) {
+      const root = th.root;
+      const href = 'writing.html?slug=' + encodeURIComponent(root.writing_slug);
+      return (
+        '<article class="studio-thread-card' + (th.hasUnreadAdminReply ? ' is-unread' : '') + '">' +
+          '<div class="studio-thread-card__top">' +
+            '<div>' +
+              '<a href="' + href + '" class="studio-thread-card__writing">' + escHtml(root.writing_title || 'Duburi Writing') + ' &#8599;</a>' +
+              '<div class="studio-thread-card__sub">Conversation with Duburi Admin &middot; ' + escHtml(formatDateTime(th.lastActivity)) + '</div>' +
+            '</div>' +
+            (th.hasUnreadAdminReply ? '<span class="thread-pill thread-pill--new">New Reply</span>' : '<span class="thread-pill thread-pill--replied">Replied</span>') +
+          '</div>' +
+          '<div class="studio-thread-card__msgs">' +
+            renderCommentBubbleHtml(root, false) +
+            th.replies.map(r => renderCommentBubbleHtml(r, true)).join('') +
+          '</div>' +
+          '<form class="studio-thread-reply-form" data-member-reply-root="' + escHtml(root.id) + '">' +
+            '<textarea class="cmt-textarea cmt-textarea--sm" rows="2" required maxlength="2000" placeholder="Write a reply back to Duburi Admin..."></textarea>' +
+            '<div class="studio-thread-reply-form__foot">' +
+              '<a href="' + href + '#writing-comments-section" class="studio-text-link">Open on Writing &#8599;</a>' +
+              '<button type="submit" class="studio-btn studio-btn--primary">Reply to Admin &rarr;</button>' +
+            '</div>' +
+          '</form>' +
+        '</article>'
+      );
+    }
+
+    function renderMemberData() {
+      const sess = getSession();
+      if (!sess) return;
+
+      const allThreads = groupThreads(memberComments);
+      const myThreads = allThreads.filter(th =>
+        th.root.user_id === sess.id || (th.root.author_email && th.root.author_email.toLowerCase() === sess.email.toLowerCase())
+      );
+      // STRICT REQUIREMENT: Only threads where Admin/Moderator has replied to this user!
+      const adminRepliedThreads = myThreads.filter(th => th.hasAdminReply);
+      const unreadCount = adminRepliedThreads.filter(th => th.hasUnreadAdminReply).length;
+      const reactions = getUserReactions();
+      const likedCount = Object.values(reactions).filter(v => v === 'like').length;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt('mkpi-replies', adminRepliedThreads.length);
+      setTxt('mkpi-comments', myThreads.length);
+      setTxt('mkpi-saved', memberSavedIds.length);
+      setTxt('mkpi-liked', likedCount);
+      setTxt('member-nav-comments-count', myThreads.length);
+      setTxt('member-nav-saved-count', memberSavedIds.length);
+
+      const repBadge = document.getElementById('member-nav-replies-badge');
+      if (repBadge) {
+        repBadge.textContent = String(unreadCount > 0 ? unreadCount : adminRepliedThreads.length);
+        repBadge.classList.toggle('studio-nav__count--alert', unreadCount > 0);
+      }
+      const mobDot = document.getElementById('member-mob-replies-dot');
+      if (mobDot) {
+        mobDot.textContent = String(unreadCount);
+        mobDot.hidden = unreadCount === 0;
+      }
+
+      // Continue Reading Section
+      const contSec = document.getElementById('member-continue-section');
+      const contList = document.getElementById('member-continue-list');
+      const progMap = getAllProgress();
+      const inProgress = memberWritings
+        .filter(w => progMap[w.slug] && progMap[w.slug].percent >= 6 && progMap[w.slug].percent < 95)
+        .slice(0, 2);
+      if (contSec && contList) {
+        if (inProgress.length) {
+          contSec.hidden = false;
+          contList.innerHTML = inProgress.map(w => {
+            const pct = progMap[w.slug].percent;
+            const href = 'writing.html?slug=' + encodeURIComponent(w.slug);
+            return (
+              '<article class="studio-wcard">' +
+                '<div class="studio-wcard__media-wrap">' +
+                  '<a href="' + href + '" class="studio-wcard__media"><img src="' + getCoverSrc(w) + '" width="640" height="360" loading="lazy" alt=""></a>' +
+                  '<span class="studio-wcard__badge studio-wcard__badge--live"><span class="studio-wcard__badge-dot" aria-hidden="true"></span>' + pct + '% Read</span>' +
+                '</div>' +
+                '<div class="studio-wcard__body">' +
+                  '<div class="studio-wcard__eyebrow"><span class="studio-wcard__cat">' + escHtml(w.category) + '</span><span class="studio-wcard__dot">&middot;</span><span>' + escHtml(calcReadTime(w.body)) + '</span></div>' +
+                  '<h3 class="studio-wcard__title"><a href="' + href + '">' + escHtml(w.title) + '</a></h3>' +
+                  '<div class="writing-card__resume-bar" style="margin-bottom:1.15rem;"><span style="width:' + pct + '%"></span></div>' +
+                  '<div class="studio-wcard__actions">' +
+                    '<a href="' + href + '" class="studio-wcard__pill studio-wcard__pill--primary" style="text-decoration:none;">Continue Reading &rarr;</a>' +
+                  '</div>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join('');
+        } else {
+          contSec.hidden = true;
+        }
+      }
+
+      // Overview Replies Preview (Latest 2)
+      const ovReplies = document.getElementById('member-overview-replies');
+      if (ovReplies) {
+        if (!adminRepliedThreads.length) {
+          ovReplies.innerHTML =
+            '<div class="admin-empty">' +
+              '<p>No replies from Duburi Admin yet. Share a reflection on any writing and Admin replies will appear right here.</p>' +
+              '<a href="writings.html" class="btn btn--coral btn--sm" style="margin-top:1.25rem;">Browse Writings &rarr;</a>' +
+            '</div>';
+        } else {
+          ovReplies.innerHTML = adminRepliedThreads.slice(0, 2).map(renderMemberReplyCard).join('');
+        }
+      }
+
+      // Full Admin Replies Inbox
+      const fullReplies = document.getElementById('member-replies-list');
+      if (fullReplies) {
+        if (!adminRepliedThreads.length) {
+          fullReplies.innerHTML =
+            '<div class="admin-empty">' +
+              '<p>You have not received any replies from Duburi Admin yet. When the editorial team responds to one of your comments, the thread will appear here.</p>' +
+            '</div>';
+        } else {
+          fullReplies.innerHTML = adminRepliedThreads.map(renderMemberReplyCard).join('');
+        }
+      }
+
+      // My Comments List
+      const myCmtHost = document.getElementById('member-comments-list');
+      if (myCmtHost) {
+        if (!myThreads.length) {
+          myCmtHost.innerHTML =
+            '<div class="admin-empty">' +
+              '<p>You have not posted any comments yet.</p>' +
+              '<a href="writings.html" class="btn btn--coral btn--sm" style="margin-top:1.25rem;">Read &amp; Comment &rarr;</a>' +
+            '</div>';
+        } else {
+          myCmtHost.innerHTML = myThreads.map(th => {
+            const root = th.root;
+            const href = 'writing.html?slug=' + encodeURIComponent(root.writing_slug);
+            return (
+              '<article class="studio-thread-card">' +
+                '<div class="studio-thread-card__top">' +
+                  '<div>' +
+                    '<a href="' + href + '" class="studio-thread-card__writing">' + escHtml(root.writing_title || 'Duburi Writing') + ' &#8599;</a>' +
+                    '<div class="studio-thread-card__sub">Posted ' + escHtml(formatDateTime(root.created_at)) + '</div>' +
+                  '</div>' +
+                  (th.hasAdminReply
+                    ? '<span class="thread-pill thread-pill--replied">Replied by Admin</span>'
+                    : '<span class="thread-pill thread-pill--pending">Awaiting Reply</span>') +
+                '</div>' +
+                '<div class="studio-thread-card__msgs">' +
+                  renderCommentBubbleHtml(root, false) +
+                  th.replies.map(r => renderCommentBubbleHtml(r, true)).join('') +
+                '</div>' +
+                '<div class="studio-thread-card__foot">' +
+                  '<a href="' + href + '#writing-comments-section" class="studio-btn studio-btn--subtle" style="text-decoration:none;">View on Writing &#8599;</a>' +
+                  '<button type="button" class="studio-text-btn studio-text-btn--danger" data-member-del-cmt="' + escHtml(root.id) + '">Delete Comment</button>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join('');
+        }
+      }
+
+      // Saved Writings List
+      const savedHost = document.getElementById('member-saved-list');
+      if (savedHost) {
+        const savedWritings = memberWritings.filter(w => memberSavedIds.includes(w.id));
+        if (!savedWritings.length) {
+          savedHost.innerHTML =
+            '<div class="admin-empty">' +
+              '<p>No saved writings yet. Click <strong>Save</strong> on any writing to build your quiet reading collection.</p>' +
+              '<a href="writings.html" class="btn btn--coral btn--sm" style="margin-top:1.25rem;">Explore Writings &rarr;</a>' +
+            '</div>';
+        } else {
+          savedHost.innerHTML = savedWritings.map(w => {
+            const href = 'writing.html?slug=' + encodeURIComponent(w.slug);
+            return (
+              '<article class="studio-wcard">' +
+                '<div class="studio-wcard__media-wrap">' +
+                  '<a href="' + href + '" class="studio-wcard__media"><img src="' + getCoverSrc(w) + '" width="640" height="360" loading="lazy" alt=""></a>' +
+                  '<span class="studio-wcard__badge studio-wcard__badge--live"><span class="studio-wcard__badge-dot" aria-hidden="true"></span>Saved</span>' +
+                '</div>' +
+                '<div class="studio-wcard__body">' +
+                  '<div class="studio-wcard__eyebrow"><span class="studio-wcard__cat">' + escHtml(w.category) + '</span><span class="studio-wcard__dot">&middot;</span><time>' + escHtml(formatDate(w.published_at)) + '</time></div>' +
+                  '<h3 class="studio-wcard__title"><a href="' + href + '">' + escHtml(w.title) + '</a></h3>' +
+                  (w.bn_subtitle ? '<p class="studio-wcard__bn">' + escHtml(w.bn_subtitle) + '</p>' : '') +
+                  '<p class="studio-wcard__excerpt">' + escHtml(w.excerpt) + '</p>' +
+                  '<div class="studio-wcard__actions">' +
+                    '<a href="' + href + '" class="studio-wcard__pill studio-wcard__pill--primary" style="text-decoration:none;">Read Writing &rarr;</a>' +
+                    '<button type="button" class="studio-wcard__pill studio-wcard__pill--muted" data-unsave-id="' + escHtml(w.id) + '">Remove</button>' +
+                  '</div>' +
+                '</div>' +
+              '</article>'
+            );
+          }).join('');
+        }
+      }
+    }
+
+    async function refreshMemberData() {
+      const [wList, cList, sIds] = await Promise.all([
+        fetchWritings(false),
+        fetchComments(),
+        fetchSavedWritingIds()
+      ]);
+      memberWritings = wList;
+      memberComments = cList;
+      memberSavedIds = sIds;
+      renderMemberData();
+    }
+
+    function bindMemberControls() {
+      if (memberBound) return;
+      memberBound = true;
+
+      memberDash.addEventListener('click', async function (e) {
+        const navBtn = e.target.closest('[data-member-nav]');
+        if (navBtn) {
+          switchMemberView(navBtn.getAttribute('data-member-nav') || 'overview');
+          return;
+        }
+        const delBtn = e.target.closest('[data-member-del-cmt]');
+        if (delBtn) {
+          const cid = delBtn.getAttribute('data-member-del-cmt');
+          if (!window.confirm('Delete this comment permanently?')) return;
+          try {
+            await deleteComment(cid);
+            showToast('Comment deleted.');
+            await refreshMemberData();
+          } catch (err) {
+            showToast(err.message || 'Delete failed.', true);
+          }
+          return;
+        }
+        const unsaveBtn = e.target.closest('[data-unsave-id]');
+        if (unsaveBtn) {
+          const wid = unsaveBtn.getAttribute('data-unsave-id');
+          const w = memberWritings.find(x => x.id === wid);
+          if (w) {
+            await toggleBookmark(w);
+            showToast('Removed from Saved Writings.');
+            await refreshMemberData();
+          }
+        }
+      });
+
+      memberDash.addEventListener('submit', async function (e) {
+        const repForm = e.target.closest('[data-member-reply-root]');
+        if (repForm) {
+          e.preventDefault();
+          const rid = repForm.getAttribute('data-member-reply-root');
+          const threads = groupThreads(memberComments);
+          const th = threads.find(t => t.root.id === rid);
+          const ta = repForm.querySelector('textarea');
+          const btn = repForm.querySelector('button[type="submit"]');
+          if (!th || !ta) return;
+          if (btn) btn.disabled = true;
+          try {
+            await postReply(th.root, th.replies, ta.value);
+            ta.value = '';
+            showToast('Reply sent to Duburi Admin.');
+            await refreshMemberData();
+          } catch (err) {
+            showToast(err.message || 'Could not send reply.', true);
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        }
+      });
+
+      memberDash.querySelectorAll('.js-member-signout').forEach(function (b) {
+        b.addEventListener('click', function () {
+          signOut();
+          memberDash.hidden = true;
+          authGate.hidden = false;
+          if (signinForm) signinForm.reset();
+          if (signupForm) signupForm.reset();
+          window.scrollTo({ top: 0, behavior: 'auto' });
+          showToast('Signed out cleanly.');
+        });
+      });
+
+      const profForm = document.getElementById('member-profile-form');
+      if (profForm) {
+        profForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          try {
+            const updated = await updateOwnProfile(
+              document.getElementById('mp-name').value,
+              document.getElementById('mp-bio').value
+            );
+            const hName = document.getElementById('member-hero-name');
+            const hAv = document.getElementById('member-hero-avatar');
+            if (hName) hName.textContent = updated.name;
+            if (hAv) hAv.textContent = getInitial(updated.name);
+            showToast('Profile updated.');
+            await refreshMemberData();
+          } catch (err) {
+            showToast(err.message || 'Could not update profile.', true);
+          }
+        });
+      }
+
+      const pwForm = document.getElementById('member-password-form');
+      if (pwForm) {
+        pwForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const cur = document.getElementById('mp-cur-pw').value;
+          const nw = document.getElementById('mp-new-pw').value;
+          const cf = document.getElementById('mp-conf-pw').value;
+          if (nw !== cf) { showToast('New passwords do not match.', true); return; }
+          try {
+            await updateOwnPassword(cur, nw);
+            pwForm.reset();
+            showToast('Password updated successfully.');
+          } catch (err) {
+            showToast(err.message || 'Could not update password.', true);
+          }
+        });
+      }
+    }
+
+    async function bootMemberDashboard() {
+      let sess = getSession();
+      if (!sess) {
+        authGate.hidden = false;
+        memberDash.hidden = true;
+        return;
+      }
+      try {
+        sess = await refreshCloudSessionProfile(sess);
+      } catch (err) {
+        showToast(err.message, true);
+        authGate.hidden = false;
+        memberDash.hidden = true;
+        return;
+      }
+
+      // If Staff logs in and didn't explicitly request ?view=member, send them to Editorial Studio
+      if (hasStudioAccess(sess.role) && urlParams.get('view') !== 'member') {
+        window.location.href = 'admin.html';
+        return;
+      }
+
+      authGate.hidden = true;
+      memberDash.hidden = false;
+
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
+      setTxt('member-hero-avatar', getInitial(sess.name));
+      setTxt('member-hero-name', sess.name || 'Duburi Member');
+      setTxt('member-hero-email', sess.email);
+      setTxt('member-role-pill', getRoleLabel(sess.role));
+      setTxt('member-since-text', sess.created_at ? ('Joined ' + formatDateTime(sess.created_at)) : '');
+      const myBadges = getUserBadges(sess);
+      const heroBadgesEl = document.getElementById('member-hero-badges');
+      if (heroBadgesEl) heroBadgesEl.innerHTML = myBadges.map(b => renderBadgePillHtml(b, { size: 'sm' })).join('');
+      const bSec = document.getElementById('member-badges-section');
+      const bGrid = document.getElementById('member-badges-grid');
+      if (bSec && bGrid) {
+        if (myBadges.length) {
+          bSec.hidden = false;
+          bGrid.innerHTML = myBadges.map(function (b) {
+            const ic = BADGE_ICONS[b.icon] || BADGE_ICONS.compass;
+            return (
+              '<div class="member-badge-tile">' +
+                '<span class="member-badge-tile__ic duburi-badge--' + escHtml(b.color || 'ocean') + '" aria-hidden="true">' + ic + '</span>' +
+                '<div class="member-badge-tile__meta">' +
+                  '<div class="member-badge-tile__name">' + escHtml(b.name) + '</div>' +
+                  '<div class="member-badge-tile__short">' + escHtml(b.short) + '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        } else {
+          bSec.hidden = true;
+        }
+      }
+
+      const mpName = document.getElementById('mp-name');
+      const mpEmail = document.getElementById('mp-email');
+      const mpBio = document.getElementById('mp-bio');
+      if (mpName) mpName.value = sess.name || '';
+      if (mpEmail) mpEmail.value = sess.email || '';
+      if (mpBio) mpBio.value = sess.bio || '';
+
+      const studioShortcut = document.getElementById('member-studio-shortcut');
+      const studioHeroBtn = document.getElementById('member-hero-studio-btn');
+      const staff = hasStudioAccess(sess.role);
+      if (studioShortcut) studioShortcut.hidden = !staff;
+      if (studioHeroBtn) studioHeroBtn.hidden = !staff;
+
+      bindMemberControls();
+      await refreshMemberData();
+      const reqTab = (urlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '')).toLowerCase();
+      if (['overview', 'replies', 'comments', 'saved', 'profile'].includes(reqTab)) {
+        switchMemberView(reqTab);
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+
+    await bootMemberDashboard();
+  }
+
+  /* ========================================================================
+     PAGE 4: ROLE-AWARE EDITORIAL STUDIO (admin.html)
+     - Supports Admin, Moderator & Writer, and Writer cleanly!
+     - Comments & Replies Inbox + Users & Role Management (Admin-only actions)
      ======================================================================== */
   async function initAdminPage() {
     const gate = document.getElementById('admin-login-gate');
     const studio = document.getElementById('admin-studio');
     if (!gate || !studio) return;
-
-    await syncSiteSettingsFromCloud();
 
     const loginForm = document.getElementById('admin-login-form');
     const loginErr = document.getElementById('admin-login-error');
@@ -2356,11 +4791,15 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         const btn = loginForm.querySelector('button[type="submit"]');
         if (btn) btn.disabled = true;
         try {
-          await signIn(
+          const sess = await signIn(
             document.getElementById('admin-email').value,
             document.getElementById('admin-password').value
           );
-          showToast('Welcome back to Duburi Editorial Studio.');
+          if (!hasStudioAccess(sess.role)) {
+            window.location.href = 'account.html';
+            return;
+          }
+          showToast('Welcome back to Duburi Studio.');
           await bootStudio();
         } catch (err) {
           if (loginErr) {
@@ -2375,126 +4814,189 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
     let writings = [];
     let allComments = [];
+    let allUsers = [];
+    let allQuizSubs = [];
+    let quizSubFilter = 'all';
+    let quizSubArticle = 'all';
+    let quizSubSearch = '';
     let filterStatus = 'all';
-    let commentFilter = 'all';
     let searchQuery = '';
+    let commentFilter = 'all';
+    let commentSearch = '';
+    let userFilter = 'all';
+    let userSearch = '';
     let editingId = null;
     let editorCoverData = '';
     let editorInlineMap = {};
+    let editorQuizData = [];
+    let quizBuilderApi = null;
+    let pendingModalAction = null;
+
+    function openConfirmModal(heading, bodyHtml, confirmLabel, onConfirm) {
+      const modal = document.getElementById('admin-delete-modal');
+      const hEl = document.getElementById('del-modal-heading');
+      const bEl = document.getElementById('del-modal-body');
+      const cBtn = document.getElementById('del-confirm-btn');
+      if (!modal) return;
+      if (hEl) hEl.textContent = heading;
+      if (bEl) bEl.innerHTML = bodyHtml;
+      if (cBtn) cBtn.textContent = confirmLabel || 'Confirm Delete';
+      pendingModalAction = onConfirm;
+      modal.hidden = false;
+    }
+
+    function applyStudioPermissions(role) {
+      const allowWrite = canWrite(role);
+      const allowComments = canManageComments(role);
+      const allowViewUsers = canViewUsers(role);
+      const allowBadges = canManageUsers(role);
+      const allowSettings = role === 'admin';
+
+      studio.querySelectorAll('[data-requires-perm]').forEach(function (el) {
+        const perm = el.getAttribute('data-requires-perm');
+        let ok = true;
+        if (perm === 'write') ok = allowWrite;
+        else if (perm === 'comments') ok = allowComments;
+        else if (perm === 'view-users') ok = allowViewUsers;
+        else if (perm === 'badges') ok = allowBadges;
+        else if (perm === 'settings') ok = allowSettings;
+        el.hidden = !ok;
+      });
+
+      const commSec = studio.querySelector('[data-staff-section="community"]');
+      if (commSec) commSec.hidden = !allowComments && !allowViewUsers;
+
+      const modNotice = document.getElementById('users-mod-notice');
+      if (modNotice) modNotice.hidden = !(role === 'moderator');
+
+      const sbRole = document.getElementById('studio-sidebar-role');
+      if (sbRole) sbRole.textContent = getRoleLabel(role);
+    }
+
+    function syncFilterUI() {
+      studio.querySelectorAll('[data-status-filter]').forEach(function (b) {
+        b.classList.toggle('is-active', (b.getAttribute('data-status-filter') || 'all') === filterStatus);
+      });
+    }
 
     function switchAdminView(view) {
+      const sess = getSession();
+      if (sess) {
+        if ((view === 'writings' || view === 'editor' || view === 'books') && !canWrite(sess.role)) view = 'comments';
+        if ((view === 'comments' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'writings';
+        if (view === 'users' && !canViewUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
+        if (view === 'badges' && !canManageUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
+        if (view === 'settings' && sess.role !== 'admin') view = canWrite(sess.role) ? 'writings' : 'comments';
+      }
       studio.querySelectorAll('[data-admin-nav]').forEach(function (b) {
-        b.classList.toggle('is-active', b.getAttribute('data-admin-nav') === view);
+        const navView = b.getAttribute('data-admin-nav');
+        const navFilter = b.getAttribute('data-nav-filter');
+        if (view === 'writings' && navView === 'writings' && navFilter) {
+          const isMobileTab = b.classList.contains('studio-mobile-tab');
+          b.classList.toggle('is-active', isMobileTab ? true : navFilter === filterStatus);
+        } else {
+          b.classList.toggle('is-active', navView === view);
+        }
       });
       studio.querySelectorAll('[data-admin-view]').forEach(function (p) {
         p.hidden = p.getAttribute('data-admin-view') !== view;
       });
+      if (view === 'books' && window.DuburiBooksAdmin && typeof window.DuburiBooksAdmin.refresh === 'function') {
+        window.DuburiBooksAdmin.refresh();
+      }
+      if (view === 'comments') {
+        const hadUnread = allComments.some(c => c && c.author_role !== 'admin' && c.author_role !== 'moderator' && c.is_read_by_admin === false);
+        if (hadUnread) {
+          allComments.forEach(c => {
+            if (c && c.author_role !== 'admin' && c.author_role !== 'moderator') c.is_read_by_admin = true;
+          });
+          markAdminCommentsRead().then(function () {
+            updateMetrics();
+            renderAdminComments();
+          });
+          updateMetrics();
+        }
+      }
     }
 
     function updateMetrics() {
       const total = writings.length;
       const pub = writings.filter(w => w.status === 'published').length;
       const drafts = total - pub;
-      const likes = writings.reduce((s, w) => s + (Number(w.likes) || 0), 0);
-      const dislikes = writings.reduce((s, w) => s + (Number(w.dislikes) || 0), 0);
+      const threads = groupThreads(allComments);
+      const unreadAdminCount = threads.filter(t => t.hasUnreadForAdmin).length;
+      const membersCount = allUsers.filter(u => u.role === 'user').length;
+      const staffCount = allUsers.filter(u => u.role === 'writer' || u.role === 'moderator').length;
+      const blockedCount = allUsers.filter(u => u.is_blocked).length;
 
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
       setTxt('kpi-total', total);
       setTxt('kpi-published', pub);
-      setTxt('kpi-drafts', drafts);
-      setTxt('kpi-reactions', likes + ' / ' + dislikes);
-      setTxt('admin-comments-badge', allComments.filter(c => c.author_role === 'user').length);
-    }
-
-    function renderAdminCategoriesUI() {
-      const chipsHost = document.getElementById('admin-categories-list');
-      const edCatSelect = document.getElementById('ed-category');
-      const cats = getCustomCategories();
-      populateCategorySelect(edCatSelect);
-
-      if (!chipsHost) return;
-      chipsHost.innerHTML = cats.map(function (c) {
-        const count = writings.filter(w => w.category === c).length;
-        return (
-          '<span class="admin-cat-chip">' +
-            '<span class="admin-cat-chip__name">' + escHtml(c) + '</span>' +
-            '<span class="admin-cat-chip__count">' + count + '</span>' +
-            (cats.length > 1
-              ? '<button type="button" class="admin-cat-chip__del" data-remove-cat="' + escHtml(c) + '" aria-label="Remove ' + escHtml(c) + '">&times;</button>'
-              : '') +
-          '</span>'
-        );
-      }).join('');
-    }
-
-    function renderAdminCommentsList() {
-      const host = document.getElementById('admin-comments-list');
-      if (!host) return;
-
-      const writingMap = {};
-      writings.forEach(w => { writingMap[w.id] = w; });
-
-      // Identify user comments that have an admin reply directly under them
-      const repliedParentIds = new Set(
-        allComments.filter(c => c.author_role === 'admin' && c.parent_id).map(c => c.parent_id)
-      );
-
-      let readerMsgs = allComments.filter(c => c.author_role === 'user');
-      if (commentFilter === 'unreplied') {
-        readerMsgs = readerMsgs.filter(c => !repliedParentIds.has(c.id));
+      setTxt('kpi-comments', threads.length);
+      setTxt('kpi-users', allUsers.length);
+      setTxt('nav-count-all', total);
+      setTxt('nav-count-pub', pub);
+      setTxt('nav-count-draft', drafts);
+      setTxt('nav-count-users', allUsers.length);
+      setTxt('ukpi-total', allUsers.length);
+      setTxt('ukpi-members', membersCount);
+      setTxt('ukpi-staff', staffCount);
+      setTxt('ukpi-blocked', blockedCount);
+      setTxt('nav-count-badges', readBadges().length);
+      const settings = readSiteSettings();
+      const featPubCount = writings.filter(w => w.status === 'published' && w.featured).length;
+      const deskIn = document.getElementById('home-featured-desktop');
+      const mobIn = document.getElementById('home-featured-mobile');
+      if (deskIn) deskIn.value = String(settings.homeFeaturedDesktop);
+      if (mobIn) mobIn.value = String(settings.homeFeaturedMobile);
+      const featSum = document.getElementById('home-featured-summary');
+      if (featSum) {
+        const shownDesk = Math.min(featPubCount, settings.homeFeaturedDesktop);
+        const shownMob = Math.min(featPubCount, settings.homeFeaturedMobile);
+        if (settings.homeFeaturedDesktop === 0 && settings.homeFeaturedMobile === 0) {
+          featSum.textContent = 'Hidden on both Desktop & Mobile Homepage (set > 0 to display).';
+        } else if (featPubCount > 0) {
+          featSum.textContent = featPubCount + ' featured published · Showing ' + shownDesk + ' on Desktop & ' + shownMob + ' on Mobile (0 hides).';
+        } else {
+          featSum.textContent = 'Showing up to ' + settings.homeFeaturedDesktop + ' on Desktop & ' + settings.homeFeaturedMobile + ' on Mobile (set 0 to hide).';
+        }
       }
 
-      if (!readerMsgs.length) {
-        host.innerHTML = '<div class="admin-empty"><p>' +
-          (commentFilter === 'unreplied' ? 'All reader comments have been replied to.' : 'No reader comments yet.') +
-        '</p></div>';
-        return;
+      const cmtBadge = document.getElementById('nav-count-comments');
+      if (cmtBadge) {
+        cmtBadge.textContent = String(unreadAdminCount > 0 ? unreadAdminCount : threads.length);
+        cmtBadge.classList.toggle('studio-nav__count--alert', unreadAdminCount > 0);
       }
-
-      host.innerHTML = readerMsgs.map(function (c) {
-        const w = writingMap[c.writing_id];
-        const wTitle = w ? w.title : 'Writing';
-        const wHref = w ? ('writing.html?slug=' + encodeURIComponent(w.slug) + '#writing-comments-section') : 'writings.html';
-        const adminReplies = allComments.filter(r => r.parent_id === c.id && r.author_role === 'admin');
-
-        return (
-          '<article class="admin-comment-item">' +
-            '<div class="admin-comment-item__top">' +
-              '<div>' +
-                '<strong>' + escHtml(c.author_name || 'Reader') + '</strong> ' +
-                '<span class="admin-comment-item__email">(' + escHtml(c.author_email) + ')</span>' +
-                '<div class="admin-comment-item__where">On: <a href="' + wHref + '">' + escHtml(wTitle) + ' &#8599;</a> &middot; ' + escHtml(formatDateTime(c.created_at)) + '</div>' +
-              '</div>' +
-              '<span class="eco-tag ' + (adminReplies.length ? 'eco-tag--live' : 'eco-tag--info') + '">' +
-                (adminReplies.length ? 'Replied' : 'Awaiting Reply') +
-              '</span>' +
-            '</div>' +
-            '<p class="admin-comment-item__body">' + escHtml(c.body).replace(/\n/g, '<br>') + '</p>' +
-            (adminReplies.length
-              ? '<div class="admin-comment-item__replies">' +
-                  adminReplies.map(r =>
-                    '<div class="admin-comment-reply-pill"><strong>' + escHtml(getAdminDisplayName()) + ':</strong> ' + escHtml(r.body) + '</div>'
-                  ).join('') +
-                '</div>'
-              : '') +
-            '<form class="admin-comment-reply-form" data-admin-reply-id="' + escHtml(c.id) + '" data-admin-reply-wid="' + escHtml(c.writing_id) + '">' +
-              '<input type="text" required maxlength="2000" placeholder="Reply as ' + escHtml(getAdminDisplayName()) + '...">' +
-              '<button type="submit" class="admin-act-btn admin-act-btn--primary">Reply</button>' +
-              '<button type="button" class="admin-act-btn admin-act-btn--danger" data-admin-del-comment="' + escHtml(c.id) + '">Delete</button>' +
-            '</form>' +
-          '</article>'
-        );
-      }).join('');
+      const mobCmtDot = document.getElementById('mob-comments-dot');
+      if (mobCmtDot) {
+        mobCmtDot.textContent = String(unreadAdminCount);
+        mobCmtDot.hidden = unreadAdminCount === 0;
+      }
+      const unrevQuizCount = allQuizSubs.filter(s => !s.is_reviewed).length;
+      const qSubBadge = document.getElementById('nav-count-quiz-subs');
+      if (qSubBadge) {
+        qSubBadge.textContent = String(unrevQuizCount > 0 ? unrevQuizCount : allQuizSubs.length);
+        qSubBadge.classList.toggle('studio-nav__count--alert', unrevQuizCount > 0);
+      }
+      const mobQuizDot = document.getElementById('mob-quiz-dot');
+      if (mobQuizDot) {
+        mobQuizDot.textContent = String(unrevQuizCount);
+        mobQuizDot.hidden = unrevQuizCount === 0;
+      }
     }
 
     function renderAdminList() {
       const listEl = document.getElementById('admin-writings-list');
       if (!listEl) return;
+      const sess = getSession();
+      const allowDel = Boolean(sess && canDeleteWritings(sess.role));
 
+      const allowFeature = Boolean(sess && sess.role === 'admin');
       const filtered = writings.filter(function (w) {
-        if (filterStatus !== 'all' && w.status !== filterStatus) return false;
+        if (filterStatus === 'featured' && !w.featured) return false;
+        else if (filterStatus !== 'all' && filterStatus !== 'featured' && w.status !== filterStatus) return false;
         if (searchQuery) {
-          const hay = (w.title + ' ' + w.category + ' ' + w.bn_subtitle + ' ' + w.excerpt).toLowerCase();
+          const hay = (w.title + ' ' + (w.alt_title || '') + ' ' + (w.series_name || '') + ' ' + w.category + ' ' + w.bn_subtitle + ' ' + w.excerpt).toLowerCase();
           if (!hay.includes(searchQuery)) return false;
         }
         return true;
@@ -2507,34 +5009,251 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
       listEl.innerHTML = filtered.map(function (w) {
         const isPub = w.status === 'published';
-        const cCount = allComments.filter(c => c.writing_id === w.id).length;
+        const readMins = calcReadTime(w.body).replace(/\s*read$/i, '');
+        const cmtCount = allComments.filter(c => c.writing_id === w.id && !c.parent_id).length;
+        const viewHref = 'writing.html?slug=' + encodeURIComponent(w.slug);
         return (
-          '<article class="admin-row">' +
-            '<div class="admin-row__thumb">' +
-              '<img src="' + getCoverSrc(w) + '" width="240" height="128" alt="">' +
+          '<article class="studio-wcard">' +
+            '<div class="studio-wcard__media-wrap">' +
+              '<a href="' + viewHref + '" class="studio-wcard__media" aria-label="Open ' + escHtml(w.title) + '">' +
+                '<img src="' + getCoverSrc(w) + '" width="640" height="360" loading="lazy" decoding="async" alt="">' +
+              '</a>' +
+              '<span class="studio-wcard__badge ' + (isPub ? 'studio-wcard__badge--live' : 'studio-wcard__badge--draft') + '">' +
+                '<span class="studio-wcard__badge-dot" aria-hidden="true"></span>' +
+                (isPub ? 'Published' : 'Draft') +
+              '</span>' +
+              '<a href="' + viewHref + '" class="studio-wcard__corner-link" aria-label="View live writing" title="View live writing">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                  '<line x1="7" y1="17" x2="17" y2="7"/>' +
+                  '<polyline points="7 7 17 7 17 17"/>' +
+                '</svg>' +
+              '</a>' +
             '</div>' +
-            '<div class="admin-row__info">' +
-              '<div class="admin-row__meta">' +
-                '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
-                '<span class="admin-row__cat">' + escHtml(w.category) + '</span>' +
-                '<span class="admin-row__date">' + escHtml(formatDate(w.published_at)) + '</span>' +
+            '<div class="studio-wcard__body">' +
+              '<div class="studio-wcard__eyebrow">' +
+                '<span class="studio-wcard__cat">' + escHtml(w.category) + '</span>' +
+                '<span class="studio-wcard__dot" aria-hidden="true">&middot;</span>' +
+                '<time datetime="' + escHtml(w.published_at) + '">' + escHtml(formatDate(w.published_at)) + '</time>' +
+                (hasBilingualVersion(w) ? '<span class="writing-lang-pill">EN &middot; বাংলা</span>' : '') +
               '</div>' +
-              '<h3 class="admin-row__title">' + escHtml(w.title) + '</h3>' +
-              (w.bn_subtitle ? '<p class="admin-row__bn">' + escHtml(w.bn_subtitle) + '</p>' : '') +
-              '<div class="admin-row__stats">' +
-                '<span>' + escHtml(calcReadTime(w.body)) + '</span>' +
-                '<span>&middot;</span>' +
-                '<span>' + (Number(w.likes) || 0) + ' Likes</span>' +
-                '<span>&middot;</span>' +
-                '<span>' + cCount + (cCount === 1 ? ' Comment' : ' Comments') + '</span>' +
+              (function () {
+                const si = getSeriesInfo(w, writings);
+                return si
+                  ? '<div class="studio-wcard__series-tag">' + escHtml(si.name) + ' &middot; ' + escHtml(si.labelEn) + '</div>'
+                  : '';
+              })() +
+              '<h3 class="studio-wcard__title"><a href="' + viewHref + '">' + escHtml(w.title) + '</a></h3>' +
+              (w.bn_subtitle ? '<p class="studio-wcard__bn">' + escHtml(w.bn_subtitle) + '</p>' : '') +
+              '<p class="studio-wcard__excerpt">' + escHtml(w.excerpt) + '</p>' +
+              '<div class="studio-wcard__tiles" aria-label="Writing statistics">' +
+                '<div class="studio-wcard__tile">' +
+                  '<span class="studio-wcard__tile-label">Read Time</span>' +
+                  '<span class="studio-wcard__tile-val">' + escHtml(readMins) + '</span>' +
+                '</div>' +
+                '<div class="studio-wcard__tile">' +
+                  '<span class="studio-wcard__tile-label">Likes</span>' +
+                  '<span class="studio-wcard__tile-val">' + (Number(w.likes) || 0) + '</span>' +
+                '</div>' +
+                '<div class="studio-wcard__tile">' +
+                  '<span class="studio-wcard__tile-label">Comments</span>' +
+                  '<span class="studio-wcard__tile-val">' + cmtCount + '</span>' +
+                '</div>' +
+              '</div>' +
+              (function () {
+                const auth = resolveWritingAuthor(w);
+                const bh = auth.badges.slice(0, 2).map(b => renderBadgePillHtml(b, { size: 'sm' })).join('');
+                return '<div class="studio-wcard__author">By <strong>' + escHtml(auth.name) + '</strong>' + (bh ? ' <span class="duburi-badge-list">' + bh + '</span>' : '') + '</div>';
+              })() +
+              '<div class="studio-wcard__actions">' +
+                '<button type="button" class="studio-wcard__pill studio-wcard__pill--primary" data-edit-id="' + escHtml(w.id) + '">Edit Writing</button>' +
+                (allowFeature
+                  ? '<button type="button" class="studio-wcard__feat-btn' + (w.featured ? ' is-featured' : '') + '" data-toggle-featured="' + escHtml(w.id) + '" aria-pressed="' + Boolean(w.featured) + '" title="' + (w.featured ? 'Remove from Homepage Featured' : 'Feature on Homepage') + '">' + (w.featured ? '&#9733;' : '&#9734;') + '</button>'
+                  : '') +
+                '<button type="button" class="studio-wcard__pill studio-wcard__pill--muted" data-toggle-status="' + escHtml(w.id) + '">' + (isPub ? 'Unpublish' : 'Publish') + '</button>' +
+                (allowDel
+                  ? '<button type="button" class="studio-wcard__icon-del" data-delete-id="' + escHtml(w.id) + '" aria-label="Delete writing" title="Delete writing">' +
+                      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                        '<polyline points="3 6 5 6 21 6"/>' +
+                        '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
+                      '</svg>' +
+                    '</button>'
+                  : '') +
               '</div>' +
             '</div>' +
-            '<div class="admin-row__actions">' +
-              '<button type="button" class="admin-act-btn admin-act-btn--primary" data-edit-id="' + escHtml(w.id) + '">Edit</button>' +
-              '<a href="writing.html?slug=' + encodeURIComponent(w.slug) + '" class="admin-act-btn">View &#8599;</a>' +
-              '<button type="button" class="admin-act-btn" data-toggle-status="' + escHtml(w.id) + '">' + (isPub ? 'Unpublish' : 'Publish') + '</button>' +
-              '<button type="button" class="admin-act-btn admin-act-btn--danger" data-delete-id="' + escHtml(w.id) + '">Delete</button>' +
+          '</article>'
+        );
+      }).join('');
+    }
+
+    function renderAdminComments() {
+      const host = document.getElementById('admin-comments-list');
+      if (!host) return;
+      const threads = groupThreads(allComments).filter(function (th) {
+        if (commentFilter === 'pending' && !th.needsAdminReply) return false;
+        if (commentFilter === 'replied' && th.needsAdminReply) return false;
+        if (commentSearch) {
+          const hay = (
+            th.root.author_name + ' ' + th.root.author_email + ' ' +
+            th.root.writing_title + ' ' + th.root.body + ' ' +
+            th.replies.map(r => r.body).join(' ')
+          ).toLowerCase();
+          if (!hay.includes(commentSearch)) return false;
+        }
+        return true;
+      });
+
+      if (!threads.length) {
+        host.innerHTML = '<div class="admin-empty"><p>No comment threads match this filter.</p></div>';
+        return;
+      }
+
+      host.innerHTML = threads.map(function (th) {
+        const root = th.root;
+        const href = 'writing.html?slug=' + encodeURIComponent(root.writing_slug);
+        return (
+          '<article class="studio-thread-card' + (th.hasUnreadForAdmin ? ' is-unread' : '') + '">' +
+            '<div class="studio-thread-card__top">' +
+              '<div>' +
+                '<a href="' + href + '" class="studio-thread-card__writing">' + escHtml(root.writing_title || 'Duburi Writing') + ' &#8599;</a>' +
+                '<div class="studio-thread-card__sub">Started by <strong>' + escHtml(root.author_name) + '</strong> (' + escHtml(root.author_email) + ') &middot; ' + escHtml(formatDateTime(th.lastActivity)) + '</div>' +
+              '</div>' +
+              '<div class="studio-thread-card__badges">' +
+                (th.hasUnreadForAdmin
+                  ? '<span class="thread-pill thread-pill--new">New</span>'
+                  : (th.needsAdminReply
+                    ? '<span class="thread-pill thread-pill--pending">Viewed</span>'
+                    : '<span class="thread-pill thread-pill--replied">Replied</span>')) +
+                '<button type="button" class="studio-wcard__icon-del studio-wcard__icon-del--sm" data-admin-del-cmt="' + escHtml(root.id) + '" aria-label="Delete comment thread" title="Delete comment thread">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '<polyline points="3 6 5 6 21 6"/>' +
+                    '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
+                  '</svg>' +
+                '</button>' +
+              '</div>' +
             '</div>' +
+            '<div class="studio-thread-card__msgs">' +
+              renderCommentBubbleHtml(root, false) +
+              th.replies.map(r => renderCommentBubbleHtml(r, true)).join('') +
+            '</div>' +
+            '<form class="studio-thread-reply-form" data-admin-reply-root="' + escHtml(root.id) + '">' +
+              '<textarea class="cmt-textarea cmt-textarea--sm" rows="2" required maxlength="2000" placeholder="Reply to ' + escHtml(root.author_name) + ' (appears immediately in their Member Dashboard)..."></textarea>' +
+              '<div class="studio-thread-reply-form__foot">' +
+                '<a href="' + href + '#writing-comments-section" class="studio-text-link">View on Writing &#8599;</a>' +
+                '<button type="submit" class="studio-btn studio-btn--primary">Send Reply &rarr;</button>' +
+              '</div>' +
+            '</form>' +
+          '</article>'
+        );
+      }).join('');
+    }
+
+    function renderAdminUsers() {
+      const host = document.getElementById('admin-users-list');
+      if (!host) return;
+      const sess = getSession();
+      const isSuperAdmin = Boolean(sess && canManageUsers(sess.role));
+
+      const filtered = allUsers.filter(function (u) {
+        if (userFilter === 'user' && u.role !== 'user') return false;
+        if (userFilter === 'staff' && !hasStudioAccess(u.role)) return false;
+        if (userFilter === 'blocked' && !u.is_blocked) return false;
+        if (userSearch) {
+          const hay = (u.name + ' ' + u.email + ' ' + u.role).toLowerCase();
+          if (!hay.includes(userSearch)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        host.innerHTML = '<div class="admin-empty"><p>No users match this filter.</p></div>';
+        return;
+      }
+
+      host.innerHTML = filtered.map(function (u) {
+        const isTargetAdmin = u.role === 'admin';
+        const cmtTotal = allComments.filter(c => c.user_id === u.id || (c.author_email && c.author_email.toLowerCase() === u.email.toLowerCase())).length;
+        return (
+          '<article class="user-card' + (u.is_blocked ? ' user-card--blocked' : '') + '">' +
+            '<div class="user-card__top">' +
+              '<div class="user-card__ident">' +
+                (isTargetAdmin
+                  ? '<span class="user-card__avatar user-card__avatar--logo" aria-hidden="true">' + DUBURI_MINI_LOGO + '</span>'
+                  : '<span class="user-card__avatar" aria-hidden="true">' + escHtml(getInitial(u.name)) + '</span>') +
+                '<div class="user-card__meta">' +
+                  '<div class="user-card__name">' + escHtml(u.name || 'Unnamed User') + '</div>' +
+                  '<div class="user-card__email">' + escHtml(u.email) + '</div>' +
+                  (function () {
+                    const bh = renderUserBadgesHtml(u, { size: 'sm' });
+                    return bh ? '<div class="duburi-badge-list" style="margin-top:0.42rem;">' + bh + '</div>' : '';
+                  })() +
+                '</div>' +
+              '</div>' +
+              '<span class="user-status-pill ' + (u.is_blocked ? 'user-status-pill--blocked' : 'user-status-pill--active') + '">' +
+                (u.is_blocked ? 'Blocked' : 'Active') +
+              '</span>' +
+            '</div>' +
+            '<div class="user-card__tiles">' +
+              '<div class="studio-wcard__tile">' +
+                '<span class="studio-wcard__tile-label">Role</span>' +
+                '<span class="studio-wcard__tile-val user-card__role-val">' + escHtml(getRoleLabel(u.role)) + '</span>' +
+              '</div>' +
+              '<div class="studio-wcard__tile">' +
+                '<span class="studio-wcard__tile-label">Comments</span>' +
+                '<span class="studio-wcard__tile-val">' + cmtTotal + '</span>' +
+              '</div>' +
+              '<div class="studio-wcard__tile">' +
+                '<span class="studio-wcard__tile-label">Joined</span>' +
+                '<span class="studio-wcard__tile-val user-card__date-val">' + escHtml(formatDateTime(u.created_at)) + '</span>' +
+              '</div>' +
+            '</div>' +
+            (isSuperAdmin
+              ? (function () {
+                  const catalog = readBadges();
+                  const uBadges = Array.isArray(u.badges) ? u.badges : defaultBadgesForRole(u.role);
+                  const badgeChips = catalog.map(function (b) {
+                    const active = uBadges.includes(b.id);
+                    const ic = BADGE_ICONS[b.icon] || BADGE_ICONS.compass;
+                    return (
+                      '<button type="button" class="assign-badge-chip' + (active ? ' is-assigned' : '') + '" data-toggle-user-badge="' + escHtml(u.id) + '" data-badge-id="' + escHtml(b.id) + '" aria-pressed="' + active + '">' +
+                        '<span class="assign-badge-chip__ic" aria-hidden="true">' + ic + '</span>' +
+                        '<span>' + escHtml(b.short) + '</span>' +
+                        '<span class="assign-badge-chip__chk" aria-hidden="true">' + (active ? '&#10003;' : '+') + '</span>' +
+                      '</button>'
+                    );
+                  }).join('');
+                  const badgeBox =
+                    '<details class="user-badges-drawer">' +
+                      '<summary class="user-badges-drawer__sum">Assign Badges (' + uBadges.length + ')</summary>' +
+                      '<div class="user-badges-drawer__grid">' + badgeChips + '</div>' +
+                    '</details>';
+
+                  if (isTargetAdmin) {
+                    return '<div class="user-card__controls">' + badgeBox + '<div class="user-card__locked-note">Primary Super Administrator (Protected)</div></div>';
+                  }
+                  return (
+                    '<div class="user-card__controls">' +
+                      '<label class="user-card__role-wrap">' +
+                        '<span class="sr-only">Assign role for ' + escHtml(u.name) + '</span>' +
+                        '<select class="user-role-select" data-user-role-select="' + escHtml(u.id) + '">' +
+                          '<option value="user"' + (u.role === 'user' ? ' selected' : '') + '>Student (Member)</option>' +
+                          '<option value="writer"' + (u.role === 'writer' ? ' selected' : '') + '>Writer (Author Badge)</option>' +
+                          '<option value="moderator"' + (u.role === 'moderator' ? ' selected' : '') + '>Moderator (Separated)</option>' +
+                        '</select>' +
+                      '</label>' +
+                      badgeBox +
+                      '<div class="user-card__btns">' +
+                        '<button type="button" class="studio-wcard__pill ' + (u.is_blocked ? 'studio-wcard__pill--primary' : 'studio-wcard__pill--muted') + '" data-user-block="' + escHtml(u.id) + '">' + (u.is_blocked ? 'Unblock' : 'Block') + '</button>' +
+                        '<button type="button" class="studio-wcard__icon-del" data-user-remove="' + escHtml(u.id) + '" aria-label="Remove user permanently" title="Remove user permanently">' +
+                          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                            '<polyline points="3 6 5 6 21 6"/>' +
+                            '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
+                          '</svg>' +
+                        '</button>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                })()
+              : '<div class="user-card__locked-note">View-only &middot; Only Admin can change roles, badges, block, or remove users</div>') +
           '</article>'
         );
       }).join('');
@@ -2553,7 +5272,126 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }
     }
 
-    function openEditor(writing) {
+    let previewLangMode = 'primary';
+
+    function syncEditorBilingualLabels() {
+      const pLang = document.getElementById('ed-primary-lang')?.value === 'bn' ? 'bn' : 'en';
+      const altIsBn = pLang === 'en';
+      const altName = altIsBn ? 'বাংলা (Bangla)' : 'English';
+      const lblTxt = document.getElementById('ed-alt-lang-label-text');
+      const pill = document.getElementById('ed-alt-lang-pill');
+      const tLbl = document.getElementById('ed-alt-title-label');
+      const eLbl = document.getElementById('ed-alt-excerpt-label');
+      const bLbl = document.getElementById('ed-alt-body-label');
+      if (lblTxt) lblTxt.textContent = altName;
+      if (pill) pill.textContent = altName + ' Version';
+      if (tLbl) tLbl.textContent = 'Second Language Title (' + altName + ')';
+      if (eLbl) eLbl.textContent = 'Second Language Short Preview (' + altName + ' — Optional)';
+      if (bLbl) bLbl.textContent = 'Full Writing in ' + altName;
+    }
+
+    function syncEditorSeriesUI() {
+      const dl = document.getElementById('ed-series-datalist');
+      if (dl) {
+        const sums = getAllSeriesSummaries(writings);
+        dl.innerHTML = sums.map(s => '<option value="' + escHtml(s.name) + '"></option>').join('');
+      }
+      const sName = (document.getElementById('ed-series-name')?.value || '').trim();
+      const sPart = parseInt(document.getElementById('ed-series-part')?.value || '', 10);
+      const sTotal = parseInt(document.getElementById('ed-series-total')?.value || '', 10);
+      const pill = document.getElementById('ed-series-preview-pill');
+      if (!pill) return;
+      if (!sName) {
+        pill.hidden = true;
+        return;
+      }
+      const slug = normalizeSeriesSlug(sName);
+      const existingCount = writings.filter(w => w.id !== editingId && w.series_name && (w.series_slug || normalizeSeriesSlug(w.series_name)) === slug).length;
+      const partNum = (Number.isFinite(sPart) && sPart > 0) ? sPart : (existingCount + 1);
+      const totNum = Math.max(Number.isFinite(sTotal) && sTotal > 0 ? sTotal : 0, partNum, existingCount + 1);
+      pill.textContent = sName + ' · Part ' + partNum + ' of ' + totNum;
+      pill.hidden = false;
+    }
+
+    function renderAdminQuizSubmissions() {
+      const host = document.getElementById('admin-quiz-subs-list');
+      const artSel = document.getElementById('admin-quiz-subs-article');
+      if (!host) return;
+
+      // Populate Article Quiz filter dropdown dynamically from all submissions
+      if (artSel) {
+        const articlesMap = {};
+        allQuizSubs.forEach(function (s) {
+          const key = s.writing_id || s.writing_slug || s.writing_title;
+          if (key && !articlesMap[key]) articlesMap[key] = s.writing_title || 'Untitled Writing';
+        });
+        const prevVal = quizSubArticle;
+        artSel.innerHTML = '<option value="all">All Quizzes (' + allQuizSubs.length + ')</option>' +
+          Object.keys(articlesMap).map(function (k) {
+            return '<option value="' + escHtml(k) + '"' + (prevVal === k ? ' selected' : '') + '>' + escHtml(articlesMap[k]) + '</option>';
+          }).join('');
+      }
+
+      const filtered = allQuizSubs.filter(function (s) {
+        if (quizSubFilter === 'unreviewed' && s.is_reviewed) return false;
+        if (quizSubFilter === 'reviewed' && !s.is_reviewed) return false;
+        if (quizSubArticle !== 'all') {
+          const key = s.writing_id || s.writing_slug || s.writing_title;
+          if (key !== quizSubArticle) return false;
+        }
+        if (quizSubSearch) {
+          const hay = (
+            (s.user_name || '') + ' ' + (s.user_email || '') + ' ' +
+            (s.writing_title || '') + ' ' + (s.question_prompt || '') + ' ' + (s.answer_text || '')
+          ).toLowerCase();
+          if (!hay.includes(quizSubSearch)) return false;
+        }
+        return true;
+      });
+
+      if (!filtered.length) {
+        host.innerHTML = '<div class="admin-empty"><p>' +
+          (allQuizSubs.length
+            ? 'No quiz submissions match this filter.'
+            : 'No open-ended quiz answers submitted yet. Add an <strong>Open-Ended</strong> question to any article quiz and reader submissions will appear here.') +
+          '</p></div>';
+        return;
+      }
+
+      host.innerHTML = filtered.map(function (s) {
+        const href = s.writing_slug ? ('writing.html?slug=' + encodeURIComponent(s.writing_slug)) : 'writings.html';
+        return (
+          '<article class="studio-thread-card' + (!s.is_reviewed ? ' is-unread' : '') + '">' +
+            '<div class="studio-thread-card__top">' +
+              '<div>' +
+                '<a href="' + href + '" class="studio-thread-card__writing">' + escHtml(s.writing_title || 'Duburi Writing') + ' &#8599;</a>' +
+                '<div class="studio-thread-card__sub">Submitted by <strong>' + escHtml(s.user_name || 'Guest Reader') + '</strong>' +
+                  (s.user_email ? ' (' + escHtml(s.user_email) + ')' : '') +
+                  ' &middot; ' + escHtml(formatDateTime(s.created_at)) +
+                '</div>' +
+              '</div>' +
+              '<div class="studio-thread-card__badges">' +
+                (s.is_reviewed
+                  ? '<span class="thread-pill thread-pill--replied">Reviewed</span>'
+                  : '<span class="thread-pill thread-pill--new">New Answer</span>') +
+              '</div>' +
+            '</div>' +
+            '<div class="qsub-body">' +
+              '<div class="qsub-question"><span class="qsub-tag">Question</span> ' + escHtml(s.question_prompt) + '</div>' +
+              '<div class="qsub-answer">' + escHtml(s.answer_text).replace(/\n/g, '<br>') + '</div>' +
+            '</div>' +
+            '<div class="studio-thread-card__foot">' +
+              '<button type="button" class="studio-btn ' + (s.is_reviewed ? 'studio-btn--subtle' : 'studio-btn--primary') + '" data-qsub-review="' + escHtml(s.id) + '">' +
+                (s.is_reviewed ? 'Mark Unreviewed' : '&#10003; Mark Reviewed') +
+              '</button>' +
+              '<button type="button" class="badge-del-btn" data-qsub-del="' + escHtml(s.id) + '">Delete</button>' +
+            '</div>' +
+          '</article>'
+        );
+      }).join('');
+    }
+
+        function openEditor(writing) {
       editingId = writing ? writing.id : null;
       editorCoverData = writing && writing.cover_image && isSafeImageSrc(writing.cover_image) ? writing.cover_image : '';
       editorInlineMap = writing && writing.inline_images && typeof writing.inline_images === 'object'
@@ -2567,27 +5405,135 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       document.getElementById('ed-slug').value = writing ? writing.slug : '';
       document.getElementById('ed-title').value = writing ? writing.title : '';
       document.getElementById('ed-bn').value = writing ? (writing.bn_subtitle || '') : '';
-      populateCategorySelect(document.getElementById('ed-category'), writing ? writing.category : getCustomCategories()[0]);
+      document.getElementById('ed-category').value = writing ? (writing.category || 'Reflections') : 'Reflections';
       document.getElementById('ed-status').value = writing ? (writing.status || 'published') : 'published';
+      const featToggle = document.getElementById('ed-featured-toggle');
+      if (featToggle) featToggle.checked = Boolean(writing && writing.featured);
       document.getElementById('ed-date').value = writing ? (writing.published_at || todayIso()) : todayIso();
       document.getElementById('ed-excerpt').value = writing ? (writing.excerpt || '') : '';
       document.getElementById('ed-body').value = writing ? (writing.body || '') : '';
 
+      const pLangEl = document.getElementById('ed-primary-lang');
+      if (pLangEl) pLangEl.value = writing && writing.primary_lang === 'bn' ? 'bn' : 'en';
+
+      const sNameEl = document.getElementById('ed-series-name');
+      const sPartEl = document.getElementById('ed-series-part');
+      const sTotEl = document.getElementById('ed-series-total');
+      if (sNameEl) sNameEl.value = writing ? (writing.series_name || '') : '';
+      if (sPartEl) sPartEl.value = (writing && writing.series_part) ? String(writing.series_part) : '';
+      if (sTotEl) sTotEl.value = (writing && writing.series_total) ? String(writing.series_total) : '';
+
+      const hasAlt = Boolean(writing && hasBilingualVersion(writing));
+      const biToggle = document.getElementById('ed-bilingual-toggle');
+      const biFields = document.getElementById('ed-bilingual-fields');
+      if (biToggle) biToggle.checked = hasAlt;
+      if (biFields) biFields.hidden = !hasAlt;
+      const altT = document.getElementById('ed-alt-title');
+      const altE = document.getElementById('ed-alt-excerpt');
+      const altB = document.getElementById('ed-alt-body');
+      if (altT) altT.value = writing ? (writing.alt_title || '') : '';
+      if (altE) altE.value = writing ? (writing.alt_excerpt || '') : '';
+      if (altB) altB.value = writing ? (writing.alt_body || '') : '';
+
       const coverFileIn = document.getElementById('ed-cover-file');
       if (coverFileIn) coverFileIn.value = '';
+      syncEditorBilingualLabels();
+      syncEditorSeriesUI();
+      setEditorSpacingInputs(writing ? writing.formatting : null);
+      const spPanel = document.getElementById('ed-spacing-panel');
+      if (spPanel) spPanel.open = Boolean(writing && sanitizeFormatting(writing.formatting));
+
+      editorQuizData = (writing && Array.isArray(writing.quiz)) ? writing.quiz.slice() : [];
+      updateQuizCountPill(editorQuizData);
+      const qPanel = document.getElementById('ed-quiz-panel');
+      if (qPanel) qPanel.open = editorQuizData.length > 0;
+      if (quizBuilderApi) {
+        quizBuilderApi.setQuestions(editorQuizData);
+      } else if (editorQuizData.length > 0) {
+        ensureQuizBuilderMounted();
+      }
+
       updateEditorCoverUI();
       updateWordStats();
+      updateAltWordStats();
+      previewLangMode = 'primary';
       setPreviewMode(false);
       switchAdminView('editor');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
+    function readEditorFormatting() {
+      const pEl = document.getElementById('ed-sp-para');
+      const lEl = document.getElementById('ed-sp-line');
+      const iEl = document.getElementById('ed-sp-indent');
+      const liEl = document.getElementById('ed-sp-list');
+      if (!pEl || !lEl || !iEl || !liEl) return null;
+      return sanitizeFormatting({
+        paragraph_spacing: pEl.value,
+        line_spacing: lEl.value,
+        text_indent: iEl.value,
+        list_indent: liEl.value
+      });
+    }
+
+    function syncSpacingLabels() {
+      const pVal = clampNum(document.getElementById('ed-sp-para')?.value, 0.9, 2.8, DEFAULT_FORMATTING.paragraph_spacing);
+      const lVal = clampNum(document.getElementById('ed-sp-line')?.value, 1.45, 2.35, DEFAULT_FORMATTING.line_spacing);
+      const iVal = clampNum(document.getElementById('ed-sp-indent')?.value, 0, 3.0, DEFAULT_FORMATTING.text_indent);
+      const liVal = clampNum(document.getElementById('ed-sp-list')?.value, 1.0, 3.2, DEFAULT_FORMATTING.list_indent);
+      const s = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+      s('ed-sp-para-val', pVal + ' rem');
+      s('ed-sp-line-val', String(lVal));
+      s('ed-sp-indent-val', iVal + ' em');
+      s('ed-sp-list-val', liVal + ' rem');
+      const bdg = document.getElementById('ed-spacing-badge');
+      if (bdg) bdg.textContent = readEditorFormatting() ? 'Custom' : 'Default';
+    }
+
+    function setEditorSpacingInputs(fmt) {
+      const f = sanitizeFormatting(fmt) || DEFAULT_FORMATTING;
+      const setV = (id, v) => { const e = document.getElementById(id); if (e) e.value = String(v); };
+      setV('ed-sp-para', f.paragraph_spacing);
+      setV('ed-sp-line', f.line_spacing);
+      setV('ed-sp-indent', f.text_indent);
+      setV('ed-sp-list', f.list_indent);
+      syncSpacingLabels();
+    }
+
+    function updateQuizCountPill(list) {
+      const el = document.getElementById('ed-quiz-count-pill');
+      const n = Array.isArray(list) ? list.length : 0;
+      if (el) el.textContent = n + (n === 1 ? ' Question' : ' Questions');
+    }
+
+    async function ensureQuizBuilderMounted() {
+      const host = document.getElementById('ed-quiz-builder-host');
+      if (!host) return;
+      try {
+        const Q = await loadQuizModule();
+        if (!quizBuilderApi) {
+          quizBuilderApi = Q.mountBuilder(host, editorQuizData, function (nextList) {
+            editorQuizData = nextList;
+            updateQuizCountPill(nextList);
+          });
+        } else {
+          quizBuilderApi.setQuestions(editorQuizData);
+        }
+      } catch (err) {
+        host.innerHTML = '<p class="studio-card-sub">' + escHtml(err.message || 'Could not load quiz builder.') + '</p>';
+      }
+    }
+
     function updateWordStats() {
       const bodyVal = document.getElementById('ed-body')?.value || '';
-      const clean = bodyVal.replace(/!\[[^\]]*\]\([^)]+\)/g, ' ');
-      const words = clean.trim().split(/\s+/).filter(Boolean).length;
       const el = document.getElementById('ed-word-stats');
-      if (el) el.textContent = words + ' words · ' + calcReadTime(bodyVal);
+      if (el) el.innerHTML = renderWordStatsHtml(bodyVal);
+    }
+
+    function updateAltWordStats() {
+      const bodyVal = document.getElementById('ed-alt-body')?.value || '';
+      const el = document.getElementById('ed-alt-word-stats');
+      if (el) el.innerHTML = renderWordStatsHtml(bodyVal);
     }
 
     function setPreviewMode(on) {
@@ -2599,15 +5545,42 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (prevPane) {
         prevPane.hidden = !on;
         if (on) {
-          const ttl = document.getElementById('ed-title').value || 'Untitled Writing';
+          const pLang = document.getElementById('ed-primary-lang')?.value === 'bn' ? 'bn' : 'en';
+          const biOn = Boolean(document.getElementById('ed-bilingual-toggle')?.checked);
+          const altBodyVal = (document.getElementById('ed-alt-body')?.value || '').trim();
+          const hasAlt = biOn && altBodyVal.length > 0;
+          if (!hasAlt) previewLangMode = 'primary';
+          const showAlt = hasAlt && previewLangMode === 'alt';
+          const isBn = showAlt ? (pLang === 'en') : (pLang === 'bn');
+
+          const ttl = showAlt
+            ? ((document.getElementById('ed-alt-title')?.value || '').trim() || document.getElementById('ed-title').value || 'Untitled')
+            : (document.getElementById('ed-title').value || 'Untitled Writing');
           const bn = document.getElementById('ed-bn').value;
-          const bdy = document.getElementById('ed-body').value;
+          const bdy = showAlt ? altBodyVal : document.getElementById('ed-body').value;
           const cov = editorCoverData && isSafeImageSrc(editorCoverData) ? editorCoverData : DEFAULT_COVER_SRC;
+          const sPill = document.getElementById('ed-series-preview-pill');
+          const sTxt = (sPill && !sPill.hidden) ? sPill.textContent : '';
+
           prevPane.innerHTML =
-            '<h2 class="reader-title" style="font-size:clamp(1.85rem,3vw,2.6rem);margin-bottom:0.5rem;">' + escHtml(ttl) + '</h2>' +
-            (bn ? '<p class="reader-bn" style="margin-bottom:1.25rem;">' + escHtml(bn) + '</p>' : '') +
-            '<figure class="reader-cover" style="margin-bottom:1.75rem;"><img src="' + cov + '" alt=""></figure>' +
-            '<div class="reader-article">' + renderArticleBody(bdy, editorInlineMap) + '</div>';
+            (hasAlt
+              ? '<div class="reader-lang-bar" style="margin-bottom:1.5rem;">' +
+                  '<span class="reader-lang-bar__label">Preview Edition</span>' +
+                  '<div class="reader-lang-switch">' +
+                    '<button type="button" class="reader-lang-btn' + (!showAlt ? ' is-active' : '') + '" data-ed-prev-lang="primary">' + (pLang === 'bn' ? 'বাংলা' : 'English') + '</button>' +
+                    '<button type="button" class="reader-lang-btn' + (showAlt ? ' is-active' : '') + '" data-ed-prev-lang="alt">' + (pLang === 'bn' ? 'English' : 'বাংলা') + '</button>' +
+                  '</div>' +
+                '</div>'
+              : '') +
+            (sTxt ? '<div class="studio-wcard__series-tag" style="margin-bottom:0.9rem;">' + escHtml(sTxt) + '</div>' : '') +
+            '<div class="' + (isBn ? 'is-lang-bn' : '') + '">' +
+              '<h2 class="reader-title" style="font-size:clamp(1.85rem,3vw,2.6rem);margin-bottom:0.5rem;">' + escHtml(ttl) + '</h2>' +
+              (bn && !isBn ? '<p class="reader-bn" style="margin-bottom:1.25rem;">' + escHtml(bn) + '</p>' : '') +
+              '<figure class="reader-cover" style="margin-bottom:1.75rem;"><img src="' + cov + '" alt=""></figure>' +
+              '<div id="ed-preview-article" class="reader-article">' + renderArticleBody(bdy, editorInlineMap) + '</div>' +
+              renderTakeawaysHtml(bdy, isBn) +
+            '</div>';
+          applyFormattingVars(document.getElementById('ed-preview-article'), readEditorFormatting());
         }
       }
       if (btnW) btnW.classList.toggle('is-active', !on);
@@ -2615,12 +5588,97 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
 
     async function refreshData() {
-      writings = await fetchWritings(true);
-      try { allComments = await fetchAllComments(); } catch (_) { allComments = []; }
+      const sess = getSession();
+      const [wList, cList, uList, qSubList] = await Promise.all([
+        fetchWritings(true),
+        fetchComments(),
+        sess && canViewUsers(sess.role) ? fetchUsers() : Promise.resolve([]),
+        sess && canManageComments(sess.role) ? fetchQuizSubmissions() : Promise.resolve([])
+      ]);
+      writings = wList;
+      allComments = cList;
+      allUsers = uList;
+      allQuizSubs = qSubList;
       updateMetrics();
       renderAdminList();
-      renderAdminCategoriesUI();
-      renderAdminCommentsList();
+      renderAdminComments();
+      renderAdminUsers();
+      renderAdminBadges();
+      renderAdminQuizSubmissions();
+      const curS = getSession();
+      const admBadgesEl = document.getElementById('studio-admin-badges');
+      if (admBadgesEl && curS) admBadgesEl.innerHTML = renderUserBadgesHtml(curS, { size: 'sm' });
+    }
+
+    let selectedBadgeIcon = 'compass';
+    let selectedBadgeColor = 'ocean';
+
+    function updateBadgeLivePreview() {
+      const prev = document.getElementById('badge-live-preview');
+      if (!prev) return;
+      const sh = (document.getElementById('badge-short')?.value || '').trim() || (document.getElementById('badge-name')?.value || '').trim() || 'Discovering';
+      prev.innerHTML = renderBadgePillHtml({
+        name: (document.getElementById('badge-name')?.value || '').trim() || sh,
+        short: sh,
+        icon: selectedBadgeIcon,
+        color: selectedBadgeColor
+      });
+    }
+
+    function renderBadgePickers() {
+      const icHost = document.getElementById('badge-icon-picker');
+      const colHost = document.getElementById('badge-color-picker');
+      if (icHost) {
+        icHost.innerHTML = Object.keys(BADGE_ICONS).map(function (key) {
+          const active = key === selectedBadgeIcon;
+          return (
+            '<button type="button" class="badge-ic-opt' + (active ? ' is-selected' : '') + '" data-pick-icon="' + key + '" title="' + escHtml(BADGE_ICON_LABELS[key] || key) + '" aria-pressed="' + active + '">' +
+              BADGE_ICONS[key] +
+              '<span>' + escHtml((BADGE_ICON_LABELS[key] || key).split(' ')[0]) + '</span>' +
+            '</button>'
+          );
+        }).join('');
+      }
+      if (colHost) {
+        colHost.innerHTML = BADGE_COLORS.map(function (c) {
+          const active = c.id === selectedBadgeColor;
+          return (
+            '<button type="button" class="badge-col-opt duburi-badge--' + c.id + (active ? ' is-selected' : '') + '" data-pick-color="' + c.id + '" aria-pressed="' + active + '">' +
+              escHtml(c.label) +
+            '</button>'
+          );
+        }).join('');
+      }
+      updateBadgeLivePreview();
+    }
+
+    function renderAdminBadges() {
+      const host = document.getElementById('admin-badges-list');
+      if (!host) return;
+      const catalog = readBadges();
+      host.innerHTML = catalog.map(function (b) {
+        const count = allUsers.filter(u => Array.isArray(u.badges) && u.badges.includes(b.id)).length;
+        const scopeTxt = b.scope === 'writer' ? 'Writers & Authors' : (b.scope === 'student' ? 'Students' : (b.scope === 'moderator' ? 'Moderators' : 'Any User'));
+        const isCore = CORE_BADGE_IDS.has(b.id);
+        return (
+          '<div class="badge-catalog-item">' +
+            '<div class="badge-catalog-item__top">' +
+              renderBadgePillHtml(b) +
+              (isCore ? '<span class="badge-sys-tag">Role Badge</span>' : '') +
+            '</div>' +
+            '<div class="badge-catalog-item__name">' + escHtml(b.name) + '</div>' +
+            '<div class="badge-catalog-item__foot">' +
+              '<span class="badge-catalog-item__meta">' + escHtml(scopeTxt) + ' &middot; ' + count + (count === 1 ? ' user' : ' users') + '</span>' +
+              (!isCore
+                ? '<button type="button" class="badge-del-btn" data-del-badge="' + escHtml(b.id) + '" aria-label="Delete badge ' + escHtml(b.name) + '">' +
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
+                    '<span>Delete</span>' +
+                  '</button>'
+                : '') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
     }
 
     let studioBound = false;
@@ -2631,30 +5689,28 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       studio.querySelectorAll('[data-admin-nav]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const v = btn.getAttribute('data-admin-nav');
-          if (v === 'editor') openEditor(null);
-          else switchAdminView(v);
+          const nf = btn.getAttribute('data-nav-filter');
+          if (v === 'editor') {
+            openEditor(null);
+          } else {
+            if (v === 'writings' && nf && !btn.classList.contains('studio-mobile-tab')) {
+              filterStatus = nf;
+              syncFilterUI();
+              renderAdminList();
+            }
+            switchAdminView(v);
+          }
         });
       });
 
-      // Quick "Edit Name" button on the Hero Cover -> jumps cleanly to Profile Name input
-      const heroEditBtn = document.getElementById('hero-edit-name-btn');
-      if (heroEditBtn) {
-        heroEditBtn.addEventListener('click', function () {
-          switchAdminView('settings');
-          const inp = document.getElementById('profile-admin-name');
-          if (inp) {
-            inp.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            setTimeout(function () { inp.focus(); inp.select(); }, 250);
-          }
-        });
-      }
-
       const newBtn = document.getElementById('admin-new-btn');
       if (newBtn) newBtn.addEventListener('click', function () { openEditor(null); });
+      studio.querySelectorAll('.js-new-writing').forEach(function (b) {
+        b.addEventListener('click', function () { openEditor(null); });
+      });
 
-      const signoutBtn = document.getElementById('admin-signout-btn');
-      if (signoutBtn) {
-        signoutBtn.addEventListener('click', function () {
+      studio.querySelectorAll('.js-admin-signout').forEach(function (btn) {
+        btn.addEventListener('click', function () {
           signOut();
           studio.hidden = true;
           gate.hidden = false;
@@ -2662,8 +5718,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           window.scrollTo({ top: 0, behavior: 'auto' });
           showToast('Signed out cleanly.');
         });
-      }
+      });
 
+      // Writings Search & Status Filter
       const searchIn = document.getElementById('admin-search');
       if (searchIn) {
         searchIn.addEventListener('input', function () {
@@ -2671,171 +5728,82 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           renderAdminList();
         });
       }
-
       studio.querySelectorAll('[data-status-filter]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           filterStatus = btn.getAttribute('data-status-filter') || 'all';
-          studio.querySelectorAll('[data-status-filter]').forEach(b => b.classList.toggle('is-active', b === btn));
+          syncFilterUI();
+          switchAdminView('writings');
           renderAdminList();
         });
       });
 
-      // Comments Manager filters + reply + delete
+      // Comments Search & Filter
+      const cmtSearchIn = document.getElementById('admin-comments-search');
+      if (cmtSearchIn) {
+        cmtSearchIn.addEventListener('input', function () {
+          commentSearch = cmtSearchIn.value.trim().toLowerCase();
+          renderAdminComments();
+        });
+      }
       studio.querySelectorAll('[data-comment-filter]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           commentFilter = btn.getAttribute('data-comment-filter') || 'all';
           studio.querySelectorAll('[data-comment-filter]').forEach(b => b.classList.toggle('is-active', b === btn));
-          renderAdminCommentsList();
+          renderAdminComments();
         });
       });
 
-      const commentsListEl = document.getElementById('admin-comments-list');
-      if (commentsListEl) {
-        commentsListEl.addEventListener('submit', async function (e) {
-          const form = e.target.closest('[data-admin-reply-id]');
-          if (!form) return;
-          e.preventDefault();
-          const pid = form.getAttribute('data-admin-reply-id');
-          const wid = form.getAttribute('data-admin-reply-wid');
-          const inp = form.querySelector('input');
-          const parentComment = allComments.find(c => c.id === pid);
-          if (!inp || !inp.value.trim() || !parentComment) return;
-          try {
-            await postComment(wid, inp.value, parentComment);
-            showToast('Reply sent as ' + getAdminDisplayName() + '!');
-            await refreshData();
-          } catch (err) {
-            showToast(err.message || 'Could not send reply.', true);
-          }
-        });
-
-        commentsListEl.addEventListener('click', async function (e) {
-          const delBtn = e.target.closest('[data-admin-del-comment]');
-          if (!delBtn) return;
-          const cid = delBtn.getAttribute('data-admin-del-comment');
-          if (!confirm('Delete this reader comment and its replies?')) return;
-          try {
-            await deleteCommentById(cid);
-            showToast('Comment removed.');
-            await refreshData();
-          } catch (err) {
-            showToast(err.message || 'Could not delete comment.', true);
-          }
+      // Users Search & Filter
+      const usrSearchIn = document.getElementById('admin-users-search');
+      if (usrSearchIn) {
+        usrSearchIn.addEventListener('input', function () {
+          userSearch = usrSearchIn.value.trim().toLowerCase();
+          renderAdminUsers();
         });
       }
-
-      // Admin Profile Display Name Form
-      const profileForm = document.getElementById('admin-profile-form');
-      if (profileForm) {
-        profileForm.addEventListener('submit', async function (e) {
-          e.preventDefault();
-          const inp = document.getElementById('profile-admin-name');
-          const newName = (inp?.value || '').trim();
-          if (!newName) { showToast('Please enter a display name.', true); return; }
-          try {
-            await saveSiteSettings({ admin_display_name: newName });
-            const coverNameEl = document.getElementById('studio-admin-name');
-            if (coverNameEl) coverNameEl.textContent = getAdminDisplayName();
-            renderAdminCommentsList();
-            showToast('Display name updated to "' + getAdminDisplayName() + '".');
-          } catch (err) {
-            showToast(err.message || 'Could not save display name.', true);
-          }
+      studio.querySelectorAll('[data-user-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          userFilter = btn.getAttribute('data-user-filter') || 'all';
+          studio.querySelectorAll('[data-user-filter]').forEach(b => b.classList.toggle('is-active', b === btn));
+          renderAdminUsers();
         });
-      }
+      });
 
-      // Custom Categories Manager (Settings + Inline Editor Adder)
-      const catForm = document.getElementById('admin-cat-form');
-      if (catForm) {
-        catForm.addEventListener('submit', async function (e) {
-          e.preventDefault();
-          const inp = document.getElementById('cat-new-input');
-          const val = (inp?.value || '').trim();
-          if (!val) return;
-          try {
-            const cats = getCustomCategories();
-            if (cats.some(c => c.toLowerCase() === val.toLowerCase())) {
-              showToast('That category already exists.', true);
-              return;
-            }
-            cats.push(val);
-            await saveSiteSettings({ categories: cats });
-            inp.value = '';
-            renderAdminCategoriesUI();
-            showToast('Added custom category "' + val + '".');
-          } catch (err) {
-            showToast(err.message || 'Could not add category.', true);
-          }
-        });
-      }
-
-      const catChipsHost = document.getElementById('admin-categories-list');
-      if (catChipsHost) {
-        catChipsHost.addEventListener('click', async function (e) {
-          const btn = e.target.closest('[data-remove-cat]');
-          if (!btn) return;
-          const target = btn.getAttribute('data-remove-cat');
-          const cats = getCustomCategories().filter(c => c !== target);
-          if (!cats.length) { showToast('At least one category is required.', true); return; }
-          try {
-            await saveSiteSettings({ categories: cats });
-            renderAdminCategoriesUI();
-            showToast('Removed "' + target + '" from category set.');
-          } catch (err) {
-            showToast(err.message || 'Could not remove category.', true);
-          }
-        });
-      }
-
-      const catResetBtn = document.getElementById('cat-reset-btn');
-      if (catResetBtn) {
-        catResetBtn.addEventListener('click', async function () {
-          try {
-            await saveSiteSettings({ categories: DEFAULT_CATEGORIES.slice() });
-            renderAdminCategoriesUI();
-            showToast('Restored default Duburi categories.');
-          } catch (err) {
-            showToast(err.message || 'Could not restore categories.', true);
-          }
-        });
-      }
-
-      const edNewCatBtn = document.getElementById('ed-new-cat-btn');
-      const edNewCatIn = document.getElementById('ed-new-cat-input');
-      if (edNewCatBtn && edNewCatIn) {
-        edNewCatBtn.addEventListener('click', async function () {
-          const val = edNewCatIn.value.trim();
-          if (!val) return;
-          try {
-            const cats = getCustomCategories();
-            if (!cats.some(c => c.toLowerCase() === val.toLowerCase())) {
-              cats.push(val);
-              await saveSiteSettings({ categories: cats });
-            }
-            renderAdminCategoriesUI();
-            populateCategorySelect(document.getElementById('ed-category'), val);
-            edNewCatIn.value = '';
-            showToast('Custom category "' + val + '" added & selected.');
-          } catch (err) {
-            showToast(err.message || 'Could not add category.', true);
-          }
-        });
-      }
-
-      // Row actions
-      const listEl = document.getElementById('admin-writings-list');
+      // Modal Confirm / Cancel
       const delModal = document.getElementById('admin-delete-modal');
-      const delTitleEl = document.getElementById('del-modal-title');
       const delConfirmBtn = document.getElementById('del-confirm-btn');
       const delCancelBtn = document.getElementById('del-cancel-btn');
-      let pendingDeleteId = null;
+      if (delCancelBtn && delModal) {
+        delCancelBtn.addEventListener('click', function () { pendingModalAction = null; delModal.hidden = true; });
+      }
+      if (delConfirmBtn && delModal) {
+        delConfirmBtn.addEventListener('click', async function () {
+          const fn = pendingModalAction;
+          pendingModalAction = null;
+          delModal.hidden = true;
+          if (typeof fn === 'function') await fn();
+        });
+      }
 
+      // Writings Card Actions
+      const listEl = document.getElementById('admin-writings-list');
       if (listEl) {
         listEl.addEventListener('click', async function (e) {
           const editBtn = e.target.closest('[data-edit-id]');
           if (editBtn) {
             const w = writings.find(x => x.id === editBtn.getAttribute('data-edit-id'));
             if (w) openEditor(w);
+            return;
+          }
+          const featBtn = e.target.closest('[data-toggle-featured]');
+          if (featBtn) {
+            const w = writings.find(x => x.id === featBtn.getAttribute('data-toggle-featured'));
+            if (w) {
+              const nextFeat = !w.featured;
+              await saveWriting(Object.assign({}, w, { featured: nextFeat }));
+              await refreshData();
+              showToast(nextFeat ? 'Added to Homepage Featured Writings!' : 'Removed from Homepage Featured.');
+            }
             return;
           }
           const togBtn = e.target.closest('[data-toggle-status]');
@@ -2852,34 +5820,142 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           const delBtn = e.target.closest('[data-delete-id]');
           if (delBtn) {
             const w = writings.find(x => x.id === delBtn.getAttribute('data-delete-id'));
-            if (w && delModal) {
-              pendingDeleteId = w.id;
-              if (delTitleEl) delTitleEl.textContent = w.title;
-              delModal.hidden = false;
+            if (w) {
+              openConfirmModal(
+                'Delete this writing?',
+                'Are you sure you want to permanently remove <strong>' + escHtml(w.title) + '</strong>? This cannot be undone.',
+                'Delete Writing',
+                async function () {
+                  try {
+                    await deleteWriting(w.id);
+                    await refreshData();
+                    showToast('Writing deleted.');
+                  } catch (err) {
+                    showToast(err.message || 'Delete failed.', true);
+                  }
+                }
+              );
             }
           }
         });
       }
 
-      if (delCancelBtn && delModal) {
-        delCancelBtn.addEventListener('click', function () { pendingDeleteId = null; delModal.hidden = true; });
-      }
-      if (delConfirmBtn && delModal) {
-        delConfirmBtn.addEventListener('click', async function () {
-          if (!pendingDeleteId) return;
+      // Comments Inbox Reply & Delete Actions
+      const cmtHost = document.getElementById('admin-comments-list');
+      if (cmtHost) {
+        cmtHost.addEventListener('submit', async function (e) {
+          const form = e.target.closest('[data-admin-reply-root]');
+          if (!form) return;
+          e.preventDefault();
+          const rid = form.getAttribute('data-admin-reply-root');
+          const threads = groupThreads(allComments);
+          const th = threads.find(t => t.root.id === rid);
+          const ta = form.querySelector('textarea');
+          const btn = form.querySelector('button[type="submit"]');
+          if (!th || !ta) return;
+          if (btn) btn.disabled = true;
           try {
-            await deleteWriting(pendingDeleteId);
-            pendingDeleteId = null;
-            delModal.hidden = true;
+            await postReply(th.root, th.replies, ta.value);
+            ta.value = '';
+            showToast('Reply sent! ' + th.root.author_name + ' will see it in their dashboard.');
             await refreshData();
-            showToast('Writing deleted.');
           } catch (err) {
-            showToast(err.message || 'Delete failed.', true);
+            showToast(err.message || 'Could not send reply.', true);
+          } finally {
+            if (btn) btn.disabled = false;
+          }
+        });
+
+        cmtHost.addEventListener('click', function (e) {
+          const delBtn = e.target.closest('[data-admin-del-cmt]');
+          if (!delBtn) return;
+          const cid = delBtn.getAttribute('data-admin-del-cmt');
+          const c = allComments.find(x => x.id === cid);
+          openConfirmModal(
+            'Delete comment thread?',
+            'Permanently remove this comment by <strong>' + escHtml(c ? c.author_name : 'this reader') + '</strong> and its replies?',
+            'Delete Thread',
+            async function () {
+              try {
+                await deleteComment(cid);
+                await refreshData();
+                showToast('Comment thread deleted.');
+              } catch (err) {
+                showToast(err.message || 'Could not delete comment.', true);
+              }
+            }
+          );
+        });
+      }
+
+      // Users & Roles Actions (Admin Only)
+      const usrHost = document.getElementById('admin-users-list');
+      if (usrHost) {
+        usrHost.addEventListener('change', async function (e) {
+          const sel = e.target.closest('[data-user-role-select]');
+          if (!sel) return;
+          const uid = sel.getAttribute('data-user-role-select');
+          const newRole = sel.value;
+          try {
+            await updateUserRole(uid, newRole);
+            await refreshData();
+            showToast('Role updated to ' + getRoleLabel(newRole) + '.');
+          } catch (err) {
+            showToast(err.message || 'Could not update role.', true);
+            renderAdminUsers();
+          }
+        });
+
+        usrHost.addEventListener('click', async function (e) {
+          const bdgBtn = e.target.closest('[data-toggle-user-badge]');
+          if (bdgBtn) {
+            const uid = bdgBtn.getAttribute('data-toggle-user-badge');
+            const bid = bdgBtn.getAttribute('data-badge-id');
+            try {
+              const added = await toggleUserBadge(uid, bid);
+              await refreshData();
+              showToast(added ? 'Badge assigned to user!' : 'Badge removed from user.');
+            } catch (err) {
+              showToast(err.message || 'Could not update badge.', true);
+            }
+            return;
+          }
+          const blkBtn = e.target.closest('[data-user-block]');
+          if (blkBtn) {
+            const uid = blkBtn.getAttribute('data-user-block');
+            try {
+              const nowBlocked = await toggleUserBlock(uid);
+              await refreshData();
+              showToast(nowBlocked ? 'User has been blocked.' : 'User has been unblocked.');
+            } catch (err) {
+              showToast(err.message || 'Could not update block status.', true);
+            }
+            return;
+          }
+
+          const remBtn = e.target.closest('[data-user-remove]');
+          if (remBtn) {
+            const uid = remBtn.getAttribute('data-user-remove');
+            const u = allUsers.find(x => x.id === uid);
+            openConfirmModal(
+              'Remove user permanently?',
+              'Are you sure you want to permanently remove <strong>' + escHtml(u ? (u.name + ' (' + u.email + ')') : 'this user') + '</strong> and their comments? This cannot be undone.',
+              'Remove User',
+              async function () {
+                try {
+                  await removeUser(uid);
+                  await refreshData();
+                  showToast('User removed permanently.');
+                } catch (err) {
+                  showToast(err.message || 'Could not remove user.', true);
+                }
+              }
+            );
           }
         });
       }
 
-      // Cover image upload (AVIF / WebP ONLY)
+      // Editor Cover Image Upload (AVIF / WebP ONLY)
       const edCoverInput = document.getElementById('ed-cover-file');
       const edCoverReset = document.getElementById('ed-cover-reset');
       if (edCoverInput) {
@@ -2905,6 +5981,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         });
       }
 
+      // Basic Writing Toolbar + Live Preview
       const edBody = document.getElementById('ed-body');
       if (edBody) edBody.addEventListener('input', updateWordStats);
 
@@ -2916,6 +5993,64 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         onChanged: updateWordStats
       });
 
+      // Second-Language Manual Bilingual Toolbar & Controls
+      const edAltBody = document.getElementById('ed-alt-body');
+      if (edAltBody) edAltBody.addEventListener('input', updateAltWordStats);
+
+      attachBasicWritingToolbar({
+        toolbar: document.getElementById('ed-alt-toolbar'),
+        textarea: edAltBody,
+        inlineFileInput: document.getElementById('ed-alt-inline-img-file'),
+        getInlineMap: function () { return editorInlineMap; },
+        onChanged: updateAltWordStats
+      });
+
+      const pLangSel = document.getElementById('ed-primary-lang');
+      if (pLangSel) pLangSel.addEventListener('change', syncEditorBilingualLabels);
+
+      const biToggle = document.getElementById('ed-bilingual-toggle');
+      const biFields = document.getElementById('ed-bilingual-fields');
+      if (biToggle && biFields) {
+        biToggle.addEventListener('change', function () {
+          biFields.hidden = !biToggle.checked;
+          if (biToggle.checked) {
+            const t = document.getElementById('ed-alt-title');
+            if (t && !t.value) t.focus();
+          }
+        });
+      }
+
+      // Series inputs + auto-suggest next Part # when picking an existing Series
+      const sNameIn = document.getElementById('ed-series-name');
+      const sPartIn = document.getElementById('ed-series-part');
+      const sTotIn = document.getElementById('ed-series-total');
+      if (sNameIn) {
+        sNameIn.addEventListener('input', function () {
+          const val = sNameIn.value.trim();
+          if (val && sPartIn && !sPartIn.value) {
+            const slug = normalizeSeriesSlug(val);
+            const matches = writings.filter(w => w.id !== editingId && w.series_name && (w.series_slug || normalizeSeriesSlug(w.series_name)) === slug);
+            if (matches.length) {
+              const maxP = matches.reduce((m, x) => Math.max(m, Number(x.series_part) || 0), matches.length);
+              sPartIn.value = String(maxP + 1);
+            }
+          }
+          syncEditorSeriesUI();
+        });
+      }
+      if (sPartIn) sPartIn.addEventListener('input', syncEditorSeriesUI);
+      if (sTotIn) sTotIn.addEventListener('input', syncEditorSeriesUI);
+
+      const prevPane = document.getElementById('ed-preview-pane');
+      if (prevPane) {
+        prevPane.addEventListener('click', function (e) {
+          const b = e.target.closest('[data-ed-prev-lang]');
+          if (!b) return;
+          previewLangMode = b.getAttribute('data-ed-prev-lang') || 'primary';
+          setPreviewMode(true);
+        });
+      }
+
       const btnW = document.getElementById('ed-mode-write');
       const btnP = document.getElementById('ed-mode-preview');
       if (btnW) btnW.addEventListener('click', function () { setPreviewMode(false); });
@@ -2926,18 +6061,29 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         edForm.addEventListener('submit', async function (e) {
           e.preventDefault();
           try {
+            const biEnabled = Boolean(document.getElementById('ed-bilingual-toggle')?.checked);
             const saved = await saveWriting({
               id: document.getElementById('ed-id').value || null,
               slug: document.getElementById('ed-slug').value || null,
               title: document.getElementById('ed-title').value,
               bn_subtitle: document.getElementById('ed-bn').value,
               category: document.getElementById('ed-category').value,
+              primary_lang: document.getElementById('ed-primary-lang')?.value || 'en',
+              alt_title: biEnabled ? (document.getElementById('ed-alt-title')?.value || '') : '',
+              alt_excerpt: biEnabled ? (document.getElementById('ed-alt-excerpt')?.value || '') : '',
+              alt_body: biEnabled ? (document.getElementById('ed-alt-body')?.value || '') : '',
+              series_name: document.getElementById('ed-series-name')?.value || '',
+              series_part: document.getElementById('ed-series-part')?.value || '',
+              series_total: document.getElementById('ed-series-total')?.value || '',
               status: document.getElementById('ed-status').value,
+              featured: document.getElementById('ed-featured-toggle') ? Boolean(document.getElementById('ed-featured-toggle').checked) : undefined,
               published_at: document.getElementById('ed-date').value || todayIso(),
               excerpt: document.getElementById('ed-excerpt').value,
               body: document.getElementById('ed-body').value,
               cover_image: editorCoverData,
-              inline_images: editorInlineMap
+              inline_images: editorInlineMap,
+              formatting: readEditorFormatting(),
+              quiz: quizBuilderApi ? quizBuilderApi.getQuestions() : editorQuizData
             });
             await refreshData();
             switchAdminView('writings');
@@ -2952,6 +6098,28 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const edCancel = document.getElementById('ed-cancel-btn');
       if (edCancel) edCancel.addEventListener('click', function () { switchAdminView('writings'); });
 
+      // Spacing & Indentation Sliders + Reset
+      ['ed-sp-para', 'ed-sp-line', 'ed-sp-indent', 'ed-sp-list'].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', syncSpacingLabels);
+      });
+      const spReset = document.getElementById('ed-spacing-reset');
+      if (spReset) {
+        spReset.addEventListener('click', function () {
+          setEditorSpacingInputs(null);
+          showToast('Spacing reset to defaults.');
+        });
+      }
+
+      // Lazy-Load Quiz Builder ONLY when writer opens the Quiz section
+      const qPanelEl = document.getElementById('ed-quiz-panel');
+      if (qPanelEl) {
+        qPanelEl.addEventListener('toggle', function () {
+          if (qPanelEl.open) ensureQuizBuilderMounted();
+        });
+      }
+
+      // Settings: Export JSON, Import JSON, Password Hash Generator
       const exportBtn = document.getElementById('admin-export-btn');
       if (exportBtn) {
         exportBtn.addEventListener('click', function () {
@@ -3000,36 +6168,234 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           showToast('SHA-256 hash generated. Paste into assets/js/duburi-config.js.');
         });
       }
+
+      // Homepage Featured Writings Count Steppers — Desktop & Mobile (0 = Hidden!)
+      const deskLimIn = document.getElementById('home-featured-desktop');
+      const deskDec = document.getElementById('home-feat-desk-dec');
+      const deskInc = document.getElementById('home-feat-desk-inc');
+      const applyDesktopLimit = function (val) {
+        const n = parseInt(val, 10);
+        const clamped = Number.isFinite(n) ? Math.max(0, Math.min(12, n)) : 3;
+        saveSiteSettings({ homeFeaturedDesktop: clamped });
+        updateMetrics();
+        showToast(clamped === 0 ? 'Featured Writings hidden on Desktop Homepage.' : ('Desktop Homepage will show up to ' + clamped + ' featured writing' + (clamped === 1 ? '' : 's') + '.'));
+      };
+      if (deskLimIn) deskLimIn.addEventListener('change', function () { applyDesktopLimit(deskLimIn.value); });
+      if (deskDec && deskLimIn) deskDec.addEventListener('click', function () { const cur = parseInt(deskLimIn.value, 10); applyDesktopLimit((Number.isFinite(cur) ? cur : 3) - 1); });
+      if (deskInc && deskLimIn) deskInc.addEventListener('click', function () { const cur = parseInt(deskLimIn.value, 10); applyDesktopLimit((Number.isFinite(cur) ? cur : 3) + 1); });
+
+      const mobLimIn = document.getElementById('home-featured-mobile');
+      const mobDec = document.getElementById('home-feat-mob-dec');
+      const mobInc = document.getElementById('home-feat-mob-inc');
+      const applyMobileLimit = function (val) {
+        const n = parseInt(val, 10);
+        const clamped = Number.isFinite(n) ? Math.max(0, Math.min(12, n)) : 2;
+        saveSiteSettings({ homeFeaturedMobile: clamped });
+        updateMetrics();
+        showToast(clamped === 0 ? 'Featured Writings hidden on Mobile Homepage.' : ('Mobile Homepage will show up to ' + clamped + ' featured writing' + (clamped === 1 ? '' : 's') + '.'));
+      };
+      if (mobLimIn) mobLimIn.addEventListener('change', function () { applyMobileLimit(mobLimIn.value); });
+      if (mobDec && mobLimIn) mobDec.addEventListener('click', function () { const cur = parseInt(mobLimIn.value, 10); applyMobileLimit((Number.isFinite(cur) ? cur : 2) - 1); });
+      if (mobInc && mobLimIn) mobInc.addEventListener('click', function () { const cur = parseInt(mobLimIn.value, 10); applyMobileLimit((Number.isFinite(cur) ? cur : 2) + 1); });
+
+      // Quick "Edit Name" Button on Admin Hero Cover
+      const quickEditNameBtn = document.getElementById('studio-edit-name-btn');
+      if (quickEditNameBtn) {
+        quickEditNameBtn.addEventListener('click', function () {
+          switchAdminView('settings');
+          const inp = document.getElementById('admin-profile-name');
+          if (inp) {
+            inp.focus();
+            inp.select();
+          }
+        });
+      }
+
+      // Admin Display Name & Bio Form
+      const admProfForm = document.getElementById('admin-profile-form');
+      if (admProfForm) {
+        admProfForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          try {
+            const newName = document.getElementById('admin-profile-name').value;
+            const newBio = document.getElementById('admin-profile-bio').value;
+            const updated = await updateOwnProfile(newName, newBio);
+            const nameEl = document.getElementById('studio-admin-name');
+            if (nameEl) nameEl.textContent = updated.name;
+            await refreshData();
+            showToast('Admin name updated to "' + updated.name + '".');
+          } catch (err) {
+            showToast(err.message || 'Could not update Admin name.', true);
+          }
+        });
+      }
+
+      // Custom Badge Creator Pickers & Form
+      renderBadgePickers();
+      const icPicker = document.getElementById('badge-icon-picker');
+      const colPicker = document.getElementById('badge-color-picker');
+      const bNameIn = document.getElementById('badge-name');
+      const bShortIn = document.getElementById('badge-short');
+      if (icPicker) {
+        icPicker.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-pick-icon]');
+          if (!btn) return;
+          selectedBadgeIcon = btn.getAttribute('data-pick-icon') || 'compass';
+          renderBadgePickers();
+        });
+      }
+      if (colPicker) {
+        colPicker.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-pick-color]');
+          if (!btn) return;
+          selectedBadgeColor = btn.getAttribute('data-pick-color') || 'ocean';
+          renderBadgePickers();
+        });
+      }
+      if (bNameIn) bNameIn.addEventListener('input', updateBadgeLivePreview);
+      if (bShortIn) bShortIn.addEventListener('input', updateBadgeLivePreview);
+
+      const badgeForm = document.getElementById('admin-badge-form');
+      if (badgeForm) {
+        badgeForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          try {
+            const created = createCustomBadge({
+              name: bNameIn.value,
+              short: bShortIn.value,
+              scope: document.getElementById('badge-scope').value,
+              icon: selectedBadgeIcon,
+              color: selectedBadgeColor
+            });
+            badgeForm.reset();
+            updateBadgeLivePreview();
+            await refreshData();
+            showToast('Custom badge "' + created.name + '" created! Assign it in Users & Roles.');
+          } catch (err) {
+            showToast(err.message || 'Could not create badge.', true);
+          }
+        });
+      }
+
+      // Open-Ended Quiz Submissions Filters & Actions
+      const qSubSearchIn = document.getElementById('admin-quiz-subs-search');
+      if (qSubSearchIn) {
+        qSubSearchIn.addEventListener('input', function () {
+          quizSubSearch = qSubSearchIn.value.trim().toLowerCase();
+          renderAdminQuizSubmissions();
+        });
+      }
+      const qSubArtSel = document.getElementById('admin-quiz-subs-article');
+      if (qSubArtSel) {
+        qSubArtSel.addEventListener('change', function () {
+          quizSubArticle = qSubArtSel.value || 'all';
+          renderAdminQuizSubmissions();
+        });
+      }
+      studio.querySelectorAll('[data-qsub-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          quizSubFilter = btn.getAttribute('data-qsub-filter') || 'all';
+          studio.querySelectorAll('[data-qsub-filter]').forEach(b => b.classList.toggle('is-active', b === btn));
+          renderAdminQuizSubmissions();
+        });
+      });
+      const qSubHost = document.getElementById('admin-quiz-subs-list');
+      if (qSubHost) {
+        qSubHost.addEventListener('click', async function (e) {
+          const revBtn = e.target.closest('[data-qsub-review]');
+          if (revBtn) {
+            const sid = revBtn.getAttribute('data-qsub-review');
+            const nowRev = await toggleQuizSubmissionReviewed(sid);
+            await refreshData();
+            showToast(nowRev ? 'Marked as reviewed.' : 'Marked as unreviewed.');
+            return;
+          }
+          const delBtn = e.target.closest('[data-qsub-del]');
+          if (delBtn) {
+            const sid = delBtn.getAttribute('data-qsub-del');
+            openConfirmModal(
+              'Delete quiz submission?',
+              'Permanently delete this reader\'s open-ended quiz answer?',
+              'Delete Answer',
+              async function () {
+                await deleteQuizSubmission(sid);
+                await refreshData();
+                showToast('Quiz submission deleted.');
+              }
+            );
+          }
+        });
+      }
+
+            const badgesListHost = document.getElementById('admin-badges-list');
+      if (badgesListHost) {
+        badgesListHost.addEventListener('click', function (e) {
+          const delBtn = e.target.closest('[data-del-badge]');
+          if (!delBtn) return;
+          const bid = delBtn.getAttribute('data-del-badge');
+          const b = readBadges().find(x => x.id === bid);
+          openConfirmModal(
+            'Delete custom badge?',
+            'Permanently delete the badge <strong>' + escHtml(b ? b.name : 'this badge') + '</strong>? It will also be removed from users who currently have it.',
+            'Delete Badge',
+            async function () {
+              try {
+                deleteCustomBadge(bid);
+                await refreshData();
+                showToast('Custom badge deleted.');
+              } catch (err) {
+                showToast(err.message || 'Could not delete badge.', true);
+              }
+            }
+          );
+        });
+      }
     }
 
     async function bootStudio() {
-      const sess = getSession();
+      let sess = getSession();
       if (!sess) {
         gate.hidden = false;
         studio.hidden = true;
         return;
       }
+      try {
+        sess = await refreshCloudSessionProfile(sess);
+      } catch (err) {
+        showToast(err.message, true);
+        gate.hidden = false;
+        studio.hidden = true;
+        return;
+      }
+
+      // Regular member attempting to access Studio -> redirect smoothly to Member Dashboard
+      if (!hasStudioAccess(sess.role)) {
+        window.location.href = 'account.html';
+        return;
+      }
+
       gate.hidden = true;
       studio.hidden = false;
 
-      await syncSiteSettingsFromCloud();
-
       const nameEl = document.getElementById('studio-admin-name');
-      const profileNameInput = document.getElementById('profile-admin-name');
+      const emailEl = document.getElementById('studio-admin-email');
       const hashEmailEl = document.getElementById('hash-email');
-      const modeEl = document.getElementById('studio-storage-mode');
-      const curDisplayName = getAdminDisplayName();
-      if (nameEl) nameEl.textContent = curDisplayName;
-      if (profileNameInput) profileNameInput.value = curDisplayName;
+      if (nameEl) nameEl.textContent = sess.name || CFG.ADMIN_NAME || 'Duburi';
+      if (emailEl) emailEl.textContent = sess.email;
       if (hashEmailEl && !hashEmailEl.value) hashEmailEl.value = sess.email;
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      if (modeEl) {
-        modeEl.textContent = IS_CLOUD ? 'Global Cloud Sync (Supabase)' : 'Local Preview Mode';
-        modeEl.className = 'admin-hero-badge ' + (IS_CLOUD ? 'admin-hero-badge--live' : 'admin-hero-badge--local');
-      }
 
+      const apName = document.getElementById('admin-profile-name');
+      const apBio = document.getElementById('admin-profile-bio');
+      if (apName) apName.value = sess.name || CFG.ADMIN_NAME || 'Duburi';
+      if (apBio) apBio.value = sess.bio || '';
+
+      applyStudioPermissions(sess.role);
       bindStudioControls();
       await refreshData();
+      if (!canWrite(sess.role)) {
+        switchAdminView('comments');
+      }
+      window.scrollTo({ top: 0, behavior: 'auto' });
 
       const params = new URLSearchParams(window.location.search);
       const editReq = params.get('edit');
@@ -3044,9 +6410,137 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     await bootStudio();
   }
 
+  /* ========================================================================
+     PAGE 5: HOMEPAGE FEATURED WRITINGS SECTION (index.html)
+     Displays Admin-selected Featured Writings up to Admin's configured count!
+     ======================================================================== */
+  window.duburiHomeFeaturedState = window.duburiHomeFeaturedState || {
+    hasWritings: null,
+    hasBooks: null,
+    activeTab: 'writings',
+    bound: false
+  };
+
+  window.duburiSyncHomeFeatured = function () {
+    const st = window.duburiHomeFeaturedState;
+    const section = document.getElementById('featured-writings');
+    const divider = document.getElementById('featured-section-divider');
+    const tabsWrap = document.getElementById('home-feat-tabs');
+    const tabW = document.getElementById('home-tab-writings');
+    const tabB = document.getElementById('home-tab-books');
+    const panW = document.getElementById('home-panel-writings');
+    const panB = document.getElementById('home-panel-books');
+    const cta = document.getElementById('home-feat-cta');
+    const kicker = document.getElementById('home-feat-kicker');
+    if (!section) return;
+
+    if (!st.bound && tabsWrap) {
+      st.bound = true;
+      tabsWrap.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-home-feat-tab]');
+        if (!btn || btn.hidden) return;
+        st.activeTab = btn.getAttribute('data-home-feat-tab') || 'writings';
+        window.duburiSyncHomeFeatured();
+      });
+    }
+
+    const wOn = Boolean(st.hasWritings);
+    const bOn = Boolean(st.hasBooks);
+
+    if (st.hasWritings !== null && st.hasBooks !== null && !wOn && !bOn) {
+      section.hidden = true;
+      if (divider) divider.hidden = true;
+      return;
+    }
+
+    if (wOn || bOn) {
+      section.hidden = false;
+      if (divider) divider.hidden = false;
+    }
+
+    if (st.activeTab === 'writings' && !wOn && bOn) st.activeTab = 'books';
+    if (st.activeTab === 'books' && !bOn && wOn) st.activeTab = 'writings';
+
+    if (tabW) tabW.hidden = !wOn;
+    if (tabB) tabB.hidden = !bOn;
+    if (tabsWrap) tabsWrap.hidden = !(wOn && bOn);
+
+    const showW = wOn && st.activeTab === 'writings';
+    const showB = bOn && st.activeTab === 'books';
+
+    if (tabW) {
+      tabW.classList.toggle('is-active', showW);
+      tabW.setAttribute('aria-selected', String(showW));
+    }
+    if (tabB) {
+      tabB.classList.toggle('is-active', showB);
+      tabB.setAttribute('aria-selected', String(showB));
+    }
+    if (panW) panW.hidden = !showW;
+    if (panB) panB.hidden = !showB;
+
+    if (cta) {
+      if (showB) {
+        cta.href = 'library.html';
+        cta.innerHTML = 'Explore All Books &#8599;';
+      } else {
+        cta.href = 'writings.html';
+        cta.innerHTML = 'Explore All Writings &#8599;';
+      }
+    }
+    if (kicker) {
+      kicker.textContent = (wOn && bOn) ? 'Featured Collection' : (showB ? 'Featured Books' : 'Featured Writings');
+    }
+  };
+
+  async function initHomeFeaturedSection() {
+    const grid = document.getElementById('home-featured-writings');
+    if (!grid) return;
+
+    const sess = getSession();
+    const staffLogged = Boolean(sess && canWrite(sess.role));
+    const mqMobile = window.matchMedia('(max-width: 779px)');
+
+    try {
+      const [published, homeSavedIds] = await Promise.all([
+        fetchWritings(false),
+        sess ? fetchSavedWritingIds() : Promise.resolve([])
+      ]);
+      let featured = published.filter(w => Boolean(w.featured));
+      if (!featured.length) featured = published.slice();
+
+      let lastCount = -1;
+      const renderByViewport = function () {
+        const settings = readSiteSettings();
+        const limit = mqMobile.matches ? settings.homeFeaturedMobile : settings.homeFeaturedDesktop;
+        const shown = limit > 0 ? featured.slice(0, limit) : [];
+        window.duburiHomeFeaturedState.hasWritings = shown.length > 0;
+
+        if (shown.length !== lastCount) {
+          lastCount = shown.length;
+          grid.classList.toggle('home-featured-grid--3', shown.length === 3 || shown.length === 6);
+          grid.innerHTML = shown.map(w => writingCardHtml(w, staffLogged, published, homeSavedIds)).join('');
+        }
+        window.duburiSyncHomeFeatured();
+      };
+
+      renderByViewport();
+      if (typeof mqMobile.addEventListener === 'function') {
+        mqMobile.addEventListener('change', renderByViewport);
+      }
+      bindFavoriteCardClicks(grid, function () { return published; });
+    } catch (_) {
+      window.duburiHomeFeaturedState.hasWritings = false;
+      window.duburiSyncHomeFeatured();
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    initHomeFeaturedSection();
     initWritingsPage();
     initReaderPage();
+    initAccountPage();
     initAdminPage();
+    notifyNavSync();
   });
 })();

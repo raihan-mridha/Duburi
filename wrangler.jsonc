@@ -1,0 +1,59 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Duburi (duburi.org) — Cloudflare Workers + Static Assets + R2 + D1 + Workers AI
+  "name": "duburi",
+  "main": "src/index.js",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+
+  // Serves your existing static website files (index.html, writings.html, writing.html, admin.html, assets/*)
+  // while routing /api/* and /media/* through src/index.js first.
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/api/*",
+      "/media/*",
+      "/books/*",
+      "/src/*",
+      "/wrangler.jsonc",
+      "/SUPABASE-SETUP.sql",
+      "/D1-BOOKS-SCHEMA.sql"
+    ]
+  },
+
+  // R2 Bucket Binding for cover images (AVIF/WebP), inline images & cached article audio
+  // Update "bucket_name" to match the exact R2 bucket name in your Cloudflare Dashboard.
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "duburi-media"
+    }
+  ],
+
+  // D1 Database Binding for writings (including Bilingual EN/Bangla + Series), reactions & comments
+  // Update "database_name" and "database_id" with your real D1 database values from Cloudflare Dashboard.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "duburi-db",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+    }
+  ],
+
+  // Workers AI Binding for Article Audio (TTS) and editorial helpers
+  "ai": {
+    "binding": "AI"
+  },
+
+  // Non-secret runtime configuration (store ADMIN_API_TOKEN via Cloudflare Dashboard Secrets)
+  "vars": {
+    "SITE_URL": "https://duburi.org",
+    "AI_TTS_MODEL": "@cf/myshell-ai/melotts",
+    "AI_TEXT_MODEL": "@cf/meta/llama-3.1-8b-instruct"
+  }
+}

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v41.5.css">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -62,7 +62,7 @@
       </nav>
 
       <div class="header-actions">
-        <a href="contact.html" class="btn btn--coral btn--sm">Join &amp; Enroll &#8599;</a>
+        <a href="account.html" class="nav-account-btn btn btn--coral btn--sm" data-account-nav>Sign In</a>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -72,6 +72,7 @@
   </header>
 
   <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile menu">
+    <div class="mobile-drawer__account" data-mobile-account-box></div>
     <ul class="mobile-drawer__links">
       <li><a href="index.html">Home <span class="arrow">&rarr;</span></a></li>
       <li><a href="courses.html">Courses &amp; Series <span class="arrow">&rarr;</span></a></li>
@@ -159,19 +160,13 @@
               <a href="contact.html?program=Screening+Access:+The+Flesh" class="btn btn--coral">Watch / Request Screening &#8599;</a>
             </div>
             <!-- Replace href below with your direct video link (YouTube, Vimeo, etc.) -->
-            <a href="contact.html?program=Screening+Access:+The+Flesh" class="film-frame" aria-label="Play official short film: The Flesh">
-              <svg class="art-geometry" viewBox="0 0 400 225" fill="none" aria-hidden="true">
-                <circle cx="200" cy="104" r="92" stroke="#7AD4E3" stroke-width="1"/>
-                <circle cx="200" cy="104" r="60" stroke="#7AD4E3" stroke-width="1" stroke-dasharray="4 6"/>
-                <path d="M0 168 Q 100 138 200 168 T 400 168" stroke="#7AD4E3" stroke-width="1.1"/>
-              </svg>
-              <span class="film-play-ring" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M8 5.14v14l11-7-11-7z"/>
-                </svg>
+            <a href="contact.html?program=Screening+Access:+The+Flesh" class="film-frame film-frame--illus" aria-label="Play official short film: The Flesh">
+              <img class="film-frame__img" src="assets/img/illus-video-cover.webp" width="1120" height="595" loading="lazy" decoding="async" alt="Minimalist editorial video illustration of a luminous play medallion framed by concentric ocean rings">
+              <span class="film-frame__scrim" aria-hidden="true"></span>
+              <span class="film-frame__caption">
+                <span class="film-frame__title">The Flesh</span>
+                <span class="film-frame__cta">Play short film &#8599;</span>
               </span>
-              <span class="film-frame__title">The Flesh</span>
-              <span class="film-frame__cta">Play short film &#8599;</span>
             </a>
           </article>
 
@@ -189,18 +184,13 @@
               <a href="contact.html?program=Screening+Access:+Khuda+(Hunger)" class="btn btn--coral">Watch / Request Screening &#8599;</a>
             </div>
             <!-- Replace href below with your direct video link (YouTube, Vimeo, etc.) -->
-            <a href="contact.html?program=Screening+Access:+Khuda+(Hunger)" class="film-frame" aria-label="Play official short film: Khuda (Hunger)">
-              <svg class="art-geometry" viewBox="0 0 400 225" fill="none" aria-hidden="true">
-                <ellipse cx="200" cy="104" rx="136" ry="48" stroke="#7AD4E3" stroke-width="1" transform="rotate(-10 200 104)"/>
-                <ellipse cx="200" cy="104" rx="136" ry="48" stroke="#7AD4E3" stroke-width="1" transform="rotate(10 200 104)"/>
-              </svg>
-              <span class="film-play-ring" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                  <path d="M8 5.14v14l11-7-11-7z"/>
-                </svg>
+            <a href="contact.html?program=Screening+Access:+Khuda+(Hunger)" class="film-frame film-frame--illus" aria-label="Play official short film: Khuda (Hunger)">
+              <img class="film-frame__img" src="assets/img/illus-video-cover.webp" width="1120" height="595" loading="lazy" decoding="async" alt="Minimalist editorial video illustration of a luminous play medallion framed by concentric ocean rings">
+              <span class="film-frame__scrim" aria-hidden="true"></span>
+              <span class="film-frame__caption">
+                <span class="film-frame__title">Khuda <span class="bn-label">(ক্ষুধা)</span></span>
+                <span class="film-frame__cta">Play short film &#8599;</span>
               </span>
-              <span class="film-frame__title">Khuda <span class="bn-label">(ক্ষুধা)</span></span>
-              <span class="film-frame__cta">Play short film &#8599;</span>
             </a>
           </article>
         </div>
@@ -290,12 +280,14 @@
         <p>&copy; 2026 Duburi (<a href="https://duburi.org" style="text-decoration: underline;">duburi.org</a>). All rights reserved.</p>
         <p style="display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;">
           <span>Inquiries: <a href="mailto:contact@duburi.org" style="color: var(--ocean-800); font-weight: 600;">contact@duburi.org</a></span>
-          <a href="admin.html" class="footer-admin-link" aria-label="Admin Editorial Studio">&#128274; Admin</a>
+          <a href="account.html" class="footer-admin-link" aria-label="Account &amp; Sign In">Account</a>
+          <a href="admin.html" class="footer-admin-link" aria-label="Editorial Studio">&#128274; Studio</a>
         </p>
       </div>
     </div>
   </footer>
 
-  <script src="assets/js/duburi-v41.5.js" defer></script>
+  <script src="assets/js/duburi-config.js?v=45" defer></script>
+  <script src="assets/js/duburi-v45.js" defer></script>
 </body>
 </html>
