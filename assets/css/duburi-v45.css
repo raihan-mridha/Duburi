@@ -17407,3 +17407,142 @@ body.reader-theme-dark .dfa-icon-btn {
   border-color: rgba(8, 99, 130, 0.30);
   color: #054A63;
 }
+/* ==========================================================================
+   v83 — MOON/SUN THEME ICON, BOOKS PAGE TOP BREATHING ROOM,
+         AESTHETIC HOMEPAGE FEATURED HEADER & REFINED HOMEPAGE ACTION BUTTONS
+   ========================================================================== */
+
+/* 1. CLEAR MOON/SUN DARK-LIGHT MODE ICON IN READER FLOATING BAR */
+.rf-mode-ic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  color: #054A63;
+  flex-shrink: 0;
+}
+
+.rf-mode-svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+body.reader-theme-dark .rf-mode-ic {
+  color: #FCD34D;
+}
+
+/* 2. MORE TOP MARGIN BELOW BOOKS PAGE COVER SO TEXT NEVER TOUCHES THE COVER */
+.page-editorial .books-hero-cover--compact + .section:not(.page-hero) {
+  padding-top: clamp(3.35rem, 6vw, 4.85rem);
+}
+
+/* 3. MODERN, AESTHETIC LEFT-ALIGNED HOMEPAGE FEATURED HEADER & SUBTITLE */
+.home-featured-section {
+  background: linear-gradient(180deg, #FFFFFF 0%, #F9FBFD 100%);
+}
+
+.home-featured-head {
+  align-items: flex-end;
+  gap: 1.5rem 2.5rem;
+}
+
+.home-featured-head > div:first-child {
+  max-width: 42rem;
+  text-align: left;
+}
+
+.home-feat-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.9rem 0.4rem 0.72rem;
+  border-radius: var(--radius-pill);
+  background: #EFF6F9;
+  border: 1px solid rgba(5, 74, 99, 0.12);
+  margin-bottom: 1.15rem;
+}
+
+.home-feat-eyebrow__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #CC470A;
+  box-shadow: 0 0 0 3px rgba(204, 71, 10, 0.16);
+  flex-shrink: 0;
+}
+
+.home-feat-eyebrow__primary {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #054A63;
+}
+
+.home-feat-eyebrow__sep {
+  width: 1px;
+  height: 12px;
+  background: rgba(5, 74, 99, 0.22);
+}
+
+.home-feat-eyebrow__sub {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: #546F7D;
+}
+
+.home-featured-head .h2 {
+  font-size: clamp(2.15rem, 4.1vw, 3.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  color: #032230;
+  margin-bottom: 0.95rem;
+}
+
+.home-featured-head .lead {
+  font-size: clamp(1rem, 0.96rem + 0.18vw, 1.09375rem);
+  line-height: 1.68;
+  color: #415C6A;
+  max-width: 44ch;
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 2.5px solid rgba(5, 74, 99, 0.24);
+}
+
+/* 4. REFINED, FITTING HOMEPAGE SECTION ACTION BUTTONS
+      (Replaces chunky out-of-place orange buttons inside white homepage cards
+       with crisp, sleek Deep-Ocean editorial pills that match Duburi's theme!) */
+.eco-stage__actions .btn--coral,
+.home-featured-head__cta .btn--coral {
+  background: linear-gradient(145deg, #075975 0%, #033346 100%);
+  color: #FFFFFF;
+  border: 1px solid rgba(5, 74, 99, 0.18);
+  padding: 0.76rem 1.48rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  border-radius: var(--radius-pill);
+  box-shadow:
+    0 2px 5px rgba(3, 42, 58, 0.12),
+    0 10px 22px -10px rgba(3, 42, 58, 0.42);
+  transition: transform 0.25s var(--ease-wave), background 0.22s ease, box-shadow 0.25s ease;
+}
+
+.eco-stage__actions .btn--coral:hover,
+.home-featured-head__cta .btn--coral:hover {
+  background: linear-gradient(145deg, #096A8A 0%, #054A63 100%);
+  transform: translateY(-2px);
+  box-shadow:
+    0 4px 8px rgba(3, 42, 58, 0.16),
+    0 14px 26px -10px rgba(3, 42, 58, 0.50);
+}
+
+.eco-stage__actions .btn--coral:active,
+.home-featured-head__cta .btn--coral:active {
+  transform: translateY(0) scale(0.985);
+}

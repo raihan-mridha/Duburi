@@ -49,6 +49,21 @@
     return base || ('book-' + Date.now().toString(36).slice(-5));
   }
 
+  function setTxt(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(text == null ? '' : text);
+  }
+
+  function setVal(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = String(val == null ? '' : val);
+  }
+
+  function setHtml(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = String(html == null ? '' : html);
+  }
+
   function showToast(msg, isError) {
     let el = document.getElementById('duburi-toast');
     if (!el) {
@@ -66,16 +81,26 @@
     el._t = setTimeout(function () { el.classList.remove('is-visible'); }, 3400);
   }
 
-  const BOOK_THEME_KEY = 'duburi_book_theme_v67';
+  const BOOK_THEME_KEY = 'duburi_book_theme_v83';
   const BOOK_THEMES = [
-    { id: 'offwhite', swatch: 'offwhite', label: 'Off-White', short: 'Off-White' },
-    { id: 'light',    swatch: 'paper',    label: 'Warm Paper', short: 'Warm' },
     { id: 'white',    swatch: 'white',    label: 'Pure White', short: 'White' },
+    { id: 'offwhite', swatch: 'offwhite', label: 'Off-White',  short: 'Off-White' },
+    { id: 'light',    swatch: 'paper',    label: 'Warm Paper', short: 'Warm' },
     { id: 'dark',     swatch: 'dark',     label: 'Dark Mode',  short: 'Dark' }
   ];
 
+  const ICON_MOON_SVG =
+    '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>' +
+    '</svg>';
+  const ICON_SUN_SVG =
+    '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<circle cx="12" cy="12" r="4.5"/>' +
+      '<path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/>' +
+    '</svg>';
+
   function getReaderPrefs() {
-    let bookTheme = 'offwhite';
+    let bookTheme = 'white';
     try {
       const bt = localStorage.getItem(BOOK_THEME_KEY);
       if (['offwhite', 'light', 'white', 'dark'].includes(bt)) bookTheme = bt;
@@ -1846,9 +1871,10 @@
     const prevBookAudDock = document.getElementById('duburi-book-float-audio');
     if (prevBookAudDock) prevBookAudDock.remove();
 
+    document.body.classList.toggle('has-book-audio', bookChapters.length > 0);
     if (bookChapters.length > 0) {
       const AUDIO_PROG_KEY = 'duburi_book_audio_prog_v80';
-      const SPEEDS = [1, 1.25, 1.5];
+      const SPEEDS = [1, 1.25, 1.5, 2];
       let bSpeedIdx = 0;
       let bExpanded = false;
       let activeChapterIdx = 0;
@@ -2595,9 +2621,10 @@
       const curThemeObj = BOOK_THEMES.find(t => t.id === prefs.theme) || BOOK_THEMES[0];
       const themeBtn = document.getElementById('book-theme-toggle');
       if (themeBtn) {
-        themeBtn.setAttribute('title', 'Page Color: ' + curThemeObj.label + ' (Tap to change)');
+        const isDarkTheme = prefs.theme === 'dark';
+        themeBtn.setAttribute('title', 'Reading Mode: ' + curThemeObj.label + ' (Tap for Dark Mode or Paper Themes)');
         themeBtn.innerHTML =
-          '<span class="rf-theme-swatch rf-theme-swatch--' + curThemeObj.swatch + '" aria-hidden="true"></span>' +
+          '<span class="rf-mode-ic" aria-hidden="true">' + (isDarkTheme ? ICON_SUN_SVG : ICON_MOON_SVG) + '</span>' +
           '<span class="rf-btn-label">' + curThemeObj.short + '</span>';
       }
       document.querySelectorAll('[data-pick-book-theme]').forEach(function (opt) {
@@ -2777,7 +2804,7 @@
         thPop.addEventListener('click', function (e) {
           const opt = e.target.closest('[data-pick-book-theme]');
           if (!opt) return;
-          prefs.theme = opt.getAttribute('data-pick-book-theme') || 'offwhite';
+          prefs.theme = opt.getAttribute('data-pick-book-theme') || 'white';
           saveReaderPrefs(prefs);
           applyPrefsLive();
           thPop.hidden = true;

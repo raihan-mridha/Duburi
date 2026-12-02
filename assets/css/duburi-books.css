@@ -2819,3 +2819,107 @@ body.reader-theme-dark .book-access-gate-card {
   background: rgba(26, 32, 36, 0.96);
   border-color: rgba(232, 228, 220, 0.16);
 }
+/* ==========================================================================
+   v83 — PURE WHITE DEFAULT BOOK THEME, CLEAN CENTERED MOBILE PREV/NEXT +
+         NON-OVERLAPPING LOWER LISTEN BUTTON & MOON/SUN MODE ICON
+   ========================================================================== */
+
+/* 1. DEFAULT PURE WHITE BOOK READING SURFACE */
+body.page-book-reader {
+  background: radial-gradient(ellipse at 50% 35%, #F6F7F9 0%, #ECEEF1 70%, #E3E6EA 100%);
+  color: #16181A;
+}
+
+body.page-book-reader.reader-theme-white {
+  background: radial-gradient(ellipse at 50% 35%, #F7F8FA 0%, #EEF0F3 70%, #E5E8EC 100%);
+  color: #111111;
+}
+
+body.page-book-reader .book-page--interior,
+body.page-book-reader.reader-theme-white .book-page--interior {
+  background-color: #FFFFFF;
+  background-image: none;
+  color: #16181A;
+  border: 1px solid rgba(17, 24, 32, 0.11);
+  box-shadow: inset 0 0 0 1px rgba(17, 24, 32, 0.03);
+}
+
+/* Re-apply subtle archival grain ONLY for Off-White and Warm Paper themes */
+body.page-book-reader.reader-theme-offwhite {
+  background: radial-gradient(ellipse at 50% 35%, #F2F1EC 0%, #E7E5DE 68%, #DCD9D0 100%);
+  color: #1D1C1A;
+}
+
+body.page-book-reader.reader-theme-offwhite .book-page--interior {
+  background-color: #F8F7F4;
+  background-image: var(--book-paper-grain);
+  color: #1D1C1A;
+  border-color: rgba(46, 42, 36, 0.13);
+}
+
+body.page-book-reader.reader-theme-paper .book-page--interior {
+  background-color: #F6EFE1;
+  background-image: var(--book-paper-grain);
+  color: #28221B;
+  border-color: rgba(94, 74, 46, 0.16);
+}
+
+body.page-book-reader.reader-theme-dark .book-page--interior {
+  background-color: #1A1F24;
+  background-image: none;
+  color: #EAE4DA;
+}
+
+/* 2. MOBILE BOOK VIEWPORT: CLEAN PREV/NEXT BELOW BOOK + LOWER LISTEN BUTTON
+      (ZERO OVERLAP WITH BOOK COVER/PAGES OR NEXT BUTTON!) */
+@media (max-width: 859px) {
+  .book-viewport {
+    gap: 10px;
+    padding: calc(max(8px, env(safe-area-inset-top, 8px)) + 42px) 10px calc(max(12px, env(safe-area-inset-bottom, 12px)) + 60px);
+  }
+
+  .book-mobile-nav {
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 38px;
+    padding-inline: 4px;
+  }
+
+  /* When book has audio, leave clean right lane for the bottom-right Listen button */
+  body.page-book-reader.has-book-audio .book-mobile-nav {
+    padding-right: 108px;
+    padding-left: 4px;
+  }
+
+  .book-mob-nav-btn {
+    height: 38px;
+    min-width: 86px;
+    padding: 0 0.9rem;
+    font-size: 0.85rem;
+  }
+
+  /* Lower Listen button so it sits cleanly on the exact same bottom row as Prev/Next,
+     completely BELOW the book and cleanly ABOVE the bottom floating toolbar! */
+  .duburi-audio-dock.duburi-audio-dock--book {
+    right: 10px;
+    bottom: calc(max(12px, env(safe-area-inset-bottom, 12px)) + 60px);
+    z-index: 155;
+  }
+
+  .duburi-audio-dock.duburi-audio-dock--book .dfa-fab {
+    height: 38px;
+    padding: 0 0.88rem 0 0.72rem;
+    font-size: 0.84rem;
+    gap: 0.4rem;
+    box-shadow: 0 6px 16px -6px rgba(3, 38, 54, 0.44);
+  }
+
+  .duburi-audio-dock.duburi-audio-dock--book .dfa-fab__ic svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .duburi-audio-dock.duburi-audio-dock--book.is-expanded {
+    z-index: 240;
+  }
+}

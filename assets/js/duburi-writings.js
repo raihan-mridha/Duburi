@@ -857,6 +857,21 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       .join('\n');
   }
 
+  function setTxt(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = String(text == null ? '' : text);
+  }
+
+  function setVal(id, val) {
+    const el = document.getElementById(id);
+    if (el) el.value = String(val == null ? '' : val);
+  }
+
+  function setHtml(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = String(html == null ? '' : html);
+  }
+
   function showToast(msg, isError) {
     let el = document.getElementById('duburi-toast');
     if (!el) {
@@ -4053,8 +4068,11 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
               : { swatch: 'paper',    label: 'Paper',     title: 'Theme: Warm Paper (Tap for Pure White)' }));
         themeBtn.setAttribute('aria-pressed', String(prefs.theme !== 'light'));
         themeBtn.setAttribute('title', meta.title);
+        const modeSvg = prefs.theme === 'dark'
+          ? '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.2M12 19.8V22M4.93 4.93l1.56 1.56M17.51 17.51l1.56 1.56M2 12h2.2M19.8 12H22M4.93 19.07l1.56-1.56M17.51 6.49l1.56-1.56"/></svg>'
+          : '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
         themeBtn.innerHTML =
-          '<span class="rf-theme-swatch rf-theme-swatch--' + meta.swatch + '" aria-hidden="true"></span>' +
+          '<span class="rf-mode-ic" aria-hidden="true">' + modeSvg + '</span>' +
           '<span class="rf-btn-label">' + meta.label + '</span>';
       }
       const decBtn = document.getElementById('reader-size-dec');
@@ -4423,7 +4441,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       '</div>';
     document.body.appendChild(audDock);
 
-    const SPEEDS = [1, 1.25, 1.5];
+    const SPEEDS = [1, 1.25, 1.5, 2];
     let audSpeedIdx = 0;
     let audExpanded = false;
     let audCurrentSrc = '';
@@ -5169,7 +5187,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const reactions = getUserReactions();
       const likedCount = Object.values(reactions).filter(v => v === 'like').length;
 
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
       setTxt('mkpi-replies', adminRepliedThreads.length);
       setTxt('mkpi-comments', myThreads.length);
       setTxt('mkpi-saved', memberSavedIds.length);
@@ -5518,7 +5535,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       authGate.hidden = true;
       memberDash.hidden = false;
 
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
       setTxt('member-hero-avatar', getInitial(sess.name));
       setTxt('member-hero-name', sess.name || 'Duburi Member');
       setTxt('member-hero-email', sess.email);
@@ -5745,7 +5761,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const staffCount = allUsers.filter(u => u.role === 'writer' || u.role === 'moderator').length;
       const blockedCount = allUsers.filter(u => u.is_blocked).length;
 
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
       setTxt('kpi-total', total);
       setTxt('kpi-published', pub);
       setTxt('kpi-comments', threads.length);
