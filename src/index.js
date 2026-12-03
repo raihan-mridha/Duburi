@@ -256,6 +256,7 @@ async function resolveActor(request, env) {
             id: sessRow.user_id || (userRow ? userRow.id : ''),
             email: userEmail,
             name: (userRow && userRow.name) || sessRow.name || userEmail,
+            gender: String((userRow && userRow.gender) || sessRow.gender || '').trim().toLowerCase(),
             role: perms.slug
           },
           permissions: perms
@@ -270,6 +271,7 @@ async function resolveActor(request, env) {
   if (hdrEmail && hdrEmail.includes('@')) {
     let effectiveRole = hdrRole || 'user';
     let userName = hdrEmail.split('@')[0];
+    let userGender = '';
     if (env.DB) {
       try {
         await ensureSchema(env.DB);
@@ -280,6 +282,7 @@ async function resolveActor(request, env) {
           }
           if (userRow.role_slug) effectiveRole = userRow.role_slug;
           if (userRow.name) userName = userRow.name;
+          if (userRow.gender) userGender = String(userRow.gender).trim().toLowerCase();
         }
       } catch (_) {}
     }
@@ -287,7 +290,7 @@ async function resolveActor(request, env) {
     return {
       authenticated: true,
       source: 'user_header',
-      user: { id: 'hdr-' + hdrEmail, email: hdrEmail, name: userName, role: perms.slug },
+      user: { id: 'hdr-' + hdrEmail, email: hdrEmail, name: userName, gender: userGender, role: perms.slug },
       permissions: perms
     };
   }
@@ -544,6 +547,7 @@ async function ensureSchema(db) {
       email TEXT PRIMARY KEY,
       id TEXT NOT NULL,
       name TEXT NOT NULL DEFAULT '',
+      gender TEXT NOT NULL DEFAULT '',
       role_slug TEXT NOT NULL DEFAULT 'user',
       is_blocked INTEGER NOT NULL DEFAULT 0,
       updated_at TEXT NOT NULL
@@ -553,6 +557,7 @@ async function ensureSchema(db) {
       user_id TEXT NOT NULL,
       email TEXT NOT NULL,
       name TEXT NOT NULL DEFAULT '',
+      gender TEXT NOT NULL DEFAULT '',
       role_slug TEXT NOT NULL DEFAULT 'user',
       expires_at INTEGER NOT NULL,
       created_at TEXT NOT NULL
@@ -568,11 +573,22 @@ async function ensureSchema(db) {
       category TEXT NOT NULL DEFAULT 'ready',
       badge_label TEXT NOT NULL DEFAULT 'Course Series',
       episodes_label TEXT NOT NULL DEFAULT 'Video Series',
-      delivery_note TEXT NOT NULL DEFAULT 'Private Access',
+      video_count INTEGER NOT NULL DEFAULT 0,
+      duration TEXT NOT NULL DEFAULT '',
+      language TEXT NOT NULL DEFAULT 'Bengali & English',
+      instructor TEXT NOT NULL DEFAULT 'Duburi',
+      details TEXT NOT NULL DEFAULT '',
+      what_you_learn TEXT NOT NULL DEFAULT '[]',
+      curriculum TEXT NOT NULL DEFAULT '[]',
+      preview_youtube_url TEXT NOT NULL DEFAULT '',
+      delivery_note TEXT NOT NULL DEFAULT 'Private Telegram Channel',
       access_type TEXT NOT NULL DEFAULT 'free',
       price TEXT NOT NULL DEFAULT '',
       access_url TEXT NOT NULL DEFAULT '',
       cover_url TEXT NOT NULL DEFAULT 'assets/img/illus-course-cover.webp',
+      gender_restriction TEXT NOT NULL DEFAULT 'all',
+      access_level TEXT NOT NULL DEFAULT 'public',
+      allowed_users TEXT NOT NULL DEFAULT '[]',
       is_compact INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'published',
       sort_order INTEGER NOT NULL DEFAULT 10,
@@ -660,7 +676,20 @@ async function ensureSchema(db) {
     `ALTER TABLE book_pages ADD COLUMN page_type TEXT NOT NULL DEFAULT 'text'`,
     `ALTER TABLE book_pages ADD COLUMN full_image_url TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE book_pages ADD COLUMN full_image_fit TEXT NOT NULL DEFAULT 'cover'`,
-    `ALTER TABLE book_pages ADD COLUMN full_image_scale INTEGER NOT NULL DEFAULT 100`
+    `ALTER TABLE book_pages ADD COLUMN full_image_scale INTEGER NOT NULL DEFAULT 100`,
+    `ALTER TABLE users ADD COLUMN gender TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE user_sessions ADD COLUMN gender TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE courses ADD COLUMN video_count INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE courses ADD COLUMN duration TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE courses ADD COLUMN language TEXT NOT NULL DEFAULT 'Bengali & English'`,
+    `ALTER TABLE courses ADD COLUMN instructor TEXT NOT NULL DEFAULT 'Duburi'`,
+    `ALTER TABLE courses ADD COLUMN details TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE courses ADD COLUMN what_you_learn TEXT NOT NULL DEFAULT '[]'`,
+    `ALTER TABLE courses ADD COLUMN curriculum TEXT NOT NULL DEFAULT '[]'`,
+    `ALTER TABLE courses ADD COLUMN preview_youtube_url TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE courses ADD COLUMN gender_restriction TEXT NOT NULL DEFAULT 'all'`,
+    `ALTER TABLE courses ADD COLUMN access_level TEXT NOT NULL DEFAULT 'public'`,
+    `ALTER TABLE courses ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`
   ];
   for (const mSql of migrations) {
     try { await db.prepare(mSql).run(); } catch (_) {}
@@ -2010,9 +2039,34 @@ async function handleGetBook(request, env, slugOrId) {
     .all();
 
   const book = hydrateBookRow(row);
-  const pages = (pagesRes.results || []).map(hydrateBookPageRow);
-  book.page_count = pages.length;
-  return jsonResponse({ ok: true, book, pages }, 200, request);
+  const allPages = (pagesRes.results || []).map(hydrateBookPageRow);
+  book.page_count = allPages.length;
+
+  let isPreviewOnly = false;
+  let pagesOut = allPages;
+  if (book.access_type === 'premium' && !allowDraft) {
+    const actor = await resolveActor(request, env);
+    let unlocked = Boolean(actor.authenticated && actorHasPermission(actor, 'write'));
+    if (!unlocked && actor.authenticated && actor.user && actor.user.email) {
+      const uaRow = await env.DB.prepare(
+        "SELECT id FROM user_access WHERE user_email = ? AND item_type = 'book' AND item_id = ? LIMIT 1"
+      ).bind(String(actor.user.email).trim().toLowerCase(), book.id).first();
+      if (uaRow) unlocked = true;
+    }
+    if (!unlocked) {
+      isPreviewOnly = true;
+      const previewLimit = Math.min(2, Math.max(1, allPages.length));
+      pagesOut = allPages.slice(0, previewLimit);
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    book,
+    pages: pagesOut,
+    is_preview: isPreviewOnly,
+    total_pages: allPages.length
+  }, 200, request);
 }
 
 async function handleUpsertBook(request, env, existingId = null) {
@@ -2400,6 +2454,8 @@ async function handleCreateOrSyncSession(request, env) {
 
   const userId = String(p.id || ('u-' + email)).trim().slice(0, 80);
   const name = String(p.name || email.split('@')[0]).trim().slice(0, 100);
+  const rawG = String(p.gender || '').trim().toLowerCase();
+  const reqGender = (rawG === 'male' || rawG === 'female') ? rawG : '';
   const reqRole = makeSlug(p.role || 'user', 'user').slice(0, 40);
   const now = new Date().toISOString();
 
@@ -2409,15 +2465,17 @@ async function handleCreateOrSyncSession(request, env) {
   }
 
   let effectiveRole = reqRole || 'user';
+  let effectiveGender = reqGender || (existingUser && existingUser.gender ? String(existingUser.gender).trim().toLowerCase() : '');
   if (existingUser && existingUser.role_slug) {
     effectiveRole = existingUser.role_slug;
-    if (name && name !== existingUser.name) {
-      await env.DB.prepare('UPDATE users SET name = ?, updated_at = ? WHERE email = ?').bind(name, now, email).run();
+    if ((name && name !== existingUser.name) || (reqGender && reqGender !== existingUser.gender)) {
+      await env.DB.prepare('UPDATE users SET name = ?, gender = ?, updated_at = ? WHERE email = ?')
+        .bind(name || existingUser.name, effectiveGender, now, email).run();
     }
   } else {
     await env.DB.prepare(
-      'INSERT OR REPLACE INTO users (email, id, name, role_slug, is_blocked, updated_at) VALUES (?, ?, ?, ?, 0, ?)'
-    ).bind(email, userId, name, effectiveRole, now).run();
+      'INSERT OR REPLACE INTO users (email, id, name, gender, role_slug, is_blocked, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
+    ).bind(email, userId, name, effectiveGender, effectiveRole, now).run();
   }
 
   const perms = await lookupRolePermissions(env.DB, effectiveRole);
@@ -2428,8 +2486,8 @@ async function handleCreateOrSyncSession(request, env) {
     const prev = await env.DB.prepare('SELECT * FROM user_sessions WHERE token = ? LIMIT 1').bind(sessToken).first();
     if (prev && prev.email === email && Number(prev.expires_at) > Date.now() + 3600000) {
       reuseValid = true;
-      await env.DB.prepare('UPDATE user_sessions SET name = ?, role_slug = ? WHERE token = ?')
-        .bind(name, perms.slug, sessToken)
+      await env.DB.prepare('UPDATE user_sessions SET name = ?, gender = ?, role_slug = ? WHERE token = ?')
+        .bind(name, effectiveGender, perms.slug, sessToken)
         .run();
     }
   }
@@ -2438,15 +2496,15 @@ async function handleCreateOrSyncSession(request, env) {
   if (!reuseValid) {
     sessToken = generateSecureSessionToken();
     await env.DB.prepare(
-      'INSERT INTO user_sessions (token, user_id, email, name, role_slug, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-    ).bind(sessToken, userId, email, name, perms.slug, expiresAt, now).run();
+      'INSERT INTO user_sessions (token, user_id, email, name, gender, role_slug, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(sessToken, userId, email, name, effectiveGender, perms.slug, expiresAt, now).run();
   }
 
   return jsonResponse(
     {
       ok: true,
       sessionToken: sessToken,
-      user: { id: userId, email, name, role: perms.slug },
+      user: { id: userId, email, name, gender: effectiveGender, role: perms.slug },
       permissions: perms
     },
     200,
@@ -2863,6 +2921,8 @@ async function backfillMissingProductCodes(db) {
 
 function hydrateCourseRow(row) {
   if (!row) return null;
+  const gr = String(row.gender_restriction || 'all').trim().toLowerCase();
+  const genderRestriction = (gr === 'male' || gr === 'female') ? gr : 'all';
   return {
     id: row.id,
     slug: row.slug,
@@ -2873,17 +2933,61 @@ function hydrateCourseRow(row) {
     category: row.category || 'ready',
     badge_label: row.badge_label || 'Course Series',
     episodes_label: row.episodes_label || 'Video Series',
-    delivery_note: row.delivery_note || 'Private access',
+    video_count: Number(row.video_count) || 0,
+    duration: row.duration || '',
+    language: row.language || 'Bengali & English',
+    instructor: row.instructor || 'Duburi',
+    details: row.details || '',
+    what_you_learn: parseJsonSafe(row.what_you_learn, []),
+    curriculum: parseJsonSafe(row.curriculum, []),
+    preview_youtube_url: row.preview_youtube_url || '',
+    delivery_note: row.delivery_note || 'Private Telegram Channel',
     access_type: row.access_type === 'premium' ? 'premium' : 'free',
     price: row.price != null ? String(row.price) : '',
     access_url: row.access_url || '',
     cover_url: row.cover_url || 'assets/img/illus-course-cover.webp',
+    gender_restriction: genderRestriction,
+    access_level: row.access_level === 'private' ? 'private' : 'public',
+    allowed_users: parseJsonSafe(row.allowed_users, []),
     is_compact: Boolean(row.is_compact),
     status: row.status === 'draft' ? 'draft' : 'published',
     sort_order: Number(row.sort_order) || 10,
     created_at: row.created_at || '',
     updated_at: row.updated_at || ''
   };
+}
+
+function canActorSeeCourse(course, actor, unlockedCourseIds) {
+  if (!course) return false;
+  // Admin / Staff with write access always see all courses
+  if (actor && actor.authenticated && actorHasPermission(actor, 'write')) return true;
+
+  const actorEmail = (actor && actor.authenticated && actor.user && actor.user.email)
+    ? String(actor.user.email).trim().toLowerCase()
+    : '';
+  const actorGender = (actor && actor.authenticated && actor.user && actor.user.gender)
+    ? String(actor.user.gender).trim().toLowerCase()
+    : '';
+
+  // Already unlocked by Admin overrides restrictions
+  if (unlockedCourseIds && unlockedCourseIds.has(course.id)) return true;
+
+  // Private selected-users check
+  if (course.access_level === 'private') {
+    if (!actorEmail) return false;
+    const allowed = Array.isArray(course.allowed_users)
+      ? course.allowed_users.map((e) => String(e || '').trim().toLowerCase())
+      : [];
+    if (!allowed.includes(actorEmail)) return false;
+  }
+
+  // Gender-specific visibility check
+  if (course.gender_restriction === 'male' || course.gender_restriction === 'female') {
+    if (!actorEmail) return false;
+    if (actorGender !== course.gender_restriction) return false;
+  }
+
+  return true;
 }
 
 function hydrateMessageRow(row) {
@@ -2942,23 +3046,75 @@ async function setSettingValue(db, key, value) {
 async function handleListCourses(request, env, url) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
-  const includeDrafts = url.searchParams.get('includeDrafts') === '1' && (await isAdminRequest(request, env));
+  const actor = await resolveActor(request, env);
+  const isStaff = actor.authenticated && actorHasPermission(actor, 'write');
+  const includeDrafts = url.searchParams.get('includeDrafts') === '1' && isStaff;
+
   const sql = includeDrafts
     ? 'SELECT * FROM courses ORDER BY sort_order ASC, created_at DESC'
     : "SELECT * FROM courses WHERE status = 'published' ORDER BY sort_order ASC, created_at DESC";
   const res = await env.DB.prepare(sql).all();
-  return jsonResponse({ ok: true, courses: (res.results || []).map(hydrateCourseRow) }, 200, request);
+  let courses = (res.results || []).map(hydrateCourseRow);
+
+  if (!includeDrafts && !isStaff) {
+    let unlockedSet = new Set();
+    if (actor.authenticated && actor.user && actor.user.email) {
+      const uaRes = await env.DB.prepare(
+        "SELECT item_id FROM user_access WHERE user_email = ? AND item_type = 'course'"
+      ).bind(String(actor.user.email).trim().toLowerCase()).all();
+      unlockedSet = new Set((uaRes.results || []).map((r) => r.item_id));
+    }
+    courses = courses.filter((c) => canActorSeeCourse(c, actor, unlockedSet));
+    // Never expose private Telegram access_url to non-unlocked users on premium courses
+    courses = courses.map((c) => {
+      if (c.access_type === 'premium' && !unlockedSet.has(c.id)) {
+        return Object.assign({}, c, { access_url: '' });
+      }
+      return c;
+    });
+  }
+  return jsonResponse({ ok: true, courses }, 200, request);
 }
 
 async function handleGetCourse(request, env, slugOrId) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
-  const allowDraft = (await isAdminRequest(request, env));
+  const actor = await resolveActor(request, env);
+  const isStaff = actor.authenticated && actorHasPermission(actor, 'write');
   const row = await env.DB.prepare(
-    'SELECT * FROM courses WHERE (slug = ? OR id = ?)' + (allowDraft ? '' : " AND status = 'published'") + ' LIMIT 1'
+    'SELECT * FROM courses WHERE (slug = ? OR id = ?)' + (isStaff ? '' : " AND status = 'published'") + ' LIMIT 1'
   ).bind(slugOrId, slugOrId).first();
   if (!row) return errorResponse('Course not found.', 404, request);
-  return jsonResponse({ ok: true, course: hydrateCourseRow(row) }, 200, request);
+
+  const course = hydrateCourseRow(row);
+  let unlockedSet = new Set();
+  if (actor.authenticated && actor.user && actor.user.email) {
+    const uaRes = await env.DB.prepare(
+      "SELECT item_id FROM user_access WHERE user_email = ? AND item_type = 'course'"
+    ).bind(String(actor.user.email).trim().toLowerCase()).all();
+    unlockedSet = new Set((uaRes.results || []).map((r) => r.item_id));
+  }
+
+  if (!canActorSeeCourse(course, actor, unlockedSet)) {
+    const reason = course.access_level === 'private'
+      ? 'private_restricted'
+      : (!actor.authenticated ? 'login_required_gender' : 'gender_restricted');
+    return jsonResponse({
+      ok: false,
+      restricted: true,
+      reason,
+      gender_restriction: course.gender_restriction,
+      error: reason === 'private_restricted'
+        ? 'This course is restricted to selected members.'
+        : (reason === 'login_required_gender'
+          ? 'Please sign in to view this gender-specific course.'
+          : ('This course is exclusively available for ' + (course.gender_restriction === 'female' ? 'Sisters (Female)' : 'Brothers (Male)') + '.'))
+    }, 403, request);
+  }
+
+  const isUnlocked = isStaff || course.access_type !== 'premium' || unlockedSet.has(course.id);
+  const outCourse = isUnlocked ? course : Object.assign({}, course, { access_url: '' });
+  return jsonResponse({ ok: true, course: outCourse, unlocked: isUnlocked }, 200, request);
 }
 
 async function handleUpsertCourse(request, env, existingId = null) {
@@ -2990,13 +3146,36 @@ async function handleUpsertCourse(request, env, existingId = null) {
   const category = String(p.category != null ? p.category : (existing?.category || 'ready')).trim() || 'ready';
   const badgeLabel = String(p.badge_label != null ? p.badge_label : (existing?.badge_label || 'Course Series')).trim();
   const episodesLabel = String(p.episodes_label != null ? p.episodes_label : (existing?.episodes_label || 'Video Series')).trim();
-  const deliveryNote = String(p.delivery_note != null ? p.delivery_note : (existing?.delivery_note || 'Private access')).trim();
+  const rawVc = p.video_count !== undefined ? parseInt(p.video_count, 10) : parseInt(existing?.video_count, 10);
+  const videoCount = Number.isFinite(rawVc) && rawVc >= 0 ? rawVc : 0;
+  const duration = String(p.duration != null ? p.duration : (existing?.duration || '')).trim().slice(0, 80);
+  const language = String(p.language != null ? p.language : (existing?.language || 'Bengali & English')).trim().slice(0, 80);
+  const instructor = String(p.instructor != null ? p.instructor : (existing?.instructor || 'Duburi')).trim().slice(0, 80);
+  const details = String(p.details != null ? p.details : (existing?.details || '')).trim();
+
+  const learnArr = Array.isArray(p.what_you_learn)
+    ? p.what_you_learn.map((x) => String(x || '').trim()).filter(Boolean)
+    : parseJsonSafe(existing?.what_you_learn, []);
+  const currArr = Array.isArray(p.curriculum)
+    ? p.curriculum.map((x) => String(x || '').trim()).filter(Boolean)
+    : parseJsonSafe(existing?.curriculum, []);
+  const previewYt = String(p.preview_youtube_url != null ? p.preview_youtube_url : (existing?.preview_youtube_url || '')).trim().slice(0, 300);
+
+  const deliveryNote = String(p.delivery_note != null ? p.delivery_note : (existing?.delivery_note || 'Private Telegram Channel')).trim();
   const accessType = (p.access_type || existing?.access_type) === 'premium' ? 'premium' : 'free';
   const priceStr = accessType === 'premium'
     ? String(p.price != null ? p.price : (existing?.price || '')).trim().slice(0, 64)
     : '';
   const accessUrl = String(p.access_url != null ? p.access_url : (existing?.access_url || '')).trim();
   const coverUrl = String(p.cover_url != null ? p.cover_url : (existing?.cover_url || 'assets/img/illus-course-cover.webp')).trim() || 'assets/img/illus-course-cover.webp';
+
+  const rawGr = String(p.gender_restriction != null ? p.gender_restriction : (existing?.gender_restriction || 'all')).trim().toLowerCase();
+  const genderRestriction = (rawGr === 'male' || rawGr === 'female') ? rawGr : 'all';
+  const accessLevel = (p.access_level || existing?.access_level) === 'private' ? 'private' : 'public';
+  const allowedList = Array.isArray(p.allowed_users)
+    ? Array.from(new Set(p.allowed_users.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)))
+    : parseJsonSafe(existing?.allowed_users, []);
+
   const isCompact = p.is_compact !== undefined ? (p.is_compact ? 1 : 0) : (existing?.is_compact ? 1 : 0);
   const status = (p.status || existing?.status) === 'draft' ? 'draft' : 'published';
   const sortOrder = Number.isFinite(Number(p.sort_order)) ? Number(p.sort_order) : (Number(existing?.sort_order) || 10);
@@ -3005,9 +3184,19 @@ async function handleUpsertCourse(request, env, existingId = null) {
   await env.DB.prepare(`
     INSERT INTO courses (
       id, slug, product_code, title, bn_subtitle, description, category,
-      badge_label, episodes_label, delivery_note, access_type, price,
-      access_url, cover_url, is_compact, status, sort_order, created_at, updated_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      badge_label, episodes_label, video_count, duration, language, instructor,
+      details, what_you_learn, curriculum, preview_youtube_url,
+      delivery_note, access_type, price, access_url, cover_url,
+      gender_restriction, access_level, allowed_users,
+      is_compact, status, sort_order, created_at, updated_at
+    ) VALUES (
+      ?, ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?, ?, ?,
+      ?, ?, ?, ?,
+      ?, ?, ?, ?, ?,
+      ?, ?, ?,
+      ?, ?, ?, ?, ?
+    )
     ON CONFLICT(id) DO UPDATE SET
       slug = excluded.slug,
       product_code = excluded.product_code,
@@ -3017,19 +3206,33 @@ async function handleUpsertCourse(request, env, existingId = null) {
       category = excluded.category,
       badge_label = excluded.badge_label,
       episodes_label = excluded.episodes_label,
+      video_count = excluded.video_count,
+      duration = excluded.duration,
+      language = excluded.language,
+      instructor = excluded.instructor,
+      details = excluded.details,
+      what_you_learn = excluded.what_you_learn,
+      curriculum = excluded.curriculum,
+      preview_youtube_url = excluded.preview_youtube_url,
       delivery_note = excluded.delivery_note,
       access_type = excluded.access_type,
       price = excluded.price,
       access_url = excluded.access_url,
       cover_url = excluded.cover_url,
+      gender_restriction = excluded.gender_restriction,
+      access_level = excluded.access_level,
+      allowed_users = excluded.allowed_users,
       is_compact = excluded.is_compact,
       status = excluded.status,
       sort_order = excluded.sort_order,
       updated_at = excluded.updated_at
   `).bind(
     id, slug, productCode, title, bnSubtitle, description, category,
-    badgeLabel, episodesLabel, deliveryNote, accessType, priceStr,
-    accessUrl, coverUrl, isCompact, status, sortOrder, createdAt, now
+    badgeLabel, episodesLabel, videoCount, duration, language, instructor,
+    details, JSON.stringify(learnArr), JSON.stringify(currArr), previewYt,
+    deliveryNote, accessType, priceStr, accessUrl, coverUrl,
+    genderRestriction, accessLevel, JSON.stringify(allowedList),
+    isCompact, status, sortOrder, createdAt, now
   ).run();
 
   const saved = await env.DB.prepare('SELECT * FROM courses WHERE id = ?').bind(id).first();
@@ -3074,7 +3277,7 @@ async function handlePremiumCatalog(request, env) {
       item_title: c.title || 'Course',
       price: c.price || '',
       slug: c.slug || '',
-      open_url: 'courses.html?open=' + encodeURIComponent(c.slug || c.id)
+      open_url: 'course.html?slug=' + encodeURIComponent(c.slug || c.id)
     });
   }
   for (const b of (bRes.results || [])) {
@@ -3144,7 +3347,7 @@ async function handleGetMyAccess(request, env) {
     const title = meta ? (isCourse ? meta.title : (meta.title_en || meta.title_bn)) : r.item_title;
     const slug = meta ? meta.slug : r.item_id;
     const openUrl = isCourse
-      ? ((meta && meta.access_url) ? meta.access_url : ('courses.html?open=' + encodeURIComponent(slug)))
+      ? ((meta && meta.access_url) ? meta.access_url : ('course.html?slug=' + encodeURIComponent(slug)))
       : ('book.html?slug=' + encodeURIComponent(slug));
     return {
       id: r.id,
@@ -3633,7 +3836,7 @@ async function handleApprovePayment(request, env, msgId) {
     const isCourse = it.item_type === 'course';
     const meta = isCourse ? cMap[it.item_id] : bMap[it.item_id];
     const openUrl = isCourse
-      ? ((meta && meta.access_url) ? meta.access_url : ('courses.html?open=' + encodeURIComponent((meta && meta.slug) || it.item_id)))
+      ? ((meta && meta.access_url) ? meta.access_url : ('course.html?slug=' + encodeURIComponent((meta && meta.slug) || it.item_id)))
       : ('book.html?slug=' + encodeURIComponent((meta && meta.slug) || it.item_id));
     return Object.assign({}, it, {
       item_title: (meta ? (isCourse ? meta.title : (meta.title_en || meta.title_bn)) : it.item_title) || it.item_title,

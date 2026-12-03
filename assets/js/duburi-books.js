@@ -212,12 +212,9 @@
     return Boolean(b && b.access_level === 'private');
   }
 
-  function canSeeBookPreview(b, sess) {
-    if (!b) return false;
-    if (!isPrivateBook(b)) return true;
-    if (!sess || !sess.email) return false;
-    if (String(sess.role || '').toLowerCase() === 'admin') return true;
-    return normalizeBookAllowedUsers(b.allowed_users).includes(String(sess.email).trim().toLowerCase());
+  function canSeeBookPreview() {
+    // Books are open & visible to everyone by default
+    return true;
   }
 
   function isPremiumBook(b) {
@@ -233,21 +230,13 @@
 
   function checkBookReadAccess(b, sess) {
     if (sess && String(sess.role || '').toLowerCase() === 'admin') {
-      return { allowed: true, reason: 'admin' };
+      return { allowed: true, preview: false, reason: 'admin' };
     }
     if (isPremiumBook(b)) {
-      if (hasUnlockedBook(b, sess)) return { allowed: true, reason: 'purchased' };
-      return { allowed: false, reason: 'premium_locked' };
+      if (hasUnlockedBook(b, sess)) return { allowed: true, preview: false, reason: 'purchased' };
+      return { allowed: true, preview: true, reason: 'premium_preview' };
     }
-    if (isPrivateBook(b)) {
-      if (!sess || !sess.email) return { allowed: false, reason: 'login_required' };
-      const allowed = normalizeBookAllowedUsers(b.allowed_users);
-      if (allowed.includes(String(sess.email).trim().toLowerCase())) {
-        return { allowed: true, reason: 'granted' };
-      }
-      return { allowed: false, reason: 'private_restricted' };
-    }
-    return { allowed: true, reason: 'free' };
+    return { allowed: true, preview: false, reason: 'free' };
   }
 
   const SAFE_BOOK_COLORS = new Set(['coral', 'ocean', 'emerald', 'gold', 'indigo', 'crimson', 'plum', 'slate']);
@@ -626,7 +615,7 @@
                 } catch (_) {}
               }
             }).catch(() => {});
-            return { source: cached.source || 'd1', book: cached.book, pages: Array.isArray(cached.pages) ? cached.pages : [] };
+            if (!cached.is_preview) return { source: cached.source || 'd1', book: cached.book, pages: Array.isArray(cached.pages) ? cached.pages : [], is_preview: false, total_pages: Number(cached.total_pages) || (Array.isArray(cached.pages) ? cached.pages.length : 0) };
           }
         }
       } catch (_) {}
@@ -642,7 +631,7 @@
         if (ct.includes('application/json')) {
           const data = await res.json();
           if (data && data.ok && data.book) {
-            const payload = { source: 'd1', book: data.book, pages: Array.isArray(data.pages) ? data.pages : [] };
+            const payload = { source: 'd1', book: data.book, pages: Array.isArray(data.pages) ? data.pages : [], is_preview: Boolean(data.is_preview), total_pages: Number(data.total_pages) || (Array.isArray(data.pages) ? data.pages.length : 0) };
             if (!allowDraft && cacheKey) {
               try { sessionStorage.setItem(BOOK_SESSION_CACHE_KEY + ':' + cacheKey, JSON.stringify(Object.assign({ ts: Date.now() }, payload))); } catch (_) {}
             }
@@ -1019,21 +1008,7 @@
     const bAuthor = b.author_en || b.author_bn || 'Duburi';
     const cp = resolveCoverPrint(b);
 
-    const coverOverlayHtml = cp.hasText
-      ? '<span class="book-3d__wash" aria-hidden="true"></span>' +
-        '<span class="book-3d__deboss" aria-hidden="true"></span>' +
-        '<div class="book-3d__print">' +
-          '<div class="book-3d__print-top">' +
-            '<span class="book-3d__imprint">DUBURI EDITIONS</span>' +
-            '<span class="book-3d__rule" aria-hidden="true"></span>' +
-          '</div>' +
-          '<div class="book-3d__print-bottom">' +
-            (cp.title ? '<h3 class="book-3d__title">' + escHtml(cp.title) + '</h3>' : '') +
-            (cp.subtitle ? '<p class="book-3d__title-bn">' + escHtml(cp.subtitle) + '</p>' : '') +
-            (cp.author ? '<div class="book-3d__author">' + escHtml(cp.author) + '</div>' : '') +
-          '</div>' +
-        '</div>'
-      : '';
+    const coverOverlayHtml = ''; // Clean artwork-only cover (title shown below the book)
 
     const backFaceInnerHtml = backCoverSrc
       ? '<img class="book-3d__img" src="' + escHtml(backCoverSrc) + '" loading="lazy" decoding="async" alt="' + escHtml(ariaTitle) + ' — Back Cover">' +
@@ -1057,7 +1032,7 @@
               '<div class="book-3d__back-board" aria-hidden="true"></div>' +
               '<div class="book-3d__headband" aria-hidden="true"></div>' +
               '<div class="book-3d__pages-edge" aria-hidden="true"></div>' +
-              '<div class="book-3d__cover' + (cp.hasText ? '' : ' book-3d__cover--clean') + '">' +
+              '<div class="book-3d__cover book-3d__cover--clean">' +
                 '<img class="book-3d__img" src="' + escHtml(coverSrc) + '" loading="lazy" decoding="async" alt="' + escHtml(ariaTitle) + '">' +
                 coverOverlayHtml +
                 '<span class="book-3d__spine" aria-hidden="true"></span>' +
@@ -1070,29 +1045,31 @@
             '</div>' +
           '</div>' +
         '</a>' +
-        (isPremiumBook(b)
-          ? '<div class="prem-badge-row prem-badge-row--book">' +
-              '<span class="prem-badge">Premium Book</span>' +
-              (b.price ? '<span class="prem-price">' + escHtml(b.price) + '</span>' : '') +
-            '</div>'
-          : '') +
+        '<div class="book-3d-caption">' +
+          '<a href="' + href + '" class="book-3d-caption__title">' + escHtml(ariaTitle) + '</a>' +
+          (b.title_bn && b.title_en ? '<span class="book-3d-caption__bn">' + escHtml(b.title_bn) + '</span>' : '') +
+          (isPremiumBook(b)
+            ? '<div class="prem-badge-row prem-badge-row--book">' +
+                '<span class="prem-badge">Premium Book</span>' +
+                (b.price ? '<span class="prem-price">' + escHtml(b.price) + '</span>' : '') +
+              '</div>'
+            : '<div class="prem-badge-row prem-badge-row--book"><span class="eco-tag eco-tag--free" style="font-size:0.72rem;padding:0.18rem 0.6rem;">Free</span></div>') +
+        '</div>' +
         '<div class="book-3d-actions">' +
-          ((isPremiumBook(b) && !hasUnlockedBook(b, getActiveBookSession()))
-            ? '<button type="button" class="btn btn--coral btn--sm book-get-access-btn" data-get-access="1" data-item-type="book" data-item-id="' + escHtml(b.id) + '" data-item-title="' + escHtml(ariaTitle) + '" data-item-price="' + escHtml(b.price || '') + '" data-item-code="' + escHtml(b.product_code || '') + '" data-open-url="' + escHtml(href) + '">Get Access &rarr;</button>'
-            : '<a href="' + href + '" class="book-neo-read-btn" aria-label="Read ' + escHtml(ariaTitle) + '">' +
-                '<span class="book-neo-read-btn__ic" aria-hidden="true">' + BOOK_ICON_SVG + '</span>' +
-                '<span class="book-neo-read-btn__label">' + (isPremiumBook(b) ? 'Read Now' : 'Read') + '</span>' +
-                '<span class="book-neo-read-btn__pill" aria-hidden="true">&rarr;</span>' +
-              '</a>') +
+          '<a href="' + href + '" class="book-neo-read-btn" aria-label="' + ((isPremiumBook(b) && !hasUnlockedBook(b, getActiveBookSession())) ? 'Preview ' : 'Read ') + escHtml(ariaTitle) + '">' +
+            '<span class="book-neo-read-btn__ic" aria-hidden="true">' + BOOK_ICON_SVG + '</span>' +
+            '<span class="book-neo-read-btn__label">' + ((isPremiumBook(b) && !hasUnlockedBook(b, getActiveBookSession())) ? 'Preview' : 'Read') + '</span>' +
+            '<span class="book-neo-read-btn__pill" aria-hidden="true">&rarr;</span>' +
+          '</a>' +
           '<button type="button" class="book-neo-flip-btn" data-flip-book-card aria-pressed="false" aria-label="Flip ' + escHtml(ariaTitle) + ' to view back cover" title="Flip to view back cover">' +
             '<span class="book-neo-flip-btn__ic" aria-hidden="true">' + FLIP_ICON_SVG + '</span>' +
             '<span class="book-neo-flip-btn__lbl">Flip</span>' +
           '</button>' +
         '</div>' +
         ((isPremiumBook(b) && !hasUnlockedBook(b, getActiveBookSession()))
-          ? '<span class="get-access-helper">Chat with us to ask questions or get payment details</span>'
+          ? '<button type="button" class="book-card-unlock-link" data-get-access="1" data-item-type="book" data-item-id="' + escHtml(b.id) + '" data-item-title="' + escHtml(ariaTitle) + '" data-item-price="' + escHtml(b.price || '') + '" data-item-code="' + escHtml(b.product_code || '') + '" data-open-url="' + escHtml(href) + '">Unlock Full Book &rarr;</button>'
           : '') +
-        '<span class="book-3d-pages-hint">' + (isPrivateBook(b) ? '&#128274; Private &middot; ' : '') + (b.category ? (escHtml(b.category) + ' &middot; ') : '') + totalLeaves + ' pages</span>' +
+        '<span class="book-3d-pages-hint">' + (b.category ? (escHtml(b.category) + ' &middot; ') : '') + totalLeaves + ' pages</span>' +
       '</div>'
     );
   }
@@ -1562,7 +1539,27 @@
       return;
     }
 
-    const interiorPages = loaded.pages && loaded.pages.length ? loaded.pages : DUMMY_BOOK.pages;
+    const isPreviewMode = Boolean(bookAccess.preview || loaded.is_preview);
+    const rawLoadedPages = loaded.pages && loaded.pages.length ? loaded.pages : DUMMY_BOOK.pages;
+    const fullBookTotalPages = Math.max(Number(loaded.total_pages) || 0, Number(book.page_count) || 0, rawLoadedPages.length);
+    const interiorPages = isPreviewMode ? rawLoadedPages.slice(0, Math.min(2, rawLoadedPages.length)) : rawLoadedPages;
+
+    if (isPreviewMode) {
+      let prevBanner = document.getElementById('book-preview-unlock-bar');
+      if (!prevBanner) {
+        prevBanner = document.createElement('div');
+        prevBanner.id = 'book-preview-unlock-bar';
+        prevBanner.className = 'book-preview-unlock-bar';
+        document.body.appendChild(prevBanner);
+      }
+      const bTitlePrev = book.title_en || book.title_bn || 'Duburi Book';
+      prevBanner.innerHTML =
+        '<span class="book-preview-unlock-bar__info">' +
+          '<strong>Preview</strong>' +
+          (book.price ? (' &middot; <span class="book-preview-unlock-bar__price">' + escHtml(book.price) + '</span>') : '') +
+        '</span>' +
+        '<button type="button" class="book-preview-unlock-bar__btn" data-get-access="1" data-item-type="book" data-item-id="' + escHtml(book.id) + '" data-item-title="' + escHtml(bTitlePrev) + '" data-item-price="' + escHtml(book.price || '') + '" data-item-code="' + escHtml(book.product_code || '') + '" data-open-url="book.html?slug=' + escHtml(encodeURIComponent(book.slug)) + '">Unlock Full Book &rarr;</button>';
+    }
     const bookTocChapters = (Array.isArray(book.chapters) ? book.chapters : [])
       .filter(c => c && String(c.title || '').trim())
       .map(function (c, i) {
@@ -1575,7 +1572,7 @@
     const hasChapters = bookTocChapters.length > 0;
     const pageOffset = hasChapters ? 1 : 0;
     const totalNumberedPages = interiorPages.length + pageOffset;
-    const totalPhysicalPages = totalNumberedPages + 2;
+    const totalPhysicalPages = totalNumberedPages + 2 + (isPreviewMode ? 1 : 0);
     const hasBangla = Boolean(book.title_bn || interiorPages.some(p => p.content_bn && p.content_bn.trim()));
 
     const lastPageKey = 'duburi_book_lastpage_' + book.slug;
@@ -1650,7 +1647,16 @@
         audio_url: pg.audio_url || ''
       });
     });
-    allPages.push({ type: 'cover-back', physIdx: totalNumberedPages + 1 });
+    if (isPreviewMode) {
+      allPages.push({
+        type: 'preview-lock',
+        physIdx: totalNumberedPages + 1,
+        pageNumber: totalNumberedPages + 1
+      });
+      allPages.push({ type: 'cover-back', physIdx: totalNumberedPages + 2 });
+    } else {
+      allPages.push({ type: 'cover-back', physIdx: totalNumberedPages + 1 });
+    }
 
     // Desktop Physical 2-Sided Leaves:
     // Leaf 0: front=FrontCover, back=Page 1
@@ -1725,8 +1731,7 @@
       const sideClass = sideCls ? (' ' + sideCls) : '';
 
       if (pageObj.type === 'cover-front') {
-        const cp = resolveCoverPrint(book);
-        if (!cp.hasText) {
+        if (true) {
           // Clean Image-Only Book Cover (Zero Writing / Zero Imprint / Zero Dark Wash!)
           return (
             '<div class="book-page book-page--cover book-page--cover-clean' + sideClass + '">' +
@@ -1820,6 +1825,22 @@
               '<div class="book-page__footer">' +
                 '<span>' + escHtml(numLabel) + '</span>' +
               '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      if (pageObj.type === 'preview-lock') {
+        const bTitleL = book.title_en || book.title_bn || 'Duburi Book';
+        return (
+          '<div class="book-page book-page--interior book-page--unlock' + sideClass + '">' +
+            '<div class="book-page__inner book-unlock-page">' +
+              '<span class="prem-badge">Preview Complete</span>' +
+              '<h2 class="book-unlock-page__title">' + escHtml(bTitleL) + '</h2>' +
+              (book.price ? '<div class="book-unlock-page__price">' + escHtml(book.price) + '</div>' : '') +
+              '<p class="book-unlock-page__desc">You have reached the end of the free preview (' + interiorPages.length + ' of ' + fullBookTotalPages + ' pages). Unlock the full volume to read every page, jump chapters, and listen to audio.</p>' +
+              '<button type="button" class="btn btn--coral book-unlock-page__cta" data-get-access="1" data-item-type="book" data-item-id="' + escHtml(book.id) + '" data-item-title="' + escHtml(bTitleL) + '" data-item-price="' + escHtml(book.price || '') + '" data-item-code="' + escHtml(book.product_code || '') + '" data-open-url="book.html?slug=' + escHtml(encodeURIComponent(book.slug)) + '">Unlock Full Book &rarr;</button>' +
+              '<span class="get-access-helper" style="margin-top:0.35rem;">Chat with us to ask questions or get payment details</span>' +
             '</div>' +
           '</div>'
         );
@@ -2003,6 +2024,8 @@
         const pg = allPages[dispPos];
         if (pg && pg.type === 'toc') {
           statusLabel = activeLang === 'bn' ? 'সূচিপত্র' : 'Contents';
+        } else if (pg && pg.type === 'preview-lock') {
+          statusLabel = 'Unlock Full Book';
         } else {
           const pNum = pg && pg.pageNumber ? pg.pageNumber : dispPos;
           statusLabel = activeLang === 'bn'
@@ -5085,8 +5108,8 @@
             featured: document.getElementById('bk-featured-toggle') ? Boolean(document.getElementById('bk-featured-toggle').checked) : true,
             access_type: document.getElementById('bk-access-type')?.value === 'premium' ? 'premium' : 'free',
             price: document.getElementById('bk-access-type')?.value === 'premium' ? (document.getElementById('bk-price')?.value || '').trim() : '',
-            access_level: bkAccessLevel,
-            allowed_users: bkAccessLevel === 'private' ? bkAllowedUsers.slice() : [],
+            access_level: 'members',
+            allowed_users: [],
             status: document.getElementById('bk-status').value,
             pages: finalPages.map(function (p, i) {
               return {

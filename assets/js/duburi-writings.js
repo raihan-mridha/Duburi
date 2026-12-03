@@ -1577,6 +1577,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           id: sess.id || '',
           email: sess.email,
           name: sess.name || '',
+          gender: sess.gender || '',
           role: sess.role || 'user'
         })
       });
@@ -2289,6 +2290,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       id: user.id,
       email: user.email.toLowerCase(),
       name: user.name,
+      gender: user.gender || '',
       bio: user.bio || '',
       role: user.role,
       created_at: user.created_at,
@@ -2299,7 +2301,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     return sess;
   }
 
-  async function signUp(nameInput, emailInput, passwordInput) {
+  async function signUp(nameInput, emailInput, passwordInput, genderInput) {
+    const rawG = String(genderInput || '').trim().toLowerCase();
+    const gender = (rawG === 'male' || rawG === 'female') ? rawG : '';
     const name = String(nameInput || '').trim();
     const email = String(emailInput || '').trim().toLowerCase();
     const pass = String(passwordInput || '');
@@ -2323,7 +2327,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         body: JSON.stringify({
           email: email,
           password: pass,
-          data: { name: name }
+          data: { name: name, gender: gender }
         })
       });
       const data = await res.json().catch(() => ({}));
@@ -2338,6 +2342,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         id: data.user.id,
         email: email,
         name: name,
+        gender: gender,
         bio: '',
         role: 'user',
         token: data.access_token,
@@ -2356,6 +2361,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       id: 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
       email: email,
       name: name,
+      gender: gender,
       bio: '',
       role: 'user',
       badges: ['b-student'],
@@ -2371,6 +2377,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       id: newUser.id,
       email: newUser.email,
       name: newUser.name,
+      gender: gender,
       bio: '',
       role: 'user',
       created_at: newUser.created_at,
@@ -2381,7 +2388,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     return sess;
   }
 
-  async function updateOwnProfile(newName, newBio) {
+  async function updateOwnProfile(newName, newBio, newGender) {
+    const rawG = String(newGender || '').trim().toLowerCase();
+    const gender = (rawG === 'male' || rawG === 'female') ? rawG : '';
     const sess = getSession();
     if (!sess) throw new Error('Please sign in first.');
     const name = String(newName || '').trim();
@@ -2409,6 +2418,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     if (!u) throw new Error('Account not found.');
     u.name = name;
     u.bio = bio;
+    u.gender = gender;
     writeLocalUsers(users);
 
     // Sync updated display name to local comments by this user
@@ -5352,7 +5362,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           const res = await signUp(
             document.getElementById('auth-up-name').value,
             document.getElementById('auth-up-email').value,
-            pw
+            pw,
+            document.getElementById('auth-up-gender')?.value || ''
           );
           if (res && res.pendingConfirmation) {
             showToast('Account created! Please check your email to confirm, then sign in.');
@@ -5763,7 +5774,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           try {
             const updated = await updateOwnProfile(
               document.getElementById('mp-name').value,
-              document.getElementById('mp-bio').value
+              document.getElementById('mp-bio').value,
+              document.getElementById('mp-gender')?.value || ''
             );
             const hName = document.getElementById('member-hero-name');
             const hAv = document.getElementById('member-hero-avatar');
@@ -5859,6 +5871,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (mpName) mpName.value = sess.name || '';
       if (mpEmail) mpEmail.value = sess.email || '';
       if (mpBio) mpBio.value = sess.bio || '';
+      const mpGen = document.getElementById('mp-gender');
+      if (mpGen) mpGen.value = sess.gender || '';
 
       const studioShortcut = document.getElementById('member-studio-shortcut');
       const studioHeroBtn = document.getElementById('member-hero-studio-btn');

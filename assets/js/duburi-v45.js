@@ -953,10 +953,10 @@ function syncHeaderAccountNav(){
           menu.setAttribute('role', 'menu');
           wrap.appendChild(menu);
 
-          el.addEventListener('click', function(ev){
-            ev.preventDefault();
-            ev.stopPropagation();
-            wrap.classList.toggle('is-open');
+          // Clicking directly on the profile button navigates straight to Dashboard / Admin;
+          // hovering smoothly opens the dropdown menu so items can be clicked directly!
+          el.addEventListener('click', function(){
+            wrap.classList.remove('is-open');
           });
           document.addEventListener('click', function(ev){
             if (!wrap.contains(ev.target)) wrap.classList.remove('is-open');

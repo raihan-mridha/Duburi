@@ -67,6 +67,7 @@
           id: sess.id || ('u-' + sess.email),
           email: sess.email,
           name: sess.name || sess.email.split('@')[0],
+          gender: sess.gender || '',
           role: sess.role || 'user'
         })
       });
@@ -358,53 +359,59 @@
     });
   });
 
+  function extractYouTubeId(rawUrl) {
+    const s = String(rawUrl || '').trim();
+    if (!s) return '';
+    const iframeMatch = s.match(/src=["']([^"']+)["']/i);
+    const target = iframeMatch ? iframeMatch[1] : s;
+    const m = target.match(/(?:youtube\.com\/watch\?.*?\bv=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/i);
+    return (m && m[1]) ? m[1] : '';
+  }
+
   function renderCourseCardHtml(c, isCompact) {
     const isPrem = c.access_type === 'premium';
     const isUnlocked = !isPrem || window.duburiHasAccess('course', c.id);
     const isUpcoming = String(c.category || '').includes('upcoming');
-    const openTarget = c.access_url || ('courses.html?open=' + encodeURIComponent(c.slug));
+    const detailHref = 'course.html?slug=' + encodeURIComponent(c.slug || c.id);
 
-    const premTopHtml = isPrem
-      ? '<div class="prem-badge-row">' +
-          '<span class="prem-badge">Premium Course</span>' +
-          (c.price ? '<span class="prem-price">' + escHtml(c.price) + '</span>' : '') +
-        '</div>'
-      : '';
+    const genderBadge = c.gender_restriction === 'female'
+      ? '<span class="eco-tag eco-tag--info">Sisters Only</span>'
+      : (c.gender_restriction === 'male' ? '<span class="eco-tag eco-tag--info">Brothers Only</span>' : '');
 
-    let actionHtml = '';
-    if (isPrem && !isUnlocked) {
-      actionHtml =
-        '<div class="get-access-wrap">' +
-          '<button type="button" class="btn btn--coral btn--sm" data-get-access="1" data-item-type="course" data-item-id="' + escHtml(c.id) + '" data-item-title="' + escHtml(c.title) + '" data-item-price="' + escHtml(c.price || '') + '" data-item-code="' + escHtml(c.product_code || '') + '" data-open-url="' + escHtml(openTarget) + '">Get Access &rarr;</button>' +
-          '<span class="get-access-helper">Chat with us to ask questions or get payment details</span>' +
-        '</div>';
-    } else if (isPrem && isUnlocked) {
-      actionHtml = c.access_url
-        ? '<a href="' + escHtml(c.access_url) + '" target="_blank" rel="noopener" class="btn btn--coral btn--sm">Open Course &rarr;</a>'
-        : '<button type="button" class="btn btn--coral btn--sm" data-open-unlocked-course="' + escHtml(c.id) + '">Open Course &rarr;</button>';
-    } else {
-      actionHtml = c.access_url
-        ? '<a href="' + escHtml(c.access_url) + '" target="_blank" rel="noopener" class="' + (isCompact ? 'course-card__action' : 'btn btn--coral btn--sm') + '">Open Course &rarr;</a>'
-        : '<a href="contact.html?program=' + encodeURIComponent(c.title) + '" class="' + (isCompact ? 'course-card__action' : 'btn btn--coral btn--sm') + '">' + (isUpcoming ? 'Join Waitlist &rarr;' : 'Enroll Free &rarr;') + '</a>';
-    }
+    const premTopHtml =
+      '<div class="prem-badge-row">' +
+        (isPrem
+          ? '<span class="prem-badge">Premium Course</span>' +
+            (c.price ? '<span class="prem-price">' + escHtml(c.price) + '</span>' : '')
+          : '<span class="eco-tag eco-tag--free">Free Course</span>') +
+        (isPrem && isUnlocked ? '<span class="eco-tag eco-tag--live">Unlocked</span>' : '') +
+        genderBadge +
+      '</div>';
+
+    const metaStrong = c.video_count > 0
+      ? (c.video_count + (c.video_count === 1 ? ' Video' : ' Videos'))
+      : escHtml(c.episodes_label || 'Video Series');
+    const metaSub = c.duration ? escHtml(c.duration) : escHtml(c.delivery_note || 'Private Telegram');
+
+    const actionHtml = '<a href="' + detailHref + '" class="btn btn--coral btn--sm">View Course Details &rarr;</a>';
 
     if (isCompact) {
       return (
         '<article class="course-card course-card--compact course-item" data-category="' + escHtml(c.category || 'ready masterclass') + '">' +
-          '<div class="course-card__media">' +
+          '<a href="' + detailHref + '" class="course-card__media" aria-label="View ' + escHtml(c.title) + '">' +
             '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(c.title) + '">' +
             '<div class="course-card__overlay">' +
               '<span class="course-pill course-pill--cat">' + escHtml(c.badge_label || 'Masterclass') + '</span>' +
-              '<span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>' + (isPrem ? 'Premium' : 'Free') + '</span>' +
+              '<span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>' + (isPrem ? (c.price || 'Premium') : 'Free') + '</span>' +
             '</div>' +
-          '</div>' +
+          '</a>' +
           '<div class="course-card__body">' +
             premTopHtml +
-            '<h3 class="course-card__title">' + escHtml(c.title) + '</h3>' +
+            '<h3 class="course-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
             (c.bn_subtitle ? '<p class="course-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
             '<p class="course-card__desc">' + escHtml(c.description || '') + '</p>' +
             '<div class="course-card__footer">' +
-              '<div class="course-card__meta"><strong>' + escHtml(c.episodes_label || 'Single Session') + '</strong><span>' + escHtml(c.delivery_note || 'Private access') + '</span></div>' +
+              '<div class="course-card__meta"><strong>' + metaStrong + '</strong><span>' + metaSub + '</span></div>' +
               actionHtml +
             '</div>' +
           '</div>' +
@@ -414,25 +421,207 @@
 
     return (
       '<article class="course-card' + (isUpcoming ? ' course-card--upcoming' : '') + ' course-item" data-category="' + escHtml(c.category || 'ready') + '">' +
-        '<div class="course-card__media">' +
+        '<a href="' + detailHref + '" class="course-card__media" aria-label="View ' + escHtml(c.title) + '">' +
           '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(c.title) + '">' +
           '<div class="course-card__overlay">' +
             '<span class="course-pill course-pill--cat">' + escHtml(c.badge_label || 'Course Series') + '</span>' +
             '<span class="course-pill ' + (isUpcoming ? 'course-pill--soon' : 'course-pill--live') + '">' + (isUpcoming ? 'Coming Soon' : '<span class="course-pill__dot" aria-hidden="true"></span>Ready Now') + '</span>' +
           '</div>' +
-        '</div>' +
+        '</a>' +
         '<div class="course-card__body">' +
           premTopHtml +
-          '<h3 class="course-card__title">' + escHtml(c.title) + '</h3>' +
+          '<h3 class="course-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
           (c.bn_subtitle ? '<p class="course-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
           '<p class="course-card__desc">' + escHtml(c.description || '') + '</p>' +
           '<div class="course-card__footer">' +
-            '<div class="course-card__meta"><strong>' + escHtml(c.episodes_label || 'Video Series') + '</strong><span>' + escHtml(c.delivery_note || 'Immediate access') + '</span></div>' +
+            '<div class="course-card__meta"><strong>' + metaStrong + '</strong><span>' + metaSub + '</span></div>' +
             actionHtml +
           '</div>' +
         '</div>' +
       '</article>'
     );
+  }
+
+  async function initCourseDetailPage() {
+    const root = document.getElementById('course-detail-root');
+    if (!root) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const slug = (params.get('slug') || params.get('id') || '').trim();
+    if (!slug) {
+      root.innerHTML = '<div class="container" style="padding:4rem 0;text-align:center;"><h1>Course not specified</h1><p><a href="courses.html" class="btn btn--coral">Browse All Courses &rarr;</a></p></div>';
+      return;
+    }
+
+    await window.duburiEnsureAccessLoaded();
+    try {
+      const res = await fetch('/api/courses/' + encodeURIComponent(slug), {
+        credentials: 'include',
+        headers: authHeaders()
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      const data = ct.includes('application/json') ? await res.json() : null;
+
+      if (res.status === 403 && data && data.restricted) {
+        const retUrl = encodeURIComponent('course.html?slug=' + encodeURIComponent(slug));
+        const isLoginNeeded = data.reason === 'login_required_gender';
+        root.innerHTML =
+          '<div class="container" style="padding:clamp(3.5rem,7vw,5.5rem) 0;max-width:680px;text-align:center;">' +
+            '<div class="studio-surface-card" style="padding:clamp(2rem,4vw,3rem);">' +
+              '<span class="prem-badge" style="margin-bottom:0.85rem;">Restricted Course</span>' +
+              '<h1 class="h2" style="margin-bottom:0.85rem;">' + (isLoginNeeded ? 'Sign In Required' : 'Audience Restricted') + '</h1>' +
+              '<p class="lead" style="margin:0 auto 1.5rem;">' + escHtml(data.error || 'This course is not available for your account.') + '</p>' +
+              '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.75rem;">' +
+                (isLoginNeeded
+                  ? '<a href="account.html?redirect=' + retUrl + '" class="btn btn--coral">Sign In &rarr;</a>'
+                  : '<a href="courses.html" class="btn btn--coral">&larr; Browse Courses</a>') +
+                '<a href="account.html?tab=profile" class="studio-ghost-btn">Update Profile</a>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      if (!res.ok || !data || !data.ok || !data.course) {
+        root.innerHTML = '<div class="container" style="padding:4rem 0;text-align:center;"><h1>Course not found</h1><p style="margin-top:1rem;"><a href="courses.html" class="btn btn--coral">&larr; Return to Courses</a></p></div>';
+        return;
+      }
+
+      const c = data.course;
+      const isPrem = c.access_type === 'premium';
+      const isUnlocked = Boolean(data.unlocked) || !isPrem || window.duburiHasAccess('course', c.id);
+      const ytId = extractYouTubeId(c.preview_youtube_url);
+      const learnItems = Array.isArray(c.what_you_learn) ? c.what_you_learn : [];
+      const currItems = Array.isArray(c.curriculum) ? c.curriculum : [];
+      const totalVids = c.video_count > 0 ? c.video_count : currItems.length;
+      const vidLabel = totalVids > 0 ? (totalVids + (totalVids === 1 ? ' Video Lesson' : ' Video Lessons')) : (c.episodes_label || 'Video Series');
+      const audienceLabel = c.gender_restriction === 'female'
+        ? 'Sisters Only (Female)'
+        : (c.gender_restriction === 'male' ? 'Brothers Only (Male)' : 'Open to All (Male & Female)');
+
+      document.title = c.title + ' — Duburi Courses';
+
+      let ctaBlockHtml = '';
+      if (isPrem && !isUnlocked) {
+        ctaBlockHtml =
+          '<button type="button" class="btn btn--coral cd-cta-btn" data-get-access="1" data-item-type="course" data-item-id="' + escHtml(c.id) + '" data-item-title="' + escHtml(c.title) + '" data-item-price="' + escHtml(c.price || '') + '" data-item-code="' + escHtml(c.product_code || '') + '" data-open-url="course.html?slug=' + escHtml(encodeURIComponent(c.slug)) + '">Get Access &rarr;</button>' +
+          '<p class="cd-cta-helper">Chat with us to ask questions or get payment details. Full video access is provided via our private Telegram channel after enrollment.</p>';
+      } else if (c.access_url) {
+        ctaBlockHtml =
+          '<a href="' + escHtml(c.access_url) + '" target="_blank" rel="noopener" class="btn btn--coral cd-cta-btn">Open Telegram Course Channel &#8599;</a>' +
+          '<p class="cd-cta-helper">' + (isPrem ? '&#10003; You have full unlocked access to this course.' : 'Free course — click above to start watching.') + '</p>';
+      } else {
+        ctaBlockHtml =
+          '<a href="account.html?tab=messages" class="btn btn--coral cd-cta-btn">' + (isPrem ? 'Unlocked — Request Telegram Link &rarr;' : 'Enroll Free via Messages &rarr;') + '</a>' +
+          '<p class="cd-cta-helper">Videos are delivered privately via our Telegram channel.</p>';
+      }
+
+      const ytPreviewHtml = ytId
+        ? '<div class="cd-video-card">' +
+            '<div class="cd-video-card__head">' +
+              '<span class="cd-video-badge">&#9654; Free Course Preview</span>' +
+              '<span class="cd-video-note">Open for everyone to watch</span>' +
+            '</div>' +
+            '<div class="cd-yt-frame">' +
+              '<iframe src="https://www.youtube-nocookie.com/embed/' + escHtml(ytId) + '?rel=0" title="' + escHtml(c.title) + ' — Course Preview" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>' +
+            '</div>' +
+          '</div>'
+        : '<div class="cd-cover-card">' +
+            '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" alt="' + escHtml(c.title) + '">' +
+          '</div>';
+
+      const detailsParas = String(c.details || c.description || '')
+        .split(/\n{2,}/)
+        .map(p => p.trim())
+        .filter(Boolean)
+        .map(p => '<p>' + escHtml(p).replace(/\n/g, '<br>') + '</p>')
+        .join('');
+
+      root.innerHTML =
+        '<section class="section--ocean cd-hero">' +
+          '<div class="container cd-hero__grid">' +
+            '<div class="cd-hero__copy">' +
+              '<a href="courses.html" class="cd-back-link">&larr; All Courses</a>' +
+              '<div class="cd-hero__badges">' +
+                '<span class="cd-hero__pill">' + escHtml(c.badge_label || 'Course') + '</span>' +
+                (c.product_code ? '<span class="cd-hero__code">' + escHtml(c.product_code) + '</span>' : '') +
+                (c.gender_restriction !== 'all' ? '<span class="cd-hero__pill cd-hero__pill--aud">' + escHtml(audienceLabel) + '</span>' : '') +
+              '</div>' +
+              '<h1 class="h1 cd-hero__title">' + escHtml(c.title) + '</h1>' +
+              (c.bn_subtitle ? '<p class="cd-hero__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
+              (c.description ? '<p class="lead cd-hero__lead">' + escHtml(c.description) + '</p>' : '') +
+              '<div class="cd-meta-strip">' +
+                '<div><span>Instructor</span><strong>' + escHtml(c.instructor || 'Duburi') + '</strong></div>' +
+                '<div><span>Videos</span><strong>' + escHtml(vidLabel) + '</strong></div>' +
+                (c.duration ? '<div><span>Length</span><strong>' + escHtml(c.duration) + '</strong></div>' : '') +
+                '<div><span>Language</span><strong>' + escHtml(c.language || 'Bengali & English') + '</strong></div>' +
+                '<div><span>Delivery</span><strong>' + escHtml(c.delivery_note || 'Private Telegram Channel') + '</strong></div>' +
+              '</div>' +
+            '</div>' +
+
+            '<aside class="cd-enroll-card">' +
+              ytPreviewHtml +
+              '<div class="cd-enroll-card__body">' +
+                '<div class="cd-enroll-card__price-row">' +
+                  (isPrem
+                    ? '<span class="cd-price-main">' + escHtml(c.price || 'Premium') + '</span><span class="prem-badge">Premium Course</span>'
+                    : '<span class="cd-price-main">Free</span><span class="eco-tag eco-tag--free">Open Access</span>') +
+                '</div>' +
+                ctaBlockHtml +
+                '<ul class="cd-includes-list">' +
+                  '<li><strong>' + escHtml(vidLabel) + '</strong> (delivered via private Telegram channel)</li>' +
+                  (c.duration ? '<li>Total course length: <strong>' + escHtml(c.duration) + '</strong></li>' : '') +
+                  '<li>Audience: <strong>' + escHtml(audienceLabel) + '</strong></li>' +
+                  '<li>Direct Q&amp;A and support via Duburi Messages</li>' +
+                '</ul>' +
+              '</div>' +
+            '</aside>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="section section--pearl cd-body-section">' +
+          '<div class="container cd-body-grid">' +
+            '<div class="cd-body-main">' +
+              (learnItems.length
+                ? '<div class="cd-box">' +
+                    '<h2 class="cd-box__title">What you&rsquo;ll learn</h2>' +
+                    '<ul class="cd-learn-grid">' +
+                      learnItems.map(item => '<li><span class="cd-check" aria-hidden="true">&#10003;</span><span>' + escHtml(item) + '</span></li>').join('') +
+                    '</ul>' +
+                  '</div>'
+                : '') +
+
+              '<div class="cd-box">' +
+                '<h2 class="cd-box__title">About this course</h2>' +
+                '<div class="cd-prose">' + (detailsParas || '<p>' + escHtml(c.description || '') + '</p>') + '</div>' +
+              '</div>' +
+
+              '<div class="cd-box">' +
+                '<div class="cd-box__head">' +
+                  '<h2 class="cd-box__title" style="margin:0;">Course Curriculum</h2>' +
+                  '<span class="studio-subpanel__pill">' + escHtml(vidLabel) + (c.duration ? (' &middot; ' + escHtml(c.duration)) : '') + '</span>' +
+                '</div>' +
+                '<p class="cd-curr-note">Full lesson videos are shared privately via our dedicated Telegram channel once your access is granted.</p>' +
+                (currItems.length
+                  ? '<ol class="cd-curriculum-list">' +
+                      currItems.map(function (ep, idx) {
+                        return (
+                          '<li class="cd-curriculum-item">' +
+                            '<span class="cd-curriculum-num">' + (idx + 1) + '</span>' +
+                            '<span class="cd-curriculum-title">' + escHtml(ep) + '</span>' +
+                            '<span class="cd-curriculum-tag">' + (isUnlocked ? 'Telegram Video' : '&#128274; Telegram Video') + '</span>' +
+                          '</li>'
+                        );
+                      }).join('') +
+                    '</ol>'
+                  : '<p style="color:#546F7D;margin:0;">Includes <strong>' + escHtml(vidLabel) + '</strong> delivered sequentially inside the private Telegram channel.</p>') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</section>';
+    } catch (_) {
+      root.innerHTML = '<div class="container" style="padding:4rem 0;text-align:center;"><h1>Could not load course</h1><p><a href="courses.html" class="btn btn--coral">&larr; Return to Courses</a></p></div>';
+    }
   }
 
   function showCourseAccessModal(course) {
@@ -482,7 +671,8 @@
     if (!mainGrid && !compactGrid) return;
 
     try {
-      const res = await fetch('/api/courses', { headers: { 'Accept': 'application/json' } });
+      await window.duburiEnsureAccessLoaded();
+      const res = await fetch('/api/courses', { credentials: 'include', headers: authHeaders() });
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
       if (!res.ok || !ct.includes('application/json')) return;
       const data = await res.json();
@@ -929,6 +1119,20 @@
       if (sel && fld) fld.hidden = sel.value !== 'premium';
     }
 
+    function syncCourseAudienceUI() {
+      const gSel = document.getElementById('crs-gender');
+      const lSel = document.getElementById('crs-access-level');
+      const privWrap = document.getElementById('crs-private-users-wrap');
+      const badge = document.getElementById('crs-access-badge');
+      const isPriv = lSel && lSel.value === 'private';
+      if (privWrap) privWrap.hidden = !isPriv;
+      if (badge) {
+        const gVal = gSel ? gSel.value : 'all';
+        const gTxt = gVal === 'male' ? 'Brothers Only' : (gVal === 'female' ? 'Sisters Only' : 'Everyone');
+        badge.textContent = isPriv ? ('Private · ' + gTxt) : gTxt;
+      }
+    }
+
     function openCourseEditor(c) {
       if (crsListWrap) crsListWrap.hidden = true;
       if (crsEdWrap) crsEdWrap.hidden = false;
@@ -946,10 +1150,22 @@
       document.getElementById('crs-status').value = (c && c.status === 'draft') ? 'draft' : 'published';
       document.getElementById('crs-badge').value = c ? (c.badge_label || 'Course Series') : 'Course Series';
       document.getElementById('crs-episodes').value = c ? (c.episodes_label || '6 Episodes') : '6 Episodes';
-      document.getElementById('crs-delivery').value = c ? (c.delivery_note || 'Private Access') : 'Private Access';
+      document.getElementById('crs-video-count').value = c ? (c.video_count || 0) : 6;
+      document.getElementById('crs-duration').value = c ? (c.duration || '') : '';
+      document.getElementById('crs-instructor').value = c ? (c.instructor || 'Duburi') : 'Duburi';
+      document.getElementById('crs-language').value = c ? (c.language || 'Bengali & English') : 'Bengali & English';
+      document.getElementById('crs-delivery').value = c ? (c.delivery_note || 'Private Telegram Channel') : 'Private Telegram Channel';
       document.getElementById('crs-access-url').value = c ? (c.access_url || '') : '';
+      document.getElementById('crs-youtube-url').value = c ? (c.preview_youtube_url || '') : '';
       document.getElementById('crs-desc').value = c ? (c.description || '') : '';
+      document.getElementById('crs-details').value = c ? (c.details || '') : '';
+      document.getElementById('crs-learn').value = (c && Array.isArray(c.what_you_learn)) ? c.what_you_learn.join('\n') : '';
+      document.getElementById('crs-curriculum').value = (c && Array.isArray(c.curriculum)) ? c.curriculum.join('\n') : '';
+      document.getElementById('crs-gender').value = c ? (c.gender_restriction || 'all') : 'all';
+      document.getElementById('crs-access-level').value = c ? (c.access_level || 'public') : 'public';
+      document.getElementById('crs-allowed-emails').value = (c && Array.isArray(c.allowed_users)) ? c.allowed_users.join(', ') : '';
       syncCoursePriceField();
+      syncCourseAudienceUI();
     }
 
     function showCoursesList() {
@@ -998,6 +1214,8 @@
     document.getElementById('admin-new-course-btn')?.addEventListener('click', function () { openCourseEditor(null); });
     document.getElementById('crs-cancel-btn')?.addEventListener('click', showCoursesList);
     document.getElementById('crs-access-type')?.addEventListener('change', syncCoursePriceField);
+    document.getElementById('crs-gender')?.addEventListener('change', syncCourseAudienceUI);
+    document.getElementById('crs-access-level')?.addEventListener('change', syncCourseAudienceUI);
 
     if (crsListEl) {
       crsListEl.addEventListener('click', async function (e) {
@@ -1046,9 +1264,20 @@
           status: document.getElementById('crs-status').value,
           badge_label: document.getElementById('crs-badge').value.trim(),
           episodes_label: document.getElementById('crs-episodes').value.trim(),
+          video_count: parseInt(document.getElementById('crs-video-count').value, 10) || 0,
+          duration: document.getElementById('crs-duration').value.trim(),
+          instructor: document.getElementById('crs-instructor').value.trim() || 'Duburi',
+          language: document.getElementById('crs-language').value.trim() || 'Bengali & English',
           delivery_note: document.getElementById('crs-delivery').value.trim(),
           access_url: document.getElementById('crs-access-url').value.trim(),
-          description: document.getElementById('crs-desc').value.trim()
+          preview_youtube_url: document.getElementById('crs-youtube-url').value.trim(),
+          description: document.getElementById('crs-desc').value.trim(),
+          details: document.getElementById('crs-details').value.trim(),
+          what_you_learn: document.getElementById('crs-learn').value.split(/\n+/).map(s => s.trim()).filter(Boolean),
+          curriculum: document.getElementById('crs-curriculum').value.split(/\n+/).map(s => s.trim()).filter(Boolean),
+          gender_restriction: document.getElementById('crs-gender').value || 'all',
+          access_level: document.getElementById('crs-access-level').value === 'private' ? 'private' : 'public',
+          allowed_users: document.getElementById('crs-allowed-emails').value.split(/[\n,;]+/).map(s => s.trim().toLowerCase()).filter(Boolean)
         };
         try {
           await ensureWorkerSession();
@@ -1457,6 +1686,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     window.duburiEnsureAccessLoaded();
     initCoursesPage();
+    initCourseDetailPage();
     initUserDashboardCommerce();
     initAdminCommerce();
   });

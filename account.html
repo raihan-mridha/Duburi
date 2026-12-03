@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=94">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=95">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -124,6 +124,15 @@
             <div class="field">
               <label for="auth-up-email">Email Address</label>
               <input id="auth-up-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+            </div>
+
+            <div class="field">
+              <label for="auth-up-gender">Gender</label>
+              <select id="auth-up-gender" name="gender" required>
+                <option value="">Select your gender</option>
+                <option value="male">Male (Brother)</option>
+                <option value="female">Female (Sister)</option>
+              </select>
             </div>
 
             <div class="field">
@@ -550,9 +559,19 @@
                           <input id="mp-email" type="email" readonly>
                         </div>
                       </div>
-                      <div class="field">
-                        <label for="mp-bio">Short Bio or Reflection Note (Optional)</label>
-                        <input id="mp-bio" type="text" maxlength="160" placeholder="Write a short bio about yourself">
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="mp-gender">Gender</label>
+                          <select id="mp-gender">
+                            <option value="">Not specified</option>
+                            <option value="male">Male (Brother)</option>
+                            <option value="female">Female (Sister)</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label for="mp-bio">Short Bio or Reflection Note (Optional)</label>
+                          <input id="mp-bio" type="text" maxlength="160" placeholder="Write a short bio about yourself">
+                        </div>
                       </div>
                       <div class="studio-form-footer">
                         <button type="submit" class="btn btn--coral">Save Profile &rarr;</button>
@@ -634,8 +653,8 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=94" defer></script>
-  <script src="assets/js/duburi-writings.js?v=94" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=94" defer></script>
+  <script src="assets/js/duburi-v45.js?v=95" defer></script>
+  <script src="assets/js/duburi-writings.js?v=95" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=95" defer></script>
 </body>
 </html>

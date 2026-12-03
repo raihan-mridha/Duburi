@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=94">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=94">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=95">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=95">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -977,21 +977,7 @@
                             </div>
                             <input id="bk-cover-url" type="text" placeholder="Or paste .avif / .webp URL (e.g., /media/covers/...)" style="margin-top:0.35rem;">
 
-                            <div class="bk-cover-text-box">
-                              <div class="bk-cover-text-box__head">
-                                <span>Text Printed on Book Cover <em>(Leave all empty for a clean image-only cover)</em></span>
-                                <div class="bk-cover-text-box__btns">
-                                  <button type="button" id="bk-cover-fill-btn" class="editor-fmt-btn">Fill from Book Title</button>
-                                  <button type="button" id="bk-cover-clear-btn" class="editor-fmt-btn">Clear Cover Text</button>
-                                </div>
-                              </div>
-                              <div class="form-grid form-grid--2" style="gap: 1rem;">
-                                <input id="bk-cover-title" type="text" placeholder="Cover Title (empty = none)">
-                                <input id="bk-cover-subtitle" type="text" placeholder="Cover Subtitle / বাংলা (optional)">
-                                <input id="bk-cover-author" type="text" placeholder="Cover Author (empty = none)">
-                              </div>
-                            </div>
-                          </div>
+                            <p class="upload-note" style="margin-top:0.5rem;">Book titles are displayed cleanly below the book cover (artwork-only covers).</p></div>
                         </div>
                       </div>
 
@@ -1060,40 +1046,7 @@
                         </div>
                       </div>
 
-                      <!-- BOOK ACCESS & PRIVACY CONTROL (MEMBERS vs PRIVATE SELECTED USERS) -->
-                      <div id="bk-access-panel" class="studio-subpanel studio-subpanel--access" data-requires-perm="settings">
-                        <div class="studio-subpanel__head">
-                          <div>
-                            <div class="studio-subpanel__title">Book Access &amp; Privacy</div>
-                            <p class="studio-subpanel__desc">Guests only see the 3D cover preview and must sign in to open the book. Restrict to selected users for private editions.</p>
-                          </div>
-                          <span id="bk-access-badge" class="studio-subpanel__pill">All Members</span>
-                        </div>
-
-                        <div class="access-mode-tabs" role="radiogroup" aria-label="Book access level">
-                          <label class="access-mode-opt is-active" data-bk-acc-opt="members">
-                            <input type="radio" name="bk-access-level" value="members" checked>
-                            <span>All Logged-In Members</span>
-                          </label>
-                          <label class="access-mode-opt" data-bk-acc-opt="private">
-                            <input type="radio" name="bk-access-level" value="private">
-                            <span>&#128274; Private (Selected Users Only)</span>
-                          </label>
-                        </div>
-
-                        <div id="bk-access-users-wrap" class="access-users-picker" hidden>
-                          <div class="access-users-picker__top">
-                            <input id="bk-access-user-search" type="text" placeholder="Search registered users by name or email...">
-                            <div class="access-users-picker__manual">
-                              <input id="bk-access-manual-email" type="email" placeholder="Or grant by email (e.g., student@email.com)">
-                              <button type="button" id="bk-access-manual-add" class="studio-btn studio-btn--primary">+ Grant</button>
-                            </div>
-                          </div>
-                          <div id="bk-access-users-list" class="access-users-checklist" aria-live="polite"></div>
-                        </div>
-                      </div>
-
-                                            <!-- FLEXIBLE BOOK PAGES & CHAPTER SYSTEM BUILDER -->
+                      <!-- FLEXIBLE BOOK PAGES & CHAPTER SYSTEM BUILDER -->
                       <div class="book-pages-mgr">
                         <div class="book-pages-mgr__head">
                           <div>
@@ -1582,7 +1535,7 @@
 
                       <div class="form-grid form-grid--2">
                         <div class="field">
-                          <label for="crs-access-type">Course Access Type</label>
+                          <label for="crs-access-type">Course Pricing</label>
                           <select id="crs-access-type">
                             <option value="free">Free</option>
                             <option value="premium">Premium (Paid Access)</option>
@@ -1591,6 +1544,39 @@
                         <div class="field" id="crs-price-field" hidden>
                           <label for="crs-price">Price (e.g., 500 BDT)</label>
                           <input id="crs-price" type="text" placeholder="e.g., 500 BDT">
+                        </div>
+                      </div>
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="crs-video-count">Number of Videos / Episodes</label>
+                          <input id="crs-video-count" type="number" min="0" value="6" placeholder="e.g., 6">
+                        </div>
+                        <div class="field">
+                          <label for="crs-duration">Course Length / Duration</label>
+                          <input id="crs-duration" type="text" placeholder="e.g., 4h 30m or 6 Weeks">
+                        </div>
+                      </div>
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="crs-episodes">Episodes Summary Label</label>
+                          <input id="crs-episodes" type="text" value="6 Episodes" placeholder="e.g., 6 Episodes">
+                        </div>
+                        <div class="field">
+                          <label for="crs-instructor">Instructor / Teacher</label>
+                          <input id="crs-instructor" type="text" value="Duburi" placeholder="e.g., Duburi">
+                        </div>
+                      </div>
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="crs-language">Language</label>
+                          <input id="crs-language" type="text" value="Bengali & English" placeholder="e.g., Bengali & English">
+                        </div>
+                        <div class="field">
+                          <label for="crs-delivery">Delivery Method</label>
+                          <input id="crs-delivery" type="text" value="Private Telegram Channel" placeholder="e.g., Private Telegram Channel">
                         </div>
                       </div>
 
@@ -1619,25 +1605,78 @@
                           <input id="crs-badge" type="text" value="Course Series" placeholder="e.g., Flagship Series">
                         </div>
                         <div class="field">
-                          <label for="crs-episodes">Episodes / Length</label>
-                          <input id="crs-episodes" type="text" value="6 Episodes" placeholder="e.g., 6 Episodes">
+                          <label for="crs-access-url">Private Telegram / Playlist Link (For Unlocked Users)</label>
+                          <input id="crs-access-url" type="text" placeholder="e.g., https://t.me/+...">
                         </div>
                       </div>
 
-                      <div class="form-grid form-grid--2">
-                        <div class="field">
-                          <label for="crs-delivery">Delivery Note</label>
-                          <input id="crs-delivery" type="text" value="Private Access" placeholder="e.g., Immediate access">
+                      <div class="studio-subpanel">
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Course Preview / Trailer Video <span class="studio-subpanel__opt">(Optional &middot; YouTube Embed Only)</span></div>
+                            <p class="studio-subpanel__desc">Paste any YouTube video or embed link so visitors can watch a free preview trailer on the Course Details page. Full course videos are delivered via Telegram.</p>
+                          </div>
                         </div>
-                        <div class="field">
-                          <label for="crs-access-url">Course Access URL (Shown to Unlocked Users)</label>
-                          <input id="crs-access-url" type="text" placeholder="e.g., https://t.me/... or playlist link">
+                        <div class="field" style="margin-top:0.75rem;">
+                          <label for="crs-youtube-url">YouTube Video Link or Embed URL</label>
+                          <input id="crs-youtube-url" type="url" placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/...">
                         </div>
                       </div>
 
                       <div class="field">
-                        <label for="crs-desc">Course Description</label>
-                        <textarea id="crs-desc" rows="3" placeholder="Short description of what students will learn..."></textarea>
+                        <label for="crs-desc">Short Card Summary (Shown on Courses Page)</label>
+                        <textarea id="crs-desc" rows="2" placeholder="1-2 sentence overview for the course preview card..."></textarea>
+                      </div>
+
+                      <div class="field">
+                        <label for="crs-details">Full Course Description &amp; Details (Shown on Course Page)</label>
+                        <textarea id="crs-details" rows="5" placeholder="Describe the course deeply — who it is for, methodology, schedule, and any extra details you want students to know..."></textarea>
+                      </div>
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="crs-learn">What Students Will Learn (One point per line)</label>
+                          <textarea id="crs-learn" rows="4" placeholder="Build daily spiritual consistency&#10;Understand prophetic psychology&#10;Practical reflection exercises"></textarea>
+                        </div>
+                        <div class="field">
+                          <label for="crs-curriculum">Episode / Syllabus Outline (One episode per line — titles only, no videos)</label>
+                          <textarea id="crs-curriculum" rows="4" placeholder="Episode 1: Recognizing the Surface&#10;Episode 2: Guarding the Heart&#10;Episode 3: Building Quiet Habits"></textarea>
+                        </div>
+                      </div>
+
+                      <div id="crs-access-panel" class="studio-subpanel studio-subpanel--access">
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Course Audience, Gender &amp; Privacy</div>
+                            <p class="studio-subpanel__desc">Control whether this course is open to everyone, restricted to Brothers or Sisters only, or private to selected users.</p>
+                          </div>
+                          <span id="crs-access-badge" class="studio-subpanel__pill">All Users</span>
+                        </div>
+
+                        <div class="form-grid form-grid--2" style="margin-top:0.85rem;">
+                          <div class="field">
+                            <label for="crs-gender">Gender Visibility</label>
+                            <select id="crs-gender">
+                              <option value="all">Both Male &amp; Female (Everyone)</option>
+                              <option value="male">Male Only (Brothers)</option>
+                              <option value="female">Female Only (Sisters)</option>
+                            </select>
+                          </div>
+                          <div class="field">
+                            <label for="crs-access-level">Course Visibility</label>
+                            <select id="crs-access-level">
+                              <option value="public">Public (Visible to matching audience)</option>
+                              <option value="private">Private (Selected Users Only)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div id="crs-private-users-wrap" style="margin-top:0.85rem;" hidden>
+                          <div class="field">
+                            <label for="crs-allowed-emails">Allowed User Emails (One per line or comma-separated)</label>
+                            <textarea id="crs-allowed-emails" rows="2" placeholder="student1@example.com, student2@example.com"></textarea>
+                          </div>
+                        </div>
                       </div>
 
                       <div class="studio-form-footer">
@@ -1851,9 +1890,9 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=94" defer></script>
-  <script src="assets/js/duburi-writings.js?v=94" defer></script>
-  <script src="assets/js/duburi-books.js?v=94" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=94" defer></script>
+  <script src="assets/js/duburi-v45.js?v=95" defer></script>
+  <script src="assets/js/duburi-writings.js?v=95" defer></script>
+  <script src="assets/js/duburi-books.js?v=95" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=95" defer></script>
 </body>
 </html>
