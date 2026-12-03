@@ -514,7 +514,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     } catch (err) {
       if (err && /permission|sign in|R2|Unsupported|limit|blocked/i.test(err.message)) throw err;
     }
-    // Offline/static fallback only when Cloudflare Worker API is unavailable
+    const isLocalHost = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!isLocalHost) {
+      throw new Error('Could not upload image to Cloudflare R2. Please check your connection and try again.');
+    }
     const fallbackUrl = await readValidatedImageFile(file);
     return { source: 'local', url: fallbackUrl };
   }
@@ -1568,6 +1571,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   async function syncWorkerSession(sessInput) {
     const sess = sessInput || getSession();
     if (!sess || !sess.email) return null;
+    if (!sessInput && window.__duburiSessionSyncPromise) {
+      return await window.__duburiSessionSyncPromise;
+    }
+    const run = (async function () {
     try {
       const res = await fetch('/api/auth/session', {
         method: 'POST',
@@ -1591,6 +1598,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }
     } catch (_) {}
     return null;
+    })();
+    if (!sessInput) {
+      window.__duburiSessionSyncPromise = run;
+      run.finally(function () { window.__duburiSessionSyncPromise = null; });
+    }
+    return await run;
   }
 
   async function clearWorkerSession() {
@@ -1771,6 +1784,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (err && /permission|sign in|R2|Unsupported|limit|blocked/i.test(err.message)) throw err;
     }
 
+    const isLocalHost = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!isLocalHost) {
+      throw new Error('Could not upload audio to Cloudflare R2. Please check your connection and try again.');
+    }
     if (file.size <= 3.5 * 1024 * 1024) {
       const dataUrl = await new Promise(function (resolve, reject) {
         const reader = new FileReader();
@@ -4932,6 +4949,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     const valSizeBtn = document.getElementById('reader-size-val');
     const themePop = document.getElementById('reader-theme-popover');
     if (themeBtn && themePop) {
+      if (themePop.parentElement !== document.body) document.body.appendChild(themePop);
       themeBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         const open = themePop.hidden;
@@ -5430,33 +5448,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       window.dispatchEvent(new CustomEvent('duburi:member-view', { detail: { view: view } }));
     }
 
-    function renderMemberReplyCard(th) {
-      const root = th.root;
-      const href = 'writing.html?slug=' + encodeURIComponent(root.writing_slug);
-      return (
-        '<article class="studio-thread-card' + (th.hasUnreadAdminReply ? ' is-unread' : '') + '">' +
-          '<div class="studio-thread-card__top">' +
-            '<div>' +
-              '<a href="' + href + '" class="studio-thread-card__writing">' + escHtml(root.writing_title || 'Duburi Writing') + ' &#8599;</a>' +
-              '<div class="studio-thread-card__sub">Conversation with Duburi Admin &middot; ' + escHtml(formatDateTime(th.lastActivity)) + '</div>' +
-            '</div>' +
-            (th.hasUnreadAdminReply ? '<span class="thread-pill thread-pill--new">New Reply</span>' : '<span class="thread-pill thread-pill--replied">Replied</span>') +
-          '</div>' +
-          '<div class="studio-thread-card__msgs">' +
-            renderCommentBubbleHtml(root, false) +
-            th.replies.map(r => renderCommentBubbleHtml(r, true)).join('') +
-          '</div>' +
-          '<form class="studio-thread-reply-form" data-member-reply-root="' + escHtml(root.id) + '">' +
-            '<textarea class="cmt-textarea cmt-textarea--sm" rows="2" required maxlength="2000" placeholder="Write a reply back to Duburi Admin..."></textarea>' +
-            '<div class="studio-thread-reply-form__foot">' +
-              '<a href="' + href + '#writing-comments-section" class="studio-text-link">Open on Writing &#8599;</a>' +
-              '<button type="submit" class="studio-btn studio-btn--primary">Reply to Admin &rarr;</button>' +
-            '</div>' +
-          '</form>' +
-        '</article>'
-      );
-    }
-
     function renderMemberData() {
       const sess = getSession();
       if (!sess) return;
@@ -5505,7 +5496,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             return (
               '<article class="studio-wcard">' +
                 '<div class="studio-wcard__media-wrap">' +
-                  '<a href="' + href + '" class="studio-wcard__media"><img src="' + getCoverSrc(w) + '" width="640" height="360" loading="lazy" alt=""></a>' +
+                  '<a href="' + href + '" class="studio-wcard__media"><img src="' + getCoverSrc(w) + '" width="640" height="360" loading="lazy" decoding="async" alt=""></a>' +
                   '<span class="studio-wcard__badge studio-wcard__badge--live"><span class="studio-wcard__badge-dot" aria-hidden="true"></span>' + pct + '% Read</span>' +
                 '</div>' +
                 '<div class="studio-wcard__body">' +
@@ -5569,71 +5560,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         }
       }
 
-      // Overview Replies Preview (Latest 2)
-      const ovReplies = document.getElementById('member-overview-replies');
-      if (ovReplies) {
-        if (!adminRepliedThreads.length) {
-          ovReplies.innerHTML =
-            '<div class="admin-empty">' +
-              '<p>No replies from Duburi Admin yet. Share a reflection on any writing and Admin replies will appear right here.</p>' +
-              '<a href="writings.html" class="btn btn--coral btn--sm" style="margin-top:1.25rem;">Browse Writings &rarr;</a>' +
-            '</div>';
-        } else {
-          ovReplies.innerHTML = adminRepliedThreads.slice(0, 2).map(renderMemberReplyCard).join('');
-        }
-      }
-
-      // Full Admin Replies Inbox
-      const fullReplies = document.getElementById('member-replies-list');
-      if (fullReplies) {
-        if (!adminRepliedThreads.length) {
-          fullReplies.innerHTML =
-            '<div class="admin-empty">' +
-              '<p>You have not received any replies from Duburi Admin yet. When the editorial team responds to one of your comments, the thread will appear here.</p>' +
-            '</div>';
-        } else {
-          fullReplies.innerHTML = adminRepliedThreads.map(renderMemberReplyCard).join('');
-        }
-      }
-
-      // My Comments List
-      const myCmtHost = document.getElementById('member-comments-list');
-      if (myCmtHost) {
-        if (!myThreads.length) {
-          myCmtHost.innerHTML =
-            '<div class="admin-empty">' +
-              '<p>You have not posted any comments yet.</p>' +
-              '<a href="writings.html" class="btn btn--coral btn--sm" style="margin-top:1.25rem;">Read &amp; Comment &rarr;</a>' +
-            '</div>';
-        } else {
-          myCmtHost.innerHTML = myThreads.map(th => {
-            const root = th.root;
-            const href = 'writing.html?slug=' + encodeURIComponent(root.writing_slug);
-            return (
-              '<article class="studio-thread-card">' +
-                '<div class="studio-thread-card__top">' +
-                  '<div>' +
-                    '<a href="' + href + '" class="studio-thread-card__writing">' + escHtml(root.writing_title || 'Duburi Writing') + ' &#8599;</a>' +
-                    '<div class="studio-thread-card__sub">Posted ' + escHtml(formatDateTime(root.created_at)) + '</div>' +
-                  '</div>' +
-                  (th.hasAdminReply
-                    ? '<span class="thread-pill thread-pill--replied">Replied by Admin</span>'
-                    : '<span class="thread-pill thread-pill--pending">Awaiting Reply</span>') +
-                '</div>' +
-                '<div class="studio-thread-card__msgs">' +
-                  renderCommentBubbleHtml(root, false) +
-                  th.replies.map(r => renderCommentBubbleHtml(r, true)).join('') +
-                '</div>' +
-                '<div class="studio-thread-card__foot">' +
-                  '<a href="' + href + '#writing-comments-section" class="studio-btn studio-btn--subtle" style="text-decoration:none;">View on Writing &#8599;</a>' +
-                  '<button type="button" class="studio-text-btn studio-text-btn--danger" data-member-del-cmt="' + escHtml(root.id) + '">Delete Comment</button>' +
-                '</div>' +
-              '</article>'
-            );
-          }).join('');
-        }
-      }
-
       // Saved Writings List
       const savedHost = document.getElementById('member-saved-list');
       if (savedHost) {
@@ -5650,7 +5576,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             return (
               '<article class="studio-wcard">' +
                 '<div class="studio-wcard__media-wrap">' +
-                  '<a href="' + href + '" class="studio-wcard__media"><img src="' + getCoverSrc(w) + '" width="640" height="360" loading="lazy" alt=""></a>' +
+                  '<a href="' + href + '" class="studio-wcard__media"><img src="' + getCoverSrc(w) + '" width="640" height="360" loading="lazy" decoding="async" alt=""></a>' +
                   '<span class="studio-wcard__badge studio-wcard__badge--live"><span class="studio-wcard__badge-dot" aria-hidden="true"></span>Saved</span>' +
                 '</div>' +
                 '<div class="studio-wcard__body">' +
@@ -6400,90 +6326,96 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       host.innerHTML = filtered.map(function (u) {
         const isTargetAdmin = u.role === 'admin';
         const cmtTotal = allComments.filter(c => c.user_id === u.id || (c.author_email && c.author_email.toLowerCase() === u.email.toLowerCase())).length;
+        const bh = renderUserBadgesHtml(u, { size: 'sm' });
+
+        const topRightActionsHtml =
+          '<div class="user-card__top-right">' +
+            '<span class="user-status-pill ' + (u.is_blocked ? 'user-status-pill--blocked' : 'user-status-pill--active') + '">' +
+              (u.is_blocked ? 'Blocked' : 'Active') +
+            '</span>' +
+            ((isSuperAdmin && !isTargetAdmin)
+              ? '<button type="button" class="user-nm-block-btn' + (u.is_blocked ? ' is-blocked' : '') + '" data-user-block="' + escHtml(u.id) + '">' + (u.is_blocked ? 'Unblock' : 'Block') + '</button>' +
+                '<button type="button" class="cmt-nm-icon-btn cmt-nm-icon-btn--trash" data-user-remove="' + escHtml(u.id) + '" aria-label="Remove user permanently" title="Remove user permanently">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+                    '<polyline points="3 6 5 6 21 6"/>' +
+                    '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
+                  '</svg>' +
+                '</button>'
+              : '') +
+          '</div>';
+
+        const controlsHtml = isSuperAdmin
+          ? (function () {
+              const catalog = readBadges();
+              const uBadges = Array.isArray(u.badges) ? u.badges : defaultBadgesForRole(u.role);
+              const badgeChips = catalog.map(function (b) {
+                const active = uBadges.includes(b.id);
+                const ic = BADGE_ICONS[b.icon] || BADGE_ICONS.compass;
+                return (
+                  '<button type="button" class="assign-badge-chip' + (active ? ' is-assigned' : '') + '" data-toggle-user-badge="' + escHtml(u.id) + '" data-badge-id="' + escHtml(b.id) + '" aria-pressed="' + active + '">' +
+                    '<span class="assign-badge-chip__ic" aria-hidden="true">' + ic + '</span>' +
+                    '<span>' + escHtml(b.short) + '</span>' +
+                    '<span class="assign-badge-chip__chk" aria-hidden="true">' + (active ? '&#10003;' : '+') + '</span>' +
+                  '</button>'
+                );
+              }).join('');
+              const badgeBox =
+                '<details class="user-badges-drawer user-badges-drawer--nm">' +
+                  '<summary class="user-badges-drawer__sum">Assign Badges (' + uBadges.length + ')</summary>' +
+                  '<div class="user-badges-drawer__grid">' + badgeChips + '</div>' +
+                '</details>';
+
+              if (isTargetAdmin) {
+                return '<div class="user-card__controls user-card__controls--nm">' + badgeBox + '<div class="user-card__locked-note">Primary Super Administrator</div></div>';
+              }
+              return (
+                '<div class="user-card__controls user-card__controls--nm">' +
+                  '<label class="user-card__role-wrap">' +
+                    '<span class="sr-only">Assign role for ' + escHtml(u.name) + '</span>' +
+                    '<select class="user-role-select" data-user-role-select="' + escHtml(u.id) + '">' +
+                      readRolesCatalog()
+                        .filter(function (r) { return r.slug !== 'admin'; })
+                        .map(function (r) {
+                          return '<option value="' + escHtml(r.slug) + '"' + (u.role === r.slug ? ' selected' : '') + '>' + escHtml(r.name) + (r.can_upload_media ? '' : ' (No Upload)') + '</option>';
+                        }).join('') +
+                    '</select>' +
+                  '</label>' +
+                  badgeBox +
+                '</div>'
+              );
+            })()
+          : '<div class="user-card__locked-note">View-only &middot; Only Admin can manage user roles or status</div>';
+
         return (
-          '<article class="user-card' + (u.is_blocked ? ' user-card--blocked' : '') + '">' +
-            '<div class="user-card__top">' +
+          '<article class="user-card user-card--nm' + (u.is_blocked ? ' user-card--blocked' : '') + '">' +
+            '<div class="user-card__top user-card__top--nm">' +
               '<div class="user-card__ident">' +
                 (isTargetAdmin
-                  ? '<span class="user-card__avatar user-card__avatar--logo" aria-hidden="true">' + DUBURI_MINI_LOGO + '</span>'
-                  : '<span class="user-card__avatar" aria-hidden="true">' + escHtml(getInitial(u.name)) + '</span>') +
+                  ? '<span class="user-card__avatar user-card__avatar--circle user-card__avatar--logo" aria-hidden="true">' + DUBURI_MINI_LOGO + '</span>'
+                  : '<span class="user-card__avatar user-card__avatar--circle" aria-hidden="true">' + escHtml(getInitial(u.name)) + '</span>') +
                 '<div class="user-card__meta">' +
                   '<div class="user-card__name">' + escHtml(u.name || 'Unnamed User') + '</div>' +
                   '<div class="user-card__email">' + escHtml(u.email) + '</div>' +
-                  (function () {
-                    const bh = renderUserBadgesHtml(u, { size: 'sm' });
-                    return bh ? '<div class="duburi-badge-list" style="margin-top:0.42rem;">' + bh + '</div>' : '';
-                  })() +
+                  (bh ? '<div class="duburi-badge-list" style="margin-top:0.35rem;">' + bh + '</div>' : '') +
                 '</div>' +
               '</div>' +
-              '<span class="user-status-pill ' + (u.is_blocked ? 'user-status-pill--blocked' : 'user-status-pill--active') + '">' +
-                (u.is_blocked ? 'Blocked' : 'Active') +
-              '</span>' +
+              topRightActionsHtml +
             '</div>' +
-            '<div class="user-card__tiles">' +
-              '<div class="studio-wcard__tile">' +
-                '<span class="studio-wcard__tile-label">Role</span>' +
-                '<span class="studio-wcard__tile-val user-card__role-val">' + escHtml(getRoleLabel(u.role)) + '</span>' +
+            '<div class="user-card__info-strip">' +
+              '<div class="user-card__info-cell">' +
+                '<span class="user-card__info-lbl">Role</span>' +
+                '<strong class="user-card__info-val user-card__role-val">' + escHtml(getRoleLabel(u.role)) + '</strong>' +
               '</div>' +
-              '<div class="studio-wcard__tile">' +
-                '<span class="studio-wcard__tile-label">Comments</span>' +
-                '<span class="studio-wcard__tile-val">' + cmtTotal + '</span>' +
+              '<div class="user-card__info-cell">' +
+                '<span class="user-card__info-lbl">Comments</span>' +
+                '<strong class="user-card__info-val">' + cmtTotal + '</strong>' +
               '</div>' +
-              '<div class="studio-wcard__tile">' +
-                '<span class="studio-wcard__tile-label">Joined</span>' +
-                '<span class="studio-wcard__tile-val user-card__date-val">' + escHtml(formatDateTime(u.created_at)) + '</span>' +
+              '<div class="user-card__info-cell">' +
+                '<span class="user-card__info-lbl">Joined</span>' +
+                '<strong class="user-card__info-val user-card__date-val">' + escHtml(formatDate(u.created_at) || '—') + '</strong>' +
               '</div>' +
             '</div>' +
-            (isSuperAdmin
-              ? (function () {
-                  const catalog = readBadges();
-                  const uBadges = Array.isArray(u.badges) ? u.badges : defaultBadgesForRole(u.role);
-                  const badgeChips = catalog.map(function (b) {
-                    const active = uBadges.includes(b.id);
-                    const ic = BADGE_ICONS[b.icon] || BADGE_ICONS.compass;
-                    return (
-                      '<button type="button" class="assign-badge-chip' + (active ? ' is-assigned' : '') + '" data-toggle-user-badge="' + escHtml(u.id) + '" data-badge-id="' + escHtml(b.id) + '" aria-pressed="' + active + '">' +
-                        '<span class="assign-badge-chip__ic" aria-hidden="true">' + ic + '</span>' +
-                        '<span>' + escHtml(b.short) + '</span>' +
-                        '<span class="assign-badge-chip__chk" aria-hidden="true">' + (active ? '&#10003;' : '+') + '</span>' +
-                      '</button>'
-                    );
-                  }).join('');
-                  const badgeBox =
-                    '<details class="user-badges-drawer">' +
-                      '<summary class="user-badges-drawer__sum">Assign Badges (' + uBadges.length + ')</summary>' +
-                      '<div class="user-badges-drawer__grid">' + badgeChips + '</div>' +
-                    '</details>';
-
-                  if (isTargetAdmin) {
-                    return '<div class="user-card__controls">' + badgeBox + '<div class="user-card__locked-note">Primary Super Administrator (Protected)</div></div>';
-                  }
-                  return (
-                    '<div class="user-card__controls">' +
-                      '<label class="user-card__role-wrap">' +
-                        '<span class="sr-only">Assign role for ' + escHtml(u.name) + '</span>' +
-                        '<select class="user-role-select" data-user-role-select="' + escHtml(u.id) + '">' +
-                          readRolesCatalog()
-                            .filter(function (r) { return r.slug !== 'admin'; })
-                            .map(function (r) {
-                              return '<option value="' + escHtml(r.slug) + '"' + (u.role === r.slug ? ' selected' : '') + '>' + escHtml(r.name) + (r.can_upload_media ? '' : ' (No Upload)') + '</option>';
-                            }).join('') +
-                        '</select>' +
-                      '</label>' +
-                      badgeBox +
-                      '<div class="user-card__btns">' +
-                        '<button type="button" class="studio-wcard__pill ' + (u.is_blocked ? 'studio-wcard__pill--primary' : 'studio-wcard__pill--muted') + '" data-user-block="' + escHtml(u.id) + '">' + (u.is_blocked ? 'Unblock' : 'Block') + '</button>' +
-                        '<button type="button" class="studio-wcard__icon-del" data-user-remove="' + escHtml(u.id) + '" aria-label="Remove user permanently" title="Remove user permanently">' +
-                          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-                            '<polyline points="3 6 5 6 21 6"/>' +
-                            '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
-                          '</svg>' +
-                        '</button>' +
-                      '</div>' +
-                    '</div>'
-                  );
-                })()
-              : '<div class="user-card__locked-note">View-only &middot; Only Admin can change roles, badges, block, or remove users</div>') +
+            controlsHtml +
           '</article>'
         );
       }).join('');

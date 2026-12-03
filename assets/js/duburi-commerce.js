@@ -67,29 +67,43 @@
     const sess = getSession();
     if (!sess) return false;
     if (localStorage.getItem(WORKER_SESS_KEY)) return true;
-    try {
-      const res = await fetch('/api/auth/session', {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          id: sess.id || ('u-' + sess.email),
-          email: sess.email,
-          name: sess.name || sess.email.split('@')[0],
-          gender: sess.gender || '',
-          role: sess.role || 'user'
-        })
-      });
-      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
-      if (res.ok && ct.includes('application/json')) {
-        const data = await res.json();
-        if (data && data.sessionToken) {
-          localStorage.setItem(WORKER_SESS_KEY, data.sessionToken);
-          return true;
+    if (typeof window.duburiSyncWorkerSession === 'function') {
+      const d = await window.duburiSyncWorkerSession();
+      return Boolean(d && d.sessionToken) || Boolean(localStorage.getItem(WORKER_SESS_KEY));
+    }
+    if (window.__duburiSessionSyncPromise) {
+      const d2 = await window.__duburiSessionSyncPromise;
+      return Boolean(d2 && d2.sessionToken) || Boolean(localStorage.getItem(WORKER_SESS_KEY));
+    }
+    const run = (async function () {
+      try {
+        const res = await fetch('/api/auth/session', {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            id: sess.id || ('u-' + sess.email),
+            email: sess.email,
+            name: sess.name || sess.email.split('@')[0],
+            gender: sess.gender || '',
+            role: sess.role || 'user'
+          })
+        });
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (res.ok && ct.includes('application/json')) {
+          const data = await res.json();
+          if (data && data.sessionToken) {
+            localStorage.setItem(WORKER_SESS_KEY, data.sessionToken);
+            return data;
+          }
         }
-      }
-    } catch (_) {}
-    return false;
+      } catch (_) {}
+      return null;
+    })();
+    window.__duburiSessionSyncPromise = run;
+    run.finally(function () { window.__duburiSessionSyncPromise = null; });
+    const out = await run;
+    return Boolean(out && out.sessionToken);
   }
 
   function showToast(msg, isError) {
@@ -458,7 +472,7 @@
             '</div>' +
           '</div>'
         : '<div class="cd-cover-card">' +
-            '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" alt="' + escHtml(c.title) + '">' +
+            '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" decoding="async" alt="' + escHtml(c.title) + '">' +
           '</div>';
 
       const detailsParas = String(c.details || c.description || '')
@@ -651,225 +665,25 @@
       const stLbl = it.status === 'unlocked' ? 'Unlocked' : (it.status === 'payment_submitted' ? 'Payment Sent' : (it.status === 'payment_sent' ? 'Awaiting Payment' : 'Requested'));
       return (
         '<span class="pinned-req-chip ' + stCls + '">' +
-          (it.product_code ? '<code>' + escHtml(it.product_code) + '</code> ' : '') +
-          '<strong>' + escHtml(it.item_title) + '</strong>' +
-          (it.price ? ' <span>&middot; ' + escHtml(it.price) + '</span>' : '') +
-          ' <em class="pinned-req-chip__st">' + stLbl + '</em>' +
+          (it.product_code ? '<code class="pinned-req-chip__code">' + escHtml(it.product_code) + '</code>' : '') +
+          '<strong class="pinned-req-chip__title" title="' + escHtml(it.item_title) + '">' + escHtml(it.item_title) + '</strong>' +
+          (it.price ? '<span class="pinned-req-chip__price">' + escHtml(it.price) + '</span>' : '') +
+          '<em class="pinned-req-chip__st">' + stLbl + '</em>' +
         '</span>'
       );
     }).join('');
-  }
-
-  function renderMessageBubbleHtml(m, viewRole) {
-    const isAdminView = viewRole === 'admin';
-    const isMine = isAdminView ? (m.sender_role === 'admin') : (m.sender_role === 'user');
-    const p = (m.payload && typeof m.payload === 'object') ? m.payload : {};
-    const items = Array.isArray(p.items) ? p.items : [];
-    const itemsTagsHtml = items.length
-      ? '<div class="chat-item-tags">' + items.map(function (it) {
-          return '<span class="chat-item-tag">' +
-            (it.product_code ? '<code>' + escHtml(it.product_code) + '</code> ' : '') +
-            escHtml(it.item_title) +
-            (it.price ? (' &middot; <strong>' + escHtml(it.price) + '</strong>') : '') +
-          '</span>';
-        }).join('') + '</div>'
-      : '';
-
-    let innerHtml = '';
-
-    if (m.message_type === 'access_request') {
-      innerHtml =
-        '<div class="chat-card chat-card--request">' +
-          '<div class="chat-card__kicker">Access request</div>' +
-          itemsTagsHtml +
-          (m.body ? '<p class="chat-card__body">' + escHtml(m.body).replace(/\n/g, '<br>') + '</p>' : '') +
-        '</div>';
-    } else if (m.message_type === 'payment_form') {
-      const fStatus = p.form_status || 'open';
-      const isLocked = fStatus === 'submitted' || fStatus === 'approved';
-      innerHtml =
-        '<div class="chat-card chat-card--payment">' +
-          '<div class="chat-card__head">' +
-            '<span class="chat-card__kicker">Payment details</span>' +
-            (p.total_amount ? '<strong class="chat-card__total">' + escHtml(p.total_amount) + '</strong>' : '') +
-          '</div>' +
-          itemsTagsHtml +
-          (m.body ? '<p class="chat-card__body">' + escHtml(m.body).replace(/\n/g, '<br>') + '</p>' : '') +
-          (p.payment_instructions
-            ? '<div class="chat-pay-instructions">' + escHtml(p.payment_instructions).replace(/\n/g, '<br>') + '</div>'
-            : '') +
-          (isAdminView
-            ? '<div class="chat-card__status">Form Status: <strong>' + escHtml(fStatus.toUpperCase()) + '</strong></div>'
-            : (isLocked
-                ? '<div class="chat-card__status is-locked">' + (fStatus === 'approved' ? '&#10003; Payment Approved &amp; Unlocked' : '&#10003; Payment Details Submitted &mdash; Waiting for Admin Verification') + '</div>'
-                : '<form class="chat-pay-form" data-pay-form-id="' + escHtml(m.id) + '">' +
-                    (p.decline_reason ? '<div class="chat-pay-reopen-note">Form re-opened: ' + escHtml(p.decline_reason) + '</div>' : '') +
-                    '<div class="field">' +
-                      '<label>Email <span class="studio-subpanel__opt">(Optional)</span></label>' +
-                      '<input type="email" name="payer_email" value="' + escHtml(p.payer_email || '') + '" placeholder="your@email.com (optional)">' +
-                    '</div>' +
-                    '<div class="field">' +
-                      '<label>Payment Number / Bank Account <span style="color:#CC470A;">*</span></label>' +
-                      '<input type="text" name="payer_number" required value="' + escHtml(p.payer_number || '') + '" placeholder="e.g., 017XXXXXXXX or Bank Account No.">' +
-                    '</div>' +
-                    '<div class="field">' +
-                      '<label>Transaction ID (TrxID) / Other Info <span style="color:#CC470A;">*</span></label>' +
-                      '<input type="text" name="trx_id" required value="' + escHtml(p.trx_id || '') + '" placeholder="e.g., TrxID ABC123XYZ">' +
-                    '</div>' +
-                    '<button type="submit" class="btn btn--coral btn--sm">Submit Payment Details &rarr;</button>' +
-                  '</form>')) +
-        '</div>';
-    } else if (m.message_type === 'payment_submitted') {
-      const fStatus = p.form_status || 'submitted';
-      innerHtml =
-        '<div class="chat-card chat-card--submitted">' +
-          '<div class="chat-card__head">' +
-            '<span class="chat-card__kicker">Payment submitted</span>' +
-            (p.total_amount ? '<strong class="chat-card__total">' + escHtml(p.total_amount) + '</strong>' : '') +
-          '</div>' +
-          itemsTagsHtml +
-          '<div class="chat-pay-summary">' +
-            (p.payer_email ? '<div><span>Email:</span> <strong>' + escHtml(p.payer_email) + '</strong></div>' : '') +
-            '<div><span>Payment Number / Account:</span> <strong>' + escHtml(p.payer_number || '—') + '</strong></div>' +
-            '<div><span>TrxID / Info:</span> <strong>' + escHtml(p.trx_id || '—') + '</strong></div>' +
-          '</div>' +
-          (fStatus === 'approved'
-            ? '<div class="chat-card__status is-approved">&#10003; Approved &amp; Access Granted</div>'
-            : (fStatus === 'declined'
-                ? '<div class="chat-card__status is-declined">Declined' + (p.decline_reason ? (': ' + escHtml(p.decline_reason)) : '') + ' (Form Re-opened)</div>'
-                : (isAdminView
-                    ? '<div class="chat-admin-decision">' +
-                        '<button type="button" class="btn btn--coral btn--sm" data-admin-approve-pay="' + escHtml(m.id) + '">Grant Access</button>' +
-                        '<button type="button" class="studio-btn studio-btn--subtle" data-admin-decline-pay="' + escHtml(m.id) + '">Decline Access</button>' +
-                      '</div>'
-                    : '<div class="chat-card__status">Waiting for Admin verification...</div>'))) +
-        '</div>';
-    } else if (m.message_type === 'access_granted') {
-      innerHtml =
-        '<div class="chat-card chat-card--granted">' +
-          '<div class="chat-card__kicker">&#10003; Access Granted</div>' +
-          '<p class="chat-card__body" style="font-weight:600;">' + escHtml(m.body) + '</p>' +
-          (items.length
-            ? '<div class="chat-open-links">' + items.map(function (it) {
-                const url = it.open_url || (it.item_type === 'book' ? 'library.html' : 'courses.html');
-                return '<a href="' + escHtml(url) + '" class="btn btn--coral btn--sm">Open Now: ' + escHtml(it.item_title) + ' &rarr;</a>';
-              }).join('') + '</div>'
-            : '') +
-        '</div>';
-    } else if (m.message_type === 'access_declined') {
-      innerHtml =
-        '<div class="chat-card chat-card--declined">' +
-          '<div class="chat-card__kicker">Payment update needed</div>' +
-          '<p class="chat-card__body">' + escHtml(m.body) + '</p>' +
-        '</div>';
-    } else {
-      innerHtml = '<p class="chat-bubble__text">' + escHtml(m.body).replace(/\n/g, '<br>') + '</p>';
-    }
-
-    return (
-      '<div class="chat-row ' + (isMine ? 'is-mine' : 'is-other') + '">' +
-        '<div class="chat-bubble ' + (isMine ? 'chat-bubble--mine' : 'chat-bubble--other') + '">' +
-          '<div class="chat-bubble__meta">' +
-            '<strong>' + escHtml(m.sender_name || (m.sender_role === 'admin' ? 'Duburi Admin' : 'You')) + '</strong>' +
-            '<span>' + escHtml(fmtTime(m.created_at)) + '</span>' +
-          '</div>' +
-          innerHtml +
-        '</div>' +
-      '</div>'
-    );
   }
 
   function initUserDashboardCommerce() {
     const dash = document.getElementById('member-dashboard');
     if (!dash) return;
 
-    const chatLog = document.getElementById('user-chat-messages');
-    const pinWrap = document.getElementById('user-pinned-requests');
-    const pinList = document.getElementById('user-pinned-requests-list');
-    const replyForm = document.getElementById('user-chat-reply-form');
-    const replyInput = document.getElementById('user-chat-reply-input');
-    const attachedBox = document.getElementById('user-attached-inquiry');
-    const attachedBadge = document.getElementById('uai-badge');
-    const attachedPrice = document.getElementById('uai-price');
-    const attachedTitle = document.getElementById('uai-title');
-    const attachedDismiss = document.getElementById('uai-dismiss');
-    const sendBtnEl = document.getElementById('user-chat-send-btn');
-    let pendingInquiryItem = null;
-
-    function syncAttachedInquiryUI() {
-      if (!attachedBox) return;
-      if (!pendingInquiryItem) {
-        attachedBox.hidden = true;
-        if (sendBtnEl) sendBtnEl.innerHTML = 'Send Message &rarr;';
-        if (replyInput) replyInput.placeholder = 'Write your message to Duburi Admin...';
-        return;
-      }
-      if (attachedBadge) attachedBadge.textContent = pendingInquiryItem.item_type === 'book' ? 'Premium Book' : 'Premium Course';
-      if (attachedPrice) {
-        attachedPrice.textContent = pendingInquiryItem.price || '';
-        attachedPrice.hidden = !pendingInquiryItem.price;
-      }
-      if (attachedTitle) {
-        attachedTitle.textContent = (pendingInquiryItem.product_code ? (pendingInquiryItem.product_code + ' · ') : '') + (pendingInquiryItem.item_title || 'Premium Item');
-      }
-      attachedBox.hidden = false;
-      if (sendBtnEl) sendBtnEl.innerHTML = 'Send Inquiry &rarr;';
-      if (replyInput) {
-        replyInput.placeholder = 'Ask a question or request payment details for ' + (pendingInquiryItem.item_title || 'this item') + '...';
-        replyInput.focus();
-      }
-    }
-
-    window.duburiAttachPendingInquiry = function (item) {
-      pendingInquiryItem = item || null;
-      syncAttachedInquiryUI();
-    };
-
-    if (attachedDismiss) {
-      attachedDismiss.addEventListener('click', function () {
-        pendingInquiryItem = null;
-        try { sessionStorage.removeItem(PENDING_ACCESS_KEY); } catch (_) {}
-        syncAttachedInquiryUI();
-      });
-    }
     const notifsList = document.getElementById('member-notifications-list');
     const markNotifsBtn = document.getElementById('member-mark-notifs-read');
     const purchList = document.getElementById('member-purchases-list');
     const purchOvSec = document.getElementById('member-overview-purchases');
     const purchOvList = document.getElementById('member-overview-purchases-list');
     const purchNavCnt = document.getElementById('member-nav-purchases-count');
-
-    async function loadUserMessages(markRead) {
-      if (!chatLog || !getSession()) return;
-      await ensureWorkerSession();
-      try {
-        const res = await fetch('/api/messages' + (markRead ? '?markRead=1' : ''), {
-          credentials: 'include',
-          headers: authHeaders()
-        });
-        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
-        if (!res.ok || !ct.includes('application/json')) return;
-        const data = await res.json();
-        if (!data || !data.ok) return;
-
-        const pinned = data.pinned_requests || [];
-        if (pinWrap && pinList) {
-          pinWrap.hidden = !pinned.length;
-          pinList.innerHTML = renderPinnedRequestsHtml(pinned);
-        }
-
-        const msgs = data.messages || [];
-        if (!msgs.length) {
-          chatLog.innerHTML = '<div class="admin-empty"><p>No messages yet. Ask any question about Duburi Courses or Books below.</p></div>';
-        } else {
-          chatLog.innerHTML = msgs.map(m => renderMessageBubbleHtml(m, 'user')).join('');
-          chatLog.scrollTop = chatLog.scrollHeight;
-        }
-        if (markRead) refreshUnreadAndAccess();
-      } catch (_) {}
-    }
-
-    window.duburiRefreshUserMessages = function () { loadUserMessages(true); };
 
     async function loadUserNotifications(markRead) {
       if (!notifsList || !getSession()) return;
@@ -943,89 +757,6 @@
       } catch (_) {}
     }
 
-    if (replyForm && replyInput) {
-      replyForm.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const txt = replyInput.value.trim();
-        const itemToSend = pendingInquiryItem;
-        if (!txt && !itemToSend) return;
-        const btn = replyForm.querySelector('button[type="submit"]');
-        if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
-        try {
-          await ensureWorkerSession();
-          const reqPayload = itemToSend
-            ? {
-                as_admin: false,
-                message_type: 'access_request',
-                body: txt || ('Assalamu Alaikum, I would like to get access to ' + itemToSend.item_title + '. Please share payment details.'),
-                payload: { items: [itemToSend] }
-              }
-            : {
-                as_admin: false,
-                message_type: 'text',
-                body: txt
-              };
-          const res = await fetch('/api/messages', {
-            method: 'POST',
-            credentials: 'include',
-            headers: authHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify(reqPayload)
-          });
-          const data = await res.json().catch(() => null);
-          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Failed to send message.');
-          replyInput.value = '';
-          if (itemToSend) {
-            pendingInquiryItem = null;
-            try { sessionStorage.removeItem(PENDING_ACCESS_KEY); } catch (_) {}
-            syncAttachedInquiryUI();
-            showToast('Inquiry sent! Duburi Admin will reply here shortly.');
-          }
-          await loadUserMessages(true);
-        } catch (err) {
-          showToast(err.message || 'Could not send message.', true);
-        } finally {
-          if (btn) {
-            btn.disabled = false;
-            btn.innerHTML = pendingInquiryItem ? 'Send Inquiry &rarr;' : 'Send Message &rarr;';
-          }
-        }
-      });
-    }
-
-    if (chatLog) {
-      chatLog.addEventListener('submit', async function (e) {
-        const form = e.target.closest('[data-pay-form-id]');
-        if (!form) return;
-        e.preventDefault();
-        const msgId = form.getAttribute('data-pay-form-id');
-        const payerEmail = (form.querySelector('[name="payer_email"]')?.value || '').trim();
-        const payerNumber = (form.querySelector('[name="payer_number"]')?.value || '').trim();
-        const trxId = (form.querySelector('[name="trx_id"]')?.value || '').trim();
-        if (!payerNumber || !trxId) {
-          showToast('Please enter both your Payment Number / Account and Transaction ID.', true);
-          return;
-        }
-        const btn = form.querySelector('button[type="submit"]');
-        if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
-        try {
-          await ensureWorkerSession();
-          const res = await fetch('/api/messages/' + encodeURIComponent(msgId) + '/submit-payment', {
-            method: 'POST',
-            credentials: 'include',
-            headers: authHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ payer_email: payerEmail, payer_number: payerNumber, trx_id: trxId })
-          });
-          const data = await res.json().catch(() => null);
-          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Payment submission failed.');
-          showToast('Payment details submitted! Admin will review and unlock your access.');
-          await loadUserMessages(true);
-        } catch (err) {
-          showToast(err.message || 'Could not submit payment.', true);
-          if (btn) { btn.disabled = false; btn.innerHTML = 'Submit Payment Details &rarr;'; }
-        }
-      });
-    }
-
     if (markNotifsBtn) {
       markNotifsBtn.addEventListener('click', async function () {
         await ensureWorkerSession();
@@ -1038,47 +769,22 @@
 
     window.addEventListener('duburi:member-view', function (ev) {
       const v = ev && ev.detail ? ev.detail.view : '';
-      if (v === 'messages') loadUserMessages(true);
-      else if (v === 'notifications') loadUserNotifications(true);
+      if (v === 'notifications') loadUserNotifications(true);
       else if (v === 'purchases' || v === 'overview') loadUserPurchases();
     });
 
     if (getSession()) {
-      loadUserPurchases();
       const params = new URLSearchParams(window.location.search);
       const tab = (params.get('tab') || '').toLowerCase();
-      if (tab === 'messages') loadUserMessages(true);
-      else if (tab === 'notifications') loadUserNotifications(true);
-
-      const forceShowMemberTab = function (tabName) {
-        if (typeof window.duburiSwitchMemberView === 'function') {
-          window.duburiSwitchMemberView(tabName);
+      try {
+        if (sessionStorage.getItem(PENDING_ACCESS_KEY)) {
+          window.location.href = 'messages.html';
           return;
         }
-        dash.querySelectorAll('[data-member-nav]').forEach(function (b) {
-          b.classList.toggle('is-active', b.getAttribute('data-member-nav') === tabName);
-        });
-        dash.querySelectorAll('[data-member-view]').forEach(function (p) {
-          p.hidden = p.getAttribute('data-member-view') !== tabName;
-        });
-      };
-
-      if (tab === 'messages' || tab === 'notifications' || tab === 'purchases' || tab === 'saved' || tab === 'profile') {
-        forceShowMemberTab(tab);
-      }
-
-      try {
-        const rawPending = sessionStorage.getItem(PENDING_ACCESS_KEY);
-        if (rawPending) {
-          const item = JSON.parse(rawPending);
-          if (item && item.item_id) {
-            pendingInquiryItem = item;
-            syncAttachedInquiryUI();
-            forceShowMemberTab('messages');
-            loadUserMessages(true);
-          }
-        }
       } catch (_) {}
+
+      loadUserPurchases();
+      if (tab === 'notifications') loadUserNotifications(true);
     }
   }
 
@@ -1212,7 +918,7 @@
           const isPub = c.status !== 'draft';
           return (
             '<article class="book-admin-card">' +
-              '<div class="book-admin-card__thumb"><img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" alt=""></div>' +
+              '<div class="book-admin-card__thumb"><img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" loading="lazy" decoding="async" alt=""></div>' +
               '<div class="book-admin-card__body">' +
                 '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">' +
                   '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
@@ -1672,11 +1378,12 @@
       } else {
         payTagsEl.innerHTML = composerItems.map(function (it, idx) {
           return (
-            '<span class="pay-comp-tag">' +
-              (it.product_code ? '<code>' + escHtml(it.product_code) + '</code> ' : '') +
-              '<span>' + escHtml(it.item_title) + (it.price ? (' (' + escHtml(it.price) + ')') : '') + '</span>' +
-              '<button type="button" data-remove-comp-tag="' + idx + '" aria-label="Remove item">&times;</button>' +
-            '</span>'
+            '<div class="pay-comp-tag">' +
+              (it.product_code ? '<code class="pay-comp-tag__code">' + escHtml(it.product_code) + '</code>' : '<span class="pay-comp-tag__code">ITEM</span>') +
+              '<span class="pay-comp-tag__text">' + escHtml(it.item_title) + '</span>' +
+              (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
+              '<button type="button" class="pay-comp-tag__rm" data-remove-comp-tag="' + idx + '" aria-label="Remove item">&times;</button>' +
+            '</div>'
           );
         }).join('');
       }
@@ -1819,12 +1526,14 @@
     });
 
     if (getSession()) {
-      loadAdminCourses();
-      loadHomeCoursesSettings();
-      loadPaymentSettings();
       const params = new URLSearchParams(window.location.search);
       const reqView = (params.get('view') || '').toLowerCase();
-      if (reqView === 'messages') {
+      if (reqView === 'courses') {
+        loadAdminCourses();
+        loadHomeCoursesSettings();
+      } else if (reqView === 'settings') {
+        loadPaymentSettings();
+      } else if (reqView === 'messages') {
         const reqUser = (params.get('user') || '').trim().toLowerCase();
         loadAdminThreads(reqUser);
         loadPremiumCatalog();
@@ -1879,9 +1588,9 @@
     const itemsTagsHtml = items.length
       ? '<div class="chat-item-tags">' + items.map(function (it) {
           return '<span class="chat-item-tag">' +
-            (it.product_code ? '<code>' + escHtml(it.product_code) + '</code> ' : '') +
-            escHtml(it.item_title) +
-            (it.price ? (' &middot; <strong>' + escHtml(it.price) + '</strong>') : '') +
+            (it.product_code ? '<code class="chat-item-tag__code">' + escHtml(it.product_code) + '</code>' : '') +
+            '<span class="chat-item-tag__title">' + escHtml(it.item_title) + '</span>' +
+            (it.price ? ('<strong class="chat-item-tag__price">' + escHtml(it.price) + '</strong>') : '') +
           '</span>';
         }).join('') + '</div>'
       : '';
@@ -2480,11 +2189,12 @@
         } else {
           payTagsEl.innerHTML = composerItems.map(function (it, idx) {
             return (
-              '<span class="pay-comp-tag">' +
-                (it.product_code ? '<code>' + escHtml(it.product_code) + '</code> ' : '') +
-                '<span>' + escHtml(it.item_title) + (it.price ? (' (' + escHtml(it.price) + ')') : '') + '</span>' +
-                '<button type="button" data-rm-pay-tag="' + idx + '" aria-label="Remove">&times;</button>' +
-              '</span>'
+              '<div class="pay-comp-tag">' +
+                (it.product_code ? '<code class="pay-comp-tag__code">' + escHtml(it.product_code) + '</code>' : '<span class="pay-comp-tag__code">ITEM</span>') +
+                '<span class="pay-comp-tag__text">' + escHtml(it.item_title) + '</span>' +
+                (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
+                '<button type="button" class="pay-comp-tag__rm" data-rm-pay-tag="' + idx + '" aria-label="Remove">&times;</button>' +
+              '</div>'
             );
           }).join('');
         }
@@ -2687,13 +2397,17 @@
         else closePopover();
       });
 
+      wrap._closeNotifPop = closePopover;
+    });
+    if (!window.__duburiBellDocBound) {
+      window.__duburiBellDocBound = true;
       document.addEventListener('click', function (e) {
-        if (!wrap.contains(e.target)) closePopover();
+        wraps.forEach(function (w) { if (!w.contains(e.target) && w._closeNotifPop) w._closeNotifPop(); });
       });
       document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') closePopover();
+        if (e.key === 'Escape') wraps.forEach(function (w) { if (w._closeNotifPop) w._closeNotifPop(); });
       });
-    });
+    }
   }
 
   // =========================================================================

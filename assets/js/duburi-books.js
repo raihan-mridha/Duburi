@@ -821,7 +821,10 @@
       if (err && /permission|sign in|R2|Unsupported|limit|blocked|Unauthorized/i.test(err.message)) throw err;
     }
 
-    // Fallback for local/static preview: convert to base64 Data URL
+    const isLocalHost = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!isLocalHost) {
+      throw new Error('Could not upload book image to Cloudflare R2. Please try again.');
+    }
     return await new Promise(function (resolve, reject) {
       const reader = new FileReader();
       reader.onload = function () { resolve({ source: 'local', url: String(reader.result || '') }); };
@@ -872,6 +875,10 @@
       if (err && /permission|sign in|R2|Unsupported|limit|blocked|Unauthorized/i.test(err.message)) throw err;
     }
 
+    const isLocalHost = location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    if (!isLocalHost) {
+      throw new Error('Could not upload book audio to Cloudflare R2. Please try again.');
+    }
     if (file.size <= 3.5 * 1024 * 1024) {
       const dataUrl = await new Promise(function (resolve, reject) {
         const reader = new FileReader();
@@ -1156,14 +1163,34 @@
       return Array.from(new Set(fromBooks.concat(customCats || readBookCategories())));
     }
 
+    let catMenuOpen = false;
+
     function renderBooksFilters() {
       if (!filterHost) return;
       const cats = getFilterCategories();
-      const btns = ['<button type="button" class="topic-word' + (activeCat === 'all' ? ' is-active' : '') + '" data-bcat="all">All</button>']
-        .concat(cats.map(function (c) {
-          return '<button type="button" class="topic-word' + (activeCat === c ? ' is-active' : '') + '" data-bcat="' + escHtml(c) + '">' + escHtml(c) + '</button>';
-        }));
-      filterHost.innerHTML = btns.join('');
+      const currentLbl = activeCat === 'all' ? 'All' : activeCat;
+      const optsHtml = ['all'].concat(cats).map(function (c) {
+        const isAct = activeCat === c;
+        const lbl = c === 'all' ? 'All Categories' : c;
+        return (
+          '<button type="button" class="books-cat-dd__opt' + (isAct ? ' is-active' : '') + '" role="option" aria-selected="' + isAct + '" data-bcat="' + escHtml(c) + '">' +
+            '<span>' + escHtml(lbl) + '</span>' +
+            (isAct ? '<span class="books-cat-dd__chk" aria-hidden="true">&#10003;</span>' : '') +
+          '</button>'
+        );
+      }).join('');
+
+      filterHost.innerHTML =
+        '<div class="books-cat-dd' + (catMenuOpen ? ' is-open' : '') + '">' +
+          '<button type="button" class="books-cat-dd__trigger" data-bcat-toggle aria-haspopup="listbox" aria-expanded="' + catMenuOpen + '">' +
+            '<span class="books-cat-dd__prefix">Category:</span>' +
+            '<strong class="books-cat-dd__val">' + escHtml(currentLbl) + '</strong>' +
+            '<svg class="books-cat-dd__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>' +
+          '</button>' +
+          '<div class="books-cat-dd__menu" role="listbox" aria-label="Book categories"' + (catMenuOpen ? '' : ' hidden') + '>' +
+            optsHtml +
+          '</div>' +
+        '</div>';
     }
 
     function renderShelf() {
@@ -1183,11 +1210,31 @@
 
     if (filterHost) {
       filterHost.addEventListener('click', function (e) {
+        const tog = e.target.closest('[data-bcat-toggle]');
+        if (tog) {
+          e.stopPropagation();
+          catMenuOpen = !catMenuOpen;
+          renderBooksFilters();
+          return;
+        }
         const btn = e.target.closest('[data-bcat]');
         if (!btn) return;
         activeCat = btn.getAttribute('data-bcat') || 'all';
+        catMenuOpen = false;
         renderBooksFilters();
         renderShelf();
+      });
+      document.addEventListener('click', function (e) {
+        if (catMenuOpen && !filterHost.contains(e.target)) {
+          catMenuOpen = false;
+          renderBooksFilters();
+        }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && catMenuOpen) {
+          catMenuOpen = false;
+          renderBooksFilters();
+        }
       });
     }
 
@@ -2626,39 +2673,50 @@
     // ======================================================================
     // DESKTOP CURSOR-FOLLOWING CORNER PEEL ON HOVER
     // ======================================================================
+    let hoverPeelRaf = null;
+    let cachedStageRect = null;
+    let lastHoverClientX = 0;
+    window.addEventListener('resize', function () { cachedStageRect = null; }, { passive: true });
+    stageEl.addEventListener('pointerenter', function () { cachedStageRect = stageEl.getBoundingClientRect(); }, { passive: true });
     stageEl.addEventListener('pointermove', function (e) {
       if (isMobile || e.pointerType === 'touch' || drag || turn) return;
-      const rect = stageEl.getBoundingClientRect();
-      const rx = e.clientX - rect.left;
-      const distRight = rect.width - rx;
-      const distLeft = rx;
-      const zone = 120;
-      const maxPos = maxPositionForMode(false);
+      lastHoverClientX = e.clientX;
+      if (hoverPeelRaf !== null) return;
+      hoverPeelRaf = requestAnimationFrame(function () {
+        hoverPeelRaf = null;
+        if (drag || turn) return;
+        const rect = cachedStageRect || (cachedStageRect = stageEl.getBoundingClientRect());
+        const rx = lastHoverClientX - rect.left;
+        const distRight = rect.width - rx;
+        const distLeft = rx;
+        const zone = 120;
+        const maxPos = maxPositionForMode(false);
 
-      if (hoverPeelRight) {
-        if (currentPos < maxPos && distRight >= 0 && distRight < zone) {
-          const prox = 1 - (distRight / zone);
-          const sz = Math.round(16 + prox * 42);
-          hoverPeelRight.style.width = sz + 'px';
-          hoverPeelRight.style.height = sz + 'px';
-          hoverPeelRight.style.opacity = (0.35 + prox * 0.65).toFixed(2);
-        } else {
-          hoverPeelRight.style.opacity = '0';
+        if (hoverPeelRight) {
+          if (currentPos < maxPos && distRight >= 0 && distRight < zone) {
+            const prox = 1 - (distRight / zone);
+            const sz = Math.round(16 + prox * 42);
+            hoverPeelRight.style.width = sz + 'px';
+            hoverPeelRight.style.height = sz + 'px';
+            hoverPeelRight.style.opacity = (0.35 + prox * 0.65).toFixed(2);
+          } else {
+            hoverPeelRight.style.opacity = '0';
+          }
         }
-      }
 
-      if (hoverPeelLeft) {
-        if (currentPos > 0 && distLeft >= 0 && distLeft < zone) {
-          const prox = 1 - (distLeft / zone);
-          const sz = Math.round(16 + prox * 42);
-          hoverPeelLeft.style.width = sz + 'px';
-          hoverPeelLeft.style.height = sz + 'px';
-          hoverPeelLeft.style.opacity = (0.35 + prox * 0.65).toFixed(2);
-        } else {
-          hoverPeelLeft.style.opacity = '0';
+        if (hoverPeelLeft) {
+          if (currentPos > 0 && distLeft >= 0 && distLeft < zone) {
+            const prox = 1 - (distLeft / zone);
+            const sz = Math.round(16 + prox * 42);
+            hoverPeelLeft.style.width = sz + 'px';
+            hoverPeelLeft.style.height = sz + 'px';
+            hoverPeelLeft.style.opacity = (0.35 + prox * 0.65).toFixed(2);
+          } else {
+            hoverPeelLeft.style.opacity = '0';
+          }
         }
-      }
-    });
+      });
+    }, { passive: true });
 
     stageEl.addEventListener('pointerleave', function () {
       if (hoverPeelRight) hoverPeelRight.style.opacity = '0';
@@ -3142,6 +3200,10 @@
       const thBtn = document.getElementById('book-theme-toggle');
       const thPop = document.getElementById('book-theme-popover');
       if (thBtn && thPop) {
+        // Promote popover directly to <body> so position:fixed anchors to true viewport center (ZERO jump!)
+        if (thPop.parentElement !== document.body) {
+          document.body.appendChild(thPop);
+        }
         thBtn.addEventListener('click', function (e) {
           e.stopPropagation();
           const chPopC = document.getElementById('book-chapters-popover');
@@ -4178,7 +4240,7 @@
         const isFeat = b.featured !== false;
         return (
           '<article class="book-admin-card">' +
-            '<div class="book-admin-card__thumb"><img src="' + escHtml(cover) + '" alt=""></div>' +
+            '<div class="book-admin-card__thumb"><img src="' + escHtml(cover) + '" loading="lazy" decoding="async" alt=""></div>' +
             '<div class="book-admin-card__body">' +
               '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
                 '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
@@ -5176,7 +5238,10 @@
       if (pf) pf.hidden = e.target.value !== 'premium';
     });
     window.DuburiBooksAdmin = { refresh: refreshBooks };
-    refreshBooks();
+    const initBookView = (new URLSearchParams(window.location.search).get('view') || '').toLowerCase();
+    if (initBookView === 'books') {
+      refreshBooks();
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {

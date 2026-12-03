@@ -9,8 +9,8 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=103">
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=107">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -428,45 +428,6 @@
               </div>
 
               <!-- VIEW 2: REPLIES FROM ADMIN (STRICTLY ADMIN REPLIES TO THIS USER + REPLY BACK) -->
-              <div data-member-view="messages" hidden>
-                <div class="studio-page-head">
-                  <div>
-                    <span class="studio-kicker">Direct Chat</span>
-                    <h2 class="studio-page-title">Messages</h2>
-                  </div>
-                </div>
-
-                <div class="user-inbox-card">
-                  <div id="user-pinned-requests" class="inbox-pinned-bar" hidden>
-                    <span class="inbox-pinned-bar__lbl">Your Requests:</span>
-                    <div id="user-pinned-requests-list" class="inbox-pinned-bar__chips"></div>
-                  </div>
-
-                  <div id="user-chat-messages" class="inbox-chat-log inbox-chat-log--user" aria-live="polite">
-                    <div class="admin-empty"><p>Send a message below to ask a question or inquire about any Course or Book.</p></div>
-                  </div>
-
-                  <form id="user-chat-reply-form" class="inbox-reply-bar">
-                    <div id="user-attached-inquiry" class="inbox-attached-inquiry" hidden>
-                      <div class="inbox-attached-inquiry__top">
-                        <div class="inbox-attached-inquiry__meta">
-                          <span id="uai-badge" class="prem-badge">Premium Course</span>
-                          <span id="uai-price" class="prem-price"></span>
-                        </div>
-                        <button type="button" id="uai-dismiss" class="inbox-attached-inquiry__close" aria-label="Remove attached item">&times;</button>
-                      </div>
-                      <div id="uai-title" class="inbox-attached-inquiry__title"></div>
-                      <p class="inbox-attached-inquiry__hint">Write your question or request below and click <strong>Send Inquiry</strong> to message Duburi Admin directly about this item.</p>
-                    </div>
-                    <textarea id="user-chat-reply-input" rows="3" placeholder="Write your message to Duburi Admin..."></textarea>
-                    <div class="inbox-reply-actions">
-                      <span class="inbox-reply-hint">Direct text inquiry with Duburi Admin</span>
-                      <button type="submit" id="user-chat-send-btn" class="btn btn--coral">Send Message &rarr;</button>
-                    </div>
-                  </form>
-                </div>
-              </div>
-
               <div data-member-view="notifications" hidden>
                 <div class="studio-page-head">
                   <div>
@@ -617,9 +578,9 @@
     </div>
   </footer>
 
-  <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=102" defer></script>
-  <script src="assets/js/duburi-writings.js?v=103" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=102" defer></script>
+  <script src="assets/js/duburi-config.js?v=107" defer></script>
+  <script src="assets/js/duburi-v45.js?v=107" defer></script>
+  <script src="assets/js/duburi-writings.js?v=107" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=107" defer></script>
 </body>
 </html>

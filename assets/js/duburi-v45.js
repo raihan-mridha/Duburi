@@ -102,6 +102,8 @@ this.curr=new Float32Array(sz);
 this.prev=new Float32Array(sz);
 this.next=new Float32Array(sz);
 this.hasLast=false;
+this.ctx.imageSmoothingEnabled=true;
+this.ctx.imageSmoothingQuality='medium';
 this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
 }
 ensureRunning(){
@@ -170,8 +172,9 @@ window.addEventListener('scroll',()=>{this.rectDirty=true;},{passive:true});
 window.addEventListener('pointermove',(e)=>{if(e.pointerType!=='touch'){this.traceWake(e.clientX,e.clientY,false,false,e.target);}},{passive:true});
 window.addEventListener('pointerdown',(e)=>{if(e.pointerType!=='touch'){this.rectDirty=true;this.traceWake(e.clientX,e.clientY,true,false,e.target);}},{passive:true});
 document.addEventListener('pointerleave',()=>{this.hasLast=false;},{passive:true});
-window.addEventListener('touchstart',(e)=>{if(!e.touches.length){return;}this.hasLast=false;this.rectDirty=true;const t=e.touches[0];this.traceWake(t.clientX,t.clientY,true,true,e.target);},{passive:true});
-window.addEventListener('touchmove',(e)=>{if(!e.touches.length){return;}const t=e.touches[0];this.traceWake(t.clientX,t.clientY,false,true,e.target);},{passive:true});
+let lastTouchTs=0,touchStartX=0,touchStartY=0;
+window.addEventListener('touchstart',(e)=>{if(!e.touches.length){return;}this.hasLast=false;this.rectDirty=true;const t=e.touches[0];touchStartX=t.clientX;touchStartY=t.clientY;lastTouchTs=performance.now();this.traceWake(t.clientX,t.clientY,true,true,e.target);},{passive:true});
+window.addEventListener('touchmove',(e)=>{if(!e.touches.length||!this.isVisible){return;}const nowT=performance.now();if(nowT-lastTouchTs<28){return;}const t=e.touches[0];if(Math.abs(t.clientY-touchStartY)>Math.abs(t.clientX-touchStartX)*1.8+18){this.hasLast=false;return;}lastTouchTs=nowT;this.traceWake(t.clientX,t.clientY,false,true,e.target);},{passive:true});
 window.addEventListener('touchend',()=>{this.hasLast=false;},{passive:true});
 window.addEventListener('touchcancel',()=>{this.hasLast=false;},{passive:true});
 if('IntersectionObserver' in window){
@@ -245,8 +248,6 @@ else{const p=i*4;data[p]=r;data[p+1]=g;data[p+2]=b;data[p+3]=a;}
 }
 this.simCtx.putImageData(this.imgData,0,0);
 this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
-this.ctx.imageSmoothingEnabled=true;
-this.ctx.imageSmoothingQuality='high';
 this.ctx.drawImage(this.simCanvas,0,0,this.canvas.width,this.canvas.height);
 }
 loop(ts){
@@ -552,9 +553,11 @@ if(!this.surface){return;}
 const sr=this.surface.getBoundingClientRect();
 const W=Math.max(Math.round(sr.width),260);
 const H=Math.max(Math.round(sr.height),240);
-const dpr=Math.min(window.devicePixelRatio||1,W<420?1.5:2.0);
+const dpr=Math.min(window.devicePixelRatio||1,W<420?1.25:1.65);
 this.canvas.width=Math.round(W*dpr);
 this.canvas.height=Math.round(H*dpr);
+this.ctx.imageSmoothingEnabled=true;
+this.ctx.imageSmoothingQuality='medium';
 let cx=W*0.5,cy=H*0.52,rCore=51;
 if(this.core){
 const cr=this.core.getBoundingClientRect();
@@ -567,7 +570,7 @@ this.R_max=R_max;this.r_start=r_start;this.span=span;
 const rLutMax=R_max*1.15;
 const LUT_N=this.LUT_N;
 for(let k=0;k<LUT_N;k++){this.rVals[k]=(k/(LUT_N-1))*rLutMax;}
-const simW=W<400?176:204;
+const simW=W<420?132:176;
 const simH=Math.max(140,Math.round((simW*H)/W));
 this.simW=simW;this.simH=simH;
 this.simCanvas.width=simW;this.simCanvas.height=simH;
@@ -682,8 +685,6 @@ else{const p=i*4;data[p]=rI;data[p+1]=gI;data[p+2]=bI;data[p+3]=255;}
 }
 }
 this.simCtx.putImageData(this.imgData,0,0);
-this.ctx.imageSmoothingEnabled=true;
-this.ctx.imageSmoothingQuality='high';
 this.ctx.drawImage(this.simCanvas,0,0,this.canvas.width,this.canvas.height);
 }
 start(){if(this.rafId!==null||!this.isVisible||document.hidden){return;}this.rafId=requestAnimationFrame((ts)=>this.loop(ts));}
@@ -691,8 +692,11 @@ stop(){if(this.rafId!==null){cancelAnimationFrame(this.rafId);this.rafId=null;}}
 loop(ts){
 if(!this.isVisible||document.hidden){this.rafId=null;return;}
 if(this.startTs===null){this.startTs=ts;}
+if(!this.lastPaintTs||ts-this.lastPaintTs>=32){
+this.lastPaintTs=ts;
 const tNorm=((ts-this.startTs)%this.CYCLE_MS)/this.CYCLE_MS;
 this.renderFrame(tNorm);
+}
 this.rafId=requestAnimationFrame((n)=>this.loop(n));
 }
 bindEvents(){
@@ -960,35 +964,24 @@ function syncHeaderAccountNav(){
           menu.className = 'nav-account-dropdown';
           menu.setAttribute('role', 'menu');
           wrap.appendChild(menu);
-
-          // Clicking directly on the profile button navigates straight to Dashboard / Admin;
-          // hovering smoothly opens the dropdown menu so items can be clicked directly!
+        }
+        if (!wrap.dataset.dropBound) {
+          wrap.dataset.dropBound = '1';
           el.addEventListener('click', function(){
             wrap.classList.remove('is-open');
           });
           document.addEventListener('click', function(ev){
             if (!wrap.contains(ev.target)) wrap.classList.remove('is-open');
           });
-        }
-        menu.innerHTML =
-          '<div class="nav-drop__head">' +
-            '<strong>' + escTxt(displayName) + '</strong>' +
-            '<span>' + escTxt(sess.email || '') + '</span>' +
-          '</div>' +
-          '<a href="' + dashHref + '" class="nav-drop__item" role="menuitem"><span>Dashboard</span></a>' +
-          '<a href="' + deskMsgHref + '" class="nav-drop__item" role="menuitem">' +
-            '<span>Messages</span>' +
-            (unreadMessages > 0 ? '<span class="nav-drop__badge">' + msgBadgeText + '</span>' : '') +
-          '</a>' +
-          '<a href="' + profHref + '" class="nav-drop__item" role="menuitem"><span>Profile</span></a>' +
-          '<button type="button" class="nav-drop__item nav-drop__item--danger" data-nav-drop-signout role="menuitem"><span>Sign Out</span></button>';
-
-        var soBtn = menu.querySelector('[data-nav-drop-signout]');
-        if (soBtn) {
-          soBtn.addEventListener('click', doHeaderSignOut);
-        }
-        menu.querySelectorAll('a.nav-drop__item').forEach(function(lnk){
-          lnk.addEventListener('click', function(ev){
+          wrap.addEventListener('click', function(ev){
+            var soBtn = ev.target.closest('[data-nav-drop-signout]');
+            if (soBtn) {
+              ev.preventDefault();
+              doHeaderSignOut();
+              return;
+            }
+            var lnk = ev.target.closest('a.nav-drop__item');
+            if (!lnk) return;
             var href = lnk.getAttribute('href') || '';
             var curPath = window.location.pathname.split('/').pop() || 'index.html';
             if ((curPath === 'account.html' || curPath === 'account') && href.startsWith('account.html') && typeof window.duburiSwitchMemberView === 'function') {
@@ -1007,7 +1000,19 @@ function syncHeaderAccountNav(){
               try { history.replaceState(null, '', href); } catch (_) {}
             }
           });
-        });
+        }
+        menu.innerHTML =
+          '<div class="nav-drop__head">' +
+            '<strong>' + escTxt(displayName) + '</strong>' +
+            '<span>' + escTxt(sess.email || '') + '</span>' +
+          '</div>' +
+          '<a href="' + dashHref + '" class="nav-drop__item" role="menuitem"><span>Dashboard</span></a>' +
+          '<a href="' + deskMsgHref + '" class="nav-drop__item" role="menuitem">' +
+            '<span>Messages</span>' +
+            (unreadMessages > 0 ? '<span class="nav-drop__badge">' + msgBadgeText + '</span>' : '') +
+          '</a>' +
+          '<a href="' + profHref + '" class="nav-drop__item" role="menuitem"><span>Profile</span></a>' +
+          '<button type="button" class="nav-drop__item nav-drop__item--danger" data-nav-drop-signout role="menuitem"><span>Sign Out</span></button>';
       }
     }
   });

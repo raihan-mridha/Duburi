@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=103">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=103">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=107">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=107">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -630,7 +630,7 @@
                       <label>Writing Cover Image (AVIF or WebP Only &mdash; Shown Below Title)</label>
                       <div class="admin-cover-uploader">
                         <div class="admin-cover-uploader__thumb">
-                          <img id="ed-cover-preview" src="assets/img/illus-writing-cover.webp" width="240" height="128" alt="Writing cover preview">
+                          <img id="ed-cover-preview" src="assets/img/illus-writing-cover.webp" width="240" height="128" loading="lazy" decoding="async" alt="Writing cover preview">
                         </div>
                         <div class="admin-cover-uploader__meta">
                           <p id="ed-cover-status" class="upload-note">Using default Duburi study illustration &middot; Upload AVIF or WebP only</p>
@@ -947,7 +947,7 @@
                         <label>Book Cover Image &amp; Optional Cover Writing (AVIF / WebP Only)</label>
                         <div class="admin-cover-uploader admin-cover-uploader--book">
                           <div class="bk-live-cover-thumb" aria-label="Live book cover preview">
-                            <img id="bk-cover-preview" src="assets/img/illus-writing-cover.webp" alt="Book cover preview">
+                            <img id="bk-cover-preview" src="assets/img/illus-writing-cover.webp" width="120" height="180" loading="lazy" decoding="async" alt="Book cover preview">
                             <span id="bk-cover-prev-wash" class="bk-live-cover-thumb__wash" hidden></span>
                             <span class="bk-live-cover-thumb__spine" aria-hidden="true"></span>
                             <div id="bk-cover-prev-print" class="bk-live-cover-thumb__print" hidden>
@@ -975,7 +975,7 @@
                         <label>Book Back Cover Image <span class="studio-subpanel__opt">(Optional &middot; Shown when visitors flip the 3D book)</span></label>
                         <div class="admin-cover-uploader admin-cover-uploader--book admin-cover-uploader--back">
                           <div class="bk-live-cover-thumb bk-live-cover-thumb--back" aria-label="Live back cover preview">
-                            <img id="bk-back-cover-preview" src="" alt="Book back cover preview" hidden>
+                            <img id="bk-back-cover-preview" src="" width="120" height="180" loading="lazy" decoding="async" alt="Book back cover preview" hidden>
                             <div id="bk-back-cover-placeholder" class="bk-live-cover-thumb__empty">
                               <span>Back Cover</span>
                               <small>Default ocean back</small>
@@ -1453,7 +1453,7 @@
 
                   <div class="studio-surface-card">
                     <h3 class="studio-card-heading">Change Local Preview Password</h3>
-                    <p class="studio-card-sub">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=45</code>.</p>
+                    <p class="studio-card-sub">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=107</code>.</p>
                     <div class="form-grid form-grid--2" style="margin-bottom: 1.35rem;">
                       <div class="field">
                         <label for="hash-email">Admin Email</label>
@@ -1469,16 +1469,6 @@
                       <input id="hash-output" type="text" readonly placeholder="Click Generate Hash below">
                     </div>
                     <button type="button" id="gen-hash-btn" class="studio-btn studio-btn--primary">Generate SHA-256 Hash</button>
-                  </div>
-
-                  <div class="studio-surface-card">
-                    <h3 class="studio-card-heading">Enable Live Global Accounts &amp; Comments (Free Supabase)</h3>
-                    <p class="studio-card-sub">To let readers worldwide register accounts, comment across devices, and sync roles &amp; writings globally with real server-side security:</p>
-                    <ol class="studio-steps-list">
-                      <li>Create a free project at <strong>supabase.com</strong> and ensure <em>Allow new users to sign up</em> is <strong>enabled</strong> in <em>Authentication &rarr; Providers &rarr; Email</em>.</li>
-                      <li>Add your primary Admin email &amp; password under <em>Authentication &rarr; Users</em>.</li>
-                      <li>Run the included <code>SUPABASE-SETUP.sql</code> file in the Supabase SQL Editor, then paste your Project URL &amp; Anon Key into <code>assets/js/duburi-config.js?v=45</code>.</li>
-                    </ol>
                   </div>
                 </div>
               </div>
@@ -1939,10 +1929,10 @@
     </div>
 
 
-  <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=102" defer></script>
-  <script src="assets/js/duburi-writings.js?v=103" defer></script>
-  <script src="assets/js/duburi-books.js?v=102" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=102" defer></script>
+  <script src="assets/js/duburi-config.js?v=107" defer></script>
+  <script src="assets/js/duburi-v45.js?v=107" defer></script>
+  <script src="assets/js/duburi-writings.js?v=107" defer></script>
+  <script src="assets/js/duburi-books.js?v=107" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=107" defer></script>
 </body>
 </html>

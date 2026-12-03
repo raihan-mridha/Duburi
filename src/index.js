@@ -693,13 +693,27 @@ async function ensureSchema(db) {
     `ALTER TABLE courses ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
     `ALTER TABLE courses ADD COLUMN featured INTEGER NOT NULL DEFAULT 1`
   ];
-  for (const mSql of migrations) {
-    try { await db.prepare(mSql).run(); } catch (_) {}
+  const SCHEMA_VER = 'v107';
+  let currentVer = '';
+  try {
+    const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
+    currentVer = vRow ? String(vRow.value || '') : '';
+  } catch (_) {}
+
+  if (currentVer !== SCHEMA_VER) {
+    for (const mSql of migrations) {
+      try { await db.prepare(mSql).run(); } catch (_) {}
+    }
+    await seedDefaultRolesIfEmpty(db);
+    await seedDummyBookIfEmpty(db);
+    await seedDefaultCoursesIfEmpty(db);
+    await backfillMissingProductCodes(db);
+    try {
+      await db.prepare(
+        "INSERT INTO site_settings (key, value, updated_at) VALUES ('schema_version', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
+      ).bind(SCHEMA_VER, new Date().toISOString()).run();
+    } catch (_) {}
   }
-  await seedDefaultRolesIfEmpty(db);
-  await seedDummyBookIfEmpty(db);
-  await seedDefaultCoursesIfEmpty(db);
-  await backfillMissingProductCodes(db);
   schemaInitialized = true;
 }
 
@@ -831,7 +845,8 @@ async function handleListWritings(request, env, url) {
     .all();
 
   const items = (result.results || []).map(hydrateWritingRow);
-  return jsonResponse({ ok: true, writings: items }, 200, request);
+  const cacheHdr = includeDrafts ? { 'Cache-Control': 'private, no-store' } : { 'Cache-Control': 'public, max-age=20, stale-while-revalidate=90' };
+  return jsonResponse({ ok: true, writings: items }, 200, request, cacheHdr);
 }
 
 async function handleGetWriting(request, env, slugOrId) {
@@ -1525,6 +1540,7 @@ async function collectAllActiveD1MediaKeys(db, opts = {}) {
     }
   } catch (_) {}
 
+  const exC = String(opts.excludeCourseId || '').trim();
   try {
     const pRes = await db.prepare(
       'SELECT book_id, full_image_url, audio_url, content_en, content_bn FROM book_pages'
@@ -1533,6 +1549,16 @@ async function collectAllActiveD1MediaKeys(db, opts = {}) {
     for (const row of pRows) {
       if (exB && row.book_id === exB) continue;
       extractMediaKeysFromBookRows(null, [row]).forEach((k) => active.add(k));
+    }
+  } catch (_) {}
+
+  try {
+    const cRes = await db.prepare('SELECT id, cover_url FROM courses').all();
+    const cRows = cRes.results || [];
+    for (const row of cRows) {
+      if (exC && row.id === exC) continue;
+      const k = normalizeValidMediaKey(row && row.cover_url);
+      if (k) active.add(k);
     }
   } catch (_) {}
 
@@ -2041,7 +2067,8 @@ async function handleListBooks(request, env, url) {
 
   const res = await env.DB.prepare(sql).all();
   const books = (res.results || []).map(hydrateBookRow);
-  return jsonResponse({ ok: true, books }, 200, request);
+  const cacheHdr = includeDrafts ? { 'Cache-Control': 'private, no-store' } : { 'Cache-Control': 'public, max-age=20, stale-while-revalidate=90' };
+  return jsonResponse({ ok: true, books }, 200, request, cacheHdr);
 }
 
 async function handleGetBook(request, env, slugOrId) {
@@ -2377,10 +2404,16 @@ async function handleDeleteQuizSubmission(request, env, id) {
 const DEFAULT_WRITING_CATS = ['Reflections', 'Stories', 'Tazkiyah', 'Qalban Shaakirah', 'Parenting the Nafs', 'Ramadan', 'Guidance'];
 const DEFAULT_BOOK_CATS = ['Reflections', 'Tazkiyah', 'Short Stories', 'Study Guides', 'Islamic History', 'Manga & Art'];
 
+let categoriesSeeded = false;
+
 async function seedDefaultCategoriesIfEmpty(db) {
+  if (categoriesSeeded) return;
   try {
     const cntRow = await db.prepare('SELECT COUNT(*) AS cnt FROM categories').first();
-    if (cntRow && Number(cntRow.cnt) > 0) return;
+    if (cntRow && Number(cntRow.cnt) > 0) {
+      categoriesSeeded = true;
+      return;
+    }
     const now = new Date().toISOString();
     const stmts = [];
     DEFAULT_WRITING_CATS.forEach((name, idx) => {
@@ -2390,6 +2423,7 @@ async function seedDefaultCategoriesIfEmpty(db) {
       stmts.push(db.prepare('INSERT OR IGNORE INTO categories (id, kind, name, created_at) VALUES (?, ?, ?, ?)').bind('cat-b-' + idx, 'book', name, now));
     });
     await db.batch(stmts);
+    categoriesSeeded = true;
   } catch (_) {}
 }
 
@@ -2405,7 +2439,7 @@ async function handleListCategories(request, env) {
     if (r.kind === 'book') book.push(r.name);
     else if (r.kind === 'writing') writing.push(r.name);
   });
-  return jsonResponse({ ok: true, writing, book }, 200, request);
+  return jsonResponse({ ok: true, writing, book }, 200, request, { 'Cache-Control': 'public, max-age=60, stale-while-revalidate=300' });
 }
 
 async function handleAddCategory(request, env) {
@@ -3099,7 +3133,8 @@ async function handleListCourses(request, env, url) {
       return c;
     });
   }
-  return jsonResponse({ ok: true, courses }, 200, request);
+  const cacheHdr = (!includeDrafts && !actor.authenticated) ? { 'Cache-Control': 'public, max-age=20, stale-while-revalidate=90' } : { 'Cache-Control': 'private, no-store' };
+  return jsonResponse({ ok: true, courses }, 200, request, cacheHdr);
 }
 
 async function handleGetCourse(request, env, slugOrId) {
@@ -3264,6 +3299,16 @@ async function handleUpsertCourse(request, env, existingId = null) {
   ).run();
 
   const saved = await env.DB.prepare('SELECT * FROM courses WHERE id = ?').bind(id).first();
+  if (existing && env.MEDIA_BUCKET) {
+    try {
+      const oldKey = normalizeValidMediaKey(existing.cover_url || '');
+      const newKey = normalizeValidMediaKey((saved && saved.cover_url) || '');
+      if (oldKey && oldKey !== newKey) {
+        const activeOther = await collectAllActiveD1MediaKeys(env.DB);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, [oldKey], activeOther);
+      }
+    } catch (_) {}
+  }
   return jsonResponse({ ok: true, course: hydrateCourseRow(saved) }, existing ? 200 : 201, request);
 }
 
@@ -3341,7 +3386,7 @@ async function handleGetHomeFeaturedCoursesSettings(request, env) {
       }
     } catch (_) {}
   }
-  return jsonResponse({ ok: true, desktop: cfg.desktop, mobile: cfg.mobile }, 200, request);
+  return jsonResponse({ ok: true, desktop: cfg.desktop, mobile: cfg.mobile }, 200, request, { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' });
 }
 
 async function handleSaveHomeFeaturedCoursesSettings(request, env) {
@@ -3356,10 +3401,15 @@ async function handleSaveHomeFeaturedCoursesSettings(request, env) {
   return jsonResponse({ ok: true, desktop: d, mobile: m }, 200, request);
 }
 
+let lastNotifCleanupTs = 0;
+
 async function cleanupExpiredNotifications(db) {
   if (!db) return;
+  const nowMs = Date.now();
+  if (nowMs - lastNotifCleanupTs < 30 * 60 * 1000) return;
+  lastNotifCleanupTs = nowMs;
   try {
-    const cutoffIso = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const cutoffIso = new Date(nowMs - 30 * 24 * 60 * 60 * 1000).toISOString();
     await db.prepare('DELETE FROM notifications WHERE created_at < ?').bind(cutoffIso).run();
   } catch (_) {}
 }

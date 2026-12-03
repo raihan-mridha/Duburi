@@ -24,9 +24,6 @@
       "/notifications/",
       "/src/*",
       "/wrangler.jsonc",
-      "/SUPABASE-SETUP.sql",
-      "/D1-BOOKS-SCHEMA.sql",
-      "/README-DEPLOY.txt",
       "/.assetsignore",
       "/.gitignore"
     ]
