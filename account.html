@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=100">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=103">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -41,10 +41,24 @@
 
       <div class="header-actions">
         <a href="account.html" class="nav-account-btn" data-account-nav aria-current="page">Sign In</a>
-        <a href="account.html?tab=notifications" class="mobile-notif-bell" data-mobile-notif-bell aria-label="Notifications" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span class="mobile-notif-bell__badge" data-unread-badge hidden>0</span>
-        </a>
+        <div class="header-notif-wrap" data-notif-wrap hidden>
+          <button type="button" class="header-notif-bell" data-notif-bell aria-expanded="false" aria-haspopup="true" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="header-notif-bell__badge" data-unread-badge hidden>0</span>
+          </button>
+          <div class="header-notif-popover" data-notif-popover role="region" aria-label="Recent notifications" hidden>
+            <div class="header-notif-popover__head">
+              <strong>Notifications</strong>
+              <span class="header-notif-popover__hint">Last 30 days</span>
+            </div>
+            <div class="header-notif-popover__list" data-notif-popover-list>
+              <div class="header-notif-popover__empty">No notifications yet.</div>
+            </div>
+            <div class="header-notif-popover__foot">
+              <a href="notifications.html" class="header-notif-popover__all">See all &rarr;</a>
+            </div>
+          </div>
+        </div>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -604,8 +618,8 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=99" defer></script>
-  <script src="assets/js/duburi-writings.js?v=99" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=99" defer></script>
+  <script src="assets/js/duburi-v45.js?v=102" defer></script>
+  <script src="assets/js/duburi-writings.js?v=103" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=102" defer></script>
 </body>
 </html>

@@ -4006,3 +4006,97 @@ body.reader-theme-dark .rf-chapter-item.is-active strong {
   margin-top: auto;
   padding-top: 0.65rem;
 }
+/* ==========================================================================
+   v102 — BOOK READER DOG-EAR MARKER: CRISP DUBURI ORANGE & CLEAN MOBILE FIT
+          (Prevents right-edge clipping inside #book-float-bar on all phones!)
+   ========================================================================== */
+.rf-dogear-svg {
+  width: 16px;
+  height: 16px;
+  color: #CC470A;
+  flex-shrink: 0;
+}
+
+#book-dogear-toggle {
+  color: #CC470A;
+  gap: 0.28rem;
+}
+
+#book-dogear-toggle.is-saved {
+  color: #CC470A;
+  background: rgba(204, 71, 10, 0.11);
+}
+
+.rf-dogear-count {
+  background: #CC470A;
+  color: #FFFFFF;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  font-size: 0.7rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 639px) {
+  body.page-book-reader #book-float-bar,
+  body.page-book-reader .reader-float-bar {
+    gap: 0.16rem;
+    padding: 0.3rem 0.42rem;
+    max-width: calc(100vw - 12px);
+    box-sizing: border-box;
+  }
+
+  body.page-book-reader #book-float-bar .rf-lang-btn {
+    height: 30px;
+    padding: 0 0.48rem;
+    font-size: 0.76rem;
+  }
+
+  body.page-book-reader #book-float-bar .rf-btn {
+    min-width: 32px;
+    height: 34px;
+    padding: 0 0.4rem;
+  }
+
+  body.page-book-reader #book-float-bar .rf-btn--size {
+    padding: 0 0.34rem;
+    font-size: 0.88rem;
+  }
+
+  body.page-book-reader #book-float-bar .rf-size-val {
+    padding: 0 0.22rem;
+    font-size: 0.72rem;
+  }
+
+  body.page-book-reader #book-float-bar .rf-sep {
+    margin-inline: 0.02rem;
+  }
+
+  body.page-book-reader #book-dogear-toggle {
+    padding: 0 0.45rem;
+    gap: 0.22rem;
+  }
+}
+/* ==========================================================================
+   v103 — NEUMORPHIC TACTILE POLISH FOR BOOK SHELF CONTROLS ON #ECF1F4 CANVAS
+   ========================================================================== */
+.book-neo-read-btn,
+.book-neo-flip-btn {
+  background: linear-gradient(145deg, #F3F7F9, #E6EDF1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  box-shadow:
+    -4px -4px 10px rgba(255, 255, 255, 0.9),
+    4px 4px 12px rgba(6, 59, 75, 0.09) !important;
+}
+
+.book-3d-item.is-flipped .book-neo-flip-btn {
+  background: linear-gradient(145deg, #074456, #053240) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 14px rgba(6, 59, 75, 0.22) !important;
+}
+
+.book-3d-caption__title {
+  color: #0B2530;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92);
+}

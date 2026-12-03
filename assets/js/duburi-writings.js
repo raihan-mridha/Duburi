@@ -3877,79 +3877,86 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     });
   }
 
+  function formatShortDate(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso.length === 10 ? iso + 'T12:00:00' : iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    } catch (_) {
+      return iso;
+    }
+  }
+
   function writingCardHtml(w, staffMode, allWritings, savedIds) {
     const href = 'writing.html?slug=' + encodeURIComponent(w.slug);
     const prog = getWritingProgress(w.slug);
     const cardSess = getSession();
     const isPriv = isPrivateItem(w);
-    const ctaText = (isPriv && !cardSess)
-      ? 'Sign In to Read &rarr;'
-      : (prog ? ('Continue (' + prog.percent + '%) &rarr;') : 'Read More &rarr;');
+    const readLinkText = (isPriv && !cardSess)
+      ? 'Sign In &rarr;'
+      : (prog ? ('Continue (' + prog.percent + '%) &rarr;') : 'Read &rarr;');
     const coverSrc = getCoverSrc(w);
     const sInfo = getSeriesInfo(w, allWritings || [w]);
     const isBi = hasBilingualVersion(w);
     const isPrimaryBn = getPrimaryLang(w) === 'bn';
     const isFav = Array.isArray(savedIds) && savedIds.includes(w.id);
     const auth = resolveWritingAuthor(w);
-    const badgesHtml = auth.badges.slice(0, 2).map(b => renderBadgePillHtml(b, { size: 'sm' })).join('');
-    const authAvHtml = auth.isAdmin
-      ? '<span class="wc-author-avatar wc-author-avatar--logo" aria-hidden="true">' + DUBURI_MINI_LOGO + '</span>'
-      : '<span class="wc-author-avatar" aria-hidden="true">' + escHtml(getInitial(auth.name)) + '</span>';
 
-    const sameAsCat = Boolean(sInfo && sInfo.name.trim().toLowerCase() === String(w.category || '').trim().toLowerCase());
-    const seriesHtml = sInfo
-      ? '<button type="button" class="writing-series-chip" data-filter-series="' + escHtml(sInfo.slug) + '" title="' + escHtml(sInfo.name + ' — ' + sInfo.labelEn) + '">' +
-          (sameAsCat ? '' : '<span class="writing-series-chip__name">' + escHtml(sInfo.name) + '</span>') +
-          '<span class="writing-series-chip__part">' + escHtml(sInfo.labelEn) + '</span>' +
-        '</button>'
+    const EDIT_ICON_SVG =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M12 20h9"/>' +
+        '<path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>' +
+      '</svg>';
+
+    // Top-left: ONLY one subtle frosted-glass badge (EN • বাংলা, or Private lock)
+    const leftGlassBadgeHtml = isBi
+      ? '<span class="wc-nm-lang-badge" title="Available in both English and বাংলা">EN &bull; বাংলা</span>'
+      : (isPriv ? '<span class="wc-nm-lang-badge" title="Private writing">&#128274; Private</span>' : '');
+
+    // Top-right: small frosted-glass Edit icon button when Admin/Staff is logged in
+    const rightEditBtnHtml = staffMode
+      ? '<a href="admin.html?edit=' + encodeURIComponent(w.id) + '" class="wc-nm-edit-btn" aria-label="Edit ' + escHtml(w.title) + '" title="Edit writing">' + EDIT_ICON_SVG + '</a>'
       : '';
 
+    // Muted slate uppercase series/category eyebrow below the artwork
+    const eyebrowHtml = sInfo
+      ? '<button type="button" class="wc-nm-eyebrow wc-nm-eyebrow--btn" data-filter-series="' + escHtml(sInfo.slug) + '" title="Filter series: ' + escHtml(sInfo.name) + '">' +
+          escHtml(sInfo.name) + ' &middot; ' + escHtml(sInfo.labelEn) +
+        '</button>'
+      : '<span class="wc-nm-eyebrow">' + escHtml(w.category || 'Writing') + '</span>';
+
     return (
-      '<article class="writing-card writing-card--editorial' + (isPrimaryBn ? ' is-lang-bn' : '') + '" data-category="' + escHtml(w.category) + '">' +
-        '<div class="wc-hero">' +
-          '<a href="' + href + '" class="wc-hero__img-link" aria-label="Read ' + escHtml(w.title) + '">' +
-            '<img src="' + coverSrc + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(w.title) + '">' +
+      '<article class="writing-card writing-card--editorial writing-card--nm' + (isPrimaryBn ? ' is-lang-bn' : '') + '" data-category="' + escHtml(w.category) + '">' +
+        '<div class="wc-nm-media">' +
+          '<a href="' + href + '" class="wc-nm-media__link" aria-label="Read ' + escHtml(w.title) + '">' +
+            '<img src="' + coverSrc + '" width="1280" height="800" loading="lazy" decoding="async" alt="' + escHtml(w.title) + '">' +
           '</a>' +
-          '<div class="wc-hero__top">' +
-            '<div class="wc-hero__top-left">' +
-              '<span class="wc-cat-pill">' + escHtml(w.category) + '</span>' +
-              seriesHtml +
-            '</div>' +
-            ((isBi || isPriv || staffMode)
-              ? '<div class="wc-hero__top-right">' +
-                  (isPriv ? '<span class="wc-glass-pill wc-glass-pill--private" title="Private shared writing">&#128274; Private</span>' : '') +
-                  (isBi ? '<span class="wc-glass-pill" title="Available in both English and বাংলা">EN &middot; বাংলা</span>' : '') +
-                  (staffMode ? '<a href="admin.html?edit=' + encodeURIComponent(w.id) + '" class="wc-glass-pill wc-glass-pill--edit">Edit &#9998;</a>' : '') +
-                '</div>'
-              : '') +
-          '</div>' +
-          '<span class="wc-hero__scrim" aria-hidden="true"></span>' +
-          '<a href="' + href + '" class="wc-hero__title-wrap">' +
-            '<h3 class="writing-card__title">' + escHtml(w.title) + '</h3>' +
-            (w.bn_subtitle ? '<p class="writing-card__bn">' + escHtml(w.bn_subtitle) + '</p>' : '') +
-          '</a>' +
+          leftGlassBadgeHtml +
+          rightEditBtnHtml +
         '</div>' +
-        '<div class="wc-content">' +
-          '<p class="writing-card__desc">' + escHtml(w.excerpt) + '</p>' +
-          '<div class="wc-meta-block">' +
-            '<div class="writing-card__author">' +
-              authAvHtml +
-              '<div class="wc-author-text">' +
-                '<span class="writing-card__author-by">By <strong>' + escHtml(auth.name) + '</strong></span>' +
-                (badgesHtml ? '<span class="duburi-badge-list">' + badgesHtml + '</span>' : '') +
-              '</div>' +
+        '<div class="wc-nm-body">' +
+          eyebrowHtml +
+          '<a href="' + href + '" class="wc-nm-title-link">' +
+            '<h3 class="writing-card__title wc-nm-title">' + escHtml(w.title) + '</h3>' +
+            (w.bn_subtitle ? '<p class="writing-card__bn wc-nm-bn">' + escHtml(w.bn_subtitle) + '</p>' : '') +
+          '</a>' +
+          '<p class="writing-card__desc wc-nm-excerpt">' + escHtml(w.excerpt) + '</p>' +
+          (prog ? '<div class="writing-card__resume-bar wc-nm-prog" aria-label="Reading progress ' + prog.percent + '%"><span style="width:' + prog.percent + '%"></span></div>' : '') +
+          '<div class="wc-nm-footer">' +
+            '<div class="wc-nm-meta">' +
+              '<span>' + escHtml(auth.name) + '</span>' +
+              '<span class="wc-nm-dot" aria-hidden="true">&middot;</span>' +
+              '<time datetime="' + escHtml(w.published_at) + '">' + escHtml(formatShortDate(w.published_at)) + '</time>' +
+              '<span class="wc-nm-dot" aria-hidden="true">&middot;</span>' +
+              '<span>' + escHtml(calcReadTime(w.body)) + '</span>' +
             '</div>' +
-            '<div class="wc-details-row">' +
-              '<span class="wc-detail-item">' + ICON_CAL_META + '<time datetime="' + escHtml(w.published_at) + '">' + escHtml(formatDate(w.published_at)) + '</time></span>' +
-              '<span class="wc-detail-item">' + ICON_CLK_META + '<span>' + escHtml(calcReadTime(w.body)) + '</span></span>' +
+            '<div class="wc-nm-actions">' +
+              '<a href="' + href + '" class="wc-nm-read-link">' + readLinkText + '</a>' +
+              '<button type="button" class="wc-fav-btn wc-nm-heart' + (isFav ? ' is-favorited' : '') + '" data-fav-id="' + escHtml(w.id) + '" aria-pressed="' + isFav + '" aria-label="' + (isFav ? 'Remove from favorites' : 'Save writing') + '" title="' + (isFav ? 'Saved' : 'Save writing') + '">' +
+                ICON_HEART_FAV +
+              '</button>' +
             '</div>' +
-          '</div>' +
-          (prog ? '<div class="writing-card__resume-bar" aria-label="Reading progress ' + prog.percent + '%"><span style="width:' + prog.percent + '%"></span></div>' : '') +
-          '<div class="writing-card__footer">' +
-            '<a href="' + href + '" class="btn btn--coral wc-cta-btn">' + ctaText + '</a>' +
-            '<button type="button" class="wc-fav-btn' + (isFav ? ' is-favorited' : '') + '" data-fav-id="' + escHtml(w.id) + '" aria-pressed="' + isFav + '" aria-label="' + (isFav ? 'Remove from favorites' : 'Add to favorites') + '" title="' + (isFav ? 'Saved in Favorites' : 'Add to Favorites') + '">' +
-              ICON_HEART_FAV +
-            '</button>' +
           '</div>' +
         '</div>' +
       '</article>'
@@ -5155,7 +5162,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                   '<textarea class="cmt-textarea cmt-textarea--sm" rows="2" required maxlength="2000" placeholder="' + (isStaffMod ? 'Write an official reply to ' + escHtml(root.author_name) + '...' : 'Reply back to Duburi Admin...') + '"></textarea>' +
                   '<div class="cmt-inline-reply__btns">' +
                     '<button type="button" class="studio-btn studio-btn--subtle" data-cancel-reply="' + escHtml(root.id) + '">Cancel</button>' +
-                    '<button type="submit" class="studio-btn studio-btn--primary">Send Reply &rarr;</button>' +
+                    '<button type="submit" class="cmt-nm-send-btn">Send Reply</button>' +
                   '</div>' +
                 '</form>'
               : '') +
@@ -6038,7 +6045,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const sess = getSession();
       if (sess) {
         if ((view === 'writings' || view === 'editor' || view === 'books' || view === 'courses') && !canWrite(sess.role)) view = 'comments';
-        if ((view === 'comments' || view === 'messages' || view === 'notifications' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'writings';
+        if ((view === 'comments' || view === 'messages' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'writings';
         if (view === 'users' && !canViewUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
         if (view === 'badges' && !canManageUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
         if ((view === 'settings' || view === 'categories') && sess.role !== 'admin') view = canWrite(sess.role) ? 'writings' : 'comments';
@@ -6058,6 +6065,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         p.hidden = !show;
         if (show && typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(p);
       });
+      const isMsgView = view === 'messages';
+      studio.classList.toggle('is-messages-view', isMsgView);
+      document.documentElement.classList.toggle('is-admin-messages-open', isMsgView);
+      document.body.classList.toggle('is-admin-messages-open', isMsgView);
       if (view === 'books' && window.DuburiBooksAdmin && typeof window.DuburiBooksAdmin.refresh === 'function') {
         window.DuburiBooksAdmin.refresh();
       }
@@ -6282,11 +6293,17 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
               '</div>' +
               '<div class="studio-thread-card__badges">' +
                 (th.hasUnreadForAdmin
-                  ? '<span class="thread-pill thread-pill--new">New</span>'
+                  ? '<span class="cmt-nm-icon-btn is-new" title="New comment" aria-label="New comment">' +
+                      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>' +
+                    '</span>'
                   : (th.needsAdminReply
-                    ? '<span class="thread-pill thread-pill--pending">Viewed</span>'
-                    : '<span class="thread-pill thread-pill--replied">Replied</span>')) +
-                '<button type="button" class="studio-wcard__icon-del studio-wcard__icon-del--sm" data-admin-del-cmt="' + escHtml(root.id) + '" aria-label="Delete comment thread" title="Delete comment thread">' +
+                    ? '<span class="cmt-nm-icon-btn is-viewed" title="Viewed" aria-label="Viewed">' +
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>' +
+                      '</span>'
+                    : '<span class="cmt-nm-icon-btn is-replied" title="Replied" aria-label="Replied">' +
+                        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' +
+                      '</span>')) +
+                '<button type="button" class="cmt-nm-icon-btn cmt-nm-icon-btn--trash" data-admin-del-cmt="' + escHtml(root.id) + '" aria-label="Delete comment thread" title="Delete comment thread">' +
                   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
                     '<polyline points="3 6 5 6 21 6"/>' +
                     '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>' +
@@ -8149,8 +8166,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         openEditor(null);
       } else if (params.get('view')) {
         const reqV = String(params.get('view') || '').toLowerCase();
-        if (reqV === 'messages') { const uq = params.get('user'); window.location.href = 'messages.html' + (uq ? ('?user=' + encodeURIComponent(uq)) : ''); return; }
-        if (['writings', 'books', 'courses', 'messages', 'notifications', 'comments', 'users', 'badges', 'quiz-submissions', 'categories', 'settings'].includes(reqV)) {
+        if (reqV === 'messages' && window.innerWidth < 1024) { const uq = params.get('user'); window.location.href = 'messages.html' + (uq ? ('?user=' + encodeURIComponent(uq)) : ''); return; }
+        if (['writings', 'books', 'courses', 'messages', 'comments', 'users', 'badges', 'quiz-submissions', 'categories', 'settings'].includes(reqV)) {
           switchAdminView(reqV);
         }
       }

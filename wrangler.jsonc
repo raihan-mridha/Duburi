@@ -20,6 +20,8 @@
       "/api/*",
       "/media/*",
       "/books/*",
+      "/notifications",
+      "/notifications/",
       "/src/*",
       "/wrangler.jsonc",
       "/SUPABASE-SETUP.sql",

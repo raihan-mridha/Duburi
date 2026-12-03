@@ -3104,7 +3104,7 @@
           : '') +
         '<div class="rf-dogear-wrap">' +
           '<button type="button" id="book-dogear-toggle" class="rf-btn" aria-expanded="false" aria-controls="book-dogear-popover" aria-label="Dog-eared pages" title="Dog-eared pages">' +
-            '<span aria-hidden="true">&#128278;</span>' +
+            '<svg class="rf-dogear-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.5L5 21V4a1 1 0 0 1 1-1z"/></svg>' +
             '<span class="rf-btn-label">Marks</span>' +
             '<span id="book-dogear-count" class="rf-dogear-count" hidden>0</span>' +
           '</button>' +

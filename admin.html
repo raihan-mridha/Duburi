@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=100">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=100">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=103">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=103">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -42,10 +42,7 @@
 
       <div class="header-actions">
         <a href="account.html" class="nav-account-btn" data-account-nav>Sign In</a>
-        <a href="account.html?tab=notifications" class="mobile-notif-bell" data-mobile-notif-bell aria-label="Notifications" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span class="mobile-notif-bell__badge" data-unread-badge hidden>0</span>
-        </a>
+        
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -227,21 +224,14 @@
           <div class="studio-nav-group" data-staff-section="community">
             <div class="studio-nav-label">Community</div>
             <nav class="studio-nav" aria-label="Community management">
-              <button type="button" class="studio-nav__item" data-admin-nav="notifications" data-requires-perm="comments">
-                <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                  <span>Notifications</span>
-                </span>
-                <span id="nav-count-admin-notifs" class="studio-nav__count">0</span>
-              </button>
 
-              <a href="messages.html" class="studio-nav__item studio-nav__link" data-requires-perm="comments">
+              <button type="button" class="studio-nav__item" data-admin-nav="messages" data-requires-perm="comments">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                   <span>Messages</span>
                 </span>
                 <span id="nav-count-messages" class="studio-nav__count">0</span>
-              </a>
+              </button>
 
               <button type="button" class="studio-nav__item" data-admin-nav="comments" data-requires-perm="comments">
                 <span class="studio-nav__left">
@@ -373,11 +363,6 @@
               <button type="button" class="studio-mobile-tab" data-admin-nav="courses" data-requires-perm="write">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                 <span>Courses</span>
-              </button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="notifications" data-requires-perm="comments">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                <span>Alerts</span>
-                <span id="mob-admin-notifs-dot" class="mob-count-pill" hidden>0</span>
               </button>
               <a href="messages.html" class="studio-mobile-tab" data-requires-perm="comments">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
@@ -1509,6 +1494,34 @@
                 </div>
 
                 <div id="admin-courses-list-wrap">
+                  <div id="home-featured-courses-bar" class="studio-featured-bar" data-requires-perm="settings">
+                    <div class="studio-featured-bar__info">
+                      <span class="studio-featured-bar__star" aria-hidden="true">&#9733;</span>
+                      <div>
+                        <div class="studio-featured-bar__title">Homepage Featured Courses</div>
+                        <div id="home-featured-courses-summary" class="studio-featured-bar__sub">Set Desktop or Mobile to 0 to hide the Featured Courses section from the Homepage.</div>
+                      </div>
+                    </div>
+                    <div class="studio-featured-bar__ctrls">
+                      <div class="studio-featured-bar__ctrl">
+                        <label for="home-courses-desktop" class="studio-featured-bar__label">Desktop</label>
+                        <div class="studio-stepper">
+                          <button type="button" id="home-courses-desk-dec" class="studio-stepper__btn" aria-label="Decrease desktop featured courses">&minus;</button>
+                          <input id="home-courses-desktop" class="studio-stepper__input" type="number" min="0" max="12" value="3">
+                          <button type="button" id="home-courses-desk-inc" class="studio-stepper__btn" aria-label="Increase desktop featured courses">+</button>
+                        </div>
+                      </div>
+                      <div class="studio-featured-bar__ctrl">
+                        <label for="home-courses-mobile" class="studio-featured-bar__label">Mobile</label>
+                        <div class="studio-stepper">
+                          <button type="button" id="home-courses-mob-dec" class="studio-stepper__btn" aria-label="Decrease mobile featured courses">&minus;</button>
+                          <input id="home-courses-mobile" class="studio-stepper__input" type="number" min="0" max="12" value="2">
+                          <button type="button" id="home-courses-mob-inc" class="studio-stepper__btn" aria-label="Increase mobile featured courses">+</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   <div id="admin-courses-list" class="books-admin-grid"></div>
                 </div>
 
@@ -1683,6 +1696,19 @@
                         </div>
                       </div>
 
+                      <div class="studio-subpanel studio-subpanel--featured" data-requires-perm="settings">
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Feature on Homepage</div>
+                            <p class="studio-subpanel__desc">Include this course in the separate Homepage Featured Courses section.</p>
+                          </div>
+                          <label class="studio-switch" aria-label="Feature this course on the Homepage">
+                            <input id="crs-featured-toggle" type="checkbox" checked>
+                            <span class="studio-switch__track"><span class="studio-switch__thumb"></span></span>
+                          </label>
+                        </div>
+                      </div>
+
                       <div class="studio-form-footer">
                         <button type="submit" class="btn btn--coral">Save Course</button>
                       </div>
@@ -1691,73 +1717,75 @@
                 </div>
               </div>
 
-              <!-- VIEW: ADMIN NOTIFICATIONS FEED -->
-              <div data-admin-view="notifications" hidden>
-                <div class="studio-page-head">
-                  <div>
-                    <span class="studio-kicker">Activity &amp; Alerts</span>
-                    <h2 class="studio-page-title">Notifications</h2>
-                  </div>
-                  <button type="button" id="admin-mark-notifs-read" class="studio-ghost-btn">Mark All Read</button>
-                </div>
-                <div id="admin-notifications-list" class="thread-stack"></div>
-              </div>
-
               <!-- VIEW: ADMIN MESSAGES INBOX (TEXT-ONLY + PINNED REQUEST BAR + PAYMENT COMPOSER) -->
-              <div data-admin-view="messages" hidden>
-                <div class="studio-page-head">
-                  <div>
-                    <span class="studio-kicker">Direct Inquiries &amp; Access</span>
-                    <h2 class="studio-page-title">Messages</h2>
-                  </div>
-                  <button type="button" id="admin-msg-refresh-btn" class="studio-ghost-btn">Refresh Inbox</button>
-                </div>
-
-                <div class="inbox-shell">
-                  <aside class="inbox-threads-col" aria-label="User conversations">
-                    <div class="inbox-col-head">
-                      <strong>Conversations</strong>
-                      <span id="admin-inbox-total-pill" class="studio-subpanel__pill">0</span>
+              <div data-admin-view="messages" class="admin-messages-fullview" hidden>
+                <div class="admin-msg-embed-frame">
+                  <!-- SEARCH + PEOPLE COLUMN -->
+                  <aside class="msg-people-col" aria-label="People conversations">
+                    <div class="msg-search-card">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                      <input id="admin-msg-search" type="search" placeholder="Search" autocomplete="off" aria-label="Search people">
                     </div>
-                    <div id="admin-msg-threads-list" class="inbox-threads-list" aria-live="polite">
-                      <div class="admin-empty"><p>Loading conversations...</p></div>
+
+                    <div class="msg-people-card">
+                      <div class="msg-people-card__head">
+                        <h2>People</h2>
+                        <span id="admin-inbox-total-pill" class="msg-people-card__count">0</span>
+                      </div>
+                      <div id="admin-msg-threads-list" class="msg-people-list" aria-live="polite">
+                        <div class="msg-empty-hint">Loading conversations...</div>
+                      </div>
                     </div>
                   </aside>
 
-                  <section class="inbox-chat-col" aria-label="Active conversation">
-                    <div id="admin-msg-empty-state" class="inbox-chat-empty">
-                      <p>Select a user conversation on the left to view inquiries, reply, or send a payment option.</p>
+                  <!-- FULL-AREA ACTIVE CHAT CARD -->
+                  <section class="msg-chat-card" aria-label="Active conversation">
+                    <div id="admin-msg-empty-state" class="msg-chat-placeholder">
+                      <p>Select a person from <strong>People</strong> to open their conversation.</p>
                     </div>
 
-                    <div id="admin-msg-active-wrap" class="inbox-chat-active" hidden>
-                      <div class="inbox-chat-head">
-                        <div>
-                          <strong id="admin-chat-user-name" class="inbox-chat-user-name">User</strong>
-                          <span id="admin-chat-user-email" class="inbox-chat-user-email">user@example.com</span>
+                    <div id="admin-msg-active-wrap" class="msg-chat-active" hidden>
+                      <header class="msg-chat-head">
+                        <div class="msg-chat-head__person">
+                          <span id="admin-chat-user-avatar" class="msg-chat-head__avatar" aria-hidden="true">M</span>
+                          <div class="msg-chat-head__meta">
+                            <h2 id="admin-chat-user-name" class="msg-chat-head__name">Member</h2>
+                            <span id="admin-chat-user-email" class="msg-chat-head__sub">user@example.com</span>
+                          </div>
                         </div>
-                        <button type="button" id="admin-chat-back-mob" class="studio-ghost-btn inbox-mob-back">&larr; Threads</button>
+                        <div class="msg-chat-head__actions">
+                          <button type="button" id="admin-open-payment-composer" class="msg-pay-pill-btn">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                            <span>Send Payment Option</span>
+                          </button>
+                          <button type="button" id="admin-msg-refresh-btn" class="msg-icon-btn" title="Refresh inbox" aria-label="Refresh inbox">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                          </button>
+                        </div>
+                      </header>
+
+                      <!-- COMPACT PINNED REQUESTS STRIP -->
+                      <div id="admin-pinned-requests" class="msg-pinned-bar" hidden>
+                        <span class="msg-pinned-bar__lbl">Requested</span>
+                        <div id="admin-pinned-requests-list" class="msg-pinned-bar__chips"></div>
                       </div>
 
-                      <!-- PINNED REQUEST BAR (STAYS AT TOP — NEVER BURIED!) -->
-                      <div id="admin-pinned-requests" class="inbox-pinned-bar" hidden>
-                        <span class="inbox-pinned-bar__lbl">Pinned Requests:</span>
-                        <div id="admin-pinned-requests-list" class="inbox-pinned-bar__chips"></div>
-                      </div>
+                      <!-- SCROLLABLE CHAT LOG -->
+                      <div id="admin-chat-messages" class="msg-chat-log" aria-live="polite"></div>
 
-                      <div id="admin-chat-messages" class="inbox-chat-log" aria-live="polite"></div>
-
-                      <form id="admin-chat-reply-form" class="inbox-reply-bar">
-                        <textarea id="admin-chat-reply-input" rows="2" placeholder="Write a text reply..."></textarea>
-                        <div class="inbox-reply-actions">
-                          <button type="button" id="admin-open-payment-composer" class="studio-btn studio-btn--subtle">Send Payment Option</button>
-                          <button type="submit" class="btn btn--coral btn--sm">Send</button>
+                      <!-- STRICTLY TEXT-ONLY COMPOSER -->
+                      <form id="admin-chat-reply-form" class="msg-composer">
+                        <div class="msg-composer__row">
+                          <textarea id="admin-chat-reply-input" class="msg-composer__input" rows="1" placeholder="Type your message here..."></textarea>
+                          <button type="submit" id="admin-chat-send-btn" class="msg-composer__send" aria-label="Send message" title="Send message">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                          </button>
                         </div>
                       </form>
                     </div>
                   </section>
                 </div>
               </div>
-
             </div>
           </div>
         </div>
@@ -1912,9 +1940,9 @@
 
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=99" defer></script>
-  <script src="assets/js/duburi-writings.js?v=99" defer></script>
-  <script src="assets/js/duburi-books.js?v=100" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=99" defer></script>
+  <script src="assets/js/duburi-v45.js?v=102" defer></script>
+  <script src="assets/js/duburi-writings.js?v=103" defer></script>
+  <script src="assets/js/duburi-books.js?v=102" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=102" defer></script>
 </body>
 </html>

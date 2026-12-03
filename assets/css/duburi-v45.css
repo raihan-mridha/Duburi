@@ -21196,3 +21196,1494 @@ body.page-messages-app .site-header {
     max-width: 1180px;
   }
 }
+/* ==========================================================================
+   v101 — FULL-AREA EMBEDDED ADMIN MESSAGES INSIDE ADMIN PANEL (DESKTOP)
+          Covers 100% of the main content area with ZERO outer scroll & NO footer,
+          while keeping mobile messages.html 100% identical!
+   ========================================================================== */
+@media (min-width: 1024px) {
+  html.is-admin-messages-open,
+  body.is-admin-messages-open {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  body.is-admin-messages-open .site-footer {
+    display: none !important;
+  }
+
+  #admin-studio.is-messages-view .studio-workbench {
+    height: calc(100dvh - 78px);
+    min-height: calc(100dvh - 78px);
+    max-height: calc(100dvh - 78px);
+    overflow: hidden;
+  }
+
+  #admin-studio.is-messages-view .studio-stage {
+    height: calc(100dvh - 78px);
+    min-height: calc(100dvh - 78px);
+    max-height: calc(100dvh - 78px);
+    overflow: hidden;
+  }
+
+  #admin-studio.is-messages-view .studio-canvas {
+    padding: 0 !important;
+    height: 100%;
+    overflow: hidden;
+    background: #EAF2F6;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #admin-studio.is-messages-view .studio-canvas__inner {
+    max-width: none !important;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  #admin-studio.is-messages-view .admin-messages-fullview:not([hidden]) {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .admin-msg-embed-frame {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    padding: 16px 18px;
+    display: grid;
+    grid-template-columns: clamp(275px, 24vw, 340px) minmax(0, 1fr);
+    gap: 18px;
+    overflow: hidden;
+    background: #EAF2F6;
+  }
+
+  /* On standalone messages.html desktop, only regular users open it (no desktop admin people col!) */
+  .msg-app-frame.is-admin-mode {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .msg-app-frame.is-admin-mode .msg-rail {
+    display: none !important;
+  }
+}
+/* ==========================================================================
+   v102 — DESKTOP & MOBILE NOTIFICATION BELL POP-UP, DISTRACTION-FREE
+          /notifications PAGE, SEPARATE HOMEPAGE FEATURED COURSES,
+          MOBILE ADMIN GAP FIX & POLISHED FULL-SCREEN MOBILE MESSAGES
+   ========================================================================== */
+
+/* 1. DESKTOP & MOBILE HEADER NOTIFICATION BELL + POP-UP DROPDOWN */
+.header-notif-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.header-notif-wrap[hidden] {
+  display: none !important;
+}
+
+.header-notif-bell {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(5, 74, 99, 0.14);
+  background: #F4F9FB;
+  color: #043245;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.header-notif-bell:hover {
+  background: #E6F2F6;
+  border-color: #054A63;
+  color: #021F2C;
+}
+
+.header-notif-bell svg {
+  width: 20px;
+  height: 20px;
+}
+
+.header-notif-bell__badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--radius-pill);
+  background: #CC470A;
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(204, 71, 10, 0.35);
+}
+
+.header-notif-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(370px, calc(100vw - 24px));
+  border-radius: 20px;
+  background: #FFFFFF;
+  border: 1px solid rgba(5, 74, 99, 0.14);
+  box-shadow:
+    0 8px 24px rgba(2, 26, 38, 0.12),
+    0 24px 54px -16px rgba(2, 26, 38, 0.28);
+  overflow: hidden;
+  z-index: 220;
+  animation: duburiPopIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+.header-notif-popover[hidden] {
+  display: none !important;
+}
+
+.header-notif-popover__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.95rem 1.15rem;
+  border-bottom: 1px solid rgba(5, 74, 99, 0.09);
+  background: #F9FCFD;
+}
+
+.header-notif-popover__head strong {
+  font-size: 0.98rem;
+  color: #032230;
+}
+
+.header-notif-popover__hint {
+  font-size: 0.76rem;
+  color: #6B808C;
+}
+
+.header-notif-popover__list {
+  max-height: 360px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.header-notif-popover__empty {
+  padding: 1.75rem 1.25rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #5C7481;
+}
+
+.header-notif-item {
+  display: block;
+  padding: 0.9rem 1.15rem;
+  border-bottom: 1px solid rgba(5, 74, 99, 0.07);
+  text-decoration: none;
+  color: inherit;
+  background: #FFFFFF;
+  transition: background-color 0.45s ease, border-color 0.45s ease;
+}
+
+.header-notif-item:last-child {
+  border-bottom: 0;
+}
+
+.header-notif-item:hover {
+  background: #F3F8FB;
+}
+
+.header-notif-item.is-was-unread {
+  background: #FFF6F0;
+  border-left: 3px solid #CC470A;
+}
+
+.header-notif-item.is-was-unread.is-faded-read {
+  background: #FFFFFF;
+  border-left-color: transparent;
+}
+
+.header-notif-item__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.24rem;
+}
+
+.header-notif-item__top strong {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #042230;
+}
+
+.header-notif-item__top span {
+  font-size: 0.72rem;
+  color: #7A8F9B;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.header-notif-item p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #415C6A;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.header-notif-popover__foot {
+  padding: 0.72rem 1.15rem;
+  border-top: 1px solid rgba(5, 74, 99, 0.09);
+  background: #F9FCFD;
+  text-align: center;
+}
+
+.header-notif-popover__all {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 0.45rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #054A63;
+  text-decoration: none;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.header-notif-popover__all:hover {
+  background: #EAF4F8;
+  color: #CC470A;
+}
+
+@media (max-width: 899px) {
+  .header-notif-bell {
+    border-color: transparent;
+    background: transparent;
+  }
+  .header-notif-popover {
+    position: fixed;
+    top: 72px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-width: 420px;
+    margin-inline: auto;
+  }
+}
+
+/* 2. DISTRACTION-FREE STANDALONE /notifications PAGE (NO SITE HEADER, NO FOOTER) */
+body.page-notifications-standalone {
+  margin: 0;
+  min-height: 100dvh;
+  background: #F5F9FB;
+  color: #06212E;
+  font-family: var(--font-sans);
+}
+
+.notif-page-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(5, 74, 99, 0.10);
+}
+
+.notif-page-topbar__inner {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0.95rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.notif-page-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  height: 38px;
+  padding: 0 0.95rem 0 0.75rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(5, 74, 99, 0.16);
+  background: #FFFFFF;
+  color: #043245;
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.notif-page-back svg {
+  width: 17px;
+  height: 17px;
+}
+
+.notif-page-back:hover {
+  background: #EDF5F8;
+  border-color: #054A63;
+}
+
+.notif-page-title {
+  font-family: var(--font-serif);
+  font-size: clamp(1.35rem, 2.5vw, 1.65rem);
+  font-weight: 600;
+  color: #032230;
+  margin: 0;
+  flex: 1;
+}
+
+.notif-page-action {
+  height: 36px;
+  padding: 0 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(5, 74, 99, 0.16);
+  background: #F4F9FB;
+  color: #054A63;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.notif-page-main {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3.5rem;
+}
+
+.notif-page-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.notif-page-item {
+  display: block;
+  padding: 1.15rem 1.35rem;
+  border-radius: 18px;
+  background: #FFFFFF;
+  border: 1px solid rgba(5, 74, 99, 0.10);
+  box-shadow: 0 4px 16px -10px rgba(3, 38, 54, 0.10);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.2s ease;
+}
+
+.notif-page-item:hover {
+  border-color: rgba(5, 74, 99, 0.28);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px -14px rgba(3, 38, 54, 0.18);
+}
+
+.notif-page-item.is-unread {
+  border-left: 4px solid #CC470A;
+  background: #FFFBF8;
+}
+
+.notif-page-item__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.35rem;
+}
+
+.notif-page-item__top strong {
+  font-size: 1rem;
+  color: #032230;
+}
+
+.notif-page-item__top span {
+  font-size: 0.8rem;
+  color: #6B808C;
+  white-space: nowrap;
+}
+
+.notif-page-item p {
+  margin: 0;
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: #3E5966;
+}
+
+.notif-page-empty {
+  padding: 3rem 1.75rem;
+  border-radius: 22px;
+  background: #FFFFFF;
+  border: 1px solid rgba(5, 74, 99, 0.10);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.notif-page-empty h2 {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  color: #032230;
+  margin: 0;
+}
+
+.notif-page-empty p {
+  margin: 0;
+  max-width: 42ch;
+  color: #546F7D;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.notif-page-retention {
+  margin: 1.75rem 0 0;
+  text-align: center;
+  font-size: 0.82rem;
+  color: #7A8F9B;
+}
+
+/* 3. SEPARATE HOMEPAGE FEATURED COURSES SECTION */
+.home-featured-courses-section {
+  background-color: var(--surface-white);
+}
+
+.home-featured-courses-grid {
+  margin-top: clamp(2rem, 3.6vw, 2.85rem);
+}
+
+/* 4. FIX ADMIN MOBILE COURSES TAB GAP (ELIMINATE GRID ROW STRETCH ON <= 1023px!) */
+@media (max-width: 1023px) {
+  #admin-studio .studio-workbench {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 78px);
+  }
+
+  #admin-studio .studio-sidebar {
+    flex-shrink: 0;
+  }
+
+  #admin-studio .studio-stage {
+    flex: 1 1 auto;
+  }
+}
+
+/* 5. POLISHED FULL-SCREEN LOCKED MOBILE MESSAGES UI (< 900px) */
+@media (max-width: 899px) {
+  html.messages-app-html,
+  body.page-messages-app {
+    height: 100dvh !important;
+    min-height: 100dvh !important;
+    max-height: 100dvh !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  body.page-messages-app main#main-content.msg-app-main {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  body.page-messages-app .msg-app-frame:not([hidden]) {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #FFFFFF;
+  }
+
+  body.page-messages-app .msg-chat-card {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  body.page-messages-app .msg-chat-active {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  body.page-messages-app .msg-chat-head {
+    flex-wrap: wrap;
+    row-gap: 0.6rem;
+    padding: 0.85rem 1rem;
+    background: #FFFFFF;
+    border-bottom: 1px solid rgba(5, 74, 99, 0.09);
+  }
+
+  body.page-messages-app .msg-chat-head__person {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+
+  body.page-messages-app .msg-chat-head__avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 0.95rem;
+  }
+
+  body.page-messages-app .msg-chat-head__name {
+    font-size: 1.02rem;
+  }
+
+  body.page-messages-app .msg-chat-head__actions {
+    gap: 0.45rem;
+  }
+
+  body.page-messages-app .msg-pay-pill-btn {
+    height: 36px;
+    padding: 0 0.82rem;
+    font-size: 0.8rem;
+  }
+
+  body.page-messages-app .msg-icon-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  body.page-messages-app .msg-chat-log {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    background: #F9FCFD;
+    padding: 1.1rem 1rem;
+  }
+
+  body.page-messages-app .msg-composer {
+    flex-shrink: 0;
+    background: #FFFFFF;
+    border-top: 1px solid rgba(5, 74, 99, 0.10);
+    padding: 0.72rem 0.9rem calc(max(0.85rem, env(safe-area-inset-bottom, 0.85rem)));
+    box-shadow: 0 -6px 20px -12px rgba(3, 38, 54, 0.14);
+  }
+}
+/* ==========================================================================
+   v103 — REFINED NEUMORPHIC + GLASSMORPHIC DESIGN SYSTEM (DUBURI)
+          Deep Teal (#063B4B) & Warm Terracotta (#CC470A) Brand Palette
+          Cool Mist Tactile Canvas (#ECF1F4) + Frosted Glassmorphic Surfaces
+   ========================================================================== */
+:root {
+  --nm-canvas: #ECF1F4;
+  --nm-surface: linear-gradient(145deg, #F3F7F9, #E6EDF1);
+  --nm-surface-flat: #ECF1F4;
+  --nm-input-bg: #E9EFF3;
+  --nm-shadow-out: -6px -6px 14px rgba(255, 255, 255, 0.92), 6px 6px 16px rgba(6, 59, 75, 0.09);
+  --nm-shadow-out-sm: -4px -4px 10px rgba(255, 255, 255, 0.9), 4px 4px 12px rgba(6, 59, 75, 0.08);
+  --nm-shadow-in: inset 3px 3px 7px rgba(6, 59, 75, 0.08), inset -3px -3px 7px rgba(255, 255, 255, 0.9);
+  --nm-rim: 1px solid rgba(255, 255, 255, 0.75);
+  --nm-ink: #0B2530;
+  --nm-muted: #526D78;
+  --nm-teal: #063B4B;
+  --nm-teal-grad: linear-gradient(145deg, #074456, #053240);
+  --glass-panel-bg: rgba(238, 243, 246, 0.82);
+  --glass-bubble-bg: rgba(255, 255, 255, 0.58);
+  --glass-card-bg: rgba(255, 255, 255, 0.68);
+  --surface-white: #ECF1F4;
+  --surface-pearl: #ECF1F4;
+  --ui-canvas: #ECF1F4;
+}
+
+/* --------------------------------------------------------------------------
+   1. SOFT TACTILE COOL-MIST CANVAS (#ECF1F4) & SEAMLESS WAVE TRANSITIONS
+   -------------------------------------------------------------------------- */
+body:not(.page-book-reader),
+.section--white,
+.section--pearl,
+.books-shelf-section,
+.home-featured-section,
+.home-featured-courses-section,
+.page-editorial,
+.admin-studio-shell,
+.admin-studio-shell .studio-workbench,
+.admin-studio-shell .studio-canvas,
+body.page-notifications-standalone,
+html.messages-app-html,
+body.page-messages-app,
+.msg-app-main,
+.site-footer {
+  background-color: var(--nm-canvas) !important;
+}
+
+/* Make hero wave separators flow seamlessly into #ECF1F4 with zero white seam */
+.wave-layer-1 path {
+  fill: #ECF1F4 !important;
+}
+
+.site-header {
+  background-color: rgba(236, 241, 244, 0.86);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 16px rgba(6, 59, 75, 0.05);
+}
+
+.site-header.is-scrolled {
+  background-color: rgba(236, 241, 244, 0.94);
+  box-shadow: 0 8px 24px rgba(6, 59, 75, 0.08);
+}
+
+.admin-studio-shell .studio-sidebar,
+.admin-studio-shell .studio-mobile-bar {
+  background: var(--nm-canvas);
+  border-color: rgba(6, 59, 75, 0.08);
+}
+
+/* --------------------------------------------------------------------------
+   2. EXTRUDED NEUMORPHIC PANELS, CONTAINERS & CARDS
+   -------------------------------------------------------------------------- */
+.course-card,
+.studio-surface-card,
+.studio-metric,
+.studio-featured-bar,
+.studio-wcard,
+.book-admin-card,
+.quick-composer,
+.eco-stage,
+.cd-box,
+.cd-enroll-card,
+.auth-portal-card,
+.notif-page-item,
+.notif-page-empty,
+.notif-feed-card,
+.member-private-card,
+.admin-empty,
+.home-featured-books-grid,
+.msg-app-guest__card {
+  background: var(--nm-surface) !important;
+  box-shadow: var(--nm-shadow-out) !important;
+  border: var(--nm-rim) !important;
+}
+
+.studio-subpanel {
+  background: rgba(243, 247, 249, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: var(--nm-shadow-out-sm);
+}
+
+/* Soft Neumorphic Sidebar Tiles & Mobile Tabs */
+@media (min-width: 1024px) {
+  .admin-studio-shell .studio-nav__item {
+    background: var(--nm-surface);
+    border: var(--nm-rim);
+    box-shadow: var(--nm-shadow-out-sm);
+  }
+
+  .admin-studio-shell .studio-nav__item:hover {
+    box-shadow: var(--nm-shadow-out);
+  }
+
+  .admin-studio-shell .studio-nav__item.is-active {
+    background: var(--nm-teal-grad) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    box-shadow: 0 8px 18px rgba(6, 59, 75, 0.24) !important;
+  }
+}
+
+.admin-studio-shell .studio-mobile-tabs,
+.admin-studio-shell .studio-mobile-tabs--scroll,
+.eco-tabs,
+.home-feat-tabs,
+.auth-tabs {
+  background: var(--nm-input-bg) !important;
+  box-shadow: var(--nm-shadow-in) !important;
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+}
+
+.admin-studio-shell .studio-mobile-tab.is-active {
+  background: var(--nm-surface) !important;
+  border: var(--nm-rim) !important;
+  box-shadow: -3px -3px 7px rgba(255, 255, 255, 0.9), 3px 3px 8px rgba(6, 59, 75, 0.09) !important;
+  color: var(--nm-teal) !important;
+}
+
+.nav-account-btn.is-signed-in,
+.header-notif-bell {
+  background: var(--nm-surface);
+  border: var(--nm-rim);
+  box-shadow: var(--nm-shadow-out-sm);
+}
+
+.nav-account-dropdown,
+.header-notif-popover,
+.admin-modal__box {
+  background: rgba(242, 246, 249, 0.92);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    -6px -6px 16px rgba(255, 255, 255, 0.5),
+    12px 18px 42px rgba(6, 59, 75, 0.22);
+}
+
+/* --------------------------------------------------------------------------
+   3. RECESSED NEUMORPHIC INPUTS, TEXTAREAS, SELECTS & SEARCH BARS
+   -------------------------------------------------------------------------- */
+.field input[type="text"],
+.field input[type="email"],
+.field input[type="password"],
+.field input[type="url"],
+.field input[type="number"],
+.field input[type="search"],
+.field select,
+.field textarea,
+.studio-search,
+.cmt-textarea,
+.book-token-bar__input,
+.msg-search-card,
+.msg-mob-people-bar__search,
+.msg-composer__input,
+.pay-modal__body input[type="text"],
+.pay-modal__body textarea,
+.pay-comp-search-wrap input,
+.chat-pay-form input,
+.studio-stepper {
+  background: var(--nm-input-bg) !important;
+  box-shadow: var(--nm-shadow-in) !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  color: var(--nm-ink);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.studio-search:focus,
+.cmt-textarea:focus,
+.msg-composer__input:focus,
+.pay-modal__body input[type="text"]:focus,
+.pay-modal__body textarea:focus,
+.chat-pay-form input:focus {
+  background: #EFF4F7 !important;
+  border-color: rgba(6, 59, 75, 0.34) !important;
+  box-shadow:
+    inset 2px 2px 5px rgba(6, 59, 75, 0.09),
+    inset -2px -2px 5px rgba(255, 255, 255, 0.92),
+    0 0 0 3px rgba(6, 59, 75, 0.08) !important;
+  outline: none;
+}
+
+.msg-search-card input {
+  background: transparent !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   4. SCULPTED NEUMORPHIC HEADLINES & MUTED SLATE-TEAL EYEBROW LABELS
+   -------------------------------------------------------------------------- */
+.eyebrow,
+.eyebrow--coral,
+.studio-kicker,
+.depth-marker:not(.depth-marker--on-ocean) {
+  font-family: var(--font-sans);
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase;
+  color: var(--nm-muted) !important;
+}
+
+.depth-marker:not(.depth-marker--on-ocean) .depth-marker__line {
+  background: rgba(82, 109, 120, 0.42);
+}
+
+.section-intro .h2,
+.studio-page-title,
+.home-featured-head .h2,
+.books-shelf-section .h2,
+.section--white .h2,
+.section--pearl .h2,
+.eco-title,
+.cd-box__title,
+.notif-page-title {
+  color: var(--nm-ink) !important;
+  font-size: clamp(1.9rem, 3.2vw, 2.65rem);
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95),
+    0 3px 10px rgba(6, 59, 75, 0.09);
+}
+
+/* --------------------------------------------------------------------------
+   5. NEUMORPHIC-GLASSMORPHIC MESSAGES PANEL & FROSTED GLASS REPLIES
+      (/messages & /admin Embedded Chat — Single Compact Unified Top Bar!)
+   -------------------------------------------------------------------------- */
+.admin-msg-embed-frame,
+body.page-messages-app .msg-app-main {
+  background:
+    radial-gradient(circle at 14% 18%, rgba(8, 99, 130, 0.08) 0%, transparent 46%),
+    radial-gradient(circle at 86% 82%, rgba(204, 71, 10, 0.05) 0%, transparent 44%),
+    var(--nm-canvas) !important;
+}
+
+.msg-chat-card,
+.msg-people-card {
+  background: var(--glass-panel-bg) !important;
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.78) !important;
+  border-radius: 20px !important;
+  box-shadow: var(--nm-shadow-out) !important;
+}
+
+.msg-rail {
+  background: var(--nm-teal-grad) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: -4px -4px 12px rgba(255, 255, 255, 0.7), 6px 8px 20px rgba(6, 59, 75, 0.24);
+}
+
+.msg-person-row:hover {
+  background: rgba(255, 255, 255, 0.48);
+}
+
+.msg-person-row.is-active {
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: -3px -3px 8px rgba(255, 255, 255, 0.85), 3px 3px 10px rgba(6, 59, 75, 0.08);
+}
+
+/* Single Compact, Unified Chat Top Header Bar (Desktop & Mobile!) */
+.msg-chat-head {
+  margin: 0 !important;
+  padding: 0.72rem 1.15rem !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  background: rgba(255, 255, 255, 0.44);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.72);
+  gap: 0.65rem;
+}
+
+.msg-chat-head__person {
+  flex: 1 1 auto !important;
+  min-width: 0;
+  gap: 0.68rem;
+}
+
+.msg-chat-head__avatar {
+  width: 38px !important;
+  height: 38px !important;
+  font-size: 0.92rem !important;
+  background: var(--nm-teal-grad);
+  box-shadow: 0 4px 10px rgba(6, 59, 75, 0.18);
+}
+
+.msg-chat-head__name {
+  font-size: 1rem !important;
+  color: var(--nm-ink);
+}
+
+.msg-chat-head__sub {
+  font-size: 0.78rem !important;
+  color: var(--nm-muted);
+  margin-top: 0.06rem;
+}
+
+.msg-pay-pill-btn {
+  height: 34px !important;
+  padding: 0 0.82rem !important;
+  font-size: 0.8rem !important;
+  background: var(--nm-surface);
+  border: var(--nm-rim);
+  box-shadow: var(--nm-shadow-out-sm);
+  color: var(--nm-teal);
+  white-space: nowrap;
+}
+
+.msg-pay-pill-btn:hover {
+  background: var(--nm-teal-grad);
+  color: #FFFFFF;
+}
+
+.msg-pay-lbl-short {
+  display: none;
+}
+
+.msg-icon-btn {
+  width: 34px !important;
+  height: 34px !important;
+  background: var(--nm-surface);
+  border: var(--nm-rim);
+  box-shadow: var(--nm-shadow-out-sm);
+  color: var(--nm-teal);
+}
+
+.msg-pinned-bar {
+  margin: 0 !important;
+  padding: 0.5rem 1.15rem !important;
+  background: rgba(255, 255, 255, 0.34);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.65);
+}
+
+.msg-chat-log {
+  background:
+    radial-gradient(circle at 20% 25%, rgba(6, 59, 75, 0.055) 0%, transparent 52%),
+    radial-gradient(circle at 82% 76%, rgba(6, 59, 75, 0.045) 0%, transparent 50%),
+    transparent !important;
+}
+
+/* Incoming Message Bubbles — TRUE FROSTED GLASSMORPHISM */
+.mchat-pill--other {
+  background: rgba(255, 255, 255, 0.58) !important;
+  backdrop-filter: blur(14px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(140%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.82) !important;
+  box-shadow:
+    0 8px 20px rgba(6, 59, 75, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  color: #0B2530 !important;
+}
+
+.mchat-dot--other {
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 6px rgba(6, 59, 75, 0.12);
+}
+
+/* Outgoing Message Bubbles — RICH DEEP TEAL */
+.mchat-pill--mine {
+  background: linear-gradient(145deg, #074456, #053240) !important;
+  color: #FFFFFF !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 6px 16px rgba(6, 59, 75, 0.18) !important;
+}
+
+.mchat-dot--mine {
+  background: #063B4B;
+}
+
+/* Structured Chat Cards (Access Request, Payment Form, Payment Submitted) — FROSTED GLASS */
+.mchat-card {
+  background: rgba(255, 255, 255, 0.68) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  border-left: 3.5px solid #063B4B !important;
+  box-shadow:
+    0 10px 24px rgba(6, 59, 75, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  color: #0B2530;
+}
+
+.mchat-card--granted {
+  border-left-color: #0F766E !important;
+}
+
+.mchat-card--declined {
+  border-left-color: #CC470A !important;
+}
+
+.msg-composer {
+  background: rgba(238, 243, 246, 0.72) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid rgba(255, 255, 255, 0.75) !important;
+}
+
+.msg-composer__send {
+  background: var(--nm-teal-grad) !important;
+  box-shadow:
+    -3px -3px 8px rgba(255, 255, 255, 0.8),
+    4px 6px 14px rgba(6, 59, 75, 0.28) !important;
+}
+
+@media (max-width: 899px) {
+  body.page-messages-app .msg-app-frame:not([hidden]) {
+    padding: 8px 10px 10px !important;
+    gap: 8px !important;
+    background: transparent !important;
+  }
+
+  .msg-app-frame.is-admin-mode .msg-mob-people-bar:not([hidden]) {
+    padding: 0.5rem 0.72rem 0.55rem !important;
+    border-radius: 16px;
+    background: var(--glass-panel-bg) !important;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.78) !important;
+    box-shadow: var(--nm-shadow-out-sm);
+    gap: 0.4rem !important;
+  }
+
+  body.page-messages-app .msg-chat-card {
+    border-radius: 20px !important;
+  }
+
+  body.page-messages-app .msg-chat-head {
+    padding: 0.62rem 0.82rem !important;
+    flex-wrap: nowrap !important;
+  }
+
+  .msg-pay-lbl-full {
+    display: none;
+  }
+
+  .msg-pay-lbl-short {
+    display: inline;
+  }
+
+  body.page-messages-app .msg-chat-head__avatar {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  body.page-messages-app .msg-chat-head__name {
+    font-size: 0.94rem !important;
+  }
+
+  body.page-messages-app .msg-chat-head__sub {
+    font-size: 0.74rem !important;
+  }
+
+  body.page-messages-app .msg-composer {
+    padding: 0.6rem 0.75rem calc(max(0.65rem, env(safe-area-inset-bottom, 0.65rem))) !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   6. EDITORIAL WRITING PREVIEW CARDS (NEUMORPHIC CARD + SINGLE GLASS BADGE)
+   -------------------------------------------------------------------------- */
+.writing-card--editorial.writing-card--nm {
+  background: var(--nm-surface) !important;
+  border: var(--nm-rim) !important;
+  border-radius: 18px !important;
+  padding: 12px !important;
+  box-shadow: var(--nm-shadow-out) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.writing-card--editorial.writing-card--nm:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    -8px -8px 18px rgba(255, 255, 255, 0.95),
+    8px 12px 24px rgba(6, 59, 75, 0.13) !important;
+}
+
+/* Clean, Uncluttered Artwork Frame (ZERO stacked pills, ZERO black scrim!) */
+.wc-nm-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #063B4B;
+  flex-shrink: 0;
+}
+
+.wc-nm-media__link {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wc-nm-media__link img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.writing-card--nm:hover .wc-nm-media__link img {
+  transform: scale(1.03);
+}
+
+/* Single Subtle Frosted-Glass Badge (Top-Left: EN • বাংলা) */
+.wc-nm-lang-badge {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.32rem 0.72rem;
+  border-radius: var(--radius-pill);
+  background: rgba(6, 59, 75, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
+}
+
+/* Small Frosted-Glass Edit Icon Button (Top-Right: Admin/Staff Only) */
+.wc-nm-edit-btn {
+  position: absolute;
+  top: 11px;
+  right: 11px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(6, 59, 75, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #FFFFFF;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.wc-nm-edit-btn svg {
+  width: 15px;
+  height: 15px;
+}
+
+.wc-nm-edit-btn:hover {
+  background: rgba(6, 59, 75, 0.82);
+  transform: scale(1.04);
+}
+
+/* Neumorphic Card Body Below Artwork */
+.wc-nm-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  padding: 1.05rem 0.55rem 0.45rem;
+}
+
+.wc-nm-eyebrow {
+  display: inline-block;
+  align-self: flex-start;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #526D78;
+  margin: 0 0 0.45rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  line-height: 1.3;
+}
+
+.wc-nm-eyebrow--btn {
+  cursor: pointer;
+  transition: color 0.18s ease;
+}
+
+.wc-nm-eyebrow--btn:hover {
+  color: #063B4B;
+}
+
+.wc-nm-title-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  margin-bottom: 0.55rem;
+}
+
+.writing-card--nm .wc-nm-title {
+  font-family: var(--font-writing-head);
+  font-size: clamp(1.28rem, 1.85vw, 1.52rem) !important;
+  font-weight: 600 !important;
+  line-height: 1.24 !important;
+  letter-spacing: -0.02em !important;
+  color: #0B2530 !important;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.92) !important;
+  margin: 0 !important;
+}
+
+.wc-nm-title-link:hover .wc-nm-title {
+  color: #063B4B !important;
+}
+
+.writing-card--nm .wc-nm-bn {
+  font-family: var(--font-bn);
+  font-size: 0.92rem !important;
+  line-height: 1.45 !important;
+  color: #526D78 !important;
+  text-shadow: none !important;
+  margin: 0.25rem 0 0 !important;
+}
+
+.writing-card--nm .wc-nm-excerpt {
+  font-size: 0.94rem !important;
+  line-height: 1.62 !important;
+  color: #46616E !important;
+  margin: 0 0 1rem !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wc-nm-prog {
+  margin: 0 0 0.85rem !important;
+}
+
+/* Single Crisp Metadata & Action Footer Row (NO giant orange pill button!) */
+.wc-nm-footer {
+  margin-top: auto;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(6, 59, 75, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.wc-nm-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.34rem;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #526D78;
+  min-width: 0;
+}
+
+.wc-nm-dot {
+  opacity: 0.55;
+}
+
+.wc-nm-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.wc-nm-read-link {
+  font-family: var(--font-sans);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #063B4B;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.wc-nm-read-link:hover {
+  color: #CC470A;
+  transform: translateX(2px);
+}
+
+/* Soft Neumorphic Circular Heart Button */
+.wc-nm-heart {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  background: var(--nm-surface) !important;
+  border: var(--nm-rim) !important;
+  box-shadow: var(--nm-shadow-out-sm) !important;
+  color: #526D78 !important;
+  display: grid !important;
+  place-items: center !important;
+  cursor: pointer;
+  transition: box-shadow 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.wc-nm-heart svg {
+  width: 16px;
+  height: 16px;
+}
+
+.wc-nm-heart:hover {
+  color: #CC470A !important;
+}
+
+.wc-nm-heart.is-favorited {
+  color: #CC470A !important;
+  background: var(--nm-input-bg) !important;
+  box-shadow: var(--nm-shadow-in) !important;
+}
+
+/* --------------------------------------------------------------------------
+   7. ADMIN COMMENT MODERATION CARDS (/admin — NEUMORPHIC + GLASS QUOTE BOX)
+   -------------------------------------------------------------------------- */
+.studio-thread-card {
+  background: var(--nm-surface) !important;
+  border: var(--nm-rim) !important;
+  border-radius: 16px !important;
+  padding: 20px !important;
+  box-shadow: var(--nm-shadow-out) !important;
+}
+
+.studio-thread-card__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid rgba(6, 59, 75, 0.08);
+}
+
+.studio-thread-card__writing {
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  font-weight: 600;
+  color: #0B2530;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.studio-thread-card__sub {
+  font-size: 0.84rem;
+  color: #526D78;
+  margin-top: 0.22rem;
+}
+
+.studio-thread-card__badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Uniform 34px x 34px Soft-Neumorphic Icon Buttons (Viewed + Monochrome Trash) */
+.cmt-nm-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--nm-surface);
+  border: var(--nm-rim);
+  box-shadow: var(--nm-shadow-out-sm);
+  color: #526D78;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  flex-shrink: 0;
+  transition: box-shadow 0.2s ease, color 0.2s ease, transform 0.18s ease;
+}
+
+.cmt-nm-icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.cmt-nm-icon-btn.is-replied {
+  color: #063B4B;
+}
+
+.cmt-nm-icon-btn.is-new {
+  color: #CC470A;
+}
+
+.cmt-nm-icon-btn--trash {
+  cursor: pointer;
+  color: #526D78;
+}
+
+.cmt-nm-icon-btn--trash:hover {
+  color: #0B2530;
+  box-shadow: var(--nm-shadow-in);
+}
+
+/* Frosted Glassmorphic Quote Box for Reader Comments */
+.studio-thread-card__msgs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.studio-thread-card__msgs .cmt-item {
+  background: rgba(255, 255, 255, 0.62) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.85) !important;
+  border-left: 3px solid #063B4B !important;
+  border-radius: 12px !important;
+  padding: 0.95rem 1.1rem !important;
+  box-shadow: 0 6px 16px rgba(6, 59, 75, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+}
+
+.studio-thread-card__msgs .cmt-item--reply {
+  margin-left: 1.15rem;
+  border-left-color: #526D78 !important;
+}
+
+.studio-thread-card__msgs .cmt-item__body {
+  color: #0B2530;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* Recessed Reply Textarea & Compact Right-Aligned Deep-Teal "Send Reply" */
+.studio-thread-reply-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.studio-thread-reply-form__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cmt-nm-send-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 1.2rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: linear-gradient(145deg, #074456, #053240);
+  color: #FFFFFF;
+  font-family: var(--font-sans);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(6, 59, 75, 0.22);
+  transition: transform 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.cmt-nm-send-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px rgba(6, 59, 75, 0.28);
+}
+
+.cmt-nm-send-btn:active {
+  transform: scale(0.98);
+}

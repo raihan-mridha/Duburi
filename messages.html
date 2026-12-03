@@ -15,10 +15,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=100">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=103">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
-<body class="page-editorial page-courses">
+<body class="page-messages-app">
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="scroll-progress" aria-hidden="true"></div>
 
@@ -47,10 +47,24 @@
 
       <div class="header-actions">
         <a href="account.html" class="nav-account-btn" data-account-nav>Sign In</a>
-        <a href="account.html?tab=notifications" class="mobile-notif-bell" data-mobile-notif-bell aria-label="Notifications" hidden>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          <span class="mobile-notif-bell__badge" data-unread-badge hidden>0</span>
-        </a>
+        <div class="header-notif-wrap" data-notif-wrap hidden>
+          <button type="button" class="header-notif-bell" data-notif-bell aria-expanded="false" aria-haspopup="true" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="header-notif-bell__badge" data-unread-badge hidden>0</span>
+          </button>
+          <div class="header-notif-popover" data-notif-popover role="region" aria-label="Recent notifications" hidden>
+            <div class="header-notif-popover__head">
+              <strong>Notifications</strong>
+              <span class="header-notif-popover__hint">Last 30 days</span>
+            </div>
+            <div class="header-notif-popover__list" data-notif-popover-list>
+              <div class="header-notif-popover__empty">No notifications yet.</div>
+            </div>
+            <div class="header-notif-popover__foot">
+              <a href="notifications.html" class="header-notif-popover__all">See all &rarr;</a>
+            </div>
+          </div>
+        </div>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -109,7 +123,7 @@
           <a href="messages.html" class="msg-rail__btn is-active" aria-current="page" title="Messages" aria-label="Messages">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zm-11 9H7V9h2v2zm4 0h-2V9h2v2zm4 0h-2V9h2v2z"/></svg>
           </a>
-          <a id="msg-rail-notifs" href="account.html?tab=notifications" class="msg-rail__btn" title="Notifications" aria-label="Notifications">
+          <a id="msg-rail-notifs" href="notifications.html" class="msg-rail__btn" title="Notifications" aria-label="Notifications">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
             <span id="msg-rail-notif-dot" class="msg-rail__dot" hidden>0</span>
           </a>
@@ -134,24 +148,6 @@
         <div id="msg-mob-people-chips" class="msg-mob-people-chips" role="tablist" aria-label="Select conversation"></div>
       </div>
 
-      <!-- DESKTOP MIDDLE COLUMN: SEARCH + PEOPLE CARD (ADMIN ONLY — HIDDEN FOR USERS!) -->
-      <aside id="msg-people-col" class="msg-people-col" aria-label="People conversations" hidden>
-        <div class="msg-search-card">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input id="msg-people-search" type="search" placeholder="Search" autocomplete="off" aria-label="Search people">
-        </div>
-
-        <div class="msg-people-card">
-          <div class="msg-people-card__head">
-            <h2>People</h2>
-            <span id="msg-people-count" class="msg-people-card__count">0</span>
-          </div>
-          <div id="msg-people-list" class="msg-people-list" aria-live="polite">
-            <div class="msg-empty-hint">Loading conversations...</div>
-          </div>
-        </div>
-      </aside>
-
       <!-- RIGHT MAIN CHAT CARD (FULL-WIDTH FOR USERS; BESIDE PEOPLE FOR ADMIN) -->
       <section class="msg-chat-card" aria-label="Messages conversation">
         <div id="msg-chat-placeholder" class="msg-chat-placeholder" hidden>
@@ -171,7 +167,7 @@
             <div class="msg-chat-head__actions">
               <button type="button" id="msg-open-payment-btn" class="msg-pay-pill-btn" hidden>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-                <span>Send Payment Option</span>
+                <span class="msg-pay-lbl-full">Send Payment Option</span><span class="msg-pay-lbl-short">Payment</span>
               </button>
               <button type="button" id="msg-refresh-btn" class="msg-icon-btn" title="Refresh messages" aria-label="Refresh messages">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
@@ -266,7 +262,7 @@
     </div>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=99" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=99" defer></script>
+  <script src="assets/js/duburi-v45.js?v=102" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=102" defer></script>
 </body>
 </html>

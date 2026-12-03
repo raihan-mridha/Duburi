@@ -879,7 +879,8 @@ function syncHeaderAccountNav(){
   var msgBadgeText = unreadMessages > 99 ? '99+' : String(unreadMessages);
 
   var dashHref = !sess ? 'account.html' : (isStaff ? 'admin.html' : 'account.html');
-  var msgHref = 'messages.html';
+  var deskMsgHref = isStaff ? 'admin.html?view=messages' : 'messages.html';
+  var mobMsgHref = 'messages.html';
   var profHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=settings' : 'account.html?tab=profile');
   var bellHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=notifications' : 'account.html?tab=notifications');
 
@@ -896,18 +897,24 @@ function syncHeaderAccountNav(){
     window.location.href = 'index.html';
   }
 
-  document.querySelectorAll('[data-mobile-notif-bell]').forEach(function(bell){
-    if (!sess) {
-      bell.hidden = true;
+  var isOnAdminPage = /\/admin(?:\.html)?$/i.test(window.location.pathname || '');
+  var notifBadgeNum = unreadNotifs;
+  var notifBadgeTxt = notifBadgeNum > 99 ? '99+' : String(notifBadgeNum);
+  document.querySelectorAll('[data-notif-wrap]').forEach(function(wrapEl){
+    // Keep notifications strictly for signed-in users and NEVER inside /admin
+    if (!sess || isOnAdminPage || isStaff) {
+      wrapEl.hidden = true;
       return;
     }
-    bell.hidden = false;
-    bell.setAttribute('href', bellHref);
-    bell.setAttribute('aria-label', totalUnread > 0 ? ('Notifications (' + totalUnread + ' unread)') : 'Notifications');
-    var bEl = bell.querySelector('[data-unread-badge]');
+    wrapEl.hidden = false;
+    var bellBtn = wrapEl.querySelector('[data-notif-bell]');
+    if (bellBtn) {
+      bellBtn.setAttribute('aria-label', notifBadgeNum > 0 ? ('Notifications (' + notifBadgeNum + ' unread)') : 'Notifications');
+    }
+    var bEl = wrapEl.querySelector('[data-unread-badge]');
     if (bEl) {
-      bEl.textContent = badgeText;
-      bEl.hidden = totalUnread <= 0;
+      bEl.textContent = notifBadgeTxt;
+      bEl.hidden = notifBadgeNum <= 0;
     }
   });
 
@@ -969,7 +976,7 @@ function syncHeaderAccountNav(){
             '<span>' + escTxt(sess.email || '') + '</span>' +
           '</div>' +
           '<a href="' + dashHref + '" class="nav-drop__item" role="menuitem"><span>Dashboard</span></a>' +
-          '<a href="' + msgHref + '" class="nav-drop__item" role="menuitem">' +
+          '<a href="' + deskMsgHref + '" class="nav-drop__item" role="menuitem">' +
             '<span>Messages</span>' +
             (unreadMessages > 0 ? '<span class="nav-drop__badge">' + msgBadgeText + '</span>' : '') +
           '</a>' +
@@ -1008,31 +1015,50 @@ function syncHeaderAccountNav(){
   document.querySelectorAll('[data-mobile-account-box]').forEach(function(box){
     if (!sess) {
       box.innerHTML =
-        '<div class="mob-acc-guest">' +
-          '<a href="account.html" class="btn btn--coral mob-acc-guest__btn">Sign In &rarr;</a>' +
-          '<a href="account.html?mode=signup" class="mob-acc-guest__sub">Create Account</a>' +
+        '<div class="mob-auth-card">' +
+          '<a href="account.html" class="btn btn--coral mob-auth-card__signin">Sign In &rarr;</a>' +
+          '<a href="account.html?mode=signup" class="mob-auth-card__signup">New to Duburi? <span>Create Account</span></a>' +
         '</div>';
     } else {
       var roleLabel = role === 'admin' ? 'Admin' : (role === 'moderator' ? 'Moderator' : (role === 'writer' ? 'Writer' : 'Member'));
       var mobAvatar = role === 'admin'
-        ? '<span class="mob-acc-user__avatar mob-acc-user__avatar--logo" aria-hidden="true">' + DUBURI_MINI_SVG + '</span>'
-        : '<span class="mob-acc-user__avatar" aria-hidden="true">' + escTxt(initial) + '</span>';
+        ? '<span class="mob-profile-avatar mob-profile-avatar--logo" aria-hidden="true">' + DUBURI_MINI_SVG + '</span>'
+        : '<span class="mob-profile-avatar" aria-hidden="true">' + escTxt(initial) + '</span>';
+      var dashLbl = isStaff ? 'Admin Dashboard' : 'Dashboard';
+      var msgPill = unreadMessages > 0 ? ' <span class="mob-acc-badge">' + msgBadgeText + '</span>' : '';
+
       box.innerHTML =
-        '<div class="mob-acc-user">' +
-          '<div class="mob-acc-user__head">' +
-            mobAvatar +
-            '<div class="mob-acc-user__info">' +
-              '<span class="mob-acc-user__name">' + escTxt(displayName) + '</span>' +
-              '<span class="mob-acc-user__role">' + escTxt(roleLabel) + (totalUnread > 0 ? ' &middot; ' + totalUnread + ' unread' : '') + '</span>' +
+        '<div class="mob-profile-card">' +
+          '<div class="mob-profile-head">' +
+            '<span class="mob-profile-avatar-wrap">' +
+              mobAvatar +
+              (totalUnread > 0 ? '<span class="mob-profile-unread-dot" aria-label="' + totalUnread + ' unread"></span>' : '') +
+            '</span>' +
+            '<div class="mob-profile-info">' +
+              '<div class="mob-profile-name">' + escTxt(displayName) + '</div>' +
+              '<div class="mob-profile-role">' + escTxt(roleLabel) + (sess.email ? (' &middot; ' + escTxt(sess.email)) : '') + '</div>' +
             '</div>' +
           '</div>' +
-          '<div class="mob-acc-user__actions">' +
-            '<a href="' + dashHref + '" class="mob-acc-user__dash">Dashboard</a>' +
-            '<a href="' + msgHref + '" class="mob-acc-user__dash mob-acc-user__msg">Messages' + (unreadMessages > 0 ? ' <span class="mob-acc-badge">' + msgBadgeText + '</span>' : '') + '</a>' +
-          '</div>' +
-          '<div class="mob-acc-user__actions mob-acc-user__actions--sub">' +
-            '<a href="' + profHref + '" class="mob-acc-user__out">Profile</a>' +
-            '<button type="button" class="mob-acc-user__out" data-mob-signout>Sign Out</button>' +
+          '<div class="mob-profile-menu" role="navigation" aria-label="Account actions">' +
+            '<a href="' + dashHref + '" class="mob-profile-menu__item">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>' +
+              '<span>' + dashLbl + '</span>' +
+              '<span class="mob-profile-menu__arr" aria-hidden="true">&rarr;</span>' +
+            '</a>' +
+            '<a href="' + mobMsgHref + '" class="mob-profile-menu__item">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>' +
+              '<span>Messages' + msgPill + '</span>' +
+              '<span class="mob-profile-menu__arr" aria-hidden="true">&rarr;</span>' +
+            '</a>' +
+            '<a href="' + profHref + '" class="mob-profile-menu__item">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
+              '<span>Profile</span>' +
+              '<span class="mob-profile-menu__arr" aria-hidden="true">&rarr;</span>' +
+            '</a>' +
+            '<button type="button" class="mob-profile-menu__item mob-profile-menu__item--out" data-mob-signout>' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>' +
+              '<span>Sign Out</span>' +
+            '</button>' +
           '</div>' +
         '</div>';
       var outBtn = box.querySelector('[data-mob-signout]');

@@ -589,6 +589,7 @@ async function ensureSchema(db) {
       gender_restriction TEXT NOT NULL DEFAULT 'all',
       access_level TEXT NOT NULL DEFAULT 'public',
       allowed_users TEXT NOT NULL DEFAULT '[]',
+      featured INTEGER NOT NULL DEFAULT 1,
       is_compact INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'published',
       sort_order INTEGER NOT NULL DEFAULT 10,
@@ -689,7 +690,8 @@ async function ensureSchema(db) {
     `ALTER TABLE courses ADD COLUMN preview_youtube_url TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE courses ADD COLUMN gender_restriction TEXT NOT NULL DEFAULT 'all'`,
     `ALTER TABLE courses ADD COLUMN access_level TEXT NOT NULL DEFAULT 'public'`,
-    `ALTER TABLE courses ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`
+    `ALTER TABLE courses ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
+    `ALTER TABLE courses ADD COLUMN featured INTEGER NOT NULL DEFAULT 1`
   ];
   for (const mSql of migrations) {
     try { await db.prepare(mSql).run(); } catch (_) {}
@@ -1162,18 +1164,6 @@ async function handleCreateComment(request, env) {
           now
         ).run();
       }
-    } else if (!canModerate) {
-      const nId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-      await env.DB.prepare(`
-        INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
-        VALUES (?, '__admin__', '__admin__', 'new_comment', ?, ?, ?, 0, ?)
-      `).bind(
-        nId,
-        'New comment from ' + authorName,
-        'On "' + wTitleClean + '": ' + body.slice(0, 140),
-        'admin.html?view=comments',
-        now
-      ).run();
     }
   } catch (_) {}
 
@@ -2984,6 +2974,7 @@ function hydrateCourseRow(row) {
     gender_restriction: genderRestriction,
     access_level: row.access_level === 'private' ? 'private' : 'public',
     allowed_users: parseJsonSafe(row.allowed_users, []),
+    featured: row.featured === undefined ? true : Boolean(row.featured),
     is_compact: Boolean(row.is_compact),
     status: row.status === 'draft' ? 'draft' : 'published',
     sort_order: Number(row.sort_order) || 10,
@@ -3211,6 +3202,7 @@ async function handleUpsertCourse(request, env, existingId = null) {
     ? Array.from(new Set(p.allowed_users.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)))
     : parseJsonSafe(existing?.allowed_users, []);
 
+  const featuredFlag = p.featured !== undefined ? (p.featured ? 1 : 0) : (existing ? (existing.featured ? 1 : 0) : 1);
   const isCompact = p.is_compact !== undefined ? (p.is_compact ? 1 : 0) : (existing?.is_compact ? 1 : 0);
   const status = (p.status || existing?.status) === 'draft' ? 'draft' : 'published';
   const sortOrder = Number.isFinite(Number(p.sort_order)) ? Number(p.sort_order) : (Number(existing?.sort_order) || 10);
@@ -3223,14 +3215,14 @@ async function handleUpsertCourse(request, env, existingId = null) {
       details, what_you_learn, curriculum, preview_youtube_url,
       delivery_note, access_type, price, access_url, cover_url,
       gender_restriction, access_level, allowed_users,
-      is_compact, status, sort_order, created_at, updated_at
+      featured, is_compact, status, sort_order, created_at, updated_at
     ) VALUES (
       ?, ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?,
       ?, ?, ?, ?,
       ?, ?, ?, ?, ?,
       ?, ?, ?,
-      ?, ?, ?, ?, ?
+      ?, ?, ?, ?, ?, ?
     )
     ON CONFLICT(id) DO UPDATE SET
       slug = excluded.slug,
@@ -3257,6 +3249,7 @@ async function handleUpsertCourse(request, env, existingId = null) {
       gender_restriction = excluded.gender_restriction,
       access_level = excluded.access_level,
       allowed_users = excluded.allowed_users,
+      featured = excluded.featured,
       is_compact = excluded.is_compact,
       status = excluded.status,
       sort_order = excluded.sort_order,
@@ -3267,7 +3260,7 @@ async function handleUpsertCourse(request, env, existingId = null) {
     details, JSON.stringify(learnArr), JSON.stringify(currArr), previewYt,
     deliveryNote, accessType, priceStr, accessUrl, coverUrl,
     genderRestriction, accessLevel, JSON.stringify(allowedList),
-    isCompact, status, sortOrder, createdAt, now
+    featuredFlag, isCompact, status, sortOrder, createdAt, now
   ).run();
 
   const saved = await env.DB.prepare('SELECT * FROM courses WHERE id = ?').bind(id).first();
@@ -3328,6 +3321,47 @@ async function handlePremiumCatalog(request, env) {
     });
   }
   return jsonResponse({ ok: true, items }, 200, request);
+}
+
+// ---- HOMEPAGE FEATURED COURSES DISPLAY SETTINGS (/api/settings/home-featured-courses) ----
+async function handleGetHomeFeaturedCoursesSettings(request, env) {
+  let cfg = { desktop: 3, mobile: 2 };
+  if (env.DB) {
+    try {
+      await ensureSchema(env.DB);
+      const raw = await getSettingValue(env.DB, 'home_featured_courses_counts', '');
+      if (raw) {
+        const parsed = parseJsonSafe(raw, null);
+        if (parsed && typeof parsed === 'object') {
+          const d = parseInt(parsed.desktop, 10);
+          const m = parseInt(parsed.mobile, 10);
+          if (Number.isFinite(d) && d >= 0 && d <= 12) cfg.desktop = d;
+          if (Number.isFinite(m) && m >= 0 && m <= 12) cfg.mobile = m;
+        }
+      }
+    } catch (_) {}
+  }
+  return jsonResponse({ ok: true, desktop: cfg.desktop, mobile: cfg.mobile }, 200, request);
+}
+
+async function handleSaveHomeFeaturedCoursesSettings(request, env) {
+  const auth = await requirePermission(request, env, 'admin');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+  const p = await request.json().catch(() => ({}));
+  const d = Math.min(12, Math.max(0, parseInt(p && p.desktop, 10) || 0));
+  const m = Math.min(12, Math.max(0, parseInt(p && p.mobile, 10) || 0));
+  await setSettingValue(env.DB, 'home_featured_courses_counts', JSON.stringify({ desktop: d, mobile: m }));
+  return jsonResponse({ ok: true, desktop: d, mobile: m }, 200, request);
+}
+
+async function cleanupExpiredNotifications(db) {
+  if (!db) return;
+  try {
+    const cutoffIso = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    await db.prepare('DELETE FROM notifications WHERE created_at < ?').bind(cutoffIso).run();
+  } catch (_) {}
 }
 
 // ---- DEFAULT PAYMENT SETTINGS (/api/settings/payment) ----
@@ -3432,10 +3466,7 @@ async function handleUnreadSummary(request, env) {
       ).first();
       unreadMessages = Number(mRow && mRow.cnt) || 0;
 
-      const nRow = await env.DB.prepare(
-        "SELECT COUNT(*) AS cnt FROM notifications WHERE user_email = '__admin__' AND is_read = 0"
-      ).first();
-      unreadNotifications = Number(nRow && nRow.cnt) || 0;
+      unreadNotifications = 0;
 
       const cRow = await env.DB.prepare(
         "SELECT COUNT(DISTINCT root_id) AS cnt FROM comments WHERE author_role NOT IN ('admin', 'moderator') AND is_read_by_admin = 0"
@@ -3447,6 +3478,7 @@ async function handleUnreadSummary(request, env) {
       ).bind(email).first();
       unreadMessages = Number(mRow && mRow.cnt) || 0;
 
+      await cleanupExpiredNotifications(env.DB);
       const nRow = await env.DB.prepare(
         'SELECT COUNT(*) AS cnt FROM notifications WHERE user_email = ? AND is_read = 0'
       ).bind(email).first();
@@ -3485,18 +3517,19 @@ async function handleListNotifications(request, env, url) {
   if (!actor.authenticated) return errorResponse('Please sign in first.', 401, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
+  await cleanupExpiredNotifications(env.DB);
 
-  const isStaff = actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin');
-  const scopeAdmin = isStaff && url.searchParams.get('scope') === 'admin';
-  const targetKey = scopeAdmin ? '__admin__' : String(actor.user.email || '').trim().toLowerCase();
+  const email = String(actor.user.email || '').trim().toLowerCase();
+  const rawLim = parseInt(url.searchParams.get('limit'), 10);
+  const limit = (Number.isFinite(rawLim) && rawLim > 0 && rawLim <= 200) ? rawLim : 120;
 
   const res = await env.DB.prepare(
-    'SELECT * FROM notifications WHERE user_email = ? ORDER BY created_at DESC LIMIT 80'
-  ).bind(targetKey).all();
+    'SELECT * FROM notifications WHERE user_email = ? ORDER BY created_at DESC LIMIT ?'
+  ).bind(email, limit).all();
   const notifications = (res.results || []).map(hydrateNotificationRow);
 
   if (url.searchParams.get('markRead') === '1') {
-    await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(targetKey).run();
+    await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(email).run();
   }
   return jsonResponse({ ok: true, notifications }, 200, request);
 }
@@ -3506,13 +3539,10 @@ async function handleMarkNotificationsRead(request, env) {
   if (!actor.authenticated) return errorResponse('Please sign in first.', 401, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
+  await cleanupExpiredNotifications(env.DB);
 
-  const url = new URL(request.url);
-  const isStaff = actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin');
-  const scopeAdmin = isStaff && url.searchParams.get('scope') === 'admin';
-  const targetKey = scopeAdmin ? '__admin__' : String(actor.user.email || '').trim().toLowerCase();
-
-  await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(targetKey).run();
+  const email = String(actor.user.email || '').trim().toLowerCase();
+  await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(email).run();
   return jsonResponse({ ok: true }, 200, request);
 }
 
@@ -3772,20 +3802,6 @@ async function handleCreateMessage(request, env) {
         VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
       `).bind(notifId, targetUser, targetUser, msgType === 'payment_form' ? 'payment_form' : 'admin_message', nTitle, nBody, 'messages.html', now)
     );
-  } else {
-    const notifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-    const aTitle = msgType === 'access_request'
-      ? ('New Access Request from ' + actorName)
-      : ('New message from ' + actorName);
-    const aBody = msgType === 'access_request'
-      ? (cleanItems.map(i => i.item_title).join(', ') + (body ? (' — ' + body.slice(0, 120)) : ''))
-      : body.slice(0, 140);
-    stmts.push(
-      env.DB.prepare(`
-        INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
-        VALUES (?, '__admin__', '__admin__', ?, ?, ?, ?, 0, ?)
-      `).bind(notifId, msgType === 'access_request' ? 'access_request' : 'user_message', aTitle, aBody, 'messages.html?user=' + encodeURIComponent(targetUser), now)
-    );
   }
 
   await env.DB.batch(stmts);
@@ -3856,16 +3872,6 @@ async function handleSubmitPaymentForm(request, env, msgId) {
       actor.user.name || formRow.user_name || actorEmail,
       'Submitted payment details for verification.',
       JSON.stringify(subPayload),
-      now
-    ),
-    env.DB.prepare(`
-      INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
-      VALUES (?, '__admin__', '__admin__', 'payment_submitted', ?, ?, ?, 0, ?)
-    `).bind(
-      'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
-      'Payment submitted by ' + (actor.user.name || formRow.user_name || actorEmail),
-      'TrxID: ' + trxId.slice(0, 60) + ' · Number: ' + payerNumber.slice(0, 40),
-      'messages.html?user=' + encodeURIComponent(formRow.user_id),
       now
     )
   ]);
@@ -4107,6 +4113,10 @@ export default {
         if (request.method === 'GET') return await handleGetPaymentSettings(request, env);
         if (request.method === 'PUT' || request.method === 'POST') return await handleSavePaymentSettings(request, env);
       }
+      if (pathname === '/api/settings/home-featured-courses') {
+        if (request.method === 'GET') return await handleGetHomeFeaturedCoursesSettings(request, env);
+        if (request.method === 'PUT' || request.method === 'POST') return await handleSaveHomeFeaturedCoursesSettings(request, env);
+      }
       if (pathname === '/api/my-access' && request.method === 'GET') {
         return await handleGetMyAccess(request, env);
       }
@@ -4242,6 +4252,12 @@ export default {
           return await handleUpsertBook(request, env, key);
         }
         if (request.method === 'DELETE') return await handleDeleteBook(request, env, key);
+      }
+
+      // Clean distraction-free notifications route: /notifications -> notifications.html
+      if ((pathname === '/notifications' || pathname === '/notifications/') && (request.method === 'GET' || request.method === 'HEAD') && env.ASSETS) {
+        const nAssetUrl = new URL('/notifications.html', url.origin);
+        return await env.ASSETS.fetch(new Request(nAssetUrl.toString(), request));
       }
 
       // Clean reader route: /books/:slug -> serves full-screen book.html
