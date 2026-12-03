@@ -10,9 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=97">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=97">
-  <script>(function(){try{var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){document.documentElement.classList.add("is-authed");}}}catch(_){}})();</script>
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=100">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=100">
+  <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -62,7 +62,7 @@
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
       <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
-      <li><a href="account.html?tab=messages" data-general-inquiry-link>Messages &amp; Inquiry <span class="arrow">&rarr;</span></a></li>
+      <li><a href="messages.html" data-general-inquiry-link>Messages &amp; Inquiry <span class="arrow">&rarr;</span></a></li>
       <li><a href="contact.html">Enroll &amp; Contact <span class="arrow">&rarr;</span></a></li>
     </ul>
     <div class="mobile-drawer__footer">
@@ -119,24 +119,37 @@
     <section id="admin-studio" class="admin-studio-shell" hidden>
       <div class="studio-workbench">
 
-        <!-- HANDCRAFTED DESKTOP EDITORIAL SIDE PANEL -->
+        <!-- HANDCRAFTED ADMIN SIDE PANEL (COVER PHOTO + PROFILE AT TOP) -->
         <aside class="studio-sidebar" aria-label="Admin Studio Navigation">
-          <div class="studio-sidebar__top">
-            <div class="studio-sidebar__brand">
-              <span class="studio-sidebar__logo" aria-hidden="true">
-                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
-                  <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
-                  <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </span>
-              <div class="studio-sidebar__brand-text">
-                <span class="studio-sidebar__brand-name">Duburi Studio</span>
-                <span id="studio-sidebar-role" class="studio-sidebar__brand-sub">Editorial Workspace</span>
+          <!-- FULL-BLEED 100%-WIDTH ADMIN WRITING ROOM AVIF COVER WITH OFFICIAL DUBURI LOGO PROFILE -->
+          <header class="admin-hero-cover" role="banner" aria-label="Duburi Admin Writing Room">
+            <div class="admin-hero-cover__scrim" aria-hidden="true"></div>
+            <div class="admin-hero-cover__inner">
+              <div class="admin-hero-identity">
+                <span class="admin-logo-avatar" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                    <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                    <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+                  </svg>
+                </span>
+                <div class="admin-hero-identity__text">
+                  <div class="identity-name-badges-row">
+                    <div id="studio-admin-name" class="admin-hero-identity__name">Duburi</div>
+                    <div id="studio-admin-badges" class="duburi-badge-list duburi-badge-list--on-dark"></div>
+                  </div>
+                  <div class="admin-hero-subrow">
+                    <span id="studio-admin-email" class="admin-hero-identity__email">admin@duburi.org</span>
+                    <button type="button" id="studio-edit-name-btn" class="admin-hero-edit-name" data-requires-perm="settings">Edit Name &#9998;</button>
+                  </div>
+                </div>
               </div>
             </div>
+          </header>
 
-            <button type="button" class="studio-compose-cta js-new-writing" data-requires-perm="write">
+          <div class="studio-sidebar__body">
+            <div class="studio-sidebar__top">
+              <button type="button" class="studio-compose-cta js-new-writing" data-requires-perm="write">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M12 5v14M5 12h14"/>
               </svg>
@@ -222,13 +235,13 @@
                 <span id="nav-count-admin-notifs" class="studio-nav__count">0</span>
               </button>
 
-              <button type="button" class="studio-nav__item" data-admin-nav="messages" data-requires-perm="comments">
+              <a href="messages.html" class="studio-nav__item studio-nav__link" data-requires-perm="comments">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                   <span>Messages</span>
                 </span>
                 <span id="nav-count-messages" class="studio-nav__count">0</span>
-              </button>
+              </a>
 
               <button type="button" class="studio-nav__item" data-admin-nav="comments" data-requires-perm="comments">
                 <span class="studio-nav__left">
@@ -332,37 +345,14 @@
               </svg>
               <span>Sign Out</span>
             </button>
+            </div>
           </div>
         </aside>
 
         <!-- MAIN WORKSPACE STAGE -->
         <div class="studio-stage">
 
-          <!-- FULL-BLEED 100%-WIDTH ADMIN WRITING ROOM AVIF COVER WITH OFFICIAL DUBURI LOGO PROFILE -->
-          <header class="admin-hero-cover" role="banner" aria-label="Duburi Admin Writing Room">
-            <div class="admin-hero-cover__scrim" aria-hidden="true"></div>
-            <div class="admin-hero-cover__inner">
-              <div class="admin-hero-identity">
-                <span class="admin-logo-avatar" aria-hidden="true">
-                  <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
-                    <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
-                    <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
-                  </svg>
-                </span>
-                <div class="admin-hero-identity__text">
-                  <div class="identity-name-badges-row">
-                    <div id="studio-admin-name" class="admin-hero-identity__name">Duburi</div>
-                    <div id="studio-admin-badges" class="duburi-badge-list duburi-badge-list--on-dark"></div>
-                  </div>
-                  <div class="admin-hero-subrow">
-                    <span id="studio-admin-email" class="admin-hero-identity__email">admin@duburi.org</span>
-                    <button type="button" id="studio-edit-name-btn" class="admin-hero-edit-name" data-requires-perm="settings">Edit Name &#9998;</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </header>
+
 
           <!-- CLEAN MOBILE / TABLET STUDIO NAVIGATION BAR (AUTO-HIDDEN ON DESKTOP) -->
           <div class="studio-mobile-bar" role="navigation" aria-label="Mobile studio navigation">
@@ -389,11 +379,11 @@
                 <span>Alerts</span>
                 <span id="mob-admin-notifs-dot" class="mob-count-pill" hidden>0</span>
               </button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="messages" data-requires-perm="comments">
+              <a href="messages.html" class="studio-mobile-tab" data-requires-perm="comments">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                 <span>Messages</span>
                 <span id="mob-messages-dot" class="mob-count-pill" hidden>0</span>
-              </button>
+              </a>
               <button type="button" class="studio-mobile-tab" data-admin-nav="categories" data-requires-perm="settings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                 <span>Categories</span>
@@ -1775,7 +1765,47 @@
       </div>
     </section>
 
-    <!-- ADMIN PAYMENT OPTION COMPOSER MODAL (TYPE-TO-SEARCH + AUTO-TOTAL + SAVED PAYMENT DETAILS) -->
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand-wrap">
+          <a href="index.html" class="brand-mark" aria-label="Duburi Home">
+            <span class="brand-mark__badge">
+              <span class="brand-mark__icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                  <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="brand-mark__word">DUBURI</span>
+            </span>
+          </a>
+          <p class="footer-motto">From the surface to the depth.</p>
+        </div>
+
+        <ul class="footer-nav" aria-label="Footer navigation">
+          <li><a href="courses.html">Courses &#8599;</a></li>
+          <li><a href="writings.html">Writings &#8599;</a></li>
+          <li><a href="library.html">Books &#8599;</a></li>
+          <li><a href="about.html">Mission &amp; Ethos</a></li>
+          <li><a href="messages.html">Send Inquiry</a></li>
+          <li><a href="contact.html">Enroll &amp; Contact</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 Duburi (<a href="https://duburi.org" style="text-decoration: underline;">duburi.org</a>). All rights reserved.</p>
+        <p style="display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;">
+          <span>Inquiries: <a href="mailto:contact@duburi.org" style="color: var(--ocean-800); font-weight: 600;">contact@duburi.org</a></span>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ADMIN PAYMENT OPTION COMPOSER MODAL (TYPE-TO-SEARCH + AUTO-TOTAL + SAVED PAYMENT DETAILS) -->
     <div id="admin-payment-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="pay-comp-title" hidden>
       <div class="admin-modal__box admin-modal__box--payment">
         <div class="pay-modal__head">
@@ -1880,50 +1910,11 @@
       </div>
     </div>
 
-  </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-top">
-        <div class="footer-brand-wrap">
-          <a href="index.html" class="brand-mark" aria-label="Duburi Home">
-            <span class="brand-mark__badge">
-              <span class="brand-mark__icon" aria-hidden="true">
-                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
-                  <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
-                  <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-              </span>
-              <span class="brand-mark__word">DUBURI</span>
-            </span>
-          </a>
-          <p class="footer-motto">From the surface to the depth.</p>
-        </div>
-
-        <ul class="footer-nav" aria-label="Footer navigation">
-          <li><a href="courses.html">Courses &#8599;</a></li>
-          <li><a href="writings.html">Writings &#8599;</a></li>
-          <li><a href="library.html">Books &#8599;</a></li>
-          <li><a href="about.html">Mission &amp; Ethos</a></li>
-          <li><a href="account.html?tab=messages">Send Inquiry</a></li>
-          <li><a href="contact.html">Enroll &amp; Contact</a></li>
-        </ul>
-      </div>
-
-      <div class="footer-bottom">
-        <p>&copy; 2026 Duburi (<a href="https://duburi.org" style="text-decoration: underline;">duburi.org</a>). All rights reserved.</p>
-        <p style="display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;">
-          <span>Inquiries: <a href="mailto:contact@duburi.org" style="color: var(--ocean-800); font-weight: 600;">contact@duburi.org</a></span>
-        </p>
-      </div>
-    </div>
-  </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=97" defer></script>
-  <script src="assets/js/duburi-writings.js?v=97" defer></script>
-  <script src="assets/js/duburi-books.js?v=97" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=97" defer></script>
+  <script src="assets/js/duburi-v45.js?v=99" defer></script>
+  <script src="assets/js/duburi-writings.js?v=99" defer></script>
+  <script src="assets/js/duburi-books.js?v=100" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=99" defer></script>
 </body>
 </html>

@@ -5273,8 +5273,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         b.classList.toggle('is-active', active);
         b.setAttribute('aria-selected', String(active));
       });
-      if (signinForm) signinForm.hidden = isUp;
-      if (signupForm) signupForm.hidden = !isUp;
+      if (signinForm) { signinForm.hidden = isUp; if (!isUp && typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(signinForm); }
+      if (signupForm) { signupForm.hidden = !isUp; if (isUp && typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(signupForm); }
       if (inErr) inErr.hidden = true;
       if (upErr) upErr.hidden = true;
       if (portalTitle) portalTitle.textContent = isUp ? 'Create Account' : 'Sign In';
@@ -5324,7 +5324,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           }
           try {
             if (sessionStorage.getItem('duburi_pending_access_v94')) {
-              window.location.href = 'account.html?tab=messages';
+              window.location.href = 'messages.html';
               return;
             }
           } catch (_) {}
@@ -5377,7 +5377,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           }
           try {
             if (sessionStorage.getItem('duburi_pending_access_v94')) {
-              window.location.href = 'account.html?tab=messages';
+              window.location.href = 'messages.html';
               return;
             }
           } catch (_) {}
@@ -5405,7 +5405,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         b.classList.toggle('is-active', b.getAttribute('data-member-nav') === view);
       });
       memberDash.querySelectorAll('[data-member-view]').forEach(function (p) {
-        p.hidden = p.getAttribute('data-member-view') !== view;
+        const show = p.getAttribute('data-member-view') === view;
+        p.hidden = !show;
+        if (show && typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(p);
       });
       if (view === 'replies') {
         const s = getSession();
@@ -5828,9 +5830,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
       if (hasStudioAccess(sess.role) && urlParams.get('view') !== 'member') {
         const reqT = (urlParams.get('tab') || '').toLowerCase();
-        const destV = reqT === 'messages' ? '?view=messages'
-          : (reqT === 'notifications' ? '?view=notifications'
-          : (reqT === 'profile' ? '?view=settings' : ''));
+        if (reqT === 'messages') { window.location.href = 'messages.html'; return; }
+        const destV = reqT === 'notifications' ? '?view=notifications'
+          : (reqT === 'profile' ? '?view=settings' : '');
         window.location.href = 'admin.html' + destV;
         return;
       }
@@ -5887,7 +5889,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       let hasPendingInquiry = false;
       try { hasPendingInquiry = Boolean(sessionStorage.getItem('duburi_pending_access_v94')); } catch (_) {}
       const reqTab = (urlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '')).toLowerCase();
-      if (['overview', 'messages', 'notifications', 'purchases', 'saved', 'profile'].includes(reqTab)) {
+      if (reqTab === 'messages') { window.location.href = 'messages.html'; return; }
+      if (['overview', 'notifications', 'purchases', 'saved', 'profile'].includes(reqTab)) {
         switchMemberView(reqTab);
       } else if (hasPendingInquiry) {
         switchMemberView('messages');
@@ -6051,7 +6054,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         }
       });
       studio.querySelectorAll('[data-admin-view]').forEach(function (p) {
-        p.hidden = p.getAttribute('data-admin-view') !== view;
+        const show = p.getAttribute('data-admin-view') === view;
+        p.hidden = !show;
+        if (show && typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(p);
       });
       if (view === 'books' && window.DuburiBooksAdmin && typeof window.DuburiBooksAdmin.refresh === 'function') {
         window.DuburiBooksAdmin.refresh();
@@ -8144,6 +8149,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         openEditor(null);
       } else if (params.get('view')) {
         const reqV = String(params.get('view') || '').toLowerCase();
+        if (reqV === 'messages') { const uq = params.get('user'); window.location.href = 'messages.html' + (uq ? ('?user=' + encodeURIComponent(uq)) : ''); return; }
         if (['writings', 'books', 'courses', 'messages', 'notifications', 'comments', 'users', 'badges', 'quiz-submissions', 'categories', 'settings'].includes(reqV)) {
           switchAdminView(reqV);
         }

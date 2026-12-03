@@ -879,7 +879,7 @@ function syncHeaderAccountNav(){
   var msgBadgeText = unreadMessages > 99 ? '99+' : String(unreadMessages);
 
   var dashHref = !sess ? 'account.html' : (isStaff ? 'admin.html' : 'account.html');
-  var msgHref = !sess ? 'account.html?tab=messages' : (isStaff ? 'admin.html?view=messages' : 'account.html?tab=messages');
+  var msgHref = 'messages.html';
   var profHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=settings' : 'account.html?tab=profile');
   var bellHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=notifications' : 'account.html?tab=notifications');
 
@@ -1231,20 +1231,129 @@ window.addEventListener('storage', syncHeaderAccountNav);
   document.addEventListener('DOMContentLoaded', initHomepageD1Counts);
 })();
 /* ==========================================================================
-   v97 — ULTRA-SMOOTH APP-LIKE PAGE TRANSITIONS (STEADY HEADER, ZERO FLASH)
+   v98 — UNIFIED LIQUID-SMOOTH MOTION ENGINE (PAGE TRANSITIONS, VIEW GLIDES,
+         PROGRESS BAR, MODAL OPEN/CLOSE & TAB SWITCHES — ZERO STACKING TRAPS)
    ========================================================================== */
 (function () {
   'use strict';
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-  // Recover smoothly from browser back/forward cache (bfcache)
+  const reduceMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // 1. Shared helper: smoothly animate any panel/view/editor/thread in
+  window.duburiAnimateIn = function (el) {
+    if (!el || reduceMotion) return;
+    el.classList.remove('duburi-view-enter');
+    void el.offsetWidth;
+    el.classList.add('duburi-view-enter');
+    clearTimeout(el._duburiAnimT);
+    el._duburiAnimT = setTimeout(function () {
+      el.classList.remove('duburi-view-enter');
+    }, 460);
+  };
+
+  // 2. Shared helpers: smoothly open & close any centered .admin-modal
+  window.duburiOpenModal = function (el) {
+    if (!el) return;
+    clearTimeout(el._duburiCloseT);
+    if (el.parentElement !== document.body) {
+      document.body.appendChild(el);
+    }
+    el.classList.remove('is-closing');
+    el.hidden = false;
+    document.documentElement.classList.add('has-open-modal');
+    if (!reduceMotion) {
+      el.classList.remove('is-opening');
+      void el.offsetWidth;
+      el.classList.add('is-opening');
+    }
+  };
+
+  window.duburiCloseModal = function (el) {
+    if (!el || el.hidden) return;
+    clearTimeout(el._duburiCloseT);
+    if (reduceMotion) {
+      el.hidden = true;
+      el.classList.remove('is-opening', 'is-closing');
+      document.documentElement.classList.remove('has-open-modal');
+      return;
+    }
+    el.classList.remove('is-opening');
+    el.classList.add('is-closing');
+    el._duburiCloseT = setTimeout(function () {
+      el.hidden = true;
+      el.classList.remove('is-closing');
+      if (!document.querySelector('.admin-modal:not([hidden])')) {
+        document.documentElement.classList.remove('has-open-modal');
+      }
+    }, 210);
+  };
+
+  // Ensure any modal inside <main> is promoted directly to <body> on load (bulletproof stacking!)
+  function promoteModalsToBody() {
+    document.querySelectorAll('.admin-modal').forEach(function (m) {
+      if (m.parentElement && m.parentElement !== document.body) {
+        document.body.appendChild(m);
+      }
+    });
+  }
+
+  // 3. Top hairline navigation progress bar (gives instant tactile feedback on every page click)
+  function triggerNavProgressBar() {
+    let bar = document.getElementById('duburi-nav-progress');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'duburi-nav-progress';
+      bar.className = 'duburi-nav-progress';
+      bar.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(bar);
+    }
+    bar.classList.remove('is-running');
+    void bar.offsetWidth;
+    bar.classList.add('is-running');
+  }
+
+  // 4. Smooth Page Entrance (clears transform after animation so position:fixed NEVER breaks!)
+  function revealPageSmoothly() {
+    const html = document.documentElement;
+    html.classList.remove('is-page-leaving');
+    const bar = document.getElementById('duburi-nav-progress');
+    if (bar) bar.classList.remove('is-running');
+
+    if (reduceMotion) {
+      html.classList.remove('duburi-pre-enter');
+      return;
+    }
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        html.classList.remove('duburi-pre-enter');
+        const main = document.getElementById('main-content');
+        if (main) {
+          main.classList.add('duburi-page-enter');
+          setTimeout(function () {
+            main.classList.remove('duburi-page-enter');
+          }, 480);
+        }
+      });
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      promoteModalsToBody();
+      revealPageSmoothly();
+    });
+  } else {
+    promoteModalsToBody();
+    revealPageSmoothly();
+  }
+
   window.addEventListener('pageshow', function () {
-    document.documentElement.classList.remove('is-page-leaving');
+    revealPageSmoothly();
   });
 
-  // Gentle cross-page glide for internal HTML navigations when browser lacks native View Transitions
-  const supportsCrossDocVT = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('view-transition-name: site-header');
+  // 5. Smooth Cross-Page Navigation Glide on ALL internal links
   document.addEventListener('click', function (e) {
+    if (reduceMotion) return;
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest('a[href]');
     if (!a) return;
@@ -1256,13 +1365,33 @@ window.addEventListener('storage', syncHeaderAccountNav);
     if (targetUrl.origin !== window.location.origin) return;
     if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) return;
 
-    // If native cross-document View Transitions are supported, let the browser run hardware-accelerated VT seamlessly!
-    if (supportsCrossDocVT) return;
+    triggerNavProgressBar();
 
+    // Always run a silky 175ms exit glide on <main> (steady header) so every click feels liquid-smooth!
     e.preventDefault();
     document.documentElement.classList.add('is-page-leaving');
     setTimeout(function () {
       window.location.href = targetUrl.href;
-    }, 135);
+    }, 175);
+  });
+
+  // 6. Smoothly animate homepage [data-tabs] & Featured tabs on switch
+  document.addEventListener('click', function (e) {
+    const ecoTab = e.target.closest('.eco-tab[aria-controls]');
+    if (ecoTab) {
+      const panelId = ecoTab.getAttribute('aria-controls');
+      setTimeout(function () {
+        const panel = panelId ? document.getElementById(panelId) : null;
+        if (panel) window.duburiAnimateIn(panel);
+      }, 15);
+    }
+    const featTab = e.target.closest('.home-feat-tab');
+    if (featTab) {
+      setTimeout(function () {
+        document.querySelectorAll('.home-feat-panel:not([hidden])').forEach(function (p) {
+          window.duburiAnimateIn(p);
+        });
+      }, 15);
+    }
   });
 })();

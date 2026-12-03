@@ -1901,16 +1901,17 @@
         stageEl.style.width = singlePageW + 'px';
         stageEl.style.height = singlePageH + 'px';
       } else {
-        const availW = Math.max(660, Math.min(vw - 136, 1160));
-        const availH = Math.max(460, Math.min(vh - 140, 820));
+        // Desktop: fill almost the entire viewport height & width, keeping exact 20px top & 20px bottom margin!
+        const availW = Math.max(760, Math.min(vw - 120, 1720));
+        const availH = Math.max(480, vh - 40);
         let pH = availH;
-        let pW = Math.round(pH * 0.74);
+        let pW = Math.round(pH * 0.78);
         if (pW * 2 > availW) {
           pW = Math.floor(availW / 2);
-          pH = Math.min(availH, Math.round(pW / 0.70));
+          pH = Math.min(availH, Math.round(pW / 0.66));
         }
-        singlePageW = Math.max(320, pW);
-        singlePageH = Math.max(440, pH);
+        singlePageW = Math.max(360, pW);
+        singlePageH = Math.max(480, pH);
         stageEl.classList.remove('is-single');
         stageEl.style.width = (singlePageW * 2) + 'px';
         stageEl.style.height = singlePageH + 'px';
@@ -4022,14 +4023,14 @@
     }
 
     function showBooksList() {
-      if (listWrap) listWrap.hidden = false;
       if (editorWrap) editorWrap.hidden = true;
+      if (listWrap) { listWrap.hidden = false; if (typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(listWrap); }
     }
 
     async function openBookEditor(bookSummary) {
       cleanupUnsavedBookUploads();
       if (listWrap) listWrap.hidden = true;
-      if (editorWrap) editorWrap.hidden = false;
+      if (editorWrap) { editorWrap.hidden = false; if (typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(editorWrap); }
 
       const heading = document.getElementById('book-editor-heading');
       if (bookSummary && bookSummary.id) {

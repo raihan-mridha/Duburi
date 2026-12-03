@@ -633,7 +633,7 @@ async function ensureSchema(db) {
       type TEXT NOT NULL DEFAULT 'general',
       title TEXT NOT NULL,
       body TEXT NOT NULL DEFAULT '',
-      href TEXT NOT NULL DEFAULT 'account.html?tab=messages',
+      href TEXT NOT NULL DEFAULT 'messages.html',
       is_read INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     )`,
@@ -3052,7 +3052,7 @@ function hydrateNotificationRow(row) {
     type: row.type || 'general',
     title: row.title || '',
     body: row.body || '',
-    href: row.href || 'account.html?tab=messages',
+    href: row.href || 'messages.html',
     is_read: Boolean(row.is_read),
     created_at: row.created_at || ''
   };
@@ -3770,7 +3770,7 @@ async function handleCreateMessage(request, env) {
       env.DB.prepare(`
         INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
-      `).bind(notifId, targetUser, targetUser, msgType === 'payment_form' ? 'payment_form' : 'admin_message', nTitle, nBody, 'account.html?tab=messages', now)
+      `).bind(notifId, targetUser, targetUser, msgType === 'payment_form' ? 'payment_form' : 'admin_message', nTitle, nBody, 'messages.html', now)
     );
   } else {
     const notifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
@@ -3784,7 +3784,7 @@ async function handleCreateMessage(request, env) {
       env.DB.prepare(`
         INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
         VALUES (?, '__admin__', '__admin__', ?, ?, ?, ?, 0, ?)
-      `).bind(notifId, msgType === 'access_request' ? 'access_request' : 'user_message', aTitle, aBody, 'admin.html?view=messages&user=' + encodeURIComponent(targetUser), now)
+      `).bind(notifId, msgType === 'access_request' ? 'access_request' : 'user_message', aTitle, aBody, 'messages.html?user=' + encodeURIComponent(targetUser), now)
     );
   }
 
@@ -3865,7 +3865,7 @@ async function handleSubmitPaymentForm(request, env, msgId) {
       'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
       'Payment submitted by ' + (actor.user.name || formRow.user_name || actorEmail),
       'TrxID: ' + trxId.slice(0, 60) + ' · Number: ' + payerNumber.slice(0, 40),
-      'admin.html?view=messages&user=' + encodeURIComponent(formRow.user_id),
+      'messages.html?user=' + encodeURIComponent(formRow.user_id),
       now
     )
   ]);
@@ -4037,7 +4037,7 @@ async function handleDeclinePayment(request, env, msgId) {
     env.DB.prepare(`
       INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
       VALUES (?, ?, ?, 'access_declined', 'Payment Update Needed', ?, ?, 0, ?)
-    `).bind(notifId, targetEmail, targetEmail, decText.slice(0, 180), 'account.html?tab=messages', now)
+    `).bind(notifId, targetEmail, targetEmail, decText.slice(0, 180), 'messages.html', now)
   );
 
   await env.DB.batch(stmts);
