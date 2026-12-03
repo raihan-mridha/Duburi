@@ -4,13 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
-  <title>Editorial Studio — Duburi Admin</title>
+  <title>Admin Dashboard — Duburi</title>
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=89">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=91">
   <link rel="stylesheet" href="assets/css/duburi-books.css?v=89">
 </head>
 <body>
@@ -81,8 +81,8 @@
                 <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
               </svg>
             </span>
-            <h1 class="auth-portal-card__title">Duburi Studio</h1>
-            <p class="auth-portal-card__sub">Sign in with your account. Admins, Moderators &amp; Writers enter the Studio; Members go directly to their personal dashboard.</p>
+            <h1 class="auth-portal-card__title">Admin Sign In</h1>
+            <p class="auth-portal-card__sub">Sign in to your account to open the dashboard.</p>
           </div>
 
           <form id="admin-login-form" class="form-grid auth-form" autocomplete="on">
@@ -865,15 +865,7 @@
                     </div>
                   </div>
 
-                  <div class="book-token-bar" data-requires-perm="settings">
-                    <div style="font-size:0.86rem;color:#355260;">
-                      <strong>External API Token (Optional):</strong> Logged-in users upload to R2 &amp; D1 automatically via their active session. Only paste <code>ADMIN_API_TOKEN</code> if using external API tools.
-                    </div>
-                    <div style="display:flex;align-items:center;gap:0.5rem;flex:1 1 260px;max-width:380px;">
-                      <input id="worker-admin-token-input" class="book-token-bar__input" type="password" placeholder="Paste ADMIN_API_TOKEN (optional locally)">
-                      <button type="button" id="worker-admin-token-save" class="studio-btn studio-btn--primary">Save</button>
-                    </div>
-                  </div>
+
 
                   <div id="admin-books-list" class="books-admin-grid"></div>
                 </div>
@@ -1393,6 +1385,15 @@
                     </form>
                   </div>
 
+                  <div class="studio-surface-card" data-requires-perm="settings">
+                    <h3 class="studio-card-heading">External API Token <span class="studio-subpanel__opt">(Optional)</span></h3>
+                    <p class="studio-card-sub">Logged-in users upload media to R2 and save to D1 automatically via their active session. Only enter <code>ADMIN_API_TOKEN</code> here if you need external API access.</p>
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;max-width:460px;">
+                      <input id="worker-admin-token-input" class="book-token-bar__input" type="password" placeholder="Paste ADMIN_API_TOKEN (optional)" style="flex:1 1 260px;">
+                      <button type="button" id="worker-admin-token-save" class="studio-btn studio-btn--primary">Save Token</button>
+                    </div>
+                  </div>
+
                   <div class="studio-surface-card">
                     <h3 class="studio-card-heading">Backup &amp; Restore Writings</h3>
                     <p class="studio-card-sub">Export all your writings as a clean JSON archive or restore from a previous backup anytime.</p>
@@ -1538,7 +1539,7 @@
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
   <script src="assets/js/duburi-v45.js?v=89" defer></script>
-  <script src="assets/js/duburi-writings.js?v=89" defer></script>
+  <script src="assets/js/duburi-writings.js?v=90" defer></script>
   <script src="assets/js/duburi-books.js?v=89" defer></script>
 </body>
 </html>

@@ -7800,7 +7800,7 @@ body.reader-theme-dark .reader-more .eyebrow {
   border-radius: 0;
   min-height: clamp(275px, 34vw, 450px);
   background-color: #03222E;
-  background-image: url('../img/illus-admin-writing-room.avif');
+  background-image: url('../img/illus-admin-writing-room.avif?v=91');
   background-size: cover;
   background-position: center 46%;
   background-repeat: no-repeat;
@@ -17251,11 +17251,17 @@ body.reader-theme-dark .dfa-icon-btn {
     border-top: 1px solid var(--ui-border);
   }
 
+  .admin-studio-shell .studio-mobile-tabs,
+  .admin-studio-shell .studio-mobile-tabs--scroll {
+    background: #F7FAFC;
+    border-color: rgba(11, 31, 42, 0.08);
+  }
+
   .admin-studio-shell .studio-mobile-tab.is-active {
-    background: #FFFFFF;
-    border-color: rgba(5, 74, 99, 0.24);
+    background: rgba(5, 74, 99, 0.08);
+    border: 1px solid rgba(5, 74, 99, 0.22);
     color: #054A63;
-    box-shadow: 0 1px 3px rgba(11, 31, 42, 0.08);
+    box-shadow: none;
   }
 
   .admin-studio-shell .studio-mobile-tab.is-active svg {
@@ -17392,9 +17398,9 @@ body.reader-theme-dark .rf-mode-ic {
   padding-top: clamp(3.35rem, 6vw, 4.85rem);
 }
 
-/* 3. MODERN, AESTHETIC LEFT-ALIGNED HOMEPAGE FEATURED HEADER & SUBTITLE */
+/* 3. HOMEPAGE FEATURED COLLECTION — MATCHED TO NATIVE HOMEPAGE DESIGN SYSTEM */
 .home-featured-section {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F9FBFD 100%);
+  background-color: var(--surface-white);
 }
 
 .home-featured-head {
@@ -17407,65 +17413,14 @@ body.reader-theme-dark .rf-mode-ic {
   text-align: left;
 }
 
-.home-feat-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.4rem 0.9rem 0.4rem 0.72rem;
-  border-radius: var(--radius-pill);
-  background: #EFF6F9;
-  border: 1px solid rgba(5, 74, 99, 0.12);
-  margin-bottom: 1.15rem;
-}
-
-.home-feat-eyebrow__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #CC470A;
-  box-shadow: 0 0 0 3px rgba(204, 71, 10, 0.16);
-  flex-shrink: 0;
-}
-
-.home-feat-eyebrow__primary {
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #054A63;
-}
-
-.home-feat-eyebrow__sep {
-  width: 1px;
-  height: 12px;
-  background: rgba(5, 74, 99, 0.22);
-}
-
-.home-feat-eyebrow__sub {
-  font-family: var(--font-sans);
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: #546F7D;
-}
-
 .home-featured-head .h2 {
-  font-size: clamp(2.15rem, 4.1vw, 3.25rem);
-  line-height: 1.08;
-  letter-spacing: -0.028em;
-  color: #032230;
-  margin-bottom: 0.95rem;
+  margin-bottom: 0.85rem;
 }
 
 .home-featured-head .lead {
-  font-size: clamp(1rem, 0.96rem + 0.18vw, 1.09375rem);
-  line-height: 1.68;
-  color: #415C6A;
-  max-width: 44ch;
+  max-width: 46ch;
   margin: 0;
-  padding-left: 1rem;
-  border-left: 2.5px solid rgba(5, 74, 99, 0.24);
+  color: var(--ink-600);
 }
 
 /* 4. REFINED, FITTING HOMEPAGE SECTION ACTION BUTTONS
@@ -17664,41 +17619,71 @@ body.reader-theme-dark .rf-theme-opt.is-active {
 }
 
 /* 2. HOMEPAGE #how-duburi-works — DESKTOP ONLY (>= 960px):
-      Clean 50/50 Side-by-Side Split (Short Writing Left + Half-Size Preview Right)
-      Mobile (< 960px) remains 100% untouched! */
+      - White intro header stays full-width AT THE TOP
+      - Dark spotlight card below splits SIDE-BY-SIDE:
+        * LEFT: Course / Writing / Book details (.eco-spot__inner)
+        * RIGHT: ONLY the preview image (.eco-spot__cover)
+      - Mobile (< 960px) remains cleanly stacked & untouched! */
 @media (min-width: 960px) {
   #how-duburi-works .eco-stage {
-    grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
-    align-items: stretch;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   #how-duburi-works .eco-stage__main--editorial {
-    padding: clamp(2rem, 3vw, 2.85rem) clamp(1.85rem, 3vw, 2.75rem);
-    gap: 1.5rem;
-    justify-content: center;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    padding: clamp(1.75rem, 2.6vw, 2.35rem) clamp(2rem, 3.2vw, 3rem);
   }
 
   #how-duburi-works .eco-stage__main--editorial .eco-title {
-    margin-bottom: 0.85rem;
+    margin-bottom: 0.65rem;
+  }
+
+  #how-duburi-works .eco-stage__main--editorial .eco-copy {
+    max-width: 58ch;
   }
 
   #how-duburi-works .eco-stage__main--editorial .eco-stage__actions {
-    padding-top: 1.15rem;
-    margin-top: 0.35rem;
+    padding-top: 0;
+    margin-top: 0;
+    border-top: 0;
+    flex-shrink: 0;
   }
 
-  #how-duburi-works .eco-spot__cover {
-    aspect-ratio: 16 / 8.2;
-    max-height: 235px;
+  #how-duburi-works .eco-stage__spotlight--media {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    align-items: stretch;
   }
 
   #how-duburi-works .eco-spot__inner {
-    padding: 1.45rem 1.85rem 1.65rem;
-    gap: 1.05rem;
+    order: 1;
+    padding: clamp(1.75rem, 2.8vw, 2.5rem) clamp(2rem, 3vw, 2.75rem);
+    gap: 1.25rem;
+    justify-content: space-between;
+  }
+
+  #how-duburi-works .eco-spot__cover {
+    order: 2;
+    width: 100%;
+    height: 100%;
+    min-height: 280px;
+    aspect-ratio: auto;
+    max-height: none;
+    border-bottom: 0;
+    border-left: 1px solid rgba(191, 232, 240, 0.16);
+  }
+
+  #how-duburi-works .eco-spot__cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   #how-duburi-works .eco-spot__title {
-    font-size: clamp(1.45rem, 1.85vw, 1.78rem);
+    font-size: clamp(1.55rem, 2vw, 1.95rem);
   }
 }
 

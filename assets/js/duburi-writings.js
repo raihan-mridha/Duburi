@@ -4069,7 +4069,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
               form.reset();
               resetQcMedia();
               setOpen(false);
-              showToast(saved.status === 'draft' ? 'Saved as draft in Editorial Studio.' : 'Published to Writings!');
+              showToast(saved.status === 'draft' ? 'Saved as draft.' : 'Published to Writings!');
               await loadAndRender();
             } catch (err) {
               showToast(err.message || 'Could not publish writing.', true);
@@ -4370,7 +4370,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           (writing.excerpt ? '<p class="reader-preview-excerpt">' + escHtml(writing.excerpt) + '</p>' : '') +
           '<div class="reader-access-gate">' +
             '<div class="reader-access-gate__icon" aria-hidden="true">&#128274;</div>' +
-            '<span class="reader-access-gate__kicker">Member Reading Sanctuary</span>' +
+            '<span class="reader-access-gate__kicker">Sign In Required</span>' +
             '<h2 class="reader-access-gate__title">Create an account or sign in to read the full writing.</h2>' +
             '<p class="reader-access-gate__desc">You are viewing the preview. Sign in to unlock full writings, physical 3D books, saved bookmarks, and reflection quizzes &mdash; free for all Duburi readers.</p>' +
             '<div class="reader-access-gate__actions">' +
@@ -4788,7 +4788,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           bmBtn.setAttribute('aria-pressed', String(isSaved));
           bmBtn.setAttribute('title', isSaved ? 'Saved' : 'Save writing');
           bmBtn.innerHTML = '<span aria-hidden="true">' + (isSaved ? '&#9733;' : '&#9734;') + '</span><span class="rf-btn-label">' + (isSaved ? 'Saved' : 'Save') + '</span>';
-          showToast(isSaved ? 'Saved to your Member Sanctuary.' : 'Removed from Saved Writings.');
+          showToast(isSaved ? 'Saved to your account.' : 'Removed from Saved Writings.');
         } catch (err) {
           showToast(err.message || 'Could not update bookmark.', true);
         }
@@ -5226,11 +5226,11 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (signupForm) signupForm.hidden = !isUp;
       if (inErr) inErr.hidden = true;
       if (upErr) upErr.hidden = true;
-      if (portalTitle) portalTitle.textContent = isUp ? 'Create Your Account' : 'Welcome to Duburi';
+      if (portalTitle) portalTitle.textContent = isUp ? 'Create Account' : 'Sign In';
       if (portalSub) {
         portalSub.textContent = isUp
-          ? 'Join Duburi to comment on writings, receive direct replies from Duburi, and save your favorite essays.'
-          : 'Sign in to your personal reading sanctuary, or enter the Editorial Studio.';
+          ? 'Create a free account to get started.'
+          : 'Sign in to your account to continue.';
       }
     }
 
@@ -5316,7 +5316,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             window.location.href = redir;
             return;
           }
-          showToast('Welcome to Duburi! Your sanctuary is ready.');
+          showToast('Welcome to Duburi! Your account is ready.');
           await bootMemberDashboard();
         } catch (err) {
           if (upErr) {
@@ -5332,6 +5332,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     let memberWritings = [];
     let memberComments = [];
     let memberSavedIds = [];
+    let memberBooks = [];
     let memberBound = false;
 
     function switchMemberView(view) {
@@ -5458,22 +5459,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         );
         let myPrivBooks = [];
         try {
-          let bArr = null;
-          try {
-            const bRes = await fetch('/api/books', {
-              credentials: 'include',
-              headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
-            });
-            const bCt = (bRes.headers.get('Content-Type') || '').toLowerCase();
-            if (bRes.ok && bCt.includes('application/json')) {
-              const bData = await bRes.json();
-              if (bData && bData.ok && Array.isArray(bData.books)) bArr = bData.books;
-            }
-          } catch (_) {}
-          if (!Array.isArray(bArr)) {
-            const bRaw = localStorage.getItem('duburi_books_v57_store');
-            bArr = bRaw ? JSON.parse(bRaw) : [];
-          }
+          const bArr = Array.isArray(memberBooks) && memberBooks.length
+            ? memberBooks
+            : JSON.parse(localStorage.getItem('duburi_books_v57_store') || '[]');
           if (Array.isArray(bArr)) {
             myPrivBooks = bArr.filter(b =>
               b && b.status !== 'draft' && isPrivateItem(b) &&
@@ -5607,15 +5595,38 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }
     }
 
+    async function fetchMemberBooksSafe() {
+      try {
+        const res = await fetch('/api/books', {
+          credentials: 'include',
+          headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+        });
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (res.ok && ct.includes('application/json')) {
+          const data = await res.json();
+          if (data && data.ok && Array.isArray(data.books)) return data.books;
+        }
+      } catch (_) {}
+      try {
+        const raw = localStorage.getItem('duburi_books_v57_store');
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
     async function refreshMemberData() {
-      const [wList, cList, sIds] = await Promise.all([
+      const [wList, cList, sIds, bList] = await Promise.all([
         fetchWritings(false),
         fetchComments(),
-        fetchSavedWritingIds()
+        fetchSavedWritingIds(),
+        fetchMemberBooksSafe()
       ]);
       memberWritings = wList;
       memberComments = cList;
       memberSavedIds = sIds;
+      memberBooks = bList;
       renderMemberData();
     }
 
