@@ -20,16 +20,12 @@
       "/api/*",
       "/media/*",
       "/books/*",
-      "/course",
-      "/course/",
-      "/course.html",
       "/notifications",
       "/notifications/",
       "/src/*",
       "/wrangler.jsonc",
       "/.assetsignore",
-      "/.gitignore",
-      "/CODING-RULES.md"
+      "/.gitignore"
     ]
   },
 

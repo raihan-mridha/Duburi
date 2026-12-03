@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=108">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=107">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -77,11 +77,11 @@
     <div class="mobile-drawer__account" data-mobile-account-box></div>
     <ul class="mobile-drawer__links">
       <li><a href="index.html">Home <span class="arrow">&rarr;</span></a></li>
-      <li><a href="courses.html">Courses <span class="arrow">&rarr;</span></a></li>
+      <li><a href="courses.html">Courses &amp; Series <span class="arrow">&rarr;</span></a></li>
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
       <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
-      <li><a href="contact.html" aria-current="page">Contact Us <span class="arrow">&rarr;</span></a></li>
+      <li><a href="contact.html" aria-current="page">Enroll &amp; Contact <span class="arrow">&rarr;</span></a></li>
     </ul>
     <div class="mobile-drawer__footer">
       <p class="mobile-drawer__motto">From the surface to the depth.</p>
@@ -167,29 +167,53 @@
           </div>
 
           <div class="form-card reveal reveal-delay-1">
-            <h3 class="h3" style="margin-bottom: 0.5rem;">Contact Us</h3>
+            <h3 class="h3" style="margin-bottom: 0.5rem;">Send an Enrollment or Inquiry</h3>
             <p class="form-card__intro">
-              Send a message directly to Duburi Admin &mdash; no account required. Your conversation stays linked on this device so you can read Admin replies and continue chatting anytime.
+              Fill in the details below and we will organize your request cleanly without back-and-forth across multiple apps.
             </p>
 
             <form id="duburi-inquiry-form" class="form-grid">
               <div class="field">
-                <label for="f-name">Your Name</label>
-                <input id="f-name" name="name" type="text" placeholder="e.g., Abdullah Al-Mamun (optional)">
+                <label for="f-name">Your Full Name</label>
+                <input id="f-name" name="name" type="text" required placeholder="e.g., Abdullah Al-Mamun">
+              </div>
+
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="f-email">Email Address</label>
+                  <input id="f-email" name="email" type="email" required placeholder="you@example.com">
+                </div>
+                <div class="field">
+                  <label for="f-channel">Preferred Delivery / Reply Channel</label>
+                  <select id="f-channel" name="channel">
+                    <option value="Telegram">Telegram (Recommended for Courses)</option>
+                    <option value="Email / Unlisted YouTube">Email + Unlisted Video Playlist</option>
+                    <option value="WhatsApp">WhatsApp</option>
+                  </select>
+                </div>
               </div>
 
               <div class="field">
-                <label for="f-contact">Email or Phone <span class="studio-subpanel__opt">(Optional)</span></label>
-                <input id="f-contact" name="contact" type="text" placeholder="you@example.com or +880 1XXX-XXXXXX">
+                <label for="f-topic">What Would You Like to Join?</label>
+                <select id="f-topic" name="topic">
+                  <option value="Law of Change (6-Episode Series)">Course: Law of Change (6 Episodes &mdash; Ready Now)</option>
+                  <option value="Ramadan Preparation Series (6 Episodes)">Course: Ramadan Preparation Series (6 Episodes &mdash; Ready Now)</option>
+                  <option value="Dua Series — Part 1 (16 Episodes)">Course: Dua Series &mdash; Part 1 (16 Episodes &mdash; Ready Now)</option>
+                  <option value="Standalone Masterclasses (Dhikr / Istiqamah / Durood)">Masterclasses: Dhikr / Istiqamah / Virtues of Durood</option>
+                  <option value="One-on-One Quran Hifz & Tajweed Tuition">One-on-One Quran Hifz &amp; Tajweed Tuition</option>
+                  <option value="Upcoming Waitlist (Qaanitah / Surah Mulk / Books)">Waitlist: Qaanitah, Surah Mulk, or Upcoming Books</option>
+                  <option value="Community Zikr Competition & Circles">Community Zikr Circles</option>
+                  <option value="General Inquiry">General Inquiry</option>
+                </select>
               </div>
 
               <div class="field">
-                <label for="f-message">Message</label>
-                <textarea id="f-message" name="message" rows="4" required placeholder="Ask a question about courses, books, Quran tuition, or anything else..."></textarea>
+                <label for="f-message">Notes, Telegram/WhatsApp Handle, or Questions</label>
+                <textarea id="f-message" name="message" required placeholder="Share your preferred schedule, questions, or any details you would like us to know..."></textarea>
               </div>
 
               <div>
-                <button type="submit" id="f-submit-btn" class="btn btn--coral" style="width: 100%;">Send Message to Duburi &rarr;</button>
+                <button type="submit" class="btn btn--coral" style="width: 100%;">Prepare &amp; Send Inquiry &rarr;</button>
               </div>
             </form>
 
@@ -225,7 +249,8 @@
           <li><a href="writings.html">Writings &#8599;</a></li>
           <li><a href="library.html">Books &#8599;</a></li>
           <li><a href="about.html">Mission &amp; Ethos</a></li>
-          <li><a href="contact.html">Contact Us</a></li>
+          <li><a href="messages.html">Send Inquiry</a></li>
+          <li><a href="contact.html">Enroll &amp; Contact</a></li>
         </ul>
       </div>
 
@@ -238,8 +263,8 @@
     </div>
   </footer>
 
-  <script src="assets/js/duburi-config.js?v=108" defer></script>
-  <script src="assets/js/duburi-v45.js?v=108" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=108" defer></script>
+  <script src="assets/js/duburi-config.js?v=107" defer></script>
+  <script src="assets/js/duburi-v45.js?v=107" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=107" defer></script>
 </body>
 </html>

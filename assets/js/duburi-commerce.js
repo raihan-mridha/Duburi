@@ -17,24 +17,6 @@
   const LEGACY_SESS_KEY = 'duburi_admin_v36_session';
   const WORKER_SESS_KEY = 'duburi_worker_session_v81';
   const PENDING_ACCESS_KEY = 'duburi_pending_access_v94';
-  const GUEST_TOKEN_KEY = 'duburi_guest_token';
-  const GUEST_NAME_KEY = 'duburi_guest_name';
-
-  function getStoredGuestToken() {
-    try { return String(localStorage.getItem(GUEST_TOKEN_KEY) || '').trim(); } catch (_) { return ''; }
-  }
-
-  function getOrCreateGuestToken() {
-    let tok = getStoredGuestToken();
-    if (!tok) {
-      const rnd = (typeof crypto !== 'undefined' && crypto.getRandomValues)
-        ? Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join('')
-        : (Date.now().toString(36) + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2));
-      tok = 'gst-' + rnd.slice(0, 24);
-      try { localStorage.setItem(GUEST_TOKEN_KEY, tok); } catch (_) {}
-    }
-    return tok;
-  }
 
   let unlockedKeysSet = new Set();
   let accessLoadedPromise = null;
@@ -337,215 +319,72 @@
     const isUpcoming = String(c.category || '').includes('upcoming');
     const detailHref = 'course.html?slug=' + encodeURIComponent(c.slug || c.id);
 
-    const genderTag = c.gender_restriction === 'female'
-      ? '<span class="crs-tag crs-tag--aud">Sisters</span>'
-      : (c.gender_restriction === 'male' ? '<span class="crs-tag crs-tag--aud">Brothers</span>' : '');
+    const genderBadge = c.gender_restriction === 'female'
+      ? '<span class="eco-tag eco-tag--info">Sisters Only</span>'
+      : (c.gender_restriction === 'male' ? '<span class="eco-tag eco-tag--info">Brothers Only</span>' : '');
 
-    const topMetaRowHtml =
-      '<div class="crs-top-row">' +
-        '<div class="crs-top-row__left">' +
-          (isPrem
-            ? '<span class="crs-tag crs-tag--prem">Premium Course</span>'
-            : '<span class="crs-tag crs-tag--free">Free Course</span>') +
-          (isPrem && isUnlocked ? '<span class="crs-tag crs-tag--unlocked">Unlocked</span>' : '') +
-          genderTag +
-        '</div>' +
-        '<span class="crs-top-row__price">' + (isPrem ? escHtml(c.price || 'Premium') : 'Free') + '</span>' +
+    const premTopHtml =
+      '<div class="prem-badge-row">' +
+        (isPrem
+          ? '<span class="prem-badge">Premium Course</span>' +
+            (c.price ? '<span class="prem-price">' + escHtml(c.price) + '</span>' : '')
+          : '<span class="eco-tag eco-tag--free">Free Course</span>') +
+        (isPrem && isUnlocked ? '<span class="eco-tag eco-tag--live">Unlocked</span>' : '') +
+        genderBadge +
       '</div>';
 
     const metaStrong = c.video_count > 0
-      ? (c.video_count + (c.video_count === 1 ? ' Episode' : ' Episodes'))
+      ? (c.video_count + (c.video_count === 1 ? ' Video' : ' Videos'))
       : escHtml(c.episodes_label || 'Video Series');
     const metaSub = c.duration ? escHtml(c.duration) : escHtml(c.delivery_note || 'Private Telegram');
-    const actionHtml = '<a href="' + detailHref + '" class="btn btn--coral btn--sm crs-view-btn">View Course &rarr;</a>';
+
+    const actionHtml = '<a href="' + detailHref + '" class="btn btn--coral btn--sm">View Course Details &rarr;</a>';
+
+    if (isCompact) {
+      return (
+        '<article class="course-card course-card--compact course-item" data-category="' + escHtml(c.category || 'ready masterclass') + '">' +
+          '<a href="' + detailHref + '" class="course-card__media" aria-label="View ' + escHtml(c.title) + '">' +
+            '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(c.title) + '">' +
+            '<div class="course-card__overlay">' +
+              '<span class="course-pill course-pill--cat">' + escHtml(c.badge_label || 'Masterclass') + '</span>' +
+              '<span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>' + (isPrem ? (c.price || 'Premium') : 'Free') + '</span>' +
+            '</div>' +
+          '</a>' +
+          '<div class="course-card__body">' +
+            premTopHtml +
+            '<h3 class="course-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
+            (c.bn_subtitle ? '<p class="course-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
+            '<p class="course-card__desc">' + escHtml(c.description || '') + '</p>' +
+            '<div class="course-card__footer">' +
+              '<div class="course-card__meta"><strong>' + metaStrong + '</strong><span>' + metaSub + '</span></div>' +
+              actionHtml +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
 
     return (
-      '<article class="course-card' + (isCompact ? ' course-card--compact' : '') + (isUpcoming ? ' course-card--upcoming' : '') + ' course-item" data-category="' + escHtml(c.category || (isCompact ? 'ready masterclass' : 'ready')) + '">' +
+      '<article class="course-card' + (isUpcoming ? ' course-card--upcoming' : '') + ' course-item" data-category="' + escHtml(c.category || 'ready') + '">' +
         '<a href="' + detailHref + '" class="course-card__media" aria-label="View ' + escHtml(c.title) + '">' +
           '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(c.title) + '">' +
           '<div class="course-card__overlay">' +
-            '<span class="course-pill course-pill--cat">' + escHtml(c.badge_label || (isCompact ? 'Masterclass' : 'Course Series')) + '</span>' +
+            '<span class="course-pill course-pill--cat">' + escHtml(c.badge_label || 'Course Series') + '</span>' +
             '<span class="course-pill ' + (isUpcoming ? 'course-pill--soon' : 'course-pill--live') + '">' + (isUpcoming ? 'Coming Soon' : '<span class="course-pill__dot" aria-hidden="true"></span>Ready Now') + '</span>' +
           '</div>' +
         '</a>' +
-        '<div class="course-card__body crs-card__body">' +
-          topMetaRowHtml +
-          '<h3 class="course-card__title crs-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
-          (c.bn_subtitle ? '<p class="course-card__bn crs-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
-          '<p class="course-card__desc crs-card__desc">' + escHtml(c.description || '') + '</p>' +
-          '<div class="course-card__footer crs-card__footer">' +
+        '<div class="course-card__body">' +
+          premTopHtml +
+          '<h3 class="course-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
+          (c.bn_subtitle ? '<p class="course-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
+          '<p class="course-card__desc">' + escHtml(c.description || '') + '</p>' +
+          '<div class="course-card__footer">' +
             '<div class="course-card__meta"><strong>' + metaStrong + '</strong><span>' + metaSub + '</span></div>' +
             actionHtml +
           '</div>' +
         '</div>' +
       '</article>'
     );
-  }
-
-  function renderCourseDetailView(root, data, slug) {
-    if (data && data.restricted) {
-      const retUrl = encodeURIComponent('course.html?slug=' + encodeURIComponent(slug));
-      const isLoginNeeded = data.reason === 'login_required_gender';
-      root.innerHTML =
-        '<div class="container" style="padding:clamp(3.5rem,7vw,5.5rem) 0;max-width:680px;text-align:center;">' +
-          '<div class="studio-surface-card" style="padding:clamp(2rem,4vw,3rem);">' +
-            '<span class="prem-badge" style="margin-bottom:0.85rem;">Restricted Course</span>' +
-            '<h1 class="h2" style="margin-bottom:0.85rem;">' + (isLoginNeeded ? 'Sign In Required' : 'Audience Restricted') + '</h1>' +
-            '<p class="lead" style="margin:0 auto 1.5rem;">' + escHtml(data.error || 'This course is not available for your account.') + '</p>' +
-            '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.75rem;">' +
-              (isLoginNeeded
-                ? '<a href="account.html?redirect=' + retUrl + '" class="btn btn--coral">Sign In &rarr;</a>'
-                : '<a href="courses.html" class="btn btn--coral">&larr; Browse Courses</a>') +
-              '<a href="account.html?tab=profile" class="studio-ghost-btn">Update Profile</a>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-      return;
-    }
-
-    if (!data || !data.ok || !data.course) {
-      root.innerHTML = '<div class="container" style="padding:4rem 0;text-align:center;"><h1>Course not found</h1><p style="margin-top:1rem;"><a href="courses.html" class="btn btn--coral">&larr; Return to Courses</a></p></div>';
-      return;
-    }
-
-    const c = data.course;
-    const isPrem = c.access_type === 'premium';
-    const isUnlocked = Boolean(data.unlocked) || !isPrem || window.duburiHasAccess('course', c.id);
-    const ytId = extractYouTubeId(c.preview_youtube_url);
-    const learnItems = Array.isArray(c.what_you_learn) ? c.what_you_learn : [];
-    const currItems = Array.isArray(c.curriculum) ? c.curriculum : [];
-    const totalVids = c.video_count > 0 ? c.video_count : currItems.length;
-    const vidLabel = totalVids > 0 ? (totalVids + (totalVids === 1 ? ' Episode' : ' Episodes')) : (c.episodes_label || 'Video Series');
-    const audienceLabel = c.gender_restriction === 'female'
-      ? 'Sisters Only (Female)'
-      : (c.gender_restriction === 'male' ? 'Brothers Only (Male)' : 'Open to All (Male & Female)');
-
-    document.title = c.title + ' — Duburi Courses';
-
-    const heroMediaHtml = ytId
-      ? '<div class="cd-media-frame cd-media-frame--video">' +
-          '<div class="cd-video-card__head">' +
-            '<span class="cd-video-badge">&#9654; Free Course Preview</span>' +
-            '<span class="cd-video-note">Watch trailer</span>' +
-          '</div>' +
-          '<div class="cd-yt-frame">' +
-            '<iframe src="https://www.youtube-nocookie.com/embed/' + escHtml(ytId) + '?rel=0" title="' + escHtml(c.title) + ' — Course Preview" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>' +
-          '</div>' +
-        '</div>'
-      : '<div class="cd-media-frame">' +
-          '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" width="1280" height="680" decoding="async" alt="' + escHtml(c.title) + '">' +
-        '</div>';
-
-    let ctaBtnHtml = '';
-    let ctaNoteHtml = '';
-    if (isPrem && !isUnlocked) {
-      ctaBtnHtml = '<button type="button" class="btn btn--coral cd-cta-btn" data-get-access="1" data-item-type="course" data-item-id="' + escHtml(c.id) + '" data-item-title="' + escHtml(c.title) + '" data-item-price="' + escHtml(c.price || '') + '" data-item-code="' + escHtml(c.product_code || '') + '" data-open-url="course.html?slug=' + escHtml(encodeURIComponent(c.slug)) + '">Get Access &rarr;</button>';
-      ctaNoteHtml = 'Chat with us directly to ask questions or receive payment details. Full video access is delivered via our private Telegram channel.';
-    } else if (c.access_url) {
-      ctaBtnHtml = '<a href="' + escHtml(c.access_url) + '" target="_blank" rel="noopener" class="btn btn--coral cd-cta-btn">Open Telegram Course Channel &#8599;</a>';
-      ctaNoteHtml = isPrem ? '&#10003; You have full unlocked access to this course.' : 'Free open-access course — start watching anytime via Telegram.';
-    } else {
-      ctaBtnHtml = '<a href="messages.html" class="btn btn--coral cd-cta-btn">' + (isPrem ? 'Unlocked &mdash; Request Telegram Link &rarr;' : 'Enroll Free via Messages &rarr;') + '</a>';
-      ctaNoteHtml = 'Videos are delivered privately via our dedicated Telegram channel.';
-    }
-
-    const detailsParas = String(c.details || c.description || '')
-      .split(/\n{2,}/)
-      .map(p => p.trim())
-      .filter(Boolean)
-      .map(p => '<p>' + escHtml(p).replace(/\n/g, '<br>') + '</p>')
-      .join('');
-
-    root.innerHTML =
-      '<section class="section--ocean cd-hero">' +
-        '<div class="container cd-hero__grid">' +
-          '<div class="cd-hero__copy">' +
-            '<a href="courses.html" class="cd-back-link">&larr; All Courses</a>' +
-            '<div class="cd-hero__badges">' +
-              '<span class="cd-hero__eyebrow">' + escHtml(c.badge_label || 'Course Series') + (c.product_code ? (' &middot; ' + escHtml(c.product_code)) : '') + '</span>' +
-              (c.gender_restriction !== 'all' ? '<span class="cd-hero__pill cd-hero__pill--aud">' + escHtml(audienceLabel) + '</span>' : '') +
-            '</div>' +
-            '<h1 class="h1 cd-hero__title">' + escHtml(c.title) + '</h1>' +
-            (c.bn_subtitle ? '<p class="cd-hero__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
-            (c.description ? '<p class="lead cd-hero__lead">' + escHtml(c.description) + '</p>' : '') +
-            '<div class="cd-meta-strip">' +
-              '<div><span>Instructor</span><strong>' + escHtml(c.instructor || 'Duburi') + '</strong></div>' +
-              '<div><span>Episodes</span><strong>' + escHtml(vidLabel) + '</strong></div>' +
-              (c.duration ? '<div><span>Length</span><strong>' + escHtml(c.duration) + '</strong></div>' : '') +
-              '<div><span>Language</span><strong>' + escHtml(c.language || 'Bengali & English') + '</strong></div>' +
-              '<div><span>Delivery</span><strong>' + escHtml(c.delivery_note || 'Private Telegram Channel') + '</strong></div>' +
-            '</div>' +
-          '</div>' +
-
-          '<div class="cd-hero__media">' +
-            heroMediaHtml +
-          '</div>' +
-        '</div>' +
-      '</section>' +
-
-      '<section class="section section--pearl cd-body-section">' +
-        '<div class="container cd-body-layout">' +
-          '<div class="cd-body-main">' +
-            '<div class="cd-access-card">' +
-              '<div class="cd-access-card__top">' +
-                '<div class="cd-access-card__price-group">' +
-                  '<span class="cd-price-main">' + (isPrem ? escHtml(c.price || 'Premium') : 'Free') + '</span>' +
-                  (isPrem
-                    ? '<span class="crs-tag crs-tag--prem">Premium Course</span>' + (isUnlocked ? '<span class="crs-tag crs-tag--unlocked">Unlocked</span>' : '')
-                    : '<span class="crs-tag crs-tag--free">Free Course</span>') +
-                '</div>' +
-                '<div class="cd-access-card__cta">' + ctaBtnHtml + '</div>' +
-              '</div>' +
-              '<p class="cd-access-card__note">' + ctaNoteHtml + '</p>' +
-            '</div>' +
-
-            '<div class="cd-box">' +
-              '<h2 class="cd-box__title">About This Course</h2>' +
-              '<div class="cd-prose">' + (detailsParas || '<p>' + escHtml(c.description || '') + '</p>') + '</div>' +
-            '</div>' +
-
-            (learnItems.length
-              ? '<div class="cd-box">' +
-                  '<h2 class="cd-box__title">What You&rsquo;ll Learn</h2>' +
-                  '<ul class="cd-learn-grid">' +
-                    learnItems.map(item => '<li><span class="cd-check" aria-hidden="true">&#10003;</span><span>' + escHtml(item) + '</span></li>').join('') +
-                  '</ul>' +
-                '</div>'
-              : '') +
-
-            '<div class="cd-box">' +
-              '<div class="cd-box__head">' +
-                '<h2 class="cd-box__title" style="margin:0;">Course Curriculum</h2>' +
-                '<span class="cd-curr-badge">' + escHtml(vidLabel) + (c.duration ? (' &middot; ' + escHtml(c.duration)) : '') + '</span>' +
-              '</div>' +
-              '<p class="cd-curr-note">Full video lessons are delivered privately inside our dedicated Telegram channel once your access is granted.</p>' +
-              (currItems.length
-                ? '<ol class="cd-curriculum-list">' +
-                    currItems.map(function (ep, idx) {
-                      return (
-                        '<li class="cd-curriculum-item">' +
-                          '<span class="cd-curriculum-num">' + (idx + 1) + '</span>' +
-                          '<span class="cd-curriculum-title">' + escHtml(ep) + '</span>' +
-                          '<span class="cd-curriculum-tag">' + (isUnlocked ? 'Telegram Video' : '&#128274; Telegram Video') + '</span>' +
-                        '</li>'
-                      );
-                    }).join('') +
-                  '</ol>'
-                : '<p class="cd-curr-note" style="margin:0;">Includes <strong>' + escHtml(vidLabel) + '</strong> delivered sequentially inside the private Telegram channel.</p>') +
-            '</div>' +
-
-            '<div class="cd-box cd-support-box">' +
-              '<h2 class="cd-box__title">Audience &amp; Support Details</h2>' +
-              '<ul class="cd-includes-list">' +
-                '<li><strong>Episodes:</strong> ' + escHtml(vidLabel) + ' (delivered via ' + escHtml(c.delivery_note || 'Private Telegram Channel') + ')</li>' +
-                (c.duration ? '<li><strong>Course Length:</strong> ' + escHtml(c.duration) + '</li>' : '') +
-                '<li><strong>Audience:</strong> ' + escHtml(audienceLabel) + '</li>' +
-                '<li><strong>Direct Support:</strong> Ask questions anytime via Duburi Messages or <a href="contact.html" style="color:#063B4B;font-weight:700;text-decoration:underline;">Contact Us</a></li>' +
-              '</ul>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-      '</section>';
   }
 
   async function initCourseDetailPage() {
@@ -559,19 +398,6 @@
       return;
     }
 
-    const pre = window.__INITIAL_COURSE__;
-    if (pre && typeof pre === 'object' && (!pre.slug || pre.slug === slug)) {
-      renderCourseDetailView(root, pre, slug);
-      if (getSession()) {
-        window.duburiEnsureAccessLoaded().then(function () {
-          if (pre.ok && pre.course && !pre.unlocked && window.duburiHasAccess('course', pre.course.id)) {
-            renderCourseDetailView(root, Object.assign({}, pre, { unlocked: true }), slug);
-          }
-        }).catch(function () {});
-      }
-      return;
-    }
-
     await window.duburiEnsureAccessLoaded();
     try {
       const res = await fetch('/api/courses/' + encodeURIComponent(slug), {
@@ -580,7 +406,164 @@
       });
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
       const data = ct.includes('application/json') ? await res.json() : null;
-      renderCourseDetailView(root, data, slug);
+
+      if (res.status === 403 && data && data.restricted) {
+        const retUrl = encodeURIComponent('course.html?slug=' + encodeURIComponent(slug));
+        const isLoginNeeded = data.reason === 'login_required_gender';
+        root.innerHTML =
+          '<div class="container" style="padding:clamp(3.5rem,7vw,5.5rem) 0;max-width:680px;text-align:center;">' +
+            '<div class="studio-surface-card" style="padding:clamp(2rem,4vw,3rem);">' +
+              '<span class="prem-badge" style="margin-bottom:0.85rem;">Restricted Course</span>' +
+              '<h1 class="h2" style="margin-bottom:0.85rem;">' + (isLoginNeeded ? 'Sign In Required' : 'Audience Restricted') + '</h1>' +
+              '<p class="lead" style="margin:0 auto 1.5rem;">' + escHtml(data.error || 'This course is not available for your account.') + '</p>' +
+              '<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:0.75rem;">' +
+                (isLoginNeeded
+                  ? '<a href="account.html?redirect=' + retUrl + '" class="btn btn--coral">Sign In &rarr;</a>'
+                  : '<a href="courses.html" class="btn btn--coral">&larr; Browse Courses</a>') +
+                '<a href="account.html?tab=profile" class="studio-ghost-btn">Update Profile</a>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
+
+      if (!res.ok || !data || !data.ok || !data.course) {
+        root.innerHTML = '<div class="container" style="padding:4rem 0;text-align:center;"><h1>Course not found</h1><p style="margin-top:1rem;"><a href="courses.html" class="btn btn--coral">&larr; Return to Courses</a></p></div>';
+        return;
+      }
+
+      const c = data.course;
+      const isPrem = c.access_type === 'premium';
+      const isUnlocked = Boolean(data.unlocked) || !isPrem || window.duburiHasAccess('course', c.id);
+      const ytId = extractYouTubeId(c.preview_youtube_url);
+      const learnItems = Array.isArray(c.what_you_learn) ? c.what_you_learn : [];
+      const currItems = Array.isArray(c.curriculum) ? c.curriculum : [];
+      const totalVids = c.video_count > 0 ? c.video_count : currItems.length;
+      const vidLabel = totalVids > 0 ? (totalVids + (totalVids === 1 ? ' Video Lesson' : ' Video Lessons')) : (c.episodes_label || 'Video Series');
+      const audienceLabel = c.gender_restriction === 'female'
+        ? 'Sisters Only (Female)'
+        : (c.gender_restriction === 'male' ? 'Brothers Only (Male)' : 'Open to All (Male & Female)');
+
+      document.title = c.title + ' — Duburi Courses';
+
+      let ctaBlockHtml = '';
+      if (isPrem && !isUnlocked) {
+        ctaBlockHtml =
+          '<button type="button" class="btn btn--coral cd-cta-btn" data-get-access="1" data-item-type="course" data-item-id="' + escHtml(c.id) + '" data-item-title="' + escHtml(c.title) + '" data-item-price="' + escHtml(c.price || '') + '" data-item-code="' + escHtml(c.product_code || '') + '" data-open-url="course.html?slug=' + escHtml(encodeURIComponent(c.slug)) + '">Get Access &rarr;</button>' +
+          '<p class="cd-cta-helper">Chat with us to ask questions or get payment details. Full video access is provided via our private Telegram channel after enrollment.</p>';
+      } else if (c.access_url) {
+        ctaBlockHtml =
+          '<a href="' + escHtml(c.access_url) + '" target="_blank" rel="noopener" class="btn btn--coral cd-cta-btn">Open Telegram Course Channel &#8599;</a>' +
+          '<p class="cd-cta-helper">' + (isPrem ? '&#10003; You have full unlocked access to this course.' : 'Free course — click above to start watching.') + '</p>';
+      } else {
+        ctaBlockHtml =
+          '<a href="messages.html" class="btn btn--coral cd-cta-btn">' + (isPrem ? 'Unlocked — Request Telegram Link &rarr;' : 'Enroll Free via Messages &rarr;') + '</a>' +
+          '<p class="cd-cta-helper">Videos are delivered privately via our Telegram channel.</p>';
+      }
+
+      const ytPreviewHtml = ytId
+        ? '<div class="cd-video-card">' +
+            '<div class="cd-video-card__head">' +
+              '<span class="cd-video-badge">&#9654; Free Course Preview</span>' +
+              '<span class="cd-video-note">Open for everyone to watch</span>' +
+            '</div>' +
+            '<div class="cd-yt-frame">' +
+              '<iframe src="https://www.youtube-nocookie.com/embed/' + escHtml(ytId) + '?rel=0" title="' + escHtml(c.title) + ' — Course Preview" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen loading="lazy"></iframe>' +
+            '</div>' +
+          '</div>'
+        : '<div class="cd-cover-card">' +
+            '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" decoding="async" alt="' + escHtml(c.title) + '">' +
+          '</div>';
+
+      const detailsParas = String(c.details || c.description || '')
+        .split(/\n{2,}/)
+        .map(p => p.trim())
+        .filter(Boolean)
+        .map(p => '<p>' + escHtml(p).replace(/\n/g, '<br>') + '</p>')
+        .join('');
+
+      root.innerHTML =
+        '<section class="section--ocean cd-hero">' +
+          '<div class="container cd-hero__grid">' +
+            '<div class="cd-hero__copy">' +
+              '<a href="courses.html" class="cd-back-link">&larr; All Courses</a>' +
+              '<div class="cd-hero__badges">' +
+                '<span class="cd-hero__pill">' + escHtml(c.badge_label || 'Course') + '</span>' +
+                (c.product_code ? '<span class="cd-hero__code">' + escHtml(c.product_code) + '</span>' : '') +
+                (c.gender_restriction !== 'all' ? '<span class="cd-hero__pill cd-hero__pill--aud">' + escHtml(audienceLabel) + '</span>' : '') +
+              '</div>' +
+              '<h1 class="h1 cd-hero__title">' + escHtml(c.title) + '</h1>' +
+              (c.bn_subtitle ? '<p class="cd-hero__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
+              (c.description ? '<p class="lead cd-hero__lead">' + escHtml(c.description) + '</p>' : '') +
+              '<div class="cd-meta-strip">' +
+                '<div><span>Instructor</span><strong>' + escHtml(c.instructor || 'Duburi') + '</strong></div>' +
+                '<div><span>Videos</span><strong>' + escHtml(vidLabel) + '</strong></div>' +
+                (c.duration ? '<div><span>Length</span><strong>' + escHtml(c.duration) + '</strong></div>' : '') +
+                '<div><span>Language</span><strong>' + escHtml(c.language || 'Bengali & English') + '</strong></div>' +
+                '<div><span>Delivery</span><strong>' + escHtml(c.delivery_note || 'Private Telegram Channel') + '</strong></div>' +
+              '</div>' +
+            '</div>' +
+
+            '<aside class="cd-enroll-card">' +
+              ytPreviewHtml +
+              '<div class="cd-enroll-card__body">' +
+                '<div class="cd-enroll-card__price-row">' +
+                  (isPrem
+                    ? '<span class="cd-price-main">' + escHtml(c.price || 'Premium') + '</span><span class="prem-badge">Premium Course</span>'
+                    : '<span class="cd-price-main">Free</span><span class="eco-tag eco-tag--free">Open Access</span>') +
+                '</div>' +
+                ctaBlockHtml +
+                '<ul class="cd-includes-list">' +
+                  '<li><strong>' + escHtml(vidLabel) + '</strong> (delivered via private Telegram channel)</li>' +
+                  (c.duration ? '<li>Total course length: <strong>' + escHtml(c.duration) + '</strong></li>' : '') +
+                  '<li>Audience: <strong>' + escHtml(audienceLabel) + '</strong></li>' +
+                  '<li>Direct Q&amp;A and support via Duburi Messages</li>' +
+                '</ul>' +
+              '</div>' +
+            '</aside>' +
+          '</div>' +
+        '</section>' +
+
+        '<section class="section section--pearl cd-body-section">' +
+          '<div class="container cd-body-grid">' +
+            '<div class="cd-body-main">' +
+              (learnItems.length
+                ? '<div class="cd-box">' +
+                    '<h2 class="cd-box__title">What you&rsquo;ll learn</h2>' +
+                    '<ul class="cd-learn-grid">' +
+                      learnItems.map(item => '<li><span class="cd-check" aria-hidden="true">&#10003;</span><span>' + escHtml(item) + '</span></li>').join('') +
+                    '</ul>' +
+                  '</div>'
+                : '') +
+
+              '<div class="cd-box">' +
+                '<h2 class="cd-box__title">About this course</h2>' +
+                '<div class="cd-prose">' + (detailsParas || '<p>' + escHtml(c.description || '') + '</p>') + '</div>' +
+              '</div>' +
+
+              '<div class="cd-box">' +
+                '<div class="cd-box__head">' +
+                  '<h2 class="cd-box__title" style="margin:0;">Course Curriculum</h2>' +
+                  '<span class="studio-subpanel__pill">' + escHtml(vidLabel) + (c.duration ? (' &middot; ' + escHtml(c.duration)) : '') + '</span>' +
+                '</div>' +
+                '<p class="cd-curr-note">Full lesson videos are shared privately via our dedicated Telegram channel once your access is granted.</p>' +
+                (currItems.length
+                  ? '<ol class="cd-curriculum-list">' +
+                      currItems.map(function (ep, idx) {
+                        return (
+                          '<li class="cd-curriculum-item">' +
+                            '<span class="cd-curriculum-num">' + (idx + 1) + '</span>' +
+                            '<span class="cd-curriculum-title">' + escHtml(ep) + '</span>' +
+                            '<span class="cd-curriculum-tag">' + (isUnlocked ? 'Telegram Video' : '&#128274; Telegram Video') + '</span>' +
+                          '</li>'
+                        );
+                      }).join('') +
+                    '</ol>'
+                  : '<p style="color:#546F7D;margin:0;">Includes <strong>' + escHtml(vidLabel) + '</strong> delivered sequentially inside the private Telegram channel.</p>') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</section>';
     } catch (_) {
       root.innerHTML = '<div class="container" style="padding:4rem 0;text-align:center;"><h1>Could not load course</h1><p><a href="courses.html" class="btn btn--coral">&larr; Return to Courses</a></p></div>';
     }
@@ -1714,9 +1697,7 @@
     if (!frame) return;
 
     const sess = getSession();
-    const guestTok = !sess ? getStoredGuestToken() : '';
-    const isGuestMode = !sess && Boolean(guestTok);
-    if (!sess && !isGuestMode) {
+    if (!sess) {
       if (guestGate) guestGate.hidden = false;
       frame.hidden = true;
       return;
@@ -1725,7 +1706,7 @@
     if (guestGate) guestGate.hidden = true;
     frame.hidden = false;
 
-    const role = sess ? String(sess.role || 'user').toLowerCase() : 'guest';
+    const role = String(sess.role || 'user').toLowerCase();
     const isAdmin = role === 'admin' || role === 'moderator';
     if (isAdmin && window.innerWidth >= 1024) {
       const up = new URLSearchParams(window.location.search).get('user');
@@ -1743,8 +1724,7 @@
     const railSignout = document.getElementById('msg-rail-signout');
     const railNotifDot = document.getElementById('msg-rail-notif-dot');
 
-    const guestStoredName = (function () { try { return String(localStorage.getItem(GUEST_NAME_KEY) || '').trim(); } catch (_) { return ''; } })();
-    const dispName = isGuestMode ? (guestStoredName ? ('Guest: ' + guestStoredName) : 'Guest User') : String(sess.name || sess.email || 'D').trim();
+    const dispName = String(sess.name || sess.email || 'D').trim();
     if (railAv) {
       if (isAdmin) {
         railAv.innerHTML = '<svg viewBox="0 0 32 32" fill="none" style="width:24px;height:24px;"><circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/><path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/><path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -1928,15 +1908,12 @@
     }
 
     async function loadActiveChat(targetUserId, markRead) {
-      if (!isGuestMode) await ensureWorkerSession();
+      await ensureWorkerSession();
       const qs = isAdmin
         ? ('?user_id=' + encodeURIComponent(targetUserId) + (markRead ? '&markRead=1' : ''))
         : (markRead ? '?markRead=1' : '');
-      const hdrs = isGuestMode
-        ? { 'Accept': 'application/json', 'X-Duburi-Guest-Token': guestTok }
-        : authHeaders();
       try {
-        const res = await fetch('/api/messages' + qs, { credentials: 'include', headers: hdrs });
+        const res = await fetch('/api/messages' + qs, { credentials: 'include', headers: authHeaders() });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data || !data.ok) return;
         if (data.default_payment_details) savedDefaultPay = data.default_payment_details;
@@ -2068,18 +2045,10 @@
 
       if (composerSend) composerSend.disabled = true;
       try {
-        if (!isGuestMode) await ensureWorkerSession();
+        await ensureWorkerSession();
         let bodyObj;
         if (isAdmin) {
           bodyObj = { user_id: activeUserId, as_admin: true, message_type: 'text', body: txt };
-        } else if (isGuestMode) {
-          bodyObj = {
-            as_admin: false,
-            message_type: 'text',
-            body: txt,
-            guest_token: guestTok,
-            guest_name: guestStoredName
-          };
         } else if (pendingInquiryItem) {
           bodyObj = {
             as_admin: false,
@@ -2091,13 +2060,10 @@
           bodyObj = { as_admin: false, message_type: 'text', body: txt };
         }
 
-        const sendHdrs = isGuestMode
-          ? { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Duburi-Guest-Token': guestTok }
-          : authHeaders({ 'Content-Type': 'application/json' });
         const res = await fetch('/api/messages', {
           method: 'POST',
           credentials: 'include',
-          headers: sendHdrs,
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
           body: JSON.stringify(bodyObj)
         });
         const data = await res.json().catch(() => null);
@@ -2588,107 +2554,6 @@
     }
   }
 
-
-  // =========================================================================
-  // 11. CONTACT US DIRECT-TO-ADMIN-MESSAGES FORM (contact.html — GUEST & USER)
-  // =========================================================================
-  function initContactGuestForm() {
-    const form = document.getElementById('duburi-inquiry-form');
-    if (!form) return;
-
-    const nameIn = document.getElementById('f-name');
-    const contactIn = document.getElementById('f-contact');
-    const msgIn = document.getElementById('f-message');
-    const submitBtn = document.getElementById('f-submit-btn');
-    const fb = document.getElementById('form-feedback');
-
-    const sess = getSession();
-    if (sess) {
-      if (nameIn && !nameIn.value) nameIn.value = sess.name || '';
-      if (contactIn && !contactIn.value) contactIn.value = sess.email || '';
-    } else {
-      try {
-        const prevName = localStorage.getItem(GUEST_NAME_KEY);
-        if (prevName && nameIn && !nameIn.value) nameIn.value = prevName;
-      } catch (_) {}
-    }
-
-    const prm = new URLSearchParams(window.location.search).get('program');
-    if (prm && msgIn && !msgIn.value) {
-      msgIn.value = 'Assalamu Alaikum, I would like to inquire about: ' + prm + '\n';
-    }
-
-    form.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      const bodyTxt = (msgIn?.value || '').trim();
-      if (!bodyTxt) {
-        showToast('Please write a message before sending.', true);
-        return;
-      }
-      const rawName = (nameIn?.value || '').trim();
-      const rawContact = (contactIn?.value || '').trim();
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending...'; }
-
-      try {
-        const activeSess = getSession();
-        let reqHdrs;
-        let payload;
-        if (activeSess) {
-          await ensureWorkerSession();
-          reqHdrs = authHeaders({ 'Content-Type': 'application/json' });
-          payload = {
-            as_admin: false,
-            message_type: 'text',
-            body: bodyTxt + (rawContact && rawContact !== activeSess.email ? ('\n\nContact: ' + rawContact) : '')
-          };
-        } else {
-          const gTok = getOrCreateGuestToken();
-          if (rawName) {
-            try { localStorage.setItem(GUEST_NAME_KEY, rawName); } catch (_) {}
-          }
-          reqHdrs = {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-Duburi-Guest-Token': gTok
-          };
-          payload = {
-            as_admin: false,
-            message_type: 'text',
-            body: bodyTxt,
-            guest_token: gTok,
-            guest_name: rawName,
-            guest_contact: rawContact
-          };
-        }
-
-        const res = await fetch('/api/messages', {
-          method: 'POST',
-          credentials: 'include',
-          headers: reqHdrs,
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data || !data.ok) {
-          throw new Error((data && data.error) || 'Could not send message right now.');
-        }
-
-        if (msgIn) msgIn.value = '';
-        showToast('Message sent to Duburi Admin!');
-        if (fb) {
-          fb.innerHTML =
-            '<strong>JazakAllahu Khayran' + (rawName ? (', ' + escHtml(rawName)) : '') + '.</strong>' +
-            '<p style="margin:0.45rem 0 0.85rem;">Your message has been delivered directly to Duburi Admin. You can open Messages anytime on this device to view Admin replies and continue the conversation.</p>' +
-            '<a href="messages.html" class="btn btn--coral btn--sm">Open Conversation in Messages &rarr;</a>';
-          fb.classList.add('is-visible');
-        }
-      } catch (err) {
-        showToast(err.message || 'Could not send message.', true);
-      } finally {
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = 'Send Message to Duburi &rarr;'; }
-      }
-    });
-  }
-
   document.addEventListener('DOMContentLoaded', function () {
     window.duburiEnsureAccessLoaded();
     initHeaderNotificationBell();
@@ -2696,7 +2561,6 @@
     initHomeFeaturedCoursesSection();
     initCoursesPage();
     initCourseDetailPage();
-    initContactGuestForm();
     initStandaloneMessagesApp();
     initUserDashboardCommerce();
     initAdminCommerce();
