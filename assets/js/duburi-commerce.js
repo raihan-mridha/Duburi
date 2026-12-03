@@ -694,7 +694,7 @@
     if (m.message_type === 'access_request') {
       innerHtml =
         '<div class="chat-card chat-card--request">' +
-          '<div class="chat-card__kicker">Product Access Request</div>' +
+          '<div class="chat-card__kicker">Access request</div>' +
           itemsTagsHtml +
           (m.body ? '<p class="chat-card__body">' + escHtml(m.body).replace(/\n/g, '<br>') + '</p>' : '') +
         '</div>';
@@ -704,7 +704,7 @@
       innerHtml =
         '<div class="chat-card chat-card--payment">' +
           '<div class="chat-card__head">' +
-            '<span class="chat-card__kicker">Payment Details &amp; Form</span>' +
+            '<span class="chat-card__kicker">Payment details</span>' +
             (p.total_amount ? '<strong class="chat-card__total">' + escHtml(p.total_amount) + '</strong>' : '') +
           '</div>' +
           itemsTagsHtml +
@@ -738,7 +738,7 @@
       innerHtml =
         '<div class="chat-card chat-card--submitted">' +
           '<div class="chat-card__head">' +
-            '<span class="chat-card__kicker">Payment Submitted</span>' +
+            '<span class="chat-card__kicker">Payment submitted</span>' +
             (p.total_amount ? '<strong class="chat-card__total">' + escHtml(p.total_amount) + '</strong>' : '') +
           '</div>' +
           itemsTagsHtml +
@@ -773,7 +773,7 @@
     } else if (m.message_type === 'access_declined') {
       innerHtml =
         '<div class="chat-card chat-card--declined">' +
-          '<div class="chat-card__kicker">Payment Update Requested</div>' +
+          '<div class="chat-card__kicker">Payment update needed</div>' +
           '<p class="chat-card__body">' + escHtml(m.body) + '</p>' +
         '</div>';
     } else {
@@ -1064,6 +1064,23 @@
       if (tab === 'messages') loadUserMessages(true);
       else if (tab === 'notifications') loadUserNotifications(true);
 
+      const forceShowMemberTab = function (tabName) {
+        if (typeof window.duburiSwitchMemberView === 'function') {
+          window.duburiSwitchMemberView(tabName);
+          return;
+        }
+        dash.querySelectorAll('[data-member-nav]').forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-member-nav') === tabName);
+        });
+        dash.querySelectorAll('[data-member-view]').forEach(function (p) {
+          p.hidden = p.getAttribute('data-member-view') !== tabName;
+        });
+      };
+
+      if (tab === 'messages' || tab === 'notifications' || tab === 'purchases' || tab === 'saved' || tab === 'profile') {
+        forceShowMemberTab(tab);
+      }
+
       try {
         const rawPending = sessionStorage.getItem(PENDING_ACCESS_KEY);
         if (rawPending) {
@@ -1071,9 +1088,7 @@
           if (item && item.item_id) {
             pendingInquiryItem = item;
             syncAttachedInquiryUI();
-            if (typeof window.duburiSwitchMemberView === 'function') {
-              window.duburiSwitchMemberView('messages');
-            }
+            forceShowMemberTab('messages');
             loadUserMessages(true);
           }
         }
@@ -1635,6 +1650,9 @@
     }
 
     document.getElementById('pay-comp-cancel')?.addEventListener('click', function () {
+      if (payModalEl) payModalEl.hidden = true;
+    });
+    document.getElementById('pay-comp-close-x')?.addEventListener('click', function () {
       if (payModalEl) payModalEl.hidden = true;
     });
     if (payModalEl) {

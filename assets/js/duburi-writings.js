@@ -5520,7 +5520,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const privList = document.getElementById('member-private-list');
       if (privSec && privList && sess && sess.email) {
         const myEmail = String(sess.email).trim().toLowerCase();
-        const myPrivWritings = pubWritings.filter(w =>
+        const myPrivWritings = memberWritings.filter(w =>
           isPrivateItem(w) && (sess.role === 'admin' || normalizeAllowedUsers(w.allowed_users).includes(myEmail))
         );
         let myPrivBooks = [];
@@ -5826,9 +5826,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         return;
       }
 
-      // If Staff logs in and didn't explicitly request ?view=member, send them to Editorial Studio
       if (hasStudioAccess(sess.role) && urlParams.get('view') !== 'member') {
-        window.location.href = 'admin.html';
+        const reqT = (urlParams.get('tab') || '').toLowerCase();
+        const destV = reqT === 'messages' ? '?view=messages'
+          : (reqT === 'notifications' ? '?view=notifications'
+          : (reqT === 'profile' ? '?view=settings' : ''));
+        window.location.href = 'admin.html' + destV;
         return;
       }
 
@@ -5881,12 +5884,18 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (studioHeroBtn) studioHeroBtn.hidden = !staff;
 
       bindMemberControls();
-      await refreshMemberData();
+      let hasPendingInquiry = false;
+      try { hasPendingInquiry = Boolean(sessionStorage.getItem('duburi_pending_access_v94')); } catch (_) {}
       const reqTab = (urlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '')).toLowerCase();
       if (['overview', 'messages', 'notifications', 'purchases', 'saved', 'profile'].includes(reqTab)) {
         switchMemberView(reqTab);
+      } else if (hasPendingInquiry) {
+        switchMemberView('messages');
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
+      try {
+        await refreshMemberData();
+      } catch (_) {}
     }
 
     await bootMemberDashboard();

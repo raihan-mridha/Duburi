@@ -980,6 +980,27 @@ function syncHeaderAccountNav(){
         if (soBtn) {
           soBtn.addEventListener('click', doHeaderSignOut);
         }
+        menu.querySelectorAll('a.nav-drop__item').forEach(function(lnk){
+          lnk.addEventListener('click', function(ev){
+            var href = lnk.getAttribute('href') || '';
+            var curPath = window.location.pathname.split('/').pop() || 'index.html';
+            if ((curPath === 'account.html' || curPath === 'account') && href.startsWith('account.html') && typeof window.duburiSwitchMemberView === 'function') {
+              var u = new URL(href, window.location.href);
+              var t = (u.searchParams.get('tab') || 'overview').toLowerCase();
+              ev.preventDefault();
+              wrap.classList.remove('is-open');
+              window.duburiSwitchMemberView(t);
+              try { history.replaceState(null, '', href); } catch (_) {}
+            } else if ((curPath === 'admin.html' || curPath === 'admin') && href.startsWith('admin.html') && typeof window.duburiSwitchAdminView === 'function') {
+              var u2 = new URL(href, window.location.href);
+              var v2 = (u2.searchParams.get('view') || 'writings').toLowerCase();
+              ev.preventDefault();
+              wrap.classList.remove('is-open');
+              window.duburiSwitchAdminView(v2);
+              try { history.replaceState(null, '', href); } catch (_) {}
+            }
+          });
+        });
       }
     }
   });
@@ -1208,4 +1229,40 @@ window.addEventListener('storage', syncHeaderAccountNav);
   }
 
   document.addEventListener('DOMContentLoaded', initHomepageD1Counts);
+})();
+/* ==========================================================================
+   v97 — ULTRA-SMOOTH APP-LIKE PAGE TRANSITIONS (STEADY HEADER, ZERO FLASH)
+   ========================================================================== */
+(function () {
+  'use strict';
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // Recover smoothly from browser back/forward cache (bfcache)
+  window.addEventListener('pageshow', function () {
+    document.documentElement.classList.remove('is-page-leaving');
+  });
+
+  // Gentle cross-page glide for internal HTML navigations when browser lacks native View Transitions
+  const supportsCrossDocVT = typeof CSS !== 'undefined' && CSS.supports && CSS.supports('view-transition-name: site-header');
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href]');
+    if (!a) return;
+    if (a.target === '_blank' || a.hasAttribute('download')) return;
+    const rawHref = (a.getAttribute('href') || '').trim();
+    if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('javascript:')) return;
+    let targetUrl;
+    try { targetUrl = new URL(rawHref, window.location.href); } catch (_) { return; }
+    if (targetUrl.origin !== window.location.origin) return;
+    if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) return;
+
+    // If native cross-document View Transitions are supported, let the browser run hardware-accelerated VT seamlessly!
+    if (supportsCrossDocVT) return;
+
+    e.preventDefault();
+    document.documentElement.classList.add('is-page-leaving');
+    setTimeout(function () {
+      window.location.href = targetUrl.href;
+    }, 135);
+  });
 })();
