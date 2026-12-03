@@ -15,7 +15,7 @@
 
   const SESSION_KEY = 'duburi_session_v44';
   const LEGACY_SESS_KEY = 'duburi_admin_v36_session';
-  const WORKER_SESS_KEY = 'duburi_worker_session_token_v82';
+  const WORKER_SESS_KEY = 'duburi_worker_session_v81';
   const PENDING_ACCESS_KEY = 'duburi_pending_access_v94';
 
   let unlockedKeysSet = new Set();
@@ -44,12 +44,21 @@
   }
 
   function authHeaders(extra) {
+    if (typeof window.duburiAuthHeaders === 'function') {
+      return window.duburiAuthHeaders(Object.assign({ 'Accept': 'application/json' }, extra || {}));
+    }
     const h = Object.assign({ 'Accept': 'application/json' }, extra || {});
     try {
-      const tok = localStorage.getItem(WORKER_SESS_KEY) || '';
-      if (tok) h['X-Session-Token'] = tok;
-      const admTok = localStorage.getItem('duburi_worker_admin_token_v60') || '';
+      const sess = getSession();
+      const tok = (localStorage.getItem(WORKER_SESS_KEY) || '').trim();
+      const admTok = (localStorage.getItem('duburi_worker_admin_token_v60') || '').trim();
+      if (tok) h['X-Duburi-Session'] = tok;
+      if (sess && sess.email) {
+        h['X-Duburi-User-Email'] = String(sess.email).trim().toLowerCase();
+        h['X-Duburi-User-Role'] = String(sess.role || 'user').trim().toLowerCase();
+      }
       if (admTok) h['Authorization'] = 'Bearer ' + admTok;
+      else if (tok) h['Authorization'] = 'Bearer ' + tok;
     } catch (_) {}
     return h;
   }
@@ -232,117 +241,53 @@
       memNtfMob.textContent = String(nCnt);
       memNtfMob.hidden = nCnt <= 0;
     }
-  }
 
-  function ensureGetAccessModal() {
-    let modal = document.getElementById('duburi-get-access-modal');
-    if (modal) return modal;
-    modal = document.createElement('div');
-    modal.id = 'duburi-get-access-modal';
-    modal.className = 'admin-modal';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-labelledby', 'ga-modal-title');
-    modal.hidden = true;
-    modal.innerHTML =
-      '<div class="admin-modal__box admin-modal__box--access">' +
-        '<div class="acc-modal__head">' +
-          '<div>' +
-            '<span id="ga-modal-badge" class="prem-badge" style="margin-bottom:0.4rem;">Premium</span>' +
-            '<h3 id="ga-modal-title" style="margin:0;">Course / Book</h3>' +
-          '</div>' +
-          '<span id="ga-modal-price" class="prem-price"></span>' +
-        '</div>' +
-        '<p class="upload-note" style="margin:0.4rem 0 0.85rem;">Ask any question or mention any other courses or books you want. Your inquiry will open directly in Messages with Duburi Admin.</p>' +
-        '<form id="ga-modal-form">' +
-          '<div class="field">' +
-            '<label for="ga-modal-note">Your Message or Question (Optional)</label>' +
-            '<textarea id="ga-modal-note" rows="3" placeholder="e.g., Assalamu Alaikum, I would like to get access to this. Please share payment details."></textarea>' +
-          '</div>' +
-          '<div class="admin-modal__actions">' +
-            '<button type="button" id="ga-modal-cancel" class="admin-act-btn">Cancel</button>' +
-            '<button type="submit" id="ga-modal-submit" class="btn btn--coral btn--sm">Send Inquiry &amp; Open Messages &rarr;</button>' +
-          '</div>' +
-        '</form>' +
-      '</div>';
-    document.body.appendChild(modal);
+    const admNtfNav = document.getElementById('nav-count-admin-notifs');
+    const admNtfMob = document.getElementById('mob-admin-notifs-dot');
+    if (admNtfNav) {
+      admNtfNav.textContent = String(nCnt);
+      admNtfNav.classList.toggle('studio-nav__count--alert', nCnt > 0);
+    }
+    if (admNtfMob) {
+      admNtfMob.textContent = String(nCnt);
+      admNtfMob.hidden = nCnt <= 0;
+    }
 
-    modal.addEventListener('click', function (e) {
-      if (e.target === modal) modal.hidden = true;
-    });
-    modal.querySelector('#ga-modal-cancel').addEventListener('click', function () {
-      modal.hidden = true;
-    });
-
-    modal.querySelector('#ga-modal-form').addEventListener('submit', async function (e) {
-      e.preventDefault();
-      const item = modal._activeItem;
-      if (!item) return;
-      const btn = modal.querySelector('#ga-modal-submit');
-      const note = (modal.querySelector('#ga-modal-note').value || '').trim();
-      btn.disabled = true;
-      btn.textContent = 'Sending...';
-      try {
-        await ensureWorkerSession();
-        const res = await fetch('/api/messages', {
-          method: 'POST',
-          credentials: 'include',
-          headers: authHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({
-            as_admin: false,
-            message_type: 'access_request',
-            body: note || ('Assalamu Alaikum, I would like to request access to ' + item.item_title + '.'),
-            payload: { items: [item] }
-          })
-        });
-        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
-        const data = ct.includes('application/json') ? await res.json() : null;
-        if (!res.ok || !data || !data.ok) {
-          throw new Error((data && data.error) || 'Could not send inquiry.');
-        }
-        try { sessionStorage.removeItem(PENDING_ACCESS_KEY); } catch (_) {}
-        modal.hidden = true;
-        showToast('Inquiry sent! Opening your Messages inbox...');
-        if (window.location.pathname.endsWith('account.html') && typeof window.duburiSwitchMemberView === 'function') {
-          window.duburiSwitchMemberView('messages');
-          if (typeof window.duburiRefreshUserMessages === 'function') window.duburiRefreshUserMessages();
-        } else {
-          window.location.href = 'account.html?tab=messages';
-        }
-      } catch (err) {
-        showToast(err.message || 'Could not send inquiry.', true);
-      } finally {
-        btn.disabled = false;
-        btn.innerHTML = 'Send Inquiry &amp; Open Messages &rarr;';
-      }
-    });
-    return modal;
+    const kpiM = document.getElementById('mkpi-messages');
+    const kpiN = document.getElementById('mkpi-notifs');
+    if (kpiM) kpiM.textContent = String(mCnt);
+    if (kpiN) kpiN.textContent = String(nCnt);
   }
 
   function openGetAccessFlow(item) {
     if (!item || !item.item_id) return;
+    // Duplicate Lock Protection: if already unlocked, open directly!
     if (window.duburiHasAccess(item.item_type, item.item_id)) {
       if (item.open_url) {
         window.location.href = item.open_url;
         return;
       }
     }
+    // Store selected item so it opens directly inside the Messages Box!
+    try { sessionStorage.setItem(PENDING_ACCESS_KEY, JSON.stringify(item)); } catch (_) {}
+
     const sess = getSession();
     if (!sess) {
-      try { sessionStorage.setItem(PENDING_ACCESS_KEY, JSON.stringify(item)); } catch (_) {}
       window.location.href = 'account.html?redirect=' + encodeURIComponent('account.html?tab=messages');
       return;
     }
-    const modal = ensureGetAccessModal();
-    modal._activeItem = item;
-    modal.querySelector('#ga-modal-badge').textContent = item.item_type === 'book' ? 'Premium Book' : 'Premium Course';
-    modal.querySelector('#ga-modal-title').textContent = item.item_title || 'Premium Item';
-    const priceEl = modal.querySelector('#ga-modal-price');
-    priceEl.textContent = item.price || '';
-    priceEl.hidden = !item.price;
-    modal.querySelector('#ga-modal-note').value = '';
-    modal.hidden = false;
-    modal.querySelector('#ga-modal-note').focus();
+
+    // If already on account.html, switch straight to Messages & show the inline preview card!
+    if (document.getElementById('user-chat-reply-form') && typeof window.duburiSwitchMemberView === 'function') {
+      window.duburiSwitchMemberView('messages');
+      if (typeof window.duburiAttachPendingInquiry === 'function') {
+        window.duburiAttachPendingInquiry(item);
+      }
+      return;
+    }
+
+    // Otherwise navigate directly into Messages with the item pre-attached inside the message box!
+    window.location.href = 'account.html?tab=messages';
   }
 
   document.addEventListener('click', function (e) {
@@ -857,6 +802,50 @@
     const pinList = document.getElementById('user-pinned-requests-list');
     const replyForm = document.getElementById('user-chat-reply-form');
     const replyInput = document.getElementById('user-chat-reply-input');
+    const attachedBox = document.getElementById('user-attached-inquiry');
+    const attachedBadge = document.getElementById('uai-badge');
+    const attachedPrice = document.getElementById('uai-price');
+    const attachedTitle = document.getElementById('uai-title');
+    const attachedDismiss = document.getElementById('uai-dismiss');
+    const sendBtnEl = document.getElementById('user-chat-send-btn');
+    let pendingInquiryItem = null;
+
+    function syncAttachedInquiryUI() {
+      if (!attachedBox) return;
+      if (!pendingInquiryItem) {
+        attachedBox.hidden = true;
+        if (sendBtnEl) sendBtnEl.innerHTML = 'Send Message &rarr;';
+        if (replyInput) replyInput.placeholder = 'Write your message to Duburi Admin...';
+        return;
+      }
+      if (attachedBadge) attachedBadge.textContent = pendingInquiryItem.item_type === 'book' ? 'Premium Book' : 'Premium Course';
+      if (attachedPrice) {
+        attachedPrice.textContent = pendingInquiryItem.price || '';
+        attachedPrice.hidden = !pendingInquiryItem.price;
+      }
+      if (attachedTitle) {
+        attachedTitle.textContent = (pendingInquiryItem.product_code ? (pendingInquiryItem.product_code + ' · ') : '') + (pendingInquiryItem.item_title || 'Premium Item');
+      }
+      attachedBox.hidden = false;
+      if (sendBtnEl) sendBtnEl.innerHTML = 'Send Inquiry &rarr;';
+      if (replyInput) {
+        replyInput.placeholder = 'Ask a question or request payment details for ' + (pendingInquiryItem.item_title || 'this item') + '...';
+        replyInput.focus();
+      }
+    }
+
+    window.duburiAttachPendingInquiry = function (item) {
+      pendingInquiryItem = item || null;
+      syncAttachedInquiryUI();
+    };
+
+    if (attachedDismiss) {
+      attachedDismiss.addEventListener('click', function () {
+        pendingInquiryItem = null;
+        try { sessionStorage.removeItem(PENDING_ACCESS_KEY); } catch (_) {}
+        syncAttachedInquiryUI();
+      });
+    }
     const notifsList = document.getElementById('member-notifications-list');
     const markNotifsBtn = document.getElementById('member-mark-notifs-read');
     const purchList = document.getElementById('member-purchases-list');
@@ -942,6 +931,8 @@
         if (!data || !data.ok) return;
         const items = data.items || [];
         if (purchNavCnt) purchNavCnt.textContent = String(items.length);
+        const kpiUnl = document.getElementById('mkpi-unlocked');
+        if (kpiUnl) kpiUnl.textContent = String(items.length);
 
         const cardsHtml = items.map(function (it) {
           const isExternal = /^https?:\/\//i.test(it.open_url || '');
@@ -970,25 +961,47 @@
       replyForm.addEventListener('submit', async function (e) {
         e.preventDefault();
         const txt = replyInput.value.trim();
-        if (!txt) return;
+        const itemToSend = pendingInquiryItem;
+        if (!txt && !itemToSend) return;
         const btn = replyForm.querySelector('button[type="submit"]');
-        if (btn) btn.disabled = true;
+        if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
         try {
           await ensureWorkerSession();
+          const reqPayload = itemToSend
+            ? {
+                as_admin: false,
+                message_type: 'access_request',
+                body: txt || ('Assalamu Alaikum, I would like to get access to ' + itemToSend.item_title + '. Please share payment details.'),
+                payload: { items: [itemToSend] }
+              }
+            : {
+                as_admin: false,
+                message_type: 'text',
+                body: txt
+              };
           const res = await fetch('/api/messages', {
             method: 'POST',
             credentials: 'include',
             headers: authHeaders({ 'Content-Type': 'application/json' }),
-            body: JSON.stringify({ as_admin: false, message_type: 'text', body: txt })
+            body: JSON.stringify(reqPayload)
           });
           const data = await res.json().catch(() => null);
           if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Failed to send message.');
           replyInput.value = '';
+          if (itemToSend) {
+            pendingInquiryItem = null;
+            try { sessionStorage.removeItem(PENDING_ACCESS_KEY); } catch (_) {}
+            syncAttachedInquiryUI();
+            showToast('Inquiry sent! Duburi Admin will reply here shortly.');
+          }
           await loadUserMessages(true);
         } catch (err) {
           showToast(err.message || 'Could not send message.', true);
         } finally {
-          if (btn) btn.disabled = false;
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = pendingInquiryItem ? 'Send Inquiry &rarr;' : 'Send Message &rarr;';
+          }
         }
       });
     }
@@ -1055,9 +1068,13 @@
         const rawPending = sessionStorage.getItem(PENDING_ACCESS_KEY);
         if (rawPending) {
           const item = JSON.parse(rawPending);
-          sessionStorage.removeItem(PENDING_ACCESS_KEY);
           if (item && item.item_id) {
-            setTimeout(function () { openGetAccessFlow(item); }, 250);
+            pendingInquiryItem = item;
+            syncAttachedInquiryUI();
+            if (typeof window.duburiSwitchMemberView === 'function') {
+              window.duburiSwitchMemberView('messages');
+            }
+            loadUserMessages(true);
           }
         }
       } catch (_) {}
@@ -1665,10 +1682,54 @@
       }
     });
 
+    const admNotifsListEl = document.getElementById('admin-notifications-list');
+    const admMarkNotifsBtn = document.getElementById('admin-mark-notifs-read');
+
+    async function loadAdminNotifications(markRead) {
+      if (!admNotifsListEl || !getSession()) return;
+      await ensureWorkerSession();
+      try {
+        const res = await fetch('/api/notifications?scope=admin' + (markRead ? '&markRead=1' : ''), {
+          credentials: 'include',
+          headers: authHeaders()
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) return;
+        const list = data.notifications || [];
+        if (!list.length) {
+          admNotifsListEl.innerHTML = '<div class="admin-empty"><p>No notifications yet. New messages, access requests, payments, and reader comments will appear here.</p></div>';
+        } else {
+          admNotifsListEl.innerHTML = list.map(function (n) {
+            return (
+              '<a href="' + escHtml(n.href || 'admin.html?view=messages') + '" class="notif-feed-card' + (n.is_read ? '' : ' is-unread') + '">' +
+                '<div class="notif-feed-card__top">' +
+                  '<strong>' + escHtml(n.title) + '</strong>' +
+                  '<span>' + escHtml(fmtTime(n.created_at)) + '</span>' +
+                '</div>' +
+                (n.body ? '<p>' + escHtml(n.body) + '</p>' : '') +
+              '</a>'
+            );
+          }).join('');
+        }
+        if (markRead) refreshUnreadAndAccess();
+      } catch (_) {}
+    }
+
+    if (admMarkNotifsBtn) {
+      admMarkNotifsBtn.addEventListener('click', async function () {
+        await ensureWorkerSession();
+        await fetch('/api/notifications/read?scope=admin', { method: 'POST', credentials: 'include', headers: authHeaders() }).catch(() => {});
+        await loadAdminNotifications(false);
+        await refreshUnreadAndAccess();
+        showToast('All admin notifications marked as read.');
+      });
+    }
+
     window.addEventListener('duburi:admin-view', function (ev) {
       const v = ev && ev.detail ? ev.detail.view : '';
       if (v === 'courses') loadAdminCourses();
       else if (v === 'messages') { loadAdminThreads(); loadPremiumCatalog(); }
+      else if (v === 'notifications') loadAdminNotifications(true);
       else if (v === 'settings') loadPaymentSettings();
     });
 
@@ -1676,9 +1737,15 @@
       loadAdminCourses();
       loadPaymentSettings();
       const params = new URLSearchParams(window.location.search);
-      if (params.get('view') === 'messages') {
-        loadAdminThreads();
+      const reqView = (params.get('view') || '').toLowerCase();
+      if (reqView === 'messages') {
+        loadAdminThreads().then(function () {
+          const reqUser = (params.get('user') || '').trim().toLowerCase();
+          if (reqUser) openAdminThread(reqUser);
+        });
         loadPremiumCatalog();
+      } else if (reqView === 'notifications') {
+        loadAdminNotifications(true);
       }
     }
   }

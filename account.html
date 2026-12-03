@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=95">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=96">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -221,27 +221,6 @@
                 <span id="member-nav-purchases-count" class="studio-nav__count">0</span>
               </button>
 
-              <button type="button" class="studio-nav__item" data-member-nav="replies">
-                <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-                  </svg>
-                  <span>Admin Replies</span>
-                </span>
-                <span id="member-nav-replies-badge" class="studio-nav__count">0</span>
-              </button>
-
-              <button type="button" class="studio-nav__item" data-member-nav="comments">
-                <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M14 9a2 2 0 0 1-2 2H6l-4 4V4c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2z"/>
-                    <path d="M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"/>
-                  </svg>
-                  <span>My Comments</span>
-                </span>
-                <span id="member-nav-comments-count" class="studio-nav__count">0</span>
-              </button>
-
               <button type="button" class="studio-nav__item" data-member-nav="saved">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -342,15 +321,6 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
                 <span>Unlocked</span>
               </button>
-              <button type="button" class="studio-mobile-tab" data-member-nav="replies">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-                <span>Replies</span>
-                <span id="member-mob-replies-dot" class="mob-count-pill" hidden>0</span>
-              </button>
-              <button type="button" class="studio-mobile-tab" data-member-nav="comments">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                <span>Comments</span>
-              </button>
               <button type="button" class="studio-mobile-tab" data-member-nav="saved">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                 <span>Saved</span>
@@ -392,20 +362,20 @@
 
                 <div class="studio-metrics" aria-label="Member activity overview">
                   <div class="studio-metric">
-                    <span class="studio-metric__label"><span class="studio-dot studio-dot--live" aria-hidden="true"></span>Admin Replies</span>
-                    <div id="mkpi-replies" class="studio-metric__val">0</div>
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--live" aria-hidden="true"></span>Unread Messages</span>
+                    <div id="mkpi-messages" class="studio-metric__val">0</div>
                   </div>
                   <div class="studio-metric">
-                    <span class="studio-metric__label">My Comments</span>
-                    <div id="mkpi-comments" class="studio-metric__val">0</div>
+                    <span class="studio-metric__label">Notifications</span>
+                    <div id="mkpi-notifs" class="studio-metric__val">0</div>
                   </div>
                   <div class="studio-metric">
-                    <span class="studio-metric__label"><span class="studio-dot studio-dot--draft" aria-hidden="true"></span>Saved Writings</span>
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--draft" aria-hidden="true"></span>Unlocked Items</span>
+                    <div id="mkpi-unlocked" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label">Saved Writings</span>
                     <div id="mkpi-saved" class="studio-metric__val">0</div>
-                  </div>
-                  <div class="studio-metric">
-                    <span class="studio-metric__label">Liked Writings</span>
-                    <div id="mkpi-liked" class="studio-metric__val">0</div>
                   </div>
                 </div>
 
@@ -440,15 +410,6 @@
                   </div>
                   <div id="member-continue-list" class="studio-list"></div>
                 </div>
-
-                <!-- LATEST REPLIES FROM ADMIN PREVIEW -->
-                <div class="member-section-block">
-                  <div class="member-section-head">
-                    <h2 class="member-section-title">Latest Replies from Duburi Admin</h2>
-                    <button type="button" class="member-section-link" data-member-nav="replies">Open Inbox &rarr;</button>
-                  </div>
-                  <div id="member-overview-replies" class="thread-stack"></div>
-                </div>
               </div>
 
               <!-- VIEW 2: REPLIES FROM ADMIN (STRICTLY ADMIN REPLIES TO THIS USER + REPLY BACK) -->
@@ -471,10 +432,21 @@
                   </div>
 
                   <form id="user-chat-reply-form" class="inbox-reply-bar">
-                    <textarea id="user-chat-reply-input" rows="2" placeholder="Write a message to Duburi Admin (text only)..."></textarea>
+                    <div id="user-attached-inquiry" class="inbox-attached-inquiry" hidden>
+                      <div class="inbox-attached-inquiry__top">
+                        <div class="inbox-attached-inquiry__meta">
+                          <span id="uai-badge" class="prem-badge">Premium Course</span>
+                          <span id="uai-price" class="prem-price"></span>
+                        </div>
+                        <button type="button" id="uai-dismiss" class="inbox-attached-inquiry__close" aria-label="Remove attached item">&times;</button>
+                      </div>
+                      <div id="uai-title" class="inbox-attached-inquiry__title"></div>
+                      <p class="inbox-attached-inquiry__hint">Write your question or request below and click <strong>Send Inquiry</strong> to message Duburi Admin directly about this item.</p>
+                    </div>
+                    <textarea id="user-chat-reply-input" rows="3" placeholder="Write your message to Duburi Admin..."></textarea>
                     <div class="inbox-reply-actions">
-                      <span class="upload-note" style="margin:0;">Text-only direct inquiry with Duburi Admin</span>
-                      <button type="submit" class="btn btn--coral btn--sm">Send Message</button>
+                      <span class="inbox-reply-hint">Direct text inquiry with Duburi Admin</span>
+                      <button type="submit" id="user-chat-send-btn" class="btn btn--coral">Send Message &rarr;</button>
                     </div>
                   </form>
                 </div>
@@ -500,28 +472,6 @@
                   <a href="courses.html" class="studio-ghost-btn">Browse Courses &rarr;</a>
                 </div>
                 <div id="member-purchases-list" class="member-private-grid"></div>
-              </div>
-
-              <div data-member-view="replies" hidden>
-                <div class="studio-page-head">
-                  <div>
-                    <span class="studio-kicker">Direct Correspondence</span>
-                    <h2 class="studio-page-title">Replies from Duburi Admin</h2>
-                  </div>
-                </div>
-                <p class="studio-section-sub">Whenever the Duburi team replies to one of your comments, it appears here so you can read and reply back calmly.</p>
-                <div id="member-replies-list" class="thread-stack"></div>
-              </div>
-
-              <!-- VIEW 3: MY COMMENTS -->
-              <div data-member-view="comments" hidden>
-                <div class="studio-page-head">
-                  <div>
-                    <span class="studio-kicker">Your Reflections</span>
-                    <h2 class="studio-page-title">My Comments</h2>
-                  </div>
-                </div>
-                <div id="member-comments-list" class="thread-stack"></div>
               </div>
 
               <!-- VIEW 4: SAVED WRITINGS (BOOKMARKS) -->
@@ -653,8 +603,8 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=95" defer></script>
-  <script src="assets/js/duburi-writings.js?v=95" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=95" defer></script>
+  <script src="assets/js/duburi-v45.js?v=96" defer></script>
+  <script src="assets/js/duburi-writings.js?v=96" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=96" defer></script>
 </body>
 </html>

@@ -881,7 +881,7 @@ function syncHeaderAccountNav(){
   var dashHref = !sess ? 'account.html' : (isStaff ? 'admin.html' : 'account.html');
   var msgHref = !sess ? 'account.html?tab=messages' : (isStaff ? 'admin.html?view=messages' : 'account.html?tab=messages');
   var profHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=settings' : 'account.html?tab=profile');
-  var bellHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=messages' : 'account.html?tab=notifications');
+  var bellHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=notifications' : 'account.html?tab=notifications');
 
   var displayName = sess && sess.name ? String(sess.name).trim() : (isStaff ? 'Admin' : 'Member');
   var firstWord = displayName.split(/\s+/)[0].slice(0, 14);
@@ -890,6 +890,7 @@ function syncHeaderAccountNav(){
   function doHeaderSignOut() {
     localStorage.removeItem('duburi_session_v44');
     localStorage.removeItem('duburi_admin_v36_session');
+    localStorage.removeItem('duburi_worker_session_v81');
     localStorage.removeItem('duburi_worker_session_token_v82');
     try { fetch('/api/auth/session', { method: 'DELETE', credentials: 'include' }).catch(function(){}); } catch (_) {}
     window.location.href = 'index.html';

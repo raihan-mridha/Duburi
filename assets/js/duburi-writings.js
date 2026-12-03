@@ -5883,7 +5883,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       bindMemberControls();
       await refreshMemberData();
       const reqTab = (urlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '')).toLowerCase();
-      if (['overview', 'messages', 'notifications', 'purchases', 'replies', 'comments', 'saved', 'profile'].includes(reqTab)) {
+      if (['overview', 'messages', 'notifications', 'purchases', 'saved', 'profile'].includes(reqTab)) {
         switchMemberView(reqTab);
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -6026,7 +6026,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const sess = getSession();
       if (sess) {
         if ((view === 'writings' || view === 'editor' || view === 'books' || view === 'courses') && !canWrite(sess.role)) view = 'comments';
-        if ((view === 'comments' || view === 'messages' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'writings';
+        if ((view === 'comments' || view === 'messages' || view === 'notifications' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'writings';
         if (view === 'users' && !canViewUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
         if (view === 'badges' && !canManageUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
         if ((view === 'settings' || view === 'categories') && sess.role !== 'admin') view = canWrite(sess.role) ? 'writings' : 'comments';
@@ -8135,7 +8135,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         openEditor(null);
       } else if (params.get('view')) {
         const reqV = String(params.get('view') || '').toLowerCase();
-        if (['writings', 'books', 'courses', 'messages', 'comments', 'users', 'badges', 'quiz-submissions', 'categories', 'settings'].includes(reqV)) {
+        if (['writings', 'books', 'courses', 'messages', 'notifications', 'comments', 'users', 'badges', 'quiz-submissions', 'categories', 'settings'].includes(reqV)) {
           switchAdminView(reqV);
         }
       }

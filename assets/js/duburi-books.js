@@ -1260,7 +1260,7 @@
         const pink = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.16;
         b6 = w * 0.115926;
         // Smooth organic blend of warm pink + subtle white crispness
-        ch[i] = pink * 0.72 + w * 0.28;
+        ch[i] = pink * 0.86 + w * 0.14;
       }
       noiseBuffer = buf;
       return buf;
@@ -1283,7 +1283,7 @@
 
         // Shared master gain + gentle directional stereo pan
         const master = ac.createGain();
-        master.gain.setValueAtTime(1.0, now);
+        master.gain.setValueAtTime(0.56, now);
 
         if (typeof ac.createStereoPanner === 'function') {
           const pan = ac.createStereoPanner();
@@ -1300,81 +1300,78 @@
           master.connect(ac.destination);
         }
 
-        // Tiny subtle corner-fold variant for dog-ear taps / gentle cancels
+        // Ultra-soft corner-fold whisper for dog-ear taps / gentle cancels
         if (isSoftSettle) {
           const s = ac.createBufferSource();
           s.buffer = buf;
           s.playbackRate.setValueAtTime(v, now);
           const hp = ac.createBiquadFilter();
           hp.type = 'highpass';
-          hp.frequency.setValueAtTime(2200 * v, now);
+          hp.frequency.setValueAtTime(1650 * v, now);
           const lp = ac.createBiquadFilter();
           lp.type = 'lowpass';
-          lp.frequency.setValueAtTime(5200 * v, now);
+          lp.frequency.setValueAtTime(3600 * v, now);
           const g = ac.createGain();
           g.gain.setValueAtTime(0.0001, now);
-          g.gain.linearRampToValueAtTime(0.07, now + 0.035);
-          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+          g.gain.linearRampToValueAtTime(0.045, now + 0.038);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.115);
           s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master);
           s.start(now, Math.random() * 0.2, 0.12);
           return;
         }
 
-        // --- STAGE 1: INITIAL LIFT (0.00s - 0.08s) ---
-        // Very quiet high-passed filtered noise simulating finger lifting the paper edge
+        // --- STAGE 1: GENTLE PAPER LIFT (0.00s - 0.08s) ---
         const s1 = ac.createBufferSource();
         s1.buffer = buf;
         s1.playbackRate.setValueAtTime(v, now);
         const hp1 = ac.createBiquadFilter();
         hp1.type = 'highpass';
-        hp1.frequency.setValueAtTime(2800 * v, now);
+        hp1.frequency.setValueAtTime(1950 * v, now);
         const lp1 = ac.createBiquadFilter();
         lp1.type = 'lowpass';
-        lp1.frequency.setValueAtTime(6400 * v, now);
+        lp1.frequency.setValueAtTime(4100 * v, now);
         const g1 = ac.createGain();
         g1.gain.setValueAtTime(0.0001, now);
-        g1.gain.linearRampToValueAtTime(0.065, now + 0.028);
-        g1.gain.exponentialRampToValueAtTime(0.0001, now + 0.082);
+        g1.gain.linearRampToValueAtTime(0.042, now + 0.032);
+        g1.gain.exponentialRampToValueAtTime(0.0001, now + 0.085);
         s1.connect(hp1); hp1.connect(lp1); lp1.connect(g1); g1.connect(master);
         s1.start(now, 0.0, 0.09);
 
-        // --- STAGE 2: PAPER ARC / SWOOSH (0.08s - 0.32s) ---
-        // Smooth pink/white noise swept via bandpass: ~800 Hz -> ~2,400 Hz -> ~900 Hz
+        // --- STAGE 2: SOFT SILKY PAPER ARC (0.08s - 0.32s) ---
         const s2 = ac.createBufferSource();
         s2.buffer = buf;
         s2.playbackRate.setValueAtTime(v, now + 0.07);
         const bp2 = ac.createBiquadFilter();
         bp2.type = 'bandpass';
-        bp2.Q.setValueAtTime(1.35, now + 0.07);
-        bp2.frequency.setValueAtTime(800 * v, now + 0.075);
-        bp2.frequency.exponentialRampToValueAtTime(2400 * v, now + 0.195);
-        bp2.frequency.exponentialRampToValueAtTime(900 * v, now + 0.325);
+        bp2.Q.setValueAtTime(1.15, now + 0.07);
+        bp2.frequency.setValueAtTime(680 * v, now + 0.075);
+        bp2.frequency.exponentialRampToValueAtTime(1750 * v, now + 0.195);
+        bp2.frequency.exponentialRampToValueAtTime(720 * v, now + 0.325);
         const lp2 = ac.createBiquadFilter();
         lp2.type = 'lowpass';
-        lp2.frequency.setValueAtTime(4800 * v, now + 0.075);
+        lp2.frequency.setValueAtTime(3200 * v, now + 0.075);
         const g2 = ac.createGain();
         g2.gain.setValueAtTime(0.0001, now + 0.075);
-        g2.gain.linearRampToValueAtTime(0.20, now + 0.175);
-        g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.33);
+        g2.gain.linearRampToValueAtTime(0.14, now + 0.178);
+        g2.gain.exponentialRampToValueAtTime(0.0001, now + 0.335);
         s2.connect(bp2); bp2.connect(lp2); lp2.connect(g2); g2.connect(master);
         s2.start(now + 0.075, 0.11, 0.27);
 
-        // --- STAGE 3: PAGE SETTLE / SOFT FLAP (0.30s - 0.45s) ---
-        // Gentle low-passed soft thump/flutter around 250-400 Hz as page lands flat
+        // --- STAGE 3: WARM SOFT PAGE SETTLE (0.30s - 0.45s) ---
         const s3 = ac.createBufferSource();
         s3.buffer = buf;
         s3.playbackRate.setValueAtTime(v, now + 0.295);
         const hp3 = ac.createBiquadFilter();
         hp3.type = 'highpass';
-        hp3.frequency.setValueAtTime(140 * v, now + 0.295);
+        hp3.frequency.setValueAtTime(125 * v, now + 0.295);
         const lp3 = ac.createBiquadFilter();
         lp3.type = 'lowpass';
-        lp3.Q.setValueAtTime(1.1, now + 0.295);
-        lp3.frequency.setValueAtTime(380 * v, now + 0.295);
-        lp3.frequency.exponentialRampToValueAtTime(250 * v, now + 0.45);
+        lp3.Q.setValueAtTime(0.95, now + 0.295);
+        lp3.frequency.setValueAtTime(320 * v, now + 0.295);
+        lp3.frequency.exponentialRampToValueAtTime(210 * v, now + 0.45);
         const g3 = ac.createGain();
         g3.gain.setValueAtTime(0.0001, now + 0.295);
-        g3.gain.linearRampToValueAtTime(0.18, now + 0.345);
+        g3.gain.linearRampToValueAtTime(0.125, now + 0.35);
         g3.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
         s3.connect(hp3); hp3.connect(lp3); lp3.connect(g3); g3.connect(master);
         s3.start(now + 0.295, 0.25, 0.17);
