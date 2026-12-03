@@ -315,8 +315,13 @@ s.style.transitionDelay=Math.min(idx*60,860)+'ms';idx++;
 frag.appendChild(s);chunk='';cnt=0;
 };
 t.split(/(\s+)/).forEach(function(tok){
-chunk+=tok;
-if(!/^\s+$/.test(tok)&&tok.length>0){cnt++;if(cnt>=3||/[.,;!?—:]$/.test(tok)){flush();}}
+if(!tok){return;}
+if(/^\s+$/.test(tok)){
+if(chunk){chunk+=tok;}else{frag.appendChild(document.createTextNode(tok));}
+return;
+}
+chunk+=tok;cnt++;
+if(cnt>=3||/[.,;!?—:]$/.test(tok)){flush();}
 });
 flush();
 return frag;
@@ -455,33 +460,6 @@ const m=opts.find(function(o){const v=o.value.toLowerCase();return v.includes(re
 if(m){topicSel.value=m.value;}
 else{const mb=document.getElementById('f-message');if(mb&&!mb.value){mb.value='Interested in: '+prm.get('program')+'\n';}}
 }
-}
-const form=document.getElementById('duburi-inquiry-form');
-if(form){
-form.addEventListener('submit',function(e){
-e.preventDefault();
-const name=(document.getElementById('f-name')?.value||'').trim();
-const email=(document.getElementById('f-email')?.value||'').trim();
-const topic=document.getElementById('f-topic')?.value||'General Inquiry';
-const channel=document.getElementById('f-channel')?.value||'Email';
-const message=(document.getElementById('f-message')?.value||'').trim();
-const fb=document.getElementById('form-feedback');
-const summary='Assalamu Alaikum,\n\nName: '+name+'\nEmail: '+email+'\nInquiry Type: '+topic+'\nPreferred Channel: '+channel+'\n\nDetails:\n'+message+'\n';
-const subj=encodeURIComponent('[Duburi] '+topic+' — '+name);
-const body=encodeURIComponent(summary);
-if(fb){
-fb.innerHTML='<strong>JazakAllahu Khayran, '+(name||'dear seeker')+'.</strong><br>Your inquiry summary is ready. Send it directly to <strong>contact@duburi.org</strong> or copy the summary below to paste into Telegram, WhatsApp, or webmail.<div style="margin-top:1rem;display:flex;flex-wrap:wrap;gap:0.75rem;"><a class="btn btn--coral btn--sm" href="mailto:contact@duburi.org?subject='+subj+'&body='+body+'">Open in Email App &rarr;</a><button type="button" id="copy-inquiry-btn" class="btn btn--ocean btn--sm">Copy Summary</button></div>';
-fb.classList.add('is-visible');fb.scrollIntoView({behavior:'smooth',block:'nearest'});
-const cb=document.getElementById('copy-inquiry-btn');
-if(cb&&navigator.clipboard){
-cb.addEventListener('click',function(){
-navigator.clipboard.writeText(summary).then(function(){
-cb.textContent='Copied ✓';setTimeout(function(){cb.textContent='Copy Summary';},2400);
-}).catch(function(){});
-});
-}
-}
-});
 }
 const sanctuaryEl=document.querySelector('[data-sanctuary-switcher]');
 if(sanctuaryEl){

@@ -97,7 +97,7 @@ function corsHeaders(request) {
   const headers = {
     'Access-Control-Allow-Origin': origin || '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token, X-Duburi-Session, X-Duburi-User-Email, X-Duburi-User-Role',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token, X-Duburi-Session, X-Duburi-User-Email, X-Duburi-User-Role, X-Duburi-Guest-Token',
     'Vary': 'Origin'
   };
   if (origin) {
@@ -463,6 +463,7 @@ async function ensureSchema(db) {
       author_role TEXT NOT NULL DEFAULT 'user',
       body TEXT NOT NULL,
       is_read_by_user INTEGER NOT NULL DEFAULT 1,
+      guest_token TEXT NOT NULL DEFAULT '',
       is_read_by_admin INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
     )`,
@@ -691,9 +692,11 @@ async function ensureSchema(db) {
     `ALTER TABLE courses ADD COLUMN gender_restriction TEXT NOT NULL DEFAULT 'all'`,
     `ALTER TABLE courses ADD COLUMN access_level TEXT NOT NULL DEFAULT 'public'`,
     `ALTER TABLE courses ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
-    `ALTER TABLE courses ADD COLUMN featured INTEGER NOT NULL DEFAULT 1`
+    `ALTER TABLE courses ADD COLUMN featured INTEGER NOT NULL DEFAULT 1`,
+    `ALTER TABLE messages ADD COLUMN guest_token TEXT NOT NULL DEFAULT ''`,
+    `CREATE INDEX IF NOT EXISTS idx_messages_guest_token ON messages(guest_token)`
   ];
-  const SCHEMA_VER = 'v107';
+  const SCHEMA_VER = 'v108';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
@@ -3693,14 +3696,20 @@ async function handleListMessageThreads(request, env) {
   return jsonResponse({ ok: true, threads, default_payment_details: defaultPayment }, 200, request);
 }
 
+function sanitizeGuestToken(raw) {
+  const s = String(raw || '').trim();
+  return /^gst-[a-z0-9_-]{12,72}$/i.test(s) ? s : '';
+}
+
 async function handleGetMessages(request, env, url) {
   const actor = await resolveActor(request, env);
-  if (!actor.authenticated) return errorResponse('Please sign in to view messages.', 401, request);
+  const guestTok = sanitizeGuestToken(request.headers.get('X-Duburi-Guest-Token') || url.searchParams.get('guest_token') || '');
+  if (!actor.authenticated && !guestTok) return errorResponse('Please sign in to view messages.', 401, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
-  const isStaff = actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin');
-  const actorEmail = String(actor.user.email || '').trim().toLowerCase();
+  const isStaff = actor.authenticated && (actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin'));
+  const actorEmail = actor.authenticated ? String(actor.user.email || '').trim().toLowerCase() : ('guest:' + guestTok.toLowerCase());
   const reqUser = String(url.searchParams.get('user_id') || url.searchParams.get('email') || '').trim().toLowerCase();
   const targetUser = (isStaff && reqUser) ? reqUser : actorEmail;
 
@@ -3740,16 +3749,31 @@ async function handleGetMessages(request, env, url) {
 
 async function handleCreateMessage(request, env) {
   const actor = await resolveActor(request, env);
-  if (!actor.authenticated) return errorResponse('Please sign in to send messages.', 401, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
   const p = await request.json().catch(() => null);
   if (!p || typeof p !== 'object') return errorResponse('Invalid JSON payload.', 400, request);
 
-  const isStaff = actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin');
-  const actorEmail = String(actor.user.email || '').trim().toLowerCase();
-  const actorName = String(actor.user.name || actorEmail.split('@')[0] || 'Member').trim().slice(0, 80);
+  const guestTok = sanitizeGuestToken(request.headers.get('X-Duburi-Guest-Token') || p.guest_token || '');
+  if (!actor.authenticated && !guestTok) {
+    return errorResponse('Please sign in to send messages.', 401, request);
+  }
+
+  const isGuest = !actor.authenticated && Boolean(guestTok);
+  const isStaff = actor.authenticated && (actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin'));
+  const rawGuestName = String(p.guest_name || p.user_name || '').replace(/<[^>]*>/g, '').trim().slice(0, 60);
+  const rawGuestContact = String(p.guest_contact || '').replace(/<[^>]*>/g, '').trim().slice(0, 100);
+  const guestLabel = rawGuestName
+    ? (rawGuestName.toLowerCase().startsWith('guest') ? rawGuestName : ('Guest: ' + rawGuestName))
+    : 'Guest User';
+
+  const actorEmail = isGuest
+    ? ('guest:' + guestTok.toLowerCase())
+    : String(actor.user.email || '').trim().toLowerCase();
+  const actorName = isGuest
+    ? guestLabel
+    : String(actor.user.name || actorEmail.split('@')[0] || 'Member').trim().slice(0, 80);
 
   const targetUser = (isStaff && p.user_id)
     ? String(p.user_id).trim().toLowerCase()
@@ -3813,6 +3837,9 @@ async function handleCreateMessage(request, env) {
   if (!targetUserName) {
     if (targetUser === actorEmail) {
       targetUserName = actorName;
+    } else if (targetUser.startsWith('guest:')) {
+      const gRow = await env.DB.prepare("SELECT user_name FROM messages WHERE user_id = ? AND user_name != '' ORDER BY created_at ASC LIMIT 1").bind(targetUser).first();
+      targetUserName = (gRow && gRow.user_name) || 'Guest User';
     } else {
       const uRow = await env.DB.prepare('SELECT name FROM users WHERE email = ? LIMIT 1').bind(targetUser).first();
       targetUserName = (uRow && uRow.name) || targetUser.split('@')[0];
@@ -3824,21 +3851,27 @@ async function handleCreateMessage(request, env) {
   const isReadUser = senderRole === 'user' ? 1 : 0;
   const isReadAdmin = senderRole === 'admin' ? 1 : 0;
 
+  const displayContactEmail = isGuest
+    ? (rawGuestContact || 'Guest Inquiry')
+    : targetUser;
+  const effectiveGuestToken = isGuest
+    ? guestTok
+    : (targetUser.startsWith('guest:') ? targetUser.slice('guest:'.length) : '');
   const stmts = [
     env.DB.prepare(`
       INSERT INTO messages (
         id, user_id, user_email, user_name, sender_role, sender_name,
-        message_type, body, payload, is_read_by_user, is_read_by_admin, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        message_type, body, payload, guest_token, is_read_by_user, is_read_by_admin, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
-      id, targetUser, targetUser, targetUserName, senderRole,
+      id, targetUser, displayContactEmail, targetUserName, senderRole,
       senderRole === 'admin' ? 'Duburi Admin' : actorName,
-      msgType, body, JSON.stringify(payloadObj), isReadUser, isReadAdmin, now
+      msgType, body, JSON.stringify(payloadObj), effectiveGuestToken, isReadUser, isReadAdmin, now
     )
   ];
 
-  // Create notification for the user whenever Admin sends a payment option or direct message
-  if (senderRole === 'admin') {
+  // Create notification for the registered user whenever Admin sends a payment option or direct message
+  if (senderRole === 'admin' && !targetUser.startsWith('guest:')) {
     const notifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const nTitle = msgType === 'payment_form'
       ? 'Payment details received'
@@ -4304,7 +4337,70 @@ export default {
         if (request.method === 'DELETE') return await handleDeleteBook(request, env, key);
       }
 
-      // Clean distraction-free notifications route: /notifications -> notifications.html
+      // Edge SSR for Course Detail Page (/course or /course.html): inject window.__INITIAL_COURSE__ directly from D1!
+      if ((pathname === '/course' || pathname === '/course/' || pathname === '/course.html') && request.method === 'GET' && env.ASSETS) {
+        const assetUrl = new URL('/course.html', url.origin);
+        const assetRes = await env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+        const slugParam = String(url.searchParams.get('slug') || url.searchParams.get('id') || '').trim();
+        if (!slugParam || !env.DB || !assetRes.ok) {
+          return assetRes;
+        }
+        try {
+          await ensureSchema(env.DB);
+          const actor = await resolveActor(request, env);
+          const isStaff = actor.authenticated && actorHasPermission(actor, 'write');
+          const row = await env.DB.prepare(
+            'SELECT * FROM courses WHERE (slug = ? OR id = ?)' + (isStaff ? '' : " AND status = 'published'") + ' LIMIT 1'
+          ).bind(slugParam, slugParam).first();
+
+          let initialPayload = { ok: false, notFound: true, slug: slugParam };
+          if (row) {
+            const course = hydrateCourseRow(row);
+            let unlockedSet = new Set();
+            if (actor.authenticated && actor.user && actor.user.email) {
+              const uaRes = await env.DB.prepare(
+                "SELECT item_id FROM user_access WHERE user_email = ? AND item_type = 'course'"
+              ).bind(String(actor.user.email).trim().toLowerCase()).all();
+              unlockedSet = new Set((uaRes.results || []).map((r) => r.item_id));
+            }
+            if (!canActorSeeCourse(course, actor, unlockedSet)) {
+              const reason = course.access_level === 'private'
+                ? 'private_restricted'
+                : (!actor.authenticated ? 'login_required_gender' : 'gender_restricted');
+              initialPayload = {
+                ok: false,
+                restricted: true,
+                reason,
+                slug: slugParam,
+                gender_restriction: course.gender_restriction,
+                error: reason === 'private_restricted'
+                  ? 'This course is restricted to selected members.'
+                  : (reason === 'login_required_gender'
+                    ? 'Please sign in to view this gender-specific course.'
+                    : ('This course is exclusively available for ' + (course.gender_restriction === 'female' ? 'Sisters (Female)' : 'Brothers (Male)') + '.'))
+              };
+            } else {
+              const isUnlocked = isStaff || course.access_type !== 'premium' || unlockedSet.has(course.id);
+              const outCourse = isUnlocked ? course : Object.assign({}, course, { access_url: '' });
+              initialPayload = { ok: true, slug: slugParam, course: outCourse, unlocked: isUnlocked };
+            }
+          }
+
+          const htmlText = await assetRes.text();
+          const safeJson = JSON.stringify(initialPayload).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+          const injectTag = '<script>window.__INITIAL_COURSE__=' + safeJson + ';</script>\n</head>';
+          const hydratedHtml = htmlText.includes('</head>') ? htmlText.replace('</head>', injectTag, 1) : htmlText;
+          const outHeaders = new Headers(assetRes.headers);
+          outHeaders.set('Content-Type', 'text/html; charset=utf-8');
+          outHeaders.set('Cache-Control', 'private, no-store');
+          outHeaders.delete('Content-Length');
+          return new Response(hydratedHtml, { status: 200, headers: outHeaders });
+        } catch (_) {
+          return assetRes;
+        }
+      }
+
+            // Clean distraction-free notifications route: /notifications -> notifications.html
       if ((pathname === '/notifications' || pathname === '/notifications/') && (request.method === 'GET' || request.method === 'HEAD') && env.ASSETS) {
         const nAssetUrl = new URL('/notifications.html', url.origin);
         return await env.ASSETS.fetch(new Request(nAssetUrl.toString(), request));
