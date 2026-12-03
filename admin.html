@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=91">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=89">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=94">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=94">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -41,6 +41,10 @@
 
       <div class="header-actions">
         <a href="account.html" class="nav-account-btn btn btn--coral btn--sm" data-account-nav>Sign In</a>
+        <a href="account.html?tab=notifications" class="mobile-notif-bell" data-mobile-notif-bell aria-label="Notifications" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="mobile-notif-bell__badge" data-unread-badge hidden>0</span>
+        </a>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -57,6 +61,7 @@
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
       <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
+      <li><a href="account.html?tab=messages" data-general-inquiry-link>Messages &amp; Inquiry <span class="arrow">&rarr;</span></a></li>
       <li><a href="contact.html">Enroll &amp; Contact <span class="arrow">&rarr;</span></a></li>
     </ul>
     <div class="mobile-drawer__footer">
@@ -184,6 +189,14 @@
                 <span id="nav-count-books" class="studio-nav__count">0</span>
               </button>
 
+              <button type="button" class="studio-nav__item" data-admin-nav="courses" data-requires-perm="write">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                  <span>Courses</span>
+                </span>
+                <span id="nav-count-courses" class="studio-nav__count">0</span>
+              </button>
+
               <button type="button" class="studio-nav__item" data-admin-nav="categories" data-requires-perm="settings">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -200,6 +213,14 @@
           <div class="studio-nav-group" data-staff-section="community">
             <div class="studio-nav-label">Community</div>
             <nav class="studio-nav" aria-label="Community management">
+              <button type="button" class="studio-nav__item" data-admin-nav="messages" data-requires-perm="comments">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  <span>Messages</span>
+                </span>
+                <span id="nav-count-messages" class="studio-nav__count">0</span>
+              </button>
+
               <button type="button" class="studio-nav__item" data-admin-nav="comments" data-requires-perm="comments">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -349,6 +370,15 @@
               <button type="button" class="studio-mobile-tab" data-admin-nav="books" data-requires-perm="write">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg>
                 <span>Books</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="courses" data-requires-perm="write">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                <span>Courses</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="messages" data-requires-perm="comments">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <span>Messages</span>
+                <span id="mob-messages-dot" class="mob-count-pill" hidden>0</span>
               </button>
               <button type="button" class="studio-mobile-tab" data-admin-nav="categories" data-requires-perm="settings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
@@ -618,7 +648,7 @@
                           <div class="upload-pill-row">
                             <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
                               <span>Upload AVIF / WebP</span>
-                              <input id="ed-cover-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                              <input id="ed-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                             </label>
                             <button type="button" id="ed-cover-reset" class="studio-btn studio-btn--subtle" hidden>Reset to Default</button>
                           </div>
@@ -648,7 +678,7 @@
                           <button type="button" id="ed-mode-preview" class="editor-fmt-btn">Live Preview</button>
                         </div>
                       </div>
-                      <input id="ed-inline-img-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                      <input id="ed-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                       <div id="ed-write-pane">
                         <textarea id="ed-body" class="editor-textarea" required placeholder="Write your full article here. Use the simple buttons above for Heading, Bold, Italic, Quote, or Image — no HTML needed."></textarea>
                       </div>
@@ -727,7 +757,7 @@
                               <button type="button" class="editor-fmt-btn" data-fmt="image">&#128247; Image</button>
                             </div>
                           </div>
-                          <input id="ed-alt-inline-img-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                          <input id="ed-alt-inline-img-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                           <textarea id="ed-alt-body" class="editor-textarea" placeholder="Write the full second-language edition here. Readers will be able to switch between English and বাংলা cleanly while reading."></textarea>
                           <div id="ed-alt-word-stats" class="editor-word-stats">0 words &middot; 1 min read</div>
                         </div>
@@ -938,11 +968,11 @@
                             </div>
                           </div>
                           <div class="admin-cover-uploader__meta">
-                            <p id="bk-cover-status" class="upload-note">Upload AVIF or WebP only (PNG &amp; JPG are blocked for fast performance).</p>
+                            <p id="bk-cover-status" class="upload-note">Upload Front Cover (.avif or .webp only &mdash; PNG &amp; JPG are blocked for fast performance).</p>
                             <div class="upload-pill-row">
                               <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
-                                <span>Upload AVIF / WebP Cover</span>
-                                <input id="bk-cover-file" type="file" accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                                <span>Upload Front Cover</span>
+                                <input id="bk-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
                               </label>
                             </div>
                             <input id="bk-cover-url" type="text" placeholder="Or paste .avif / .webp URL (e.g., /media/covers/...)" style="margin-top:0.35rem;">
@@ -961,6 +991,56 @@
                                 <input id="bk-cover-author" type="text" placeholder="Cover Author (empty = none)">
                               </div>
                             </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- BOOK BACK COVER IMAGE (OPTIONAL — UPLOADED TO R2 /media/covers/...) -->
+                      <div class="field">
+                        <label>Book Back Cover Image <span class="studio-subpanel__opt">(Optional &middot; Shown when visitors flip the 3D book)</span></label>
+                        <div class="admin-cover-uploader admin-cover-uploader--book admin-cover-uploader--back">
+                          <div class="bk-live-cover-thumb bk-live-cover-thumb--back" aria-label="Live back cover preview">
+                            <img id="bk-back-cover-preview" src="" alt="Book back cover preview" hidden>
+                            <div id="bk-back-cover-placeholder" class="bk-live-cover-thumb__empty">
+                              <span>Back Cover</span>
+                              <small>Default ocean back</small>
+                            </div>
+                            <span class="bk-live-cover-thumb__spine bk-live-cover-thumb__spine--right" aria-hidden="true"></span>
+                          </div>
+                          <div class="admin-cover-uploader__meta">
+                            <p id="bk-back-cover-status" class="upload-note">Optional back cover artwork (.avif or .webp only &mdash; PNG &amp; JPG are blocked). Visitors can flip the 3D book to inspect the back cover.</p>
+                            <div class="upload-pill-row">
+                              <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
+                                <span id="bk-back-cover-upload-lbl">Upload Back Cover</span>
+                                <input id="bk-back-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                              </label>
+                              <button type="button" id="bk-back-cover-reset" class="studio-btn studio-btn--subtle" hidden>Remove Back Cover</button>
+                            </div>
+                            <input id="bk-back-cover-url" type="text" placeholder="Or paste back cover URL (e.g., /media/covers/...)" style="margin-top:0.35rem;">
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- BOOK PRICING: FREE vs PREMIUM -->
+                      <div id="bk-pricing-panel" class="studio-subpanel">
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Book Pricing &amp; Product Code</div>
+                            <p class="studio-subpanel__desc">Choose whether this book is Free for all readers or Premium (requires payment approval via Messages).</p>
+                          </div>
+                          <span id="bk-product-code-pill" class="studio-subpanel__pill">Auto Code</span>
+                        </div>
+                        <div class="form-grid form-grid--2" style="margin-top:0.85rem;">
+                          <div class="field">
+                            <label for="bk-access-type">Book Access Type</label>
+                            <select id="bk-access-type">
+                              <option value="free">Free</option>
+                              <option value="premium">Premium (Paid Access)</option>
+                            </select>
+                          </div>
+                          <div class="field" id="bk-price-field" hidden>
+                            <label for="bk-price">Price (e.g., 500 BDT)</label>
+                            <input id="bk-price" type="text" placeholder="e.g., 500 BDT">
                           </div>
                         </div>
                       </div>
@@ -1023,7 +1103,7 @@
                           <div id="bk-flat-actions" class="book-pages-mgr__btns">
                             <label class="studio-btn studio-btn--subtle" style="cursor:pointer;" title="Select multiple .avif or .webp pages to upload to R2 in order">
                               <span id="bk-bulk-upload-label">&#128247; Bulk Upload Pages (.avif / .webp)</span>
-                              <input id="bk-bulk-pages-file" type="file" multiple accept=".avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg" hidden>
+                              <input id="bk-bulk-pages-file" type="file" multiple accept=".avif,.webp,image/avif,image/webp" hidden>
                             </label>
                             <button type="button" id="bk-add-page-btn" class="studio-btn studio-btn--primary">+ Add Page</button>
                           </div>
@@ -1386,11 +1466,34 @@
                   </div>
 
                   <div class="studio-surface-card" data-requires-perm="settings">
+                    <h3 class="studio-card-heading">Default Payment Details</h3>
+                    <p class="studio-card-sub">Saved payment instructions (bKash, Nagad, Bank Account, etc.) pre-filled automatically whenever you click <strong>Send Payment Option</strong> in Messages.</p>
+                    <form id="admin-payment-settings-form" class="form-grid studio-form-grid">
+                      <div class="field">
+                        <label for="admin-default-payment-input">Payment Instructions</label>
+                        <textarea id="admin-default-payment-input" rows="4" placeholder="e.g., bKash (Personal): 017XXXXXXXX&#10;Nagad (Personal): 017XXXXXXXX&#10;Bank: Islami Bank Bangladesh, A/C ..."></textarea>
+                      </div>
+                      <div class="studio-form-footer" style="margin-top:0;padding-top:0;border-top:0;">
+                        <button type="submit" class="studio-btn studio-btn--primary">Save Payment Details</button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <div class="studio-surface-card" data-requires-perm="settings">
                     <h3 class="studio-card-heading">External API Token <span class="studio-subpanel__opt">(Optional)</span></h3>
                     <p class="studio-card-sub">Logged-in users upload media to R2 and save to D1 automatically via their active session. Only enter <code>ADMIN_API_TOKEN</code> here if you need external API access.</p>
                     <div style="display:flex;flex-wrap:wrap;align-items:center;gap:0.75rem;max-width:460px;">
                       <input id="worker-admin-token-input" class="book-token-bar__input" type="password" placeholder="Paste ADMIN_API_TOKEN (optional)" style="flex:1 1 260px;">
                       <button type="button" id="worker-admin-token-save" class="studio-btn studio-btn--primary">Save Token</button>
+                    </div>
+                  </div>
+
+                  <div class="studio-surface-card" data-requires-perm="settings">
+                    <h3 class="studio-card-heading">R2 Media Storage Cleanup</h3>
+                    <p class="studio-card-sub">Scan your Cloudflare R2 bucket (<code>duburi-media</code>) against all active writings, books, pages, and audio in D1, and permanently remove any unreferenced orphan files to keep storage clean.</p>
+                    <div class="studio-btn-row" style="align-items:center;gap:0.9rem;">
+                      <button type="button" id="admin-r2-cleanup-btn" class="studio-btn studio-btn--primary">Clean Unused R2 Files</button>
+                      <span id="admin-r2-cleanup-status" class="upload-note" style="margin:0;" aria-live="polite"></span>
                     </div>
                   </div>
 
@@ -1438,12 +1541,221 @@
                 </div>
               </div>
 
+              <!-- VIEW: COURSES MANAGER (FREE vs PREMIUM + AUTO PRODUCT CODE) -->
+              <div data-admin-view="courses" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Courses Catalog</span>
+                    <h2 class="studio-page-title">Courses</h2>
+                  </div>
+                  <button type="button" id="admin-new-course-btn" class="btn btn--coral studio-head-cta">+ New Course</button>
+                </div>
+
+                <div id="admin-courses-list-wrap">
+                  <div id="admin-courses-list" class="books-admin-grid"></div>
+                </div>
+
+                <div id="admin-course-editor-wrap" hidden>
+                  <div class="studio-surface-card">
+                    <div class="studio-page-head" style="margin-bottom:1.5rem;">
+                      <div>
+                        <span id="crs-code-pill" class="studio-subpanel__pill" style="margin-bottom:0.45rem;display:inline-block;">Auto Code</span>
+                        <h3 id="crs-editor-heading" class="studio-card-heading" style="margin:0;">Create Course</h3>
+                      </div>
+                      <button type="button" id="crs-cancel-btn" class="studio-ghost-btn">&larr; Back to Courses</button>
+                    </div>
+
+                    <form id="admin-course-form" class="form-grid studio-form-grid">
+                      <input id="crs-id" type="hidden">
+                      <input id="crs-slug" type="hidden">
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="crs-title">Course Title</label>
+                          <input id="crs-title" type="text" required placeholder="e.g., Law of Change">
+                        </div>
+                        <div class="field">
+                          <label for="crs-bn">Bangla Subtitle (Optional)</label>
+                          <input id="crs-bn" type="text" placeholder="e.g., ৬ পর্বের ভিডিও সিরিজ">
+                        </div>
+                      </div>
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="crs-access-type">Course Access Type</label>
+                          <select id="crs-access-type">
+                            <option value="free">Free</option>
+                            <option value="premium">Premium (Paid Access)</option>
+                          </select>
+                        </div>
+                        <div class="field" id="crs-price-field" hidden>
+                          <label for="crs-price">Price (e.g., 500 BDT)</label>
+                          <input id="crs-price" type="text" placeholder="e.g., 500 BDT">
+                        </div>
+                      </div>
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="crs-category">Format / Section</label>
+                          <select id="crs-category">
+                            <option value="ready">Video Series (Ready Now)</option>
+                            <option value="ready ongoing">Ongoing Series</option>
+                            <option value="ready masterclass">Focused Masterclass</option>
+                            <option value="upcoming">Upcoming Series</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label for="crs-status">Visibility</label>
+                          <select id="crs-status">
+                            <option value="published">Published (Live)</option>
+                            <option value="draft">Draft (Hidden)</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="crs-badge">Top Badge Label</label>
+                          <input id="crs-badge" type="text" value="Course Series" placeholder="e.g., Flagship Series">
+                        </div>
+                        <div class="field">
+                          <label for="crs-episodes">Episodes / Length</label>
+                          <input id="crs-episodes" type="text" value="6 Episodes" placeholder="e.g., 6 Episodes">
+                        </div>
+                      </div>
+
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="crs-delivery">Delivery Note</label>
+                          <input id="crs-delivery" type="text" value="Private Access" placeholder="e.g., Immediate access">
+                        </div>
+                        <div class="field">
+                          <label for="crs-access-url">Course Access URL (Shown to Unlocked Users)</label>
+                          <input id="crs-access-url" type="text" placeholder="e.g., https://t.me/... or playlist link">
+                        </div>
+                      </div>
+
+                      <div class="field">
+                        <label for="crs-desc">Course Description</label>
+                        <textarea id="crs-desc" rows="3" placeholder="Short description of what students will learn..."></textarea>
+                      </div>
+
+                      <div class="studio-form-footer">
+                        <button type="submit" class="btn btn--coral">Save Course</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+
+              <!-- VIEW: ADMIN MESSAGES INBOX (TEXT-ONLY + PINNED REQUEST BAR + PAYMENT COMPOSER) -->
+              <div data-admin-view="messages" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Direct Inquiries &amp; Access</span>
+                    <h2 class="studio-page-title">Messages</h2>
+                  </div>
+                  <button type="button" id="admin-msg-refresh-btn" class="studio-ghost-btn">Refresh Inbox</button>
+                </div>
+
+                <div class="inbox-shell">
+                  <aside class="inbox-threads-col" aria-label="User conversations">
+                    <div class="inbox-col-head">
+                      <strong>Conversations</strong>
+                      <span id="admin-inbox-total-pill" class="studio-subpanel__pill">0</span>
+                    </div>
+                    <div id="admin-msg-threads-list" class="inbox-threads-list" aria-live="polite">
+                      <div class="admin-empty"><p>Loading conversations...</p></div>
+                    </div>
+                  </aside>
+
+                  <section class="inbox-chat-col" aria-label="Active conversation">
+                    <div id="admin-msg-empty-state" class="inbox-chat-empty">
+                      <p>Select a user conversation on the left to view inquiries, reply, or send a payment option.</p>
+                    </div>
+
+                    <div id="admin-msg-active-wrap" class="inbox-chat-active" hidden>
+                      <div class="inbox-chat-head">
+                        <div>
+                          <strong id="admin-chat-user-name" class="inbox-chat-user-name">User</strong>
+                          <span id="admin-chat-user-email" class="inbox-chat-user-email">user@example.com</span>
+                        </div>
+                        <button type="button" id="admin-chat-back-mob" class="studio-ghost-btn inbox-mob-back">&larr; Threads</button>
+                      </div>
+
+                      <!-- PINNED REQUEST BAR (STAYS AT TOP — NEVER BURIED!) -->
+                      <div id="admin-pinned-requests" class="inbox-pinned-bar" hidden>
+                        <span class="inbox-pinned-bar__lbl">Pinned Requests:</span>
+                        <div id="admin-pinned-requests-list" class="inbox-pinned-bar__chips"></div>
+                      </div>
+
+                      <div id="admin-chat-messages" class="inbox-chat-log" aria-live="polite"></div>
+
+                      <form id="admin-chat-reply-form" class="inbox-reply-bar">
+                        <textarea id="admin-chat-reply-input" rows="2" placeholder="Write a text reply..."></textarea>
+                        <div class="inbox-reply-actions">
+                          <button type="button" id="admin-open-payment-composer" class="studio-btn studio-btn--subtle">Send Payment Option</button>
+                          <button type="submit" class="btn btn--coral btn--sm">Send</button>
+                        </div>
+                      </form>
+                    </div>
+                  </section>
+                </div>
+              </div>
+
             </div>
           </div>
         </div>
 
       </div>
     </section>
+
+    <!-- ADMIN PAYMENT OPTION COMPOSER MODAL (TYPE-TO-SEARCH + AUTO-TOTAL + SAVED PAYMENT DETAILS) -->
+    <div id="admin-payment-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="pay-comp-title" hidden>
+      <div class="admin-modal__box admin-modal__box--access">
+        <div class="acc-modal__head">
+          <div>
+            <span class="studio-kicker" style="margin-bottom:0.25rem;">Send Payment Option</span>
+            <h3 id="pay-comp-title">Payment Details &amp; Form</h3>
+          </div>
+          <span id="pay-comp-count-pill" class="studio-subpanel__pill">0 items</span>
+        </div>
+
+        <div class="pay-comp-section">
+          <label class="pay-comp-label">Attached Premium Items</label>
+          <div id="pay-comp-tags" class="pay-comp-tags"></div>
+        </div>
+
+        <div class="pay-comp-section">
+          <label class="pay-comp-label" for="pay-comp-search">Add Course or Book (Search by Name or Code, e.g., CRS-01, BK-01)</label>
+          <div class="pay-comp-search-wrap">
+            <input id="pay-comp-search" type="text" autocomplete="off" placeholder="Type product name or code (CRS-01, BK-01)...">
+            <div id="pay-comp-results" class="pay-comp-results" hidden></div>
+          </div>
+        </div>
+
+        <div class="form-grid form-grid--2" style="margin-top:0.85rem;">
+          <div class="field">
+            <label for="pay-comp-total">Total Amount (Auto-Summed, Editable)</label>
+            <input id="pay-comp-total" type="text" placeholder="e.g., 500 BDT">
+          </div>
+          <div class="field">
+            <label for="pay-comp-note">Short Note (Optional)</label>
+            <input id="pay-comp-note" type="text" placeholder="e.g., Send payment and fill out the form below">
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:0.85rem;">
+          <label for="pay-comp-instructions">Payment Details (bKash / Nagad / Bank)</label>
+          <textarea id="pay-comp-instructions" rows="3" placeholder="Enter bKash / Nagad / Bank details..."></textarea>
+        </div>
+
+        <div class="admin-modal__actions">
+          <button type="button" id="pay-comp-cancel" class="admin-act-btn">Cancel</button>
+          <button type="button" id="pay-comp-send" class="admin-act-btn admin-act-btn--danger">Send Payment Form</button>
+        </div>
+      </div>
+    </div>
 
     <!-- QUICK MANAGE CONTENT ACCESS MODAL (WRITINGS & BOOKS) -->
     <div id="admin-access-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="acc-modal-heading" hidden>
@@ -1524,6 +1836,7 @@
           <li><a href="writings.html">Writings &#8599;</a></li>
           <li><a href="library.html">Books &#8599;</a></li>
           <li><a href="about.html">Mission &amp; Ethos</a></li>
+          <li><a href="account.html?tab=messages">Send Inquiry</a></li>
           <li><a href="contact.html">Enroll &amp; Contact</a></li>
         </ul>
       </div>
@@ -1538,8 +1851,9 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=89" defer></script>
-  <script src="assets/js/duburi-writings.js?v=90" defer></script>
-  <script src="assets/js/duburi-books.js?v=89" defer></script>
+  <script src="assets/js/duburi-v45.js?v=94" defer></script>
+  <script src="assets/js/duburi-writings.js?v=94" defer></script>
+  <script src="assets/js/duburi-books.js?v=94" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=94" defer></script>
 </body>
 </html>

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=91">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=94">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -40,6 +40,10 @@
 
       <div class="header-actions">
         <a href="account.html" class="nav-account-btn btn btn--coral btn--sm" data-account-nav aria-current="page">Sign In</a>
+        <a href="account.html?tab=notifications" class="mobile-notif-bell" data-mobile-notif-bell aria-label="Notifications" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="mobile-notif-bell__badge" data-unread-badge hidden>0</span>
+        </a>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -56,6 +60,7 @@
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
       <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
+      <li><a href="account.html?tab=messages" data-general-inquiry-link>Messages &amp; Inquiry <span class="arrow">&rarr;</span></a></li>
       <li><a href="contact.html">Enroll &amp; Contact <span class="arrow">&rarr;</span></a></li>
     </ul>
     <div class="mobile-drawer__footer">
@@ -185,6 +190,27 @@
                   <span>Overview</span>
                 </span>
               </button>
+              <button type="button" class="studio-nav__item" data-member-nav="messages">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  <span>Messages</span>
+                </span>
+                <span id="member-nav-messages-badge" class="studio-nav__count">0</span>
+              </button>
+              <button type="button" class="studio-nav__item" data-member-nav="notifications">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  <span>Notifications</span>
+                </span>
+                <span id="member-nav-notifs-badge" class="studio-nav__count">0</span>
+              </button>
+              <button type="button" class="studio-nav__item" data-member-nav="purchases">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                  <span>My Purchases</span>
+                </span>
+                <span id="member-nav-purchases-count" class="studio-nav__count">0</span>
+              </button>
 
               <button type="button" class="studio-nav__item" data-member-nav="replies">
                 <span class="studio-nav__left">
@@ -293,6 +319,20 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                 <span>Overview</span>
               </button>
+              <button type="button" class="studio-mobile-tab" data-member-nav="messages">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <span>Messages</span>
+                <span id="member-mob-messages-dot" class="mob-count-pill" hidden>0</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-member-nav="notifications">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span>Alerts</span>
+                <span id="member-mob-notifs-dot" class="mob-count-pill" hidden>0</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-member-nav="purchases">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                <span>Unlocked</span>
+              </button>
               <button type="button" class="studio-mobile-tab" data-member-nav="replies">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
                 <span>Replies</span>
@@ -369,6 +409,14 @@
                 </div>
 
                 <!-- CONTINUE READING SECTION -->
+                <div id="member-overview-purchases" class="member-section-block" hidden>
+                  <div class="member-section-head">
+                    <h2 class="member-section-title">My Purchases &amp; Unlocked Content</h2>
+                    <button type="button" class="member-section-link" data-member-nav="purchases">View All &rarr;</button>
+                  </div>
+                  <div id="member-overview-purchases-list" class="member-private-grid"></div>
+                </div>
+
                 <div id="member-private-section" class="member-section-block" hidden>
                   <div class="member-section-head">
                     <h2 class="member-section-title">&#128274; Private Access Shared With You</h2>
@@ -395,6 +443,56 @@
               </div>
 
               <!-- VIEW 2: REPLIES FROM ADMIN (STRICTLY ADMIN REPLIES TO THIS USER + REPLY BACK) -->
+              <div data-member-view="messages" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Direct Chat</span>
+                    <h2 class="studio-page-title">Messages</h2>
+                  </div>
+                </div>
+
+                <div class="user-inbox-card">
+                  <div id="user-pinned-requests" class="inbox-pinned-bar" hidden>
+                    <span class="inbox-pinned-bar__lbl">Your Requests:</span>
+                    <div id="user-pinned-requests-list" class="inbox-pinned-bar__chips"></div>
+                  </div>
+
+                  <div id="user-chat-messages" class="inbox-chat-log inbox-chat-log--user" aria-live="polite">
+                    <div class="admin-empty"><p>Send a message below to ask a question or inquire about any Course or Book.</p></div>
+                  </div>
+
+                  <form id="user-chat-reply-form" class="inbox-reply-bar">
+                    <textarea id="user-chat-reply-input" rows="2" placeholder="Write a message to Duburi Admin (text only)..."></textarea>
+                    <div class="inbox-reply-actions">
+                      <span class="upload-note" style="margin:0;">Text-only direct inquiry with Duburi Admin</span>
+                      <button type="submit" class="btn btn--coral btn--sm">Send Message</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <div data-member-view="notifications" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Updates</span>
+                    <h2 class="studio-page-title">Notifications</h2>
+                  </div>
+                  <button type="button" id="member-mark-notifs-read" class="studio-ghost-btn">Mark All Read</button>
+                </div>
+                <div id="member-notifications-list" class="thread-stack"></div>
+              </div>
+
+              <div data-member-view="purchases" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Unlocked Library</span>
+                    <h2 class="studio-page-title">My Purchases &amp; Unlocked Content</h2>
+                  </div>
+                  <a href="courses.html" class="studio-ghost-btn">Browse Courses &rarr;</a>
+                </div>
+                <div id="member-purchases-list" class="member-private-grid"></div>
+              </div>
+
               <div data-member-view="replies" hidden>
                 <div class="studio-page-head">
                   <div>
@@ -521,6 +619,7 @@
           <li><a href="writings.html">Writings &#8599;</a></li>
           <li><a href="library.html">Books &#8599;</a></li>
           <li><a href="about.html">Mission &amp; Ethos</a></li>
+          <li><a href="account.html?tab=messages">Send Inquiry</a></li>
           <li><a href="contact.html">Enroll &amp; Contact</a></li>
         </ul>
       </div>
@@ -535,7 +634,8 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=89" defer></script>
-  <script src="assets/js/duburi-writings.js?v=90" defer></script>
+  <script src="assets/js/duburi-v45.js?v=94" defer></script>
+  <script src="assets/js/duburi-writings.js?v=94" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=94" defer></script>
 </body>
 </html>

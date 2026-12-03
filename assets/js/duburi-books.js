@@ -220,21 +220,34 @@
     return normalizeBookAllowedUsers(b.allowed_users).includes(String(sess.email).trim().toLowerCase());
   }
 
+  function isPremiumBook(b) {
+    return Boolean(b && b.access_type === 'premium');
+  }
+
+  function hasUnlockedBook(b, sess) {
+    if (!b) return false;
+    if (sess && String(sess.role || '').toLowerCase() === 'admin') return true;
+    if (typeof window.duburiHasAccess === 'function' && window.duburiHasAccess('book', b.id)) return true;
+    return false;
+  }
+
   function checkBookReadAccess(b, sess) {
-    if (!sess || !sess.email) {
-      return { allowed: false, reason: 'login_required' };
-    }
-    if (String(sess.role || '').toLowerCase() === 'admin') {
+    if (sess && String(sess.role || '').toLowerCase() === 'admin') {
       return { allowed: true, reason: 'admin' };
     }
-    if (!isPrivateBook(b)) {
-      return { allowed: true, reason: 'member' };
+    if (isPremiumBook(b)) {
+      if (hasUnlockedBook(b, sess)) return { allowed: true, reason: 'purchased' };
+      return { allowed: false, reason: 'premium_locked' };
     }
-    const allowed = normalizeBookAllowedUsers(b.allowed_users);
-    if (allowed.includes(String(sess.email).trim().toLowerCase())) {
-      return { allowed: true, reason: 'granted' };
+    if (isPrivateBook(b)) {
+      if (!sess || !sess.email) return { allowed: false, reason: 'login_required' };
+      const allowed = normalizeBookAllowedUsers(b.allowed_users);
+      if (allowed.includes(String(sess.email).trim().toLowerCase())) {
+        return { allowed: true, reason: 'granted' };
+      }
+      return { allowed: false, reason: 'private_restricted' };
     }
-    return { allowed: false, reason: 'private_restricted' };
+    return { allowed: true, reason: 'free' };
   }
 
   const SAFE_BOOK_COLORS = new Set(['coral', 'ocean', 'emerald', 'gold', 'indigo', 'crimson', 'plum', 'slate']);
@@ -297,16 +310,49 @@
     if (!file) throw new Error('No file selected.');
     const mime = String(file.type || '').toLowerCase();
     const name = String(file.name || '').toLowerCase();
-    const ok =
+    const extOk = /\.(avif|webp)$/.test(name);
+    const mimeOk =
       mime === 'image/avif' || mime === 'image/webp' ||
-      mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/jpg' ||
-      /\.(avif|webp|png|jpe?g)$/.test(name);
-    if (!ok) {
-      throw new Error('Unsupported image format. Please upload an AVIF, WebP, PNG, or JPG image.');
+      ((mime === '' || mime === 'application/octet-stream') && extOk);
+    if (!extOk || !mimeOk) {
+      throw new Error('Only AVIF (.avif) and WebP (.webp) images are allowed. PNG, JPG, and other formats are blocked.');
     }
     if (file.size > 5 * 1024 * 1024) {
       throw new Error('Image exceeds 5 MB limit.');
     }
+  }
+
+  function isBookR2MediaUrl(url) {
+    return /^\/media\/(audio|writings|covers|books|courses|avatars)\//i.test(String(url || '').trim());
+  }
+
+  function extractBookTextMediaUrls(txt) {
+    const out = [];
+    const s = String(txt || '');
+    const re = /\/media\/[^\s"'()<>`]+/g;
+    let m;
+    while ((m = re.exec(s)) !== null) {
+      if (isBookR2MediaUrl(m[0])) out.push(m[0]);
+    }
+    return out;
+  }
+
+  async function deleteBookR2Media(urls, excludeBookId) {
+    const list = (Array.isArray(urls) ? urls : [urls]).map(u => String(u || '').trim()).filter(isBookR2MediaUrl);
+    if (!list.length) return;
+    if (typeof window.duburiDeleteR2Media === 'function') {
+      await window.duburiDeleteR2Media(list, { excludeBookId: excludeBookId || '' });
+      return;
+    }
+    try {
+      await ensureBookWorkerSession();
+      await fetch('/api/media/delete', {
+        method: 'POST',
+        credentials: 'include',
+        headers: workerAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
+        body: JSON.stringify({ urls: list, excludeBookId: excludeBookId || '' })
+      });
+    } catch (_) {}
   }
 
   function formatInlineBookText(raw) {
@@ -684,6 +730,7 @@
       author_en: String(bookPayload.author_en || 'Duburi').trim() || 'Duburi',
       author_bn: String(bookPayload.author_bn || '').trim(),
       cover_url: String(bookPayload.cover_url || '').trim(),
+      back_cover_url: String(bookPayload.back_cover_url || '').trim(),
       cover_title: String(bookPayload.cover_title || '').trim(),
       cover_subtitle: String(bookPayload.cover_subtitle || '').trim(),
       cover_author: String(bookPayload.cover_author || '').trim(),
@@ -710,6 +757,9 @@
             .sort((a, b) => a.start_page - b.start_page)
         : (idx >= 0 && Array.isArray(list[idx].audio_chapters) ? list[idx].audio_chapters : []),
       featured: bookPayload.featured !== undefined ? Boolean(bookPayload.featured) : (idx >= 0 ? Boolean(list[idx].featured) : true),
+      access_type: bookPayload.access_type === 'premium' ? 'premium' : 'free',
+      price: bookPayload.access_type === 'premium' ? String(bookPayload.price || '').trim() : '',
+      product_code: String(bookPayload.product_code || '').trim(),
       access_level: bookPayload.access_level === 'private' ? 'private' : (bookPayload.access_level === 'members' ? 'members' : (idx >= 0 && list[idx].access_level === 'private' ? 'private' : 'members')),
       allowed_users: bookPayload.allowed_users !== undefined ? normalizeBookAllowedUsers(bookPayload.allowed_users) : (idx >= 0 ? normalizeBookAllowedUsers(list[idx].allowed_users) : []),
       status: bookPayload.status === 'draft' ? 'draft' : 'published',
@@ -954,12 +1004,19 @@
         '<path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/>' +
         '<path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/>' +
       '</svg>';
+    const FLIP_ICON_SVG =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>' +
+        '<path d="M3 3v5h5"/>' +
+      '</svg>';
 
     const href = 'book.html?slug=' + encodeURIComponent(b.slug);
     const coverSrc = b.cover_url || DEFAULT_COVER;
+    const backCoverSrc = (b.back_cover_url && isSafeBookImageUrl(b.back_cover_url)) ? b.back_cover_url : '';
     const pageCount = Number(b.page_count || (Array.isArray(b.pages) ? b.pages.length : 0));
     const totalLeaves = pageCount + 2;
     const ariaTitle = b.title_en || b.title_bn || 'Duburi Book';
+    const bAuthor = b.author_en || b.author_bn || 'Duburi';
     const cp = resolveCoverPrint(b);
 
     const coverOverlayHtml = cp.hasText
@@ -978,6 +1035,19 @@
         '</div>'
       : '';
 
+    const backFaceInnerHtml = backCoverSrc
+      ? '<img class="book-3d__img" src="' + escHtml(backCoverSrc) + '" loading="lazy" decoding="async" alt="' + escHtml(ariaTitle) + ' — Back Cover">' +
+        '<span class="book-3d__spine book-3d__spine--back" aria-hidden="true"></span>' +
+        '<span class="book-3d__sheen" aria-hidden="true"></span>'
+      : '<div class="book-3d__back-default">' +
+          '<span class="book-3d__back-emblem" aria-hidden="true">' + DUBURI_EMBLEM_SVG + '</span>' +
+          '<span class="book-3d__back-imprint">DUBURI EDITIONS</span>' +
+          '<strong class="book-3d__back-title">' + escHtml(ariaTitle) + '</strong>' +
+          '<span class="book-3d__back-author">' + escHtml(bAuthor) + '</span>' +
+          '<span class="book-3d__back-motto">From the surface to the depth.</span>' +
+        '</div>' +
+        '<span class="book-3d__spine book-3d__spine--back" aria-hidden="true"></span>';
+
     return (
       '<div class="book-3d-item">' +
         '<a href="' + href + '" class="book-3d-link" aria-label="Open book: ' + escHtml(ariaTitle) + '">' +
@@ -994,18 +1064,53 @@
                 '<span class="book-3d__sheen" aria-hidden="true"></span>' +
                 '<span class="book-3d__grain" aria-hidden="true"></span>' +
               '</div>' +
+              '<div class="book-3d__back-face' + (backCoverSrc ? ' book-3d__back-face--img' : '') + '">' +
+                backFaceInnerHtml +
+              '</div>' +
             '</div>' +
           '</div>' +
         '</a>' +
-        '<a href="' + href + '" class="book-neo-read-btn" aria-label="Read ' + escHtml(ariaTitle) + '">' +
-          '<span class="book-neo-read-btn__ic" aria-hidden="true">' + BOOK_ICON_SVG + '</span>' +
-          '<span class="book-neo-read-btn__label">' + (getActiveBookSession() ? 'Read' : 'Sign In') + '</span>' +
-          '<span class="book-neo-read-btn__pill" aria-hidden="true">&rarr;</span>' +
-        '</a>' +
+        (isPremiumBook(b)
+          ? '<div class="prem-badge-row prem-badge-row--book">' +
+              '<span class="prem-badge">Premium Book</span>' +
+              (b.price ? '<span class="prem-price">' + escHtml(b.price) + '</span>' : '') +
+            '</div>'
+          : '') +
+        '<div class="book-3d-actions">' +
+          ((isPremiumBook(b) && !hasUnlockedBook(b, getActiveBookSession()))
+            ? '<button type="button" class="btn btn--coral btn--sm book-get-access-btn" data-get-access="1" data-item-type="book" data-item-id="' + escHtml(b.id) + '" data-item-title="' + escHtml(ariaTitle) + '" data-item-price="' + escHtml(b.price || '') + '" data-item-code="' + escHtml(b.product_code || '') + '" data-open-url="' + escHtml(href) + '">Get Access &rarr;</button>'
+            : '<a href="' + href + '" class="book-neo-read-btn" aria-label="Read ' + escHtml(ariaTitle) + '">' +
+                '<span class="book-neo-read-btn__ic" aria-hidden="true">' + BOOK_ICON_SVG + '</span>' +
+                '<span class="book-neo-read-btn__label">' + (isPremiumBook(b) ? 'Read Now' : 'Read') + '</span>' +
+                '<span class="book-neo-read-btn__pill" aria-hidden="true">&rarr;</span>' +
+              '</a>') +
+          '<button type="button" class="book-neo-flip-btn" data-flip-book-card aria-pressed="false" aria-label="Flip ' + escHtml(ariaTitle) + ' to view back cover" title="Flip to view back cover">' +
+            '<span class="book-neo-flip-btn__ic" aria-hidden="true">' + FLIP_ICON_SVG + '</span>' +
+            '<span class="book-neo-flip-btn__lbl">Flip</span>' +
+          '</button>' +
+        '</div>' +
+        ((isPremiumBook(b) && !hasUnlockedBook(b, getActiveBookSession()))
+          ? '<span class="get-access-helper">Chat with us to ask questions or get payment details</span>'
+          : '') +
         '<span class="book-3d-pages-hint">' + (isPrivateBook(b) ? '&#128274; Private &middot; ' : '') + (b.category ? (escHtml(b.category) + ' &middot; ') : '') + totalLeaves + ' pages</span>' +
       '</div>'
     );
   }
+
+  // Global delegated handler for 3D Book Card Flip buttons (Books Library & Homepage Featured Books)
+  document.addEventListener('click', function (e) {
+    const flipBtn = e.target.closest('[data-flip-book-card]');
+    if (!flipBtn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const item = flipBtn.closest('.book-3d-item');
+    if (!item) return;
+    const isFlipped = item.classList.toggle('is-flipped');
+    flipBtn.setAttribute('aria-pressed', String(isFlipped));
+    const lbl = flipBtn.querySelector('.book-neo-flip-btn__lbl');
+    if (lbl) lbl.textContent = isFlipped ? 'Front' : 'Flip';
+    flipBtn.setAttribute('title', isFlipped ? 'Flip back to front cover' : 'Flip to view back cover');
+  });
 
   async function initHomeFeaturedBooksSection() {
     const grid = document.getElementById('home-featured-books');
@@ -1041,6 +1146,10 @@
       };
 
       renderByViewport();
+      window.addEventListener('duburi:access-ready', function () {
+        lastCount = -1;
+        renderByViewport();
+      });
       if (typeof mqMobile.addEventListener === 'function') {
         mqMobile.addEventListener('change', renderByViewport);
       }
@@ -1107,6 +1216,9 @@
 
     renderBooksFilters();
     renderShelf();
+    window.addEventListener('duburi:access-ready', function () {
+      renderShelf();
+    });
   }
 
   /* ========================================================================
@@ -1331,6 +1443,9 @@
 
     const book = loaded.book;
     const readerSess = getActiveBookSession();
+    if (readerSess && isPremiumBook(book) && typeof window.duburiEnsureAccessLoaded === 'function') {
+      await window.duburiEnsureAccessLoaded();
+    }
     const bookAccess = checkBookReadAccess(book, readerSess);
 
     if (!bookAccess.allowed) {
@@ -1350,6 +1465,23 @@
       document.title = bTitleGate + ' — Duburi Books';
 
       revealBookReader();
+      if (bookAccess.reason === 'premium_locked') {
+        shellEl.classList.add('book-shell--gated');
+        stageEl.innerHTML =
+          '<div class="book-access-gate-card book-access-gate-card--only">' +
+            '<div class="prem-badge-row" style="justify-content:center;margin-bottom:0.85rem;">' +
+              '<span class="prem-badge">Premium Book</span>' +
+              (book.price ? '<span class="prem-price">' + escHtml(book.price) + '</span>' : '') +
+            '</div>' +
+            '<h1 class="reader-access-gate__title">' + escHtml(bTitleGate) + '</h1>' +
+            '<p class="reader-access-gate__desc">Unlock full-screen 3D reading, bookmarks, and chapter audio for this volume. Chat with us to ask questions or get payment details.</p>' +
+            '<div class="reader-access-gate__actions">' +
+              '<button type="button" class="btn btn--coral" data-get-access="1" data-item-type="book" data-item-id="' + escHtml(book.id) + '" data-item-title="' + escHtml(bTitleGate) + '" data-item-price="' + escHtml(book.price || '') + '" data-item-code="' + escHtml(book.product_code || '') + '" data-open-url="' + escHtml(returnBookUrl) + '">Get Access &rarr;</button>' +
+              '<a href="library.html" class="btn btn--ghost-ocean">&larr; Return to Books</a>' +
+            '</div>' +
+          '</div>';
+        return;
+      }
       if (bookAccess.reason === 'private_restricted') {
         shellEl.classList.add('book-shell--gated');
         stageEl.innerHTML =
@@ -1630,6 +1762,18 @@
       }
 
       if (pageObj.type === 'cover-back') {
+        const customBackSrc = (book.back_cover_url && isSafeBookImageUrl(book.back_cover_url)) ? book.back_cover_url : '';
+        if (customBackSrc) {
+          return (
+            '<div class="book-page book-page--cover book-page--cover-clean book-page--back-img' + sideClass + '">' +
+              '<div class="book-cover-inner book-cover-inner--clean">' +
+                '<img class="book-cover-inner__bg" src="' + escHtml(customBackSrc) + '" alt="' + escHtml(bTitle) + ' — Back Cover" draggable="false">' +
+                '<span class="book-cover-inner__sheen" aria-hidden="true"></span>' +
+                '<a href="library.html" class="book-back-inner__btn book-back-inner__btn--float">&larr; Return to Books</a>' +
+              '</div>' +
+            '</div>'
+          );
+        }
         return (
           '<div class="book-page book-page--cover' + sideClass + '">' +
             '<div class="book-back-inner">' +
@@ -3164,6 +3308,25 @@
     let editingChapterBlocks = [];
     let editingAudioChapters = [];
     let currentCoverUrl = '';
+    let currentBackCoverUrl = '';
+    let bookUnsavedUploads = new Set();
+
+    function cleanupUnsavedBookUploads() {
+      if (!bookUnsavedUploads.size) return;
+      const toDel = Array.from(bookUnsavedUploads);
+      bookUnsavedUploads.clear();
+      deleteBookR2Media(toDel, '');
+    }
+
+    function collectPageMediaUrls(pg) {
+      if (!pg) return [];
+      const arr = [];
+      if (isBookR2MediaUrl(pg.full_image_url)) arr.push(pg.full_image_url);
+      if (isBookR2MediaUrl(pg.audio_url)) arr.push(pg.audio_url);
+      arr.push(...extractBookTextMediaUrls(pg.content_en));
+      arr.push(...extractBookTextMediaUrls(pg.content_bn));
+      return arr;
+    }
     let bkAccessLevel = 'members';
     let bkAllowedUsers = [];
     let bkAccessSearch = '';
@@ -3200,7 +3363,7 @@
       pageImgInput = document.createElement('input');
       pageImgInput.id = 'bk-page-img-file';
       pageImgInput.type = 'file';
-      pageImgInput.accept = '.avif,.webp,.png,.jpg,.jpeg,image/avif,image/webp,image/png,image/jpeg';
+      pageImgInput.accept = '.avif,.webp,image/avif,image/webp';
       pageImgInput.hidden = true;
       viewEl.appendChild(pageImgInput);
     }
@@ -3798,7 +3961,7 @@
       if (prev) prev.src = currentCoverUrl || DEFAULT_COVER;
       if (st) st.textContent = currentCoverUrl
         ? ('Cover: ' + (currentCoverUrl.startsWith('data:') ? 'AVIF/WebP preview image attached' : currentCoverUrl))
-        : 'Upload AVIF or WebP only (PNG & JPG are blocked for fast performance).';
+        : 'Upload Front Cover (.avif or .webp only — PNG & JPG are blocked for fast performance).';
 
       const cTitle = (document.getElementById('bk-cover-title')?.value || '').trim();
       const cSub = (document.getElementById('bk-cover-subtitle')?.value || '').trim();
@@ -3817,12 +3980,34 @@
       if (aEl) aEl.textContent = cAuth;
     }
 
+    function updateBookBackCoverPreview() {
+      const urlVal = (document.getElementById('bk-back-cover-url')?.value || currentBackCoverUrl || '').trim();
+      const hasBack = Boolean(urlVal && isSafeBookImageUrl(urlVal));
+      const imgEl = document.getElementById('bk-back-cover-preview');
+      const phEl = document.getElementById('bk-back-cover-placeholder');
+      const remBtn = document.getElementById('bk-back-cover-reset');
+      const lblEl = document.getElementById('bk-back-cover-upload-lbl');
+      if (imgEl) {
+        if (hasBack) {
+          imgEl.src = urlVal;
+          imgEl.hidden = false;
+        } else {
+          imgEl.removeAttribute('src');
+          imgEl.hidden = true;
+        }
+      }
+      if (phEl) phEl.hidden = hasBack;
+      if (remBtn) remBtn.hidden = !hasBack;
+      if (lblEl) lblEl.textContent = hasBack ? 'Replace Back Cover' : 'Upload Back Cover';
+    }
+
     function showBooksList() {
       if (listWrap) listWrap.hidden = false;
       if (editorWrap) editorWrap.hidden = true;
     }
 
     async function openBookEditor(bookSummary) {
+      cleanupUnsavedBookUploads();
       if (listWrap) listWrap.hidden = true;
       if (editorWrap) editorWrap.hidden = false;
 
@@ -3852,6 +4037,14 @@
         document.getElementById('bk-status').value = b.status === 'draft' ? 'draft' : 'published';
         const bkFeatEl = document.getElementById('bk-featured-toggle');
         if (bkFeatEl) bkFeatEl.checked = b.featured !== false;
+        const atSel = document.getElementById('bk-access-type');
+        const prIn = document.getElementById('bk-price');
+        const prFld = document.getElementById('bk-price-field');
+        const cdPill = document.getElementById('bk-product-code-pill');
+        if (atSel) atSel.value = b.access_type === 'premium' ? 'premium' : 'free';
+        if (prIn) prIn.value = b.price || '';
+        if (prFld) prFld.hidden = b.access_type !== 'premium';
+        if (cdPill) cdPill.textContent = b.product_code || 'Auto Code';
         bkAccessLevel = b.access_level === 'private' ? 'private' : 'members';
         bkAllowedUsers = normalizeBookAllowedUsers(b.allowed_users);
         bkAccessSearch = '';
@@ -3919,6 +4112,14 @@
         document.getElementById('bk-status').value = 'published';
         const bkFeatNew = document.getElementById('bk-featured-toggle');
         if (bkFeatNew) bkFeatNew.checked = true;
+        const atSel = document.getElementById('bk-access-type');
+        const prIn = document.getElementById('bk-price');
+        const prFld = document.getElementById('bk-price-field');
+        const cdPill = document.getElementById('bk-product-code-pill');
+        if (atSel) atSel.value = 'free';
+        if (prIn) prIn.value = '';
+        if (prFld) prFld.hidden = true;
+        if (cdPill) cdPill.textContent = 'Auto Code';
         bkAccessLevel = 'members';
         bkAllowedUsers = [];
         bkAccessSearch = '';
@@ -3934,6 +4135,7 @@
       }
 
       updateBookCoverPreview();
+      updateBookBackCoverPreview();
       renderPagesEditor();
       renderAudioChaptersEditor();
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3960,6 +4162,8 @@
               '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
                 '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
                 '<span class="eco-tag eco-tag--info">' + escHtml(b.category || 'Reflections') + '</span>' +
+                (b.product_code ? '<span class="eco-tag eco-tag--info">' + escHtml(b.product_code) + '</span>' : '') +
+                (b.access_type === 'premium' ? '<span class="eco-tag eco-tag--prem">Premium' + (b.price ? (' &middot; ' + escHtml(b.price)) : '') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
                 (isPrivateBook(b) ? '<span class="eco-tag eco-tag--live">&#128274; Private (' + normalizeBookAllowedUsers(b.allowed_users).length + ')</span>' : '') +
                 '<span class="book-admin-card__meta">' + pCount + (pCount === 1 ? ' interior page' : ' interior pages') + '</span>' +
               '</div>' +
@@ -4032,7 +4236,7 @@
     document.getElementById('admin-new-book-btn')?.addEventListener('click', function () {
       openBookEditor(null);
     });
-    document.getElementById('bk-cancel-btn')?.addEventListener('click', showBooksList);
+    document.getElementById('bk-cancel-btn')?.addEventListener('click', function () { cleanupUnsavedBookUploads(); showBooksList(); });
 
     document.getElementById('bk-add-page-btn')?.addEventListener('click', function () {
       editingPages.push({ id: '', page_type: 'text', content_en: '', content_bn: '', full_image_url: '', full_image_fit: 'cover', full_image_scale: 100, activeTab: 'en', previewMode: false });
@@ -4088,6 +4292,7 @@
               slug: slugHint,
               pageNumber: pageNum
             });
+            if (up.source === 'r2' && isBookR2MediaUrl(up.url)) bookUnsavedUploads.add(up.url);
             editingPages.push({
               id: '',
               page_type: 'image',
@@ -4135,16 +4340,25 @@
         const delBtn = e.target.closest('[data-bch-del]');
         if (delBtn) {
           const idx = parseInt(delBtn.getAttribute('data-bch-del'), 10);
-          editingAudioChapters.splice(idx, 1);
+          const rem = editingAudioChapters.splice(idx, 1)[0];
           renderAudioChaptersEditor();
+          if (rem && isBookR2MediaUrl(rem.audio_url)) {
+            bookUnsavedUploads.delete(rem.audio_url);
+            deleteBookR2Media([rem.audio_url], editingBookId || '');
+          }
           return;
         }
         const clrBtn = e.target.closest('[data-bch-clear]');
         if (clrBtn) {
           const idx = parseInt(clrBtn.getAttribute('data-bch-clear'), 10);
           if (editingAudioChapters[idx]) {
+            const oldU = editingAudioChapters[idx].audio_url;
             editingAudioChapters[idx].audio_url = '';
             renderAudioChaptersEditor();
+            if (oldU && isBookR2MediaUrl(oldU)) {
+              bookUnsavedUploads.delete(oldU);
+              deleteBookR2Media([oldU], editingBookId || '');
+            }
           }
         }
       });
@@ -4179,7 +4393,13 @@
         const slugHint = document.getElementById('bk-slug')?.value || document.getElementById('bk-title-en')?.value || 'book';
         showToast('Uploading chapter audio to R2...');
         try {
+          const prevChAud = editingAudioChapters[idx].audio_url;
           const up = await apiUploadBookAudio(f, slugHint, idx + 1);
+          if (prevChAud && prevChAud !== up.url && isBookR2MediaUrl(prevChAud)) {
+            bookUnsavedUploads.delete(prevChAud);
+            deleteBookR2Media([prevChAud], editingBookId || '');
+          }
+          if (up.source === 'r2' && isBookR2MediaUrl(up.url)) bookUnsavedUploads.add(up.url);
           editingAudioChapters[idx].audio_url = up.url;
           renderAudioChaptersEditor();
           showToast(up.source === 'r2' ? ('Chapter audio uploaded: ' + up.url) : 'Chapter audio attached for preview!');
@@ -4223,7 +4443,13 @@
         if (!f) return;
         try {
           const slugHint = document.getElementById('bk-slug')?.value || document.getElementById('bk-title-en')?.value || 'book';
+          const prevCover = currentCoverUrl;
           const uploaded = await apiUploadBookMedia(f, { folder: 'covers', slug: slugHint });
+          if (prevCover && prevCover !== uploaded.url && isBookR2MediaUrl(prevCover)) {
+            bookUnsavedUploads.delete(prevCover);
+            deleteBookR2Media([prevCover], editingBookId || '');
+          }
+          if (uploaded.source === 'r2' && isBookR2MediaUrl(uploaded.url)) bookUnsavedUploads.add(uploaded.url);
           currentCoverUrl = uploaded.url;
           if (coverUrlIn) coverUrlIn.value = uploaded.url;
           updateBookCoverPreview();
@@ -4233,6 +4459,56 @@
         }
       });
     }
+
+    const backCovFileIn = document.getElementById('bk-back-cover-file');
+    if (backCovFileIn) {
+      backCovFileIn.addEventListener('change', async function () {
+        const f = backCovFileIn.files && backCovFileIn.files[0];
+        backCovFileIn.value = '';
+        if (!f) return;
+        const st = document.getElementById('bk-back-cover-status');
+        if (st) st.textContent = 'Uploading back cover to R2...';
+        try {
+          const slugHint = (document.getElementById('bk-slug')?.value || document.getElementById('bk-title-en')?.value || 'book') + '-back';
+          const prevBack = currentBackCoverUrl;
+          const uploaded = await apiUploadBookMedia(f, { folder: 'covers', slug: slugHint });
+          if (prevBack && prevBack !== uploaded.url && isBookR2MediaUrl(prevBack)) {
+            bookUnsavedUploads.delete(prevBack);
+            deleteBookR2Media([prevBack], editingBookId || '');
+          }
+          if (uploaded.source === 'r2' && isBookR2MediaUrl(uploaded.url)) bookUnsavedUploads.add(uploaded.url);
+          currentBackCoverUrl = uploaded.url;
+          const urlIn = document.getElementById('bk-back-cover-url');
+          if (urlIn) urlIn.value = currentBackCoverUrl;
+          updateBookBackCoverPreview();
+          if (st) st.textContent = uploaded.source === 'r2' ? ('Uploaded to R2: ' + uploaded.url) : ('Attached: ' + f.name);
+          showToast(uploaded.source === 'r2' ? 'Back cover uploaded to Cloudflare R2!' : 'Back cover attached!');
+        } catch (err) {
+          if (st) st.textContent = err.message || 'Back cover upload failed.';
+          showToast(err.message || 'Back cover upload failed.', true);
+        }
+      });
+    }
+
+    document.getElementById('bk-back-cover-url')?.addEventListener('input', function (e) {
+      currentBackCoverUrl = e.target.value.trim();
+      updateBookBackCoverPreview();
+    });
+
+    document.getElementById('bk-back-cover-reset')?.addEventListener('click', function () {
+      const prevBack = currentBackCoverUrl;
+      currentBackCoverUrl = '';
+      if (prevBack && isBookR2MediaUrl(prevBack)) {
+        bookUnsavedUploads.delete(prevBack);
+        deleteBookR2Media([prevBack], editingBookId || '');
+      }
+      const urlIn = document.getElementById('bk-back-cover-url');
+      if (urlIn) urlIn.value = '';
+      const st = document.getElementById('bk-back-cover-status');
+      if (st) st.textContent = 'Back cover removed. Default ocean back cover will be shown when flipped.';
+      updateBookBackCoverPreview();
+      showToast('Back cover removed.');
+    });
 
     // Shared AVIF/WebP Page Image Upload Handler (Both Full-Page Manga & Inline Page Image!)
     pageImgInput.addEventListener('change', async function () {
@@ -4246,8 +4522,14 @@
 
       try {
         const slugHint = document.getElementById('bk-slug')?.value || document.getElementById('bk-title-en')?.value || 'book';
+        const prevFull = req.mode === 'full' ? pg.full_image_url : '';
         const uploaded = await apiUploadBookMedia(f, { folder: 'books', slug: slugHint, pageNumber: req.idx + 1 });
+        if (uploaded.source === 'r2' && isBookR2MediaUrl(uploaded.url)) bookUnsavedUploads.add(uploaded.url);
         if (req.mode === 'full') {
+          if (prevFull && prevFull !== uploaded.url && isBookR2MediaUrl(prevFull)) {
+            bookUnsavedUploads.delete(prevFull);
+            deleteBookR2Media([prevFull], editingBookId || '');
+          }
           pg.full_image_url = uploaded.url;
           renderPagesEditor();
           showToast('Full-page AVIF/WebP illustration added!');
@@ -4399,7 +4681,13 @@
       const displayNum = idx + (editingChaptersMode ? 2 : 1);
       showToast('Uploading Page ' + displayNum + ' audio to R2...');
       try {
+        const prevPgAud = editingPages[idx].audio_url;
         const up = await apiUploadBookAudio(f, slugHint, 'p' + displayNum);
+        if (prevPgAud && prevPgAud !== up.url && isBookR2MediaUrl(prevPgAud)) {
+          bookUnsavedUploads.delete(prevPgAud);
+          deleteBookR2Media([prevPgAud], editingBookId || '');
+        }
+        if (up.source === 'r2' && isBookR2MediaUrl(up.url)) bookUnsavedUploads.add(up.url);
         editingPages[idx].audio_url = up.url;
         renderPagesEditor();
         showToast(up.source === 'r2' ? ('Page audio uploaded: ' + up.url) : 'Page audio attached!');
@@ -4447,6 +4735,13 @@
           }
           const removed = editingChapterBlocks.splice(ci, 1)[0];
           if (removed) {
+            const droppedPages = editingPages.filter(p => p.chapter_id === removed.id);
+            const droppedUrls = [];
+            droppedPages.forEach(p => droppedUrls.push(...collectPageMediaUrls(p)));
+            if (droppedUrls.length) {
+              droppedUrls.forEach(u => bookUnsavedUploads.delete(u));
+              deleteBookR2Media(droppedUrls, editingBookId || '');
+            }
             editingPages = editingPages.filter(p => p.chapter_id !== removed.id);
             if (!editingPages.length) editingPages.push(makeBlankPageObj(editingChapterBlocks[0].id));
           }
@@ -4464,8 +4759,10 @@
         if (pgAudClr) {
           const idx = parseInt(pgAudClr.getAttribute('data-bp-aud-clear'), 10);
           if (editingPages[idx]) {
+            const oldU = editingPages[idx].audio_url;
             editingPages[idx].audio_url = '';
             renderPagesEditor();
+            if (oldU && isBookR2MediaUrl(oldU)) { bookUnsavedUploads.delete(oldU); deleteBookR2Media([oldU], editingBookId || ''); }
           }
           return;
         }
@@ -4491,7 +4788,12 @@
         const clrFull = e.target.closest('[data-bp-clear-full]');
         if (clrFull) {
           const idx = parseInt(clrFull.getAttribute('data-bp-clear-full'), 10);
-          if (editingPages[idx]) { editingPages[idx].full_image_url = ''; renderPagesEditor(); }
+          if (editingPages[idx]) {
+            const oldU = editingPages[idx].full_image_url;
+            editingPages[idx].full_image_url = '';
+            renderPagesEditor();
+            if (oldU && isBookR2MediaUrl(oldU)) { bookUnsavedUploads.delete(oldU); deleteBookR2Media([oldU], editingBookId || ''); }
+          }
           return;
         }
         const upInline = e.target.closest('[data-bp-upload-inline]');
@@ -4627,8 +4929,15 @@
             showToast('A book needs at least 1 interior page.', true);
             return;
           }
-          editingPages.splice(idx, 1);
+          const remPg = editingPages.splice(idx, 1)[0];
           renderPagesEditor();
+          if (remPg) {
+            const urls = collectPageMediaUrls(remPg);
+            if (urls.length) {
+              urls.forEach(u => bookUnsavedUploads.delete(u));
+              deleteBookR2Media(urls, editingBookId || '');
+            }
+          }
         }
       });
 
@@ -4758,6 +5067,7 @@
             author_en: document.getElementById('bk-author-en').value.trim() || 'Duburi',
             author_bn: document.getElementById('bk-author-bn').value.trim(),
             cover_url: (document.getElementById('bk-cover-url').value || currentCoverUrl || '').trim(),
+            back_cover_url: (document.getElementById('bk-back-cover-url')?.value || currentBackCoverUrl || '').trim(),
             cover_title: (document.getElementById('bk-cover-title')?.value || '').trim(),
             cover_subtitle: (document.getElementById('bk-cover-subtitle')?.value || '').trim(),
             cover_author: (document.getElementById('bk-cover-author')?.value || '').trim(),
@@ -4773,6 +5083,8 @@
                 audio_url: String(c.audio_url || '').trim()
               })),
             featured: document.getElementById('bk-featured-toggle') ? Boolean(document.getElementById('bk-featured-toggle').checked) : true,
+            access_type: document.getElementById('bk-access-type')?.value === 'premium' ? 'premium' : 'free',
+            price: document.getElementById('bk-access-type')?.value === 'premium' ? (document.getElementById('bk-price')?.value || '').trim() : '',
             access_level: bkAccessLevel,
             allowed_users: bkAccessLevel === 'private' ? bkAllowedUsers.slice() : [],
             status: document.getElementById('bk-status').value,
@@ -4793,6 +5105,7 @@
           });
           await refreshBooks();
           showBooksList();
+          bookUnsavedUploads.clear();
           showToast(res.source === 'd1' ? 'Book & manual pages saved to Cloudflare D1!' : 'Book & manual pages saved!');
         } catch (err) {
           showToast(err.message || 'Could not save book.', true);
@@ -4837,6 +5150,10 @@
       });
     }
 
+    document.getElementById('bk-access-type')?.addEventListener('change', function (e) {
+      const pf = document.getElementById('bk-price-field');
+      if (pf) pf.hidden = e.target.value !== 'premium';
+    });
     window.DuburiBooksAdmin = { refresh: refreshBooks };
     refreshBooks();
   }

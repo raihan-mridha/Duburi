@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS books (
   author_en TEXT NOT NULL DEFAULT 'Duburi',
   author_bn TEXT NOT NULL DEFAULT '',
   cover_url TEXT NOT NULL DEFAULT '',
+  back_cover_url TEXT NOT NULL DEFAULT '',
   cover_title TEXT NOT NULL DEFAULT '',
   cover_subtitle TEXT NOT NULL DEFAULT '',
   cover_author TEXT NOT NULL DEFAULT '',

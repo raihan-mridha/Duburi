@@ -833,8 +833,16 @@ function syncHeaderAccountNav(){
   var role = sess ? (sess.role || (sess.email && window.DUBURI_CONFIG && sess.email.toLowerCase() === String(window.DUBURI_CONFIG.ADMIN_EMAIL || '').toLowerCase() ? 'admin' : 'user')) : '';
   var isStaff = role === 'admin' || role === 'moderator' || role === 'writer';
 
-  var unreadCount = 0;
-  if (sess) {
+  var uState = window.duburiUnreadState || null;
+  var unreadMessages = 0;
+  var unreadReplies = 0;
+  var unreadNotifs = 0;
+
+  if (sess && uState && uState.loaded) {
+    unreadMessages = Number(uState.unread_messages) || 0;
+    unreadNotifs = Number(uState.unread_notifications) || 0;
+    unreadReplies = Number(uState.unread_replies) || 0;
+  } else if (sess) {
     try {
       var cRaw = localStorage.getItem('duburi_comments_v44');
       if (cRaw) {
@@ -847,7 +855,7 @@ function syncHeaderAccountNav(){
                 unreadRoots[c.root_id || c.id] = true;
               }
             });
-            unreadCount = Object.keys(unreadRoots).length;
+            unreadReplies = Object.keys(unreadRoots).length;
           } else {
             var myRootIds = {};
             comments.forEach(function(c){
@@ -857,7 +865,7 @@ function syncHeaderAccountNav(){
             });
             comments.forEach(function(c){
               if (c.parent_id && myRootIds[c.root_id] && (c.author_role === 'admin' || c.author_role === 'moderator') && c.is_read_by_user === false) {
-                unreadCount++;
+                unreadReplies++;
               }
             });
           }
@@ -866,19 +874,64 @@ function syncHeaderAccountNav(){
     } catch (_) {}
   }
 
-  var destHref = !sess ? 'account.html' : (isStaff ? 'admin.html' : 'account.html');
-  var displayName = sess && sess.name ? String(sess.name).trim() : (isStaff ? 'Editorial' : 'Member');
+  var totalUnread = unreadMessages + unreadNotifs + unreadReplies;
+  var badgeText = totalUnread > 99 ? '99+' : String(totalUnread);
+  var msgBadgeText = unreadMessages > 99 ? '99+' : String(unreadMessages);
+
+  var dashHref = !sess ? 'account.html' : (isStaff ? 'admin.html' : 'account.html');
+  var msgHref = !sess ? 'account.html?tab=messages' : (isStaff ? 'admin.html?view=messages' : 'account.html?tab=messages');
+  var profHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=settings' : 'account.html?tab=profile');
+  var bellHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=messages' : 'account.html?tab=notifications');
+
+  var displayName = sess && sess.name ? String(sess.name).trim() : (isStaff ? 'Admin' : 'Member');
   var firstWord = displayName.split(/\s+/)[0].slice(0, 14);
   var initial = (displayName.charAt(0) || 'D').toUpperCase();
 
-  // Desktop Header Sign In / Profile Pill (hidden on mobile via CSS)
-  document.querySelectorAll('[data-account-nav]').forEach(function(el){
-    el.setAttribute('href', destHref);
+  function doHeaderSignOut() {
+    localStorage.removeItem('duburi_session_v44');
+    localStorage.removeItem('duburi_admin_v36_session');
+    localStorage.removeItem('duburi_worker_session_token_v82');
+    try { fetch('/api/auth/session', { method: 'DELETE', credentials: 'include' }).catch(function(){}); } catch (_) {}
+    window.location.href = 'index.html';
+  }
+
+  document.querySelectorAll('[data-mobile-notif-bell]').forEach(function(bell){
     if (!sess) {
+      bell.hidden = true;
+      return;
+    }
+    bell.hidden = false;
+    bell.setAttribute('href', bellHref);
+    bell.setAttribute('aria-label', totalUnread > 0 ? ('Notifications (' + totalUnread + ' unread)') : 'Notifications');
+    var bEl = bell.querySelector('[data-unread-badge]');
+    if (bEl) {
+      bEl.textContent = badgeText;
+      bEl.hidden = totalUnread <= 0;
+    }
+  });
+
+  document.querySelectorAll('[data-account-nav]').forEach(function(el){
+    var parent = el.parentElement;
+    var wrap = (parent && parent.classList.contains('nav-account-wrap')) ? parent : null;
+
+    if (!sess) {
+      if (wrap) {
+        var oldMenu = wrap.querySelector('.nav-account-dropdown');
+        if (oldMenu) oldMenu.remove();
+        wrap.classList.remove('is-open');
+      }
+      el.setAttribute('href', 'account.html');
       el.classList.remove('is-signed-in');
       el.classList.add('btn', 'btn--coral', 'btn--sm');
       el.innerHTML = '<span>Sign In</span><span aria-hidden="true">&rarr;</span>';
     } else {
+      if (!wrap && parent) {
+        wrap = document.createElement('div');
+        wrap.className = 'nav-account-wrap';
+        parent.insertBefore(wrap, el);
+        wrap.appendChild(el);
+      }
+      el.setAttribute('href', dashHref);
       el.classList.remove('btn', 'btn--coral', 'btn--sm');
       el.classList.add('is-signed-in');
       var deskAvatar = role === 'admin'
@@ -887,67 +940,82 @@ function syncHeaderAccountNav(){
       el.innerHTML =
         '<span class="nav-account-btn__dot-wrap">' +
           deskAvatar +
-          (unreadCount > 0 ? '<span class="nav-account-btn__unread" aria-label="' + unreadCount + ' unread"></span>' : '') +
+          (totalUnread > 0 ? '<span class="nav-account-btn__count-badge" aria-label="' + totalUnread + ' unread">' + badgeText + '</span>' : '') +
         '</span>' +
-        '<span class="nav-account-btn__label">' + escTxt(firstWord) + '</span>';
+        '<span class="nav-account-btn__name">' + escTxt(firstWord) + '</span>' +
+        '<svg class="nav-account-btn__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+
+      if (wrap) {
+        var menu = wrap.querySelector('.nav-account-dropdown');
+        if (!menu) {
+          menu = document.createElement('div');
+          menu.className = 'nav-account-dropdown';
+          menu.setAttribute('role', 'menu');
+          wrap.appendChild(menu);
+
+          el.addEventListener('click', function(ev){
+            ev.preventDefault();
+            ev.stopPropagation();
+            wrap.classList.toggle('is-open');
+          });
+          document.addEventListener('click', function(ev){
+            if (!wrap.contains(ev.target)) wrap.classList.remove('is-open');
+          });
+        }
+        menu.innerHTML =
+          '<div class="nav-drop__head">' +
+            '<strong>' + escTxt(displayName) + '</strong>' +
+            '<span>' + escTxt(sess.email || '') + '</span>' +
+          '</div>' +
+          '<a href="' + dashHref + '" class="nav-drop__item" role="menuitem"><span>Dashboard</span></a>' +
+          '<a href="' + msgHref + '" class="nav-drop__item" role="menuitem">' +
+            '<span>Messages</span>' +
+            (unreadMessages > 0 ? '<span class="nav-drop__badge">' + msgBadgeText + '</span>' : '') +
+          '</a>' +
+          '<a href="' + profHref + '" class="nav-drop__item" role="menuitem"><span>Profile</span></a>' +
+          '<button type="button" class="nav-drop__item nav-drop__item--danger" data-nav-drop-signout role="menuitem"><span>Sign Out</span></button>';
+
+        var soBtn = menu.querySelector('[data-nav-drop-signout]');
+        if (soBtn) {
+          soBtn.addEventListener('click', doHeaderSignOut);
+        }
+      }
     }
   });
 
-  // Mobile Hamburger Menu Top Slot (Above Menu Links)
   document.querySelectorAll('[data-mobile-account-box]').forEach(function(box){
     if (!sess) {
       box.innerHTML =
-        '<div class="mob-auth-card">' +
-          '<a href="account.html" class="btn btn--coral mob-auth-card__signin">Sign In &rarr;</a>' +
-          '<a href="account.html#signup" class="mob-auth-card__signup">New to Duburi? <span>Create Account</span></a>' +
+        '<div class="mob-acc-guest">' +
+          '<a href="account.html" class="btn btn--coral mob-acc-guest__btn">Sign In &rarr;</a>' +
+          '<a href="account.html?mode=signup" class="mob-acc-guest__sub">Create Account</a>' +
         '</div>';
     } else {
-      var avatarHtml = role === 'admin'
-        ? '<span class="mob-profile-avatar mob-profile-avatar--logo" aria-hidden="true">' + DUBURI_MINI_SVG + '</span>'
-        : '<span class="mob-profile-avatar" aria-hidden="true">' + escTxt(initial) + '</span>';
-      var dashHref = isStaff ? 'admin.html' : 'account.html';
-      var dashLabel = isStaff ? 'Admin Dashboard' : 'My Dashboard';
-      var badgeHtml = unreadCount > 0 ? ' <span class="mobile-unread-pill">' + unreadCount + '</span>' : '';
-
+      var roleLabel = role === 'admin' ? 'Admin' : (role === 'moderator' ? 'Moderator' : (role === 'writer' ? 'Writer' : 'Member'));
+      var mobAvatar = role === 'admin'
+        ? '<span class="mob-acc-user__avatar mob-acc-user__avatar--logo" aria-hidden="true">' + DUBURI_MINI_SVG + '</span>'
+        : '<span class="mob-acc-user__avatar" aria-hidden="true">' + escTxt(initial) + '</span>';
       box.innerHTML =
-        '<div class="mob-profile-card">' +
-          '<div class="mob-profile-head">' +
-            '<span class="mob-profile-avatar-wrap">' +
-              avatarHtml +
-              (unreadCount > 0 ? '<span class="mob-profile-unread-dot" aria-label="' + unreadCount + ' unread"></span>' : '') +
-            '</span>' +
-            '<div class="mob-profile-info">' +
-              '<div class="mob-profile-name">' + escTxt(displayName) + '</div>' +
-              '<div class="mob-profile-role">' + escTxt(getRoleLabelSimple(role)) + (sess.email ? ' &middot; ' + escTxt(sess.email) : '') + '</div>' +
-              getUserShortBadgesHtml(sess.email) +
+        '<div class="mob-acc-user">' +
+          '<div class="mob-acc-user__head">' +
+            mobAvatar +
+            '<div class="mob-acc-user__info">' +
+              '<span class="mob-acc-user__name">' + escTxt(displayName) + '</span>' +
+              '<span class="mob-acc-user__role">' + escTxt(roleLabel) + (totalUnread > 0 ? ' &middot; ' + totalUnread + ' unread' : '') + '</span>' +
             '</div>' +
           '</div>' +
-          '<div class="mob-profile-menu" role="navigation" aria-label="Account actions">' +
-            '<a href="account.html?view=member&amp;tab=profile" class="mob-profile-menu__item">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>' +
-              '<span>Edit Profile</span>' +
-              '<span class="mob-profile-menu__arr" aria-hidden="true">&rarr;</span>' +
-            '</a>' +
-            '<a href="' + dashHref + '" class="mob-profile-menu__item">' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>' +
-              '<span>' + dashLabel + badgeHtml + '</span>' +
-              '<span class="mob-profile-menu__arr" aria-hidden="true">&rarr;</span>' +
-            '</a>' +
-            '<button type="button" class="mob-profile-menu__item mob-profile-menu__item--out" data-mob-signout>' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>' +
-              '<span>Sign Out</span>' +
-            '</button>' +
+          '<div class="mob-acc-user__actions">' +
+            '<a href="' + dashHref + '" class="mob-acc-user__dash">Dashboard</a>' +
+            '<a href="' + msgHref + '" class="mob-acc-user__dash mob-acc-user__msg">Messages' + (unreadMessages > 0 ? ' <span class="mob-acc-badge">' + msgBadgeText + '</span>' : '') + '</a>' +
+          '</div>' +
+          '<div class="mob-acc-user__actions mob-acc-user__actions--sub">' +
+            '<a href="' + profHref + '" class="mob-acc-user__out">Profile</a>' +
+            '<button type="button" class="mob-acc-user__out" data-mob-signout>Sign Out</button>' +
           '</div>' +
         '</div>';
-
       var outBtn = box.querySelector('[data-mob-signout]');
       if (outBtn) {
-        outBtn.addEventListener('click', function(){
-          localStorage.removeItem('duburi_session_v44');
-          localStorage.removeItem('duburi_admin_v36_session');
-          syncHeaderAccountNav();
-          window.location.reload();
-        });
+        outBtn.addEventListener('click', doHeaderSignOut);
       }
     }
   });

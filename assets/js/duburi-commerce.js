@@ -1,0 +1,1463 @@
+/* ==========================================================================
+   DUBURI COMMERCE, TEXT-ONLY MESSAGES, PAYMENT WORKFLOW & NOTIFICATIONS (v94)
+   - Zero background polling: fetches unread summary on page load & view open
+   - Free vs Premium Courses & Books (All Writings remain 100% Free!)
+   - Duplicate Lock Protection across entire site
+   - Get Access inquiry modal with login redirect preservation
+   - Admin Panel: Courses CRUD, Messages Inbox, Pinned Request Bar,
+     Saved Default Payment Details, Type-to-Search Payment Option Composer
+     (auto-summed editable total), Grant Access (atomic D1 batch) & Decline Access
+   - User Dashboard: Messages Inbox (3-field text-only payment form),
+     Notifications Feed, and My Purchases / Unlocked Content
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const SESSION_KEY = 'duburi_session_v44';
+  const LEGACY_SESS_KEY = 'duburi_admin_v36_session';
+  const WORKER_SESS_KEY = 'duburi_worker_session_token_v82';
+  const PENDING_ACCESS_KEY = 'duburi_pending_access_v94';
+
+  let unlockedKeysSet = new Set();
+  let accessLoadedPromise = null;
+  let cachedCoursesList = [];
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function getSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY) || localStorage.getItem(LEGACY_SESS_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (s && s.expiresAt && Date.now() > s.expiresAt) return null;
+      return s && s.email ? s : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function authHeaders(extra) {
+    const h = Object.assign({ 'Accept': 'application/json' }, extra || {});
+    try {
+      const tok = localStorage.getItem(WORKER_SESS_KEY) || '';
+      if (tok) h['X-Session-Token'] = tok;
+      const admTok = localStorage.getItem('duburi_worker_admin_token_v60') || '';
+      if (admTok) h['Authorization'] = 'Bearer ' + admTok;
+    } catch (_) {}
+    return h;
+  }
+
+  async function ensureWorkerSession() {
+    const sess = getSession();
+    if (!sess) return false;
+    if (localStorage.getItem(WORKER_SESS_KEY)) return true;
+    try {
+      const res = await fetch('/api/auth/session', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          id: sess.id || ('u-' + sess.email),
+          email: sess.email,
+          name: sess.name || sess.email.split('@')[0],
+          role: sess.role || 'user'
+        })
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.sessionToken) {
+          localStorage.setItem(WORKER_SESS_KEY, data.sessionToken);
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function showToast(msg, isError) {
+    let host = document.getElementById('duburi-toast');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'duburi-toast';
+      host.className = 'duburi-toast';
+      host.setAttribute('role', 'status');
+      host.setAttribute('aria-live', 'polite');
+      document.body.appendChild(host);
+    }
+    host.textContent = msg;
+    host.classList.toggle('is-error', Boolean(isError));
+    host.classList.add('is-visible');
+    clearTimeout(host._timer);
+    host._timer = setTimeout(function () {
+      host.classList.remove('is-visible');
+    }, 3600);
+  }
+
+  function fmtTime(iso) {
+    if (!iso) return '';
+    try {
+      const d = new Date(iso);
+      return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
+        ' · ' + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function parseNumericPrice(priceStr) {
+    const m = String(priceStr || '').replace(/,/g, '').match(/(\d+(?:\.\d+)?)/);
+    return m ? parseFloat(m[1]) : 0;
+  }
+
+  function detectCurrencySuffix(items) {
+    for (let i = 0; i < items.length; i++) {
+      const p = String(items[i] && items[i].price || '').trim();
+      const m = p.match(/[A-Za-z৳$£€]+/);
+      if (m) return m[0];
+    }
+    return 'BDT';
+  }
+
+  function computeAutoTotal(items) {
+    if (!Array.isArray(items) || !items.length) return '';
+    let sum = 0;
+    let foundAny = false;
+    items.forEach(function (it) {
+      const n = parseNumericPrice(it.price);
+      if (n > 0) {
+        sum += n;
+        foundAny = true;
+      }
+    });
+    if (!foundAny) return '';
+    const suffix = detectCurrencySuffix(items);
+    const formatted = Number.isInteger(sum) ? String(sum) : sum.toFixed(2);
+    return suffix === '$' || suffix === '৳' ? (suffix + formatted) : (formatted + ' ' + suffix);
+  }
+
+  window.duburiHasAccess = function (itemType, itemId) {
+    const sess = getSession();
+    if (sess && String(sess.role || '').toLowerCase() === 'admin') return true;
+    return unlockedKeysSet.has(String(itemType) + ':' + String(itemId));
+  };
+
+  async function refreshUnreadAndAccess() {
+    const sess = getSession();
+    if (!sess) {
+      unlockedKeysSet = new Set();
+      window.duburiUnreadState = { loaded: true, unread_messages: 0, unread_notifications: 0, unread_replies: 0, total_unread: 0 };
+      if (typeof window.duburiSyncAccountNav === 'function') window.duburiSyncAccountNav();
+      return window.duburiUnreadState;
+    }
+
+    await ensureWorkerSession();
+    try {
+      const res = await fetch('/api/unread-summary', {
+        credentials: 'include',
+        headers: authHeaders()
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json();
+        if (data && data.ok) {
+          unlockedKeysSet = new Set(Array.isArray(data.unlocked_keys) ? data.unlocked_keys : []);
+          window.duburiUnreadState = {
+            loaded: true,
+            unread_messages: Number(data.unread_messages) || 0,
+            unread_notifications: Number(data.unread_notifications) || 0,
+            unread_replies: Number(data.unread_replies) || 0,
+            total_unread: Number(data.total_unread) || 0
+          };
+          syncDashboardUnreadBadges();
+          if (typeof window.duburiSyncAccountNav === 'function') window.duburiSyncAccountNav();
+          window.dispatchEvent(new CustomEvent('duburi:access-ready'));
+          return window.duburiUnreadState;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  window.duburiEnsureAccessLoaded = function () {
+    if (!accessLoadedPromise) {
+      accessLoadedPromise = refreshUnreadAndAccess();
+    }
+    return accessLoadedPromise;
+  };
+  window.duburiRefreshUnread = refreshUnreadAndAccess;
+
+  function syncDashboardUnreadBadges() {
+    const st = window.duburiUnreadState || {};
+    const mCnt = Number(st.unread_messages) || 0;
+    const nCnt = Number(st.unread_notifications) || 0;
+
+    const admNav = document.getElementById('nav-count-messages');
+    const admMob = document.getElementById('mob-messages-dot');
+    if (admNav) {
+      admNav.textContent = String(mCnt);
+      admNav.classList.toggle('studio-nav__count--alert', mCnt > 0);
+    }
+    if (admMob) {
+      admMob.textContent = String(mCnt);
+      admMob.hidden = mCnt <= 0;
+    }
+
+    const memMsgNav = document.getElementById('member-nav-messages-badge');
+    const memMsgMob = document.getElementById('member-mob-messages-dot');
+    if (memMsgNav) {
+      memMsgNav.textContent = String(mCnt);
+      memMsgNav.classList.toggle('studio-nav__count--alert', mCnt > 0);
+    }
+    if (memMsgMob) {
+      memMsgMob.textContent = String(mCnt);
+      memMsgMob.hidden = mCnt <= 0;
+    }
+
+    const memNtfNav = document.getElementById('member-nav-notifs-badge');
+    const memNtfMob = document.getElementById('member-mob-notifs-dot');
+    if (memNtfNav) {
+      memNtfNav.textContent = String(nCnt);
+      memNtfNav.classList.toggle('studio-nav__count--alert', nCnt > 0);
+    }
+    if (memNtfMob) {
+      memNtfMob.textContent = String(nCnt);
+      memNtfMob.hidden = nCnt <= 0;
+    }
+  }
+
+  function ensureGetAccessModal() {
+    let modal = document.getElementById('duburi-get-access-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'duburi-get-access-modal';
+    modal.className = 'admin-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-labelledby', 'ga-modal-title');
+    modal.hidden = true;
+    modal.innerHTML =
+      '<div class="admin-modal__box admin-modal__box--access">' +
+        '<div class="acc-modal__head">' +
+          '<div>' +
+            '<span id="ga-modal-badge" class="prem-badge" style="margin-bottom:0.4rem;">Premium</span>' +
+            '<h3 id="ga-modal-title" style="margin:0;">Course / Book</h3>' +
+          '</div>' +
+          '<span id="ga-modal-price" class="prem-price"></span>' +
+        '</div>' +
+        '<p class="upload-note" style="margin:0.4rem 0 0.85rem;">Ask any question or mention any other courses or books you want. Your inquiry will open directly in Messages with Duburi Admin.</p>' +
+        '<form id="ga-modal-form">' +
+          '<div class="field">' +
+            '<label for="ga-modal-note">Your Message or Question (Optional)</label>' +
+            '<textarea id="ga-modal-note" rows="3" placeholder="e.g., Assalamu Alaikum, I would like to get access to this. Please share payment details."></textarea>' +
+          '</div>' +
+          '<div class="admin-modal__actions">' +
+            '<button type="button" id="ga-modal-cancel" class="admin-act-btn">Cancel</button>' +
+            '<button type="submit" id="ga-modal-submit" class="btn btn--coral btn--sm">Send Inquiry &amp; Open Messages &rarr;</button>' +
+          '</div>' +
+        '</form>' +
+      '</div>';
+    document.body.appendChild(modal);
+
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) modal.hidden = true;
+    });
+    modal.querySelector('#ga-modal-cancel').addEventListener('click', function () {
+      modal.hidden = true;
+    });
+
+    modal.querySelector('#ga-modal-form').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const item = modal._activeItem;
+      if (!item) return;
+      const btn = modal.querySelector('#ga-modal-submit');
+      const note = (modal.querySelector('#ga-modal-note').value || '').trim();
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+      try {
+        await ensureWorkerSession();
+        const res = await fetch('/api/messages', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            as_admin: false,
+            message_type: 'access_request',
+            body: note || ('Assalamu Alaikum, I would like to request access to ' + item.item_title + '.'),
+            payload: { items: [item] }
+          })
+        });
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        const data = ct.includes('application/json') ? await res.json() : null;
+        if (!res.ok || !data || !data.ok) {
+          throw new Error((data && data.error) || 'Could not send inquiry.');
+        }
+        try { sessionStorage.removeItem(PENDING_ACCESS_KEY); } catch (_) {}
+        modal.hidden = true;
+        showToast('Inquiry sent! Opening your Messages inbox...');
+        if (window.location.pathname.endsWith('account.html') && typeof window.duburiSwitchMemberView === 'function') {
+          window.duburiSwitchMemberView('messages');
+          if (typeof window.duburiRefreshUserMessages === 'function') window.duburiRefreshUserMessages();
+        } else {
+          window.location.href = 'account.html?tab=messages';
+        }
+      } catch (err) {
+        showToast(err.message || 'Could not send inquiry.', true);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = 'Send Inquiry &amp; Open Messages &rarr;';
+      }
+    });
+    return modal;
+  }
+
+  function openGetAccessFlow(item) {
+    if (!item || !item.item_id) return;
+    if (window.duburiHasAccess(item.item_type, item.item_id)) {
+      if (item.open_url) {
+        window.location.href = item.open_url;
+        return;
+      }
+    }
+    const sess = getSession();
+    if (!sess) {
+      try { sessionStorage.setItem(PENDING_ACCESS_KEY, JSON.stringify(item)); } catch (_) {}
+      window.location.href = 'account.html?redirect=' + encodeURIComponent('account.html?tab=messages');
+      return;
+    }
+    const modal = ensureGetAccessModal();
+    modal._activeItem = item;
+    modal.querySelector('#ga-modal-badge').textContent = item.item_type === 'book' ? 'Premium Book' : 'Premium Course';
+    modal.querySelector('#ga-modal-title').textContent = item.item_title || 'Premium Item';
+    const priceEl = modal.querySelector('#ga-modal-price');
+    priceEl.textContent = item.price || '';
+    priceEl.hidden = !item.price;
+    modal.querySelector('#ga-modal-note').value = '';
+    modal.hidden = false;
+    modal.querySelector('#ga-modal-note').focus();
+  }
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-get-access]');
+    if (!btn) return;
+    e.preventDefault();
+    openGetAccessFlow({
+      item_type: btn.getAttribute('data-item-type') === 'book' ? 'book' : 'course',
+      item_id: btn.getAttribute('data-item-id') || '',
+      item_title: btn.getAttribute('data-item-title') || 'Premium Item',
+      price: btn.getAttribute('data-item-price') || '',
+      product_code: btn.getAttribute('data-item-code') || '',
+      open_url: btn.getAttribute('data-open-url') || ''
+    });
+  });
+
+  function renderCourseCardHtml(c, isCompact) {
+    const isPrem = c.access_type === 'premium';
+    const isUnlocked = !isPrem || window.duburiHasAccess('course', c.id);
+    const isUpcoming = String(c.category || '').includes('upcoming');
+    const openTarget = c.access_url || ('courses.html?open=' + encodeURIComponent(c.slug));
+
+    const premTopHtml = isPrem
+      ? '<div class="prem-badge-row">' +
+          '<span class="prem-badge">Premium Course</span>' +
+          (c.price ? '<span class="prem-price">' + escHtml(c.price) + '</span>' : '') +
+        '</div>'
+      : '';
+
+    let actionHtml = '';
+    if (isPrem && !isUnlocked) {
+      actionHtml =
+        '<div class="get-access-wrap">' +
+          '<button type="button" class="btn btn--coral btn--sm" data-get-access="1" data-item-type="course" data-item-id="' + escHtml(c.id) + '" data-item-title="' + escHtml(c.title) + '" data-item-price="' + escHtml(c.price || '') + '" data-item-code="' + escHtml(c.product_code || '') + '" data-open-url="' + escHtml(openTarget) + '">Get Access &rarr;</button>' +
+          '<span class="get-access-helper">Chat with us to ask questions or get payment details</span>' +
+        '</div>';
+    } else if (isPrem && isUnlocked) {
+      actionHtml = c.access_url
+        ? '<a href="' + escHtml(c.access_url) + '" target="_blank" rel="noopener" class="btn btn--coral btn--sm">Open Course &rarr;</a>'
+        : '<button type="button" class="btn btn--coral btn--sm" data-open-unlocked-course="' + escHtml(c.id) + '">Open Course &rarr;</button>';
+    } else {
+      actionHtml = c.access_url
+        ? '<a href="' + escHtml(c.access_url) + '" target="_blank" rel="noopener" class="' + (isCompact ? 'course-card__action' : 'btn btn--coral btn--sm') + '">Open Course &rarr;</a>'
+        : '<a href="contact.html?program=' + encodeURIComponent(c.title) + '" class="' + (isCompact ? 'course-card__action' : 'btn btn--coral btn--sm') + '">' + (isUpcoming ? 'Join Waitlist &rarr;' : 'Enroll Free &rarr;') + '</a>';
+    }
+
+    if (isCompact) {
+      return (
+        '<article class="course-card course-card--compact course-item" data-category="' + escHtml(c.category || 'ready masterclass') + '">' +
+          '<div class="course-card__media">' +
+            '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(c.title) + '">' +
+            '<div class="course-card__overlay">' +
+              '<span class="course-pill course-pill--cat">' + escHtml(c.badge_label || 'Masterclass') + '</span>' +
+              '<span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>' + (isPrem ? 'Premium' : 'Free') + '</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="course-card__body">' +
+            premTopHtml +
+            '<h3 class="course-card__title">' + escHtml(c.title) + '</h3>' +
+            (c.bn_subtitle ? '<p class="course-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
+            '<p class="course-card__desc">' + escHtml(c.description || '') + '</p>' +
+            '<div class="course-card__footer">' +
+              '<div class="course-card__meta"><strong>' + escHtml(c.episodes_label || 'Single Session') + '</strong><span>' + escHtml(c.delivery_note || 'Private access') + '</span></div>' +
+              actionHtml +
+            '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }
+
+    return (
+      '<article class="course-card' + (isUpcoming ? ' course-card--upcoming' : '') + ' course-item" data-category="' + escHtml(c.category || 'ready') + '">' +
+        '<div class="course-card__media">' +
+          '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(c.title) + '">' +
+          '<div class="course-card__overlay">' +
+            '<span class="course-pill course-pill--cat">' + escHtml(c.badge_label || 'Course Series') + '</span>' +
+            '<span class="course-pill ' + (isUpcoming ? 'course-pill--soon' : 'course-pill--live') + '">' + (isUpcoming ? 'Coming Soon' : '<span class="course-pill__dot" aria-hidden="true"></span>Ready Now') + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="course-card__body">' +
+          premTopHtml +
+          '<h3 class="course-card__title">' + escHtml(c.title) + '</h3>' +
+          (c.bn_subtitle ? '<p class="course-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
+          '<p class="course-card__desc">' + escHtml(c.description || '') + '</p>' +
+          '<div class="course-card__footer">' +
+            '<div class="course-card__meta"><strong>' + escHtml(c.episodes_label || 'Video Series') + '</strong><span>' + escHtml(c.delivery_note || 'Immediate access') + '</span></div>' +
+            actionHtml +
+          '</div>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function showCourseAccessModal(course) {
+    let modal = document.getElementById('duburi-course-open-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'duburi-course-open-modal';
+      modal.className = 'admin-modal';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.hidden = true;
+      modal.innerHTML =
+        '<div class="admin-modal__box">' +
+          '<span class="prem-badge" style="margin-bottom:0.5rem;">Unlocked Course</span>' +
+          '<h3 id="co-modal-title" style="margin:0 0 0.5rem;"></h3>' +
+          '<p id="co-modal-desc" style="margin:0 0 1rem;"></p>' +
+          '<div class="admin-modal__actions">' +
+            '<button type="button" id="co-modal-close" class="admin-act-btn">Close</button>' +
+            '<a id="co-modal-link" href="account.html?tab=messages" class="btn btn--coral btn--sm">Message Admin &rarr;</a>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(modal);
+      modal.addEventListener('click', function (e) { if (e.target === modal) modal.hidden = true; });
+      modal.querySelector('#co-modal-close').addEventListener('click', function () { modal.hidden = true; });
+    }
+    modal.querySelector('#co-modal-title').textContent = course.title;
+    modal.querySelector('#co-modal-desc').textContent = course.access_url
+      ? 'Your course is unlocked! Click below to enter the private course channel.'
+      : 'You have full unlocked access to ' + course.title + '. If you need the private playlist or Telegram channel link resent, message Duburi Admin directly.';
+    const lnk = modal.querySelector('#co-modal-link');
+    if (course.access_url) {
+      lnk.href = course.access_url;
+      lnk.target = '_blank';
+      lnk.rel = 'noopener';
+      lnk.innerHTML = 'Open Course Channel &#8599;';
+    } else {
+      lnk.href = 'account.html?tab=messages';
+      lnk.removeAttribute('target');
+      lnk.innerHTML = 'Open Messages &rarr;';
+    }
+    modal.hidden = false;
+  }
+
+  async function initCoursesPage() {
+    const mainGrid = document.getElementById('courses-main-grid');
+    const compactGrid = document.getElementById('courses-compact-grid');
+    if (!mainGrid && !compactGrid) return;
+
+    try {
+      const res = await fetch('/api/courses', { headers: { 'Accept': 'application/json' } });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (!res.ok || !ct.includes('application/json')) return;
+      const data = await res.json();
+      if (!data || !data.ok || !Array.isArray(data.courses) || !data.courses.length) return;
+      cachedCoursesList = data.courses;
+
+      const renderGrids = function () {
+        const primary = cachedCoursesList.filter(c => !c.is_compact);
+        const compact = cachedCoursesList.filter(c => c.is_compact);
+        if (mainGrid && primary.length) {
+          mainGrid.innerHTML = primary.map(c => renderCourseCardHtml(c, false)).join('');
+        }
+        if (compactGrid && compact.length) {
+          compactGrid.innerHTML = compact.map(c => renderCourseCardHtml(c, true)).join('');
+        }
+      };
+
+      renderGrids();
+      window.addEventListener('duburi:access-ready', renderGrids);
+
+      document.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-open-unlocked-course]');
+        if (!btn) return;
+        const cid = btn.getAttribute('data-open-unlocked-course');
+        const c = cachedCoursesList.find(x => x.id === cid);
+        if (c) showCourseAccessModal(c);
+      });
+
+      const params = new URLSearchParams(window.location.search);
+      const openSlug = params.get('open');
+      if (openSlug) {
+        await window.duburiEnsureAccessLoaded();
+        const c = cachedCoursesList.find(x => x.slug === openSlug || x.id === openSlug);
+        if (c && (!c.access_type || c.access_type !== 'premium' || window.duburiHasAccess('course', c.id))) {
+          showCourseAccessModal(c);
+        }
+      }
+    } catch (_) {}
+  }
+
+  function renderPinnedRequestsHtml(pinnedList) {
+    if (!Array.isArray(pinnedList) || !pinnedList.length) return '';
+    return pinnedList.map(function (it) {
+      const stCls = it.status === 'unlocked' ? 'is-unlocked' : (it.status === 'payment_submitted' ? 'is-submitted' : 'is-pending');
+      const stLbl = it.status === 'unlocked' ? 'Unlocked' : (it.status === 'payment_submitted' ? 'Payment Sent' : (it.status === 'payment_sent' ? 'Awaiting Payment' : 'Requested'));
+      return (
+        '<span class="pinned-req-chip ' + stCls + '">' +
+          (it.product_code ? '<code>' + escHtml(it.product_code) + '</code> ' : '') +
+          '<strong>' + escHtml(it.item_title) + '</strong>' +
+          (it.price ? ' <span>&middot; ' + escHtml(it.price) + '</span>' : '') +
+          ' <em class="pinned-req-chip__st">' + stLbl + '</em>' +
+        '</span>'
+      );
+    }).join('');
+  }
+
+  function renderMessageBubbleHtml(m, viewRole) {
+    const isAdminView = viewRole === 'admin';
+    const isMine = isAdminView ? (m.sender_role === 'admin') : (m.sender_role === 'user');
+    const p = (m.payload && typeof m.payload === 'object') ? m.payload : {};
+    const items = Array.isArray(p.items) ? p.items : [];
+    const itemsTagsHtml = items.length
+      ? '<div class="chat-item-tags">' + items.map(function (it) {
+          return '<span class="chat-item-tag">' +
+            (it.product_code ? '<code>' + escHtml(it.product_code) + '</code> ' : '') +
+            escHtml(it.item_title) +
+            (it.price ? (' &middot; <strong>' + escHtml(it.price) + '</strong>') : '') +
+          '</span>';
+        }).join('') + '</div>'
+      : '';
+
+    let innerHtml = '';
+
+    if (m.message_type === 'access_request') {
+      innerHtml =
+        '<div class="chat-card chat-card--request">' +
+          '<div class="chat-card__kicker">Product Access Request</div>' +
+          itemsTagsHtml +
+          (m.body ? '<p class="chat-card__body">' + escHtml(m.body).replace(/\n/g, '<br>') + '</p>' : '') +
+        '</div>';
+    } else if (m.message_type === 'payment_form') {
+      const fStatus = p.form_status || 'open';
+      const isLocked = fStatus === 'submitted' || fStatus === 'approved';
+      innerHtml =
+        '<div class="chat-card chat-card--payment">' +
+          '<div class="chat-card__head">' +
+            '<span class="chat-card__kicker">Payment Details &amp; Form</span>' +
+            (p.total_amount ? '<strong class="chat-card__total">' + escHtml(p.total_amount) + '</strong>' : '') +
+          '</div>' +
+          itemsTagsHtml +
+          (m.body ? '<p class="chat-card__body">' + escHtml(m.body).replace(/\n/g, '<br>') + '</p>' : '') +
+          (p.payment_instructions
+            ? '<div class="chat-pay-instructions">' + escHtml(p.payment_instructions).replace(/\n/g, '<br>') + '</div>'
+            : '') +
+          (isAdminView
+            ? '<div class="chat-card__status">Form Status: <strong>' + escHtml(fStatus.toUpperCase()) + '</strong></div>'
+            : (isLocked
+                ? '<div class="chat-card__status is-locked">' + (fStatus === 'approved' ? '&#10003; Payment Approved &amp; Unlocked' : '&#10003; Payment Details Submitted &mdash; Waiting for Admin Verification') + '</div>'
+                : '<form class="chat-pay-form" data-pay-form-id="' + escHtml(m.id) + '">' +
+                    (p.decline_reason ? '<div class="chat-pay-reopen-note">Form re-opened: ' + escHtml(p.decline_reason) + '</div>' : '') +
+                    '<div class="field">' +
+                      '<label>Email <span class="studio-subpanel__opt">(Optional)</span></label>' +
+                      '<input type="email" name="payer_email" value="' + escHtml(p.payer_email || '') + '" placeholder="your@email.com (optional)">' +
+                    '</div>' +
+                    '<div class="field">' +
+                      '<label>Payment Number / Bank Account <span style="color:#CC470A;">*</span></label>' +
+                      '<input type="text" name="payer_number" required value="' + escHtml(p.payer_number || '') + '" placeholder="e.g., 017XXXXXXXX or Bank Account No.">' +
+                    '</div>' +
+                    '<div class="field">' +
+                      '<label>Transaction ID (TrxID) / Other Info <span style="color:#CC470A;">*</span></label>' +
+                      '<input type="text" name="trx_id" required value="' + escHtml(p.trx_id || '') + '" placeholder="e.g., TrxID ABC123XYZ">' +
+                    '</div>' +
+                    '<button type="submit" class="btn btn--coral btn--sm">Submit Payment Details &rarr;</button>' +
+                  '</form>')) +
+        '</div>';
+    } else if (m.message_type === 'payment_submitted') {
+      const fStatus = p.form_status || 'submitted';
+      innerHtml =
+        '<div class="chat-card chat-card--submitted">' +
+          '<div class="chat-card__head">' +
+            '<span class="chat-card__kicker">Payment Submitted</span>' +
+            (p.total_amount ? '<strong class="chat-card__total">' + escHtml(p.total_amount) + '</strong>' : '') +
+          '</div>' +
+          itemsTagsHtml +
+          '<div class="chat-pay-summary">' +
+            (p.payer_email ? '<div><span>Email:</span> <strong>' + escHtml(p.payer_email) + '</strong></div>' : '') +
+            '<div><span>Payment Number / Account:</span> <strong>' + escHtml(p.payer_number || '—') + '</strong></div>' +
+            '<div><span>TrxID / Info:</span> <strong>' + escHtml(p.trx_id || '—') + '</strong></div>' +
+          '</div>' +
+          (fStatus === 'approved'
+            ? '<div class="chat-card__status is-approved">&#10003; Approved &amp; Access Granted</div>'
+            : (fStatus === 'declined'
+                ? '<div class="chat-card__status is-declined">Declined' + (p.decline_reason ? (': ' + escHtml(p.decline_reason)) : '') + ' (Form Re-opened)</div>'
+                : (isAdminView
+                    ? '<div class="chat-admin-decision">' +
+                        '<button type="button" class="btn btn--coral btn--sm" data-admin-approve-pay="' + escHtml(m.id) + '">Grant Access</button>' +
+                        '<button type="button" class="studio-btn studio-btn--subtle" data-admin-decline-pay="' + escHtml(m.id) + '">Decline Access</button>' +
+                      '</div>'
+                    : '<div class="chat-card__status">Waiting for Admin verification...</div>'))) +
+        '</div>';
+    } else if (m.message_type === 'access_granted') {
+      innerHtml =
+        '<div class="chat-card chat-card--granted">' +
+          '<div class="chat-card__kicker">&#10003; Access Granted</div>' +
+          '<p class="chat-card__body" style="font-weight:600;">' + escHtml(m.body) + '</p>' +
+          (items.length
+            ? '<div class="chat-open-links">' + items.map(function (it) {
+                const url = it.open_url || (it.item_type === 'book' ? 'library.html' : 'courses.html');
+                return '<a href="' + escHtml(url) + '" class="btn btn--coral btn--sm">Open Now: ' + escHtml(it.item_title) + ' &rarr;</a>';
+              }).join('') + '</div>'
+            : '') +
+        '</div>';
+    } else if (m.message_type === 'access_declined') {
+      innerHtml =
+        '<div class="chat-card chat-card--declined">' +
+          '<div class="chat-card__kicker">Payment Update Requested</div>' +
+          '<p class="chat-card__body">' + escHtml(m.body) + '</p>' +
+        '</div>';
+    } else {
+      innerHtml = '<p class="chat-bubble__text">' + escHtml(m.body).replace(/\n/g, '<br>') + '</p>';
+    }
+
+    return (
+      '<div class="chat-row ' + (isMine ? 'is-mine' : 'is-other') + '">' +
+        '<div class="chat-bubble ' + (isMine ? 'chat-bubble--mine' : 'chat-bubble--other') + '">' +
+          '<div class="chat-bubble__meta">' +
+            '<strong>' + escHtml(m.sender_name || (m.sender_role === 'admin' ? 'Duburi Admin' : 'You')) + '</strong>' +
+            '<span>' + escHtml(fmtTime(m.created_at)) + '</span>' +
+          '</div>' +
+          innerHtml +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function initUserDashboardCommerce() {
+    const dash = document.getElementById('member-dashboard');
+    if (!dash) return;
+
+    const chatLog = document.getElementById('user-chat-messages');
+    const pinWrap = document.getElementById('user-pinned-requests');
+    const pinList = document.getElementById('user-pinned-requests-list');
+    const replyForm = document.getElementById('user-chat-reply-form');
+    const replyInput = document.getElementById('user-chat-reply-input');
+    const notifsList = document.getElementById('member-notifications-list');
+    const markNotifsBtn = document.getElementById('member-mark-notifs-read');
+    const purchList = document.getElementById('member-purchases-list');
+    const purchOvSec = document.getElementById('member-overview-purchases');
+    const purchOvList = document.getElementById('member-overview-purchases-list');
+    const purchNavCnt = document.getElementById('member-nav-purchases-count');
+
+    async function loadUserMessages(markRead) {
+      if (!chatLog || !getSession()) return;
+      await ensureWorkerSession();
+      try {
+        const res = await fetch('/api/messages' + (markRead ? '?markRead=1' : ''), {
+          credentials: 'include',
+          headers: authHeaders()
+        });
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (!res.ok || !ct.includes('application/json')) return;
+        const data = await res.json();
+        if (!data || !data.ok) return;
+
+        const pinned = data.pinned_requests || [];
+        if (pinWrap && pinList) {
+          pinWrap.hidden = !pinned.length;
+          pinList.innerHTML = renderPinnedRequestsHtml(pinned);
+        }
+
+        const msgs = data.messages || [];
+        if (!msgs.length) {
+          chatLog.innerHTML = '<div class="admin-empty"><p>No messages yet. Ask any question about Duburi Courses or Books below.</p></div>';
+        } else {
+          chatLog.innerHTML = msgs.map(m => renderMessageBubbleHtml(m, 'user')).join('');
+          chatLog.scrollTop = chatLog.scrollHeight;
+        }
+        if (markRead) refreshUnreadAndAccess();
+      } catch (_) {}
+    }
+
+    window.duburiRefreshUserMessages = function () { loadUserMessages(true); };
+
+    async function loadUserNotifications(markRead) {
+      if (!notifsList || !getSession()) return;
+      await ensureWorkerSession();
+      try {
+        const res = await fetch('/api/notifications' + (markRead ? '?markRead=1' : ''), {
+          credentials: 'include',
+          headers: authHeaders()
+        });
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (!res.ok || !ct.includes('application/json')) return;
+        const data = await res.json();
+        if (!data || !data.ok) return;
+        const list = data.notifications || [];
+        if (!list.length) {
+          notifsList.innerHTML = '<div class="admin-empty"><p>No notifications yet. Updates on your messages and unlocked content will appear here.</p></div>';
+        } else {
+          notifsList.innerHTML = list.map(function (n) {
+            return (
+              '<a href="' + escHtml(n.href || 'account.html?tab=messages') + '" class="notif-feed-card' + (n.is_read ? '' : ' is-unread') + '">' +
+                '<div class="notif-feed-card__top">' +
+                  '<strong>' + escHtml(n.title) + '</strong>' +
+                  '<span>' + escHtml(fmtTime(n.created_at)) + '</span>' +
+                '</div>' +
+                (n.body ? '<p>' + escHtml(n.body) + '</p>' : '') +
+              '</a>'
+            );
+          }).join('');
+        }
+        if (markRead) refreshUnreadAndAccess();
+      } catch (_) {}
+    }
+
+    async function loadUserPurchases() {
+      if (!getSession()) return;
+      await ensureWorkerSession();
+      try {
+        const res = await fetch('/api/my-access', {
+          credentials: 'include',
+          headers: authHeaders()
+        });
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (!res.ok || !ct.includes('application/json')) return;
+        const data = await res.json();
+        if (!data || !data.ok) return;
+        const items = data.items || [];
+        if (purchNavCnt) purchNavCnt.textContent = String(items.length);
+
+        const cardsHtml = items.map(function (it) {
+          const isExternal = /^https?:\/\//i.test(it.open_url || '');
+          return (
+            '<a href="' + escHtml(it.open_url || '#') + '"' + (isExternal ? ' target="_blank" rel="noopener"' : '') + ' class="member-private-card">' +
+              '<span class="member-private-card__type">' + (it.item_type === 'book' ? 'Unlocked Book' : 'Unlocked Course') + (it.product_code ? (' &middot; ' + escHtml(it.product_code)) : '') + '</span>' +
+              '<strong class="member-private-card__title">' + escHtml(it.item_title) + '</strong>' +
+              '<span class="member-private-card__cta">' + (it.item_type === 'book' ? 'Read Now &rarr;' : 'Open Course &rarr;') + '</span>' +
+            '</a>'
+          );
+        }).join('');
+
+        if (purchList) {
+          purchList.innerHTML = items.length
+            ? cardsHtml
+            : '<div class="admin-empty" style="grid-column:1/-1;"><p>No unlocked premium courses or books yet. Explore <a href="courses.html" style="text-decoration:underline;">Courses</a> or <a href="library.html" style="text-decoration:underline;">Books</a> to get started.</p></div>';
+        }
+        if (purchOvSec && purchOvList) {
+          purchOvSec.hidden = !items.length;
+          purchOvList.innerHTML = cardsHtml;
+        }
+      } catch (_) {}
+    }
+
+    if (replyForm && replyInput) {
+      replyForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const txt = replyInput.value.trim();
+        if (!txt) return;
+        const btn = replyForm.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        try {
+          await ensureWorkerSession();
+          const res = await fetch('/api/messages', {
+            method: 'POST',
+            credentials: 'include',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ as_admin: false, message_type: 'text', body: txt })
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Failed to send message.');
+          replyInput.value = '';
+          await loadUserMessages(true);
+        } catch (err) {
+          showToast(err.message || 'Could not send message.', true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
+
+    if (chatLog) {
+      chatLog.addEventListener('submit', async function (e) {
+        const form = e.target.closest('[data-pay-form-id]');
+        if (!form) return;
+        e.preventDefault();
+        const msgId = form.getAttribute('data-pay-form-id');
+        const payerEmail = (form.querySelector('[name="payer_email"]')?.value || '').trim();
+        const payerNumber = (form.querySelector('[name="payer_number"]')?.value || '').trim();
+        const trxId = (form.querySelector('[name="trx_id"]')?.value || '').trim();
+        if (!payerNumber || !trxId) {
+          showToast('Please enter both your Payment Number / Account and Transaction ID.', true);
+          return;
+        }
+        const btn = form.querySelector('button[type="submit"]');
+        if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+        try {
+          await ensureWorkerSession();
+          const res = await fetch('/api/messages/' + encodeURIComponent(msgId) + '/submit-payment', {
+            method: 'POST',
+            credentials: 'include',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ payer_email: payerEmail, payer_number: payerNumber, trx_id: trxId })
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Payment submission failed.');
+          showToast('Payment details submitted! Admin will review and unlock your access.');
+          await loadUserMessages(true);
+        } catch (err) {
+          showToast(err.message || 'Could not submit payment.', true);
+          if (btn) { btn.disabled = false; btn.innerHTML = 'Submit Payment Details &rarr;'; }
+        }
+      });
+    }
+
+    if (markNotifsBtn) {
+      markNotifsBtn.addEventListener('click', async function () {
+        await ensureWorkerSession();
+        await fetch('/api/notifications/read', { method: 'POST', credentials: 'include', headers: authHeaders() }).catch(() => {});
+        await loadUserNotifications(false);
+        await refreshUnreadAndAccess();
+        showToast('All notifications marked as read.');
+      });
+    }
+
+    window.addEventListener('duburi:member-view', function (ev) {
+      const v = ev && ev.detail ? ev.detail.view : '';
+      if (v === 'messages') loadUserMessages(true);
+      else if (v === 'notifications') loadUserNotifications(true);
+      else if (v === 'purchases' || v === 'overview') loadUserPurchases();
+    });
+
+    if (getSession()) {
+      loadUserPurchases();
+      const params = new URLSearchParams(window.location.search);
+      const tab = (params.get('tab') || '').toLowerCase();
+      if (tab === 'messages') loadUserMessages(true);
+      else if (tab === 'notifications') loadUserNotifications(true);
+
+      try {
+        const rawPending = sessionStorage.getItem(PENDING_ACCESS_KEY);
+        if (rawPending) {
+          const item = JSON.parse(rawPending);
+          sessionStorage.removeItem(PENDING_ACCESS_KEY);
+          if (item && item.item_id) {
+            setTimeout(function () { openGetAccessFlow(item); }, 250);
+          }
+        }
+      } catch (_) {}
+    }
+  }
+
+  function initAdminCommerce() {
+    const studio = document.getElementById('admin-studio');
+    if (!studio) return;
+
+    const paySetForm = document.getElementById('admin-payment-settings-form');
+    const paySetInput = document.getElementById('admin-default-payment-input');
+    let savedDefaultPayment = '';
+
+    async function loadPaymentSettings() {
+      if (!paySetInput || !getSession()) return;
+      await ensureWorkerSession();
+      try {
+        const res = await fetch('/api/settings/payment', { credentials: 'include', headers: authHeaders() });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok) {
+          savedDefaultPayment = data.default_payment_details || '';
+          paySetInput.value = savedDefaultPayment;
+        }
+      } catch (_) {}
+    }
+
+    if (paySetForm && paySetInput) {
+      paySetForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        try {
+          await ensureWorkerSession();
+          const res = await fetch('/api/settings/payment', {
+            method: 'PUT',
+            credentials: 'include',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ default_payment_details: paySetInput.value.trim() })
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Failed to save payment details.');
+          savedDefaultPayment = data.default_payment_details || '';
+          showToast('Default payment details saved!');
+        } catch (err) {
+          showToast(err.message || 'Could not save payment details.', true);
+        }
+      });
+    }
+
+    const crsListWrap = document.getElementById('admin-courses-list-wrap');
+    const crsListEl = document.getElementById('admin-courses-list');
+    const crsEdWrap = document.getElementById('admin-course-editor-wrap');
+    const crsForm = document.getElementById('admin-course-form');
+    const crsCountNav = document.getElementById('nav-count-courses');
+    let adminCourses = [];
+
+    function syncCoursePriceField() {
+      const sel = document.getElementById('crs-access-type');
+      const fld = document.getElementById('crs-price-field');
+      if (sel && fld) fld.hidden = sel.value !== 'premium';
+    }
+
+    function openCourseEditor(c) {
+      if (crsListWrap) crsListWrap.hidden = true;
+      if (crsEdWrap) crsEdWrap.hidden = false;
+      const hd = document.getElementById('crs-editor-heading');
+      const codePill = document.getElementById('crs-code-pill');
+      if (hd) hd.textContent = c ? 'Edit Course' : 'Create New Course';
+      if (codePill) codePill.textContent = (c && c.product_code) ? c.product_code : 'Auto Code';
+      document.getElementById('crs-id').value = c ? c.id : '';
+      document.getElementById('crs-slug').value = c ? c.slug : '';
+      document.getElementById('crs-title').value = c ? c.title : '';
+      document.getElementById('crs-bn').value = c ? (c.bn_subtitle || '') : '';
+      document.getElementById('crs-access-type').value = (c && c.access_type === 'premium') ? 'premium' : 'free';
+      document.getElementById('crs-price').value = c ? (c.price || '') : '';
+      document.getElementById('crs-category').value = c ? (c.category || 'ready') : 'ready';
+      document.getElementById('crs-status').value = (c && c.status === 'draft') ? 'draft' : 'published';
+      document.getElementById('crs-badge').value = c ? (c.badge_label || 'Course Series') : 'Course Series';
+      document.getElementById('crs-episodes').value = c ? (c.episodes_label || '6 Episodes') : '6 Episodes';
+      document.getElementById('crs-delivery').value = c ? (c.delivery_note || 'Private Access') : 'Private Access';
+      document.getElementById('crs-access-url').value = c ? (c.access_url || '') : '';
+      document.getElementById('crs-desc').value = c ? (c.description || '') : '';
+      syncCoursePriceField();
+    }
+
+    function showCoursesList() {
+      if (crsListWrap) crsListWrap.hidden = false;
+      if (crsEdWrap) crsEdWrap.hidden = true;
+    }
+
+    async function loadAdminCourses() {
+      if (!crsListEl || !getSession()) return;
+      await ensureWorkerSession();
+      try {
+        const res = await fetch('/api/courses?includeDrafts=1', { credentials: 'include', headers: authHeaders() });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) return;
+        adminCourses = data.courses || [];
+        if (crsCountNav) crsCountNav.textContent = String(adminCourses.length);
+        if (!adminCourses.length) {
+          crsListEl.innerHTML = '<div class="admin-empty"><p>No courses yet. Click <strong>+ New Course</strong> to create one.</p></div>';
+          return;
+        }
+        crsListEl.innerHTML = adminCourses.map(function (c) {
+          const isPrem = c.access_type === 'premium';
+          const isPub = c.status !== 'draft';
+          return (
+            '<article class="book-admin-card">' +
+              '<div class="book-admin-card__thumb"><img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" alt=""></div>' +
+              '<div class="book-admin-card__body">' +
+                '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">' +
+                  '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
+                  (c.product_code ? '<span class="eco-tag eco-tag--info">' + escHtml(c.product_code) + '</span>' : '') +
+                  (isPrem ? '<span class="eco-tag eco-tag--prem">Premium' + (c.price ? (' &middot; ' + escHtml(c.price)) : '') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
+                '</div>' +
+                '<h3 class="book-admin-card__title">' + escHtml(c.title) + '</h3>' +
+                (c.bn_subtitle ? '<p class="book-admin-card__sub">' + escHtml(c.bn_subtitle) + '</p>' : '') +
+                '<div class="book-admin-card__actions">' +
+                  '<button type="button" class="admin-act-btn admin-act-btn--primary" data-edit-course="' + escHtml(c.id) + '">Edit</button>' +
+                  '<button type="button" class="admin-act-btn admin-act-btn--danger" data-del-course="' + escHtml(c.id) + '">Delete</button>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      } catch (_) {}
+    }
+
+    document.getElementById('admin-new-course-btn')?.addEventListener('click', function () { openCourseEditor(null); });
+    document.getElementById('crs-cancel-btn')?.addEventListener('click', showCoursesList);
+    document.getElementById('crs-access-type')?.addEventListener('change', syncCoursePriceField);
+
+    if (crsListEl) {
+      crsListEl.addEventListener('click', async function (e) {
+        const edBtn = e.target.closest('[data-edit-course]');
+        if (edBtn) {
+          const c = adminCourses.find(x => x.id === edBtn.getAttribute('data-edit-course'));
+          if (c) openCourseEditor(c);
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-course]');
+        if (delBtn) {
+          const cid = delBtn.getAttribute('data-del-course');
+          if (!confirm('Delete this course permanently?')) return;
+          try {
+            await ensureWorkerSession();
+            const res = await fetch('/api/courses/' + encodeURIComponent(cid), {
+              method: 'DELETE',
+              credentials: 'include',
+              headers: authHeaders()
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Delete failed.');
+            showToast('Course deleted.');
+            await loadAdminCourses();
+          } catch (err) {
+            showToast(err.message || 'Could not delete course.', true);
+          }
+        }
+      });
+    }
+
+    if (crsForm) {
+      crsForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const cid = document.getElementById('crs-id').value.trim();
+        const cat = document.getElementById('crs-category').value;
+        const payload = {
+          id: cid || undefined,
+          slug: document.getElementById('crs-slug').value.trim() || undefined,
+          title: document.getElementById('crs-title').value.trim(),
+          bn_subtitle: document.getElementById('crs-bn').value.trim(),
+          access_type: document.getElementById('crs-access-type').value === 'premium' ? 'premium' : 'free',
+          price: document.getElementById('crs-access-type').value === 'premium' ? document.getElementById('crs-price').value.trim() : '',
+          category: cat,
+          is_compact: cat.includes('masterclass'),
+          status: document.getElementById('crs-status').value,
+          badge_label: document.getElementById('crs-badge').value.trim(),
+          episodes_label: document.getElementById('crs-episodes').value.trim(),
+          delivery_note: document.getElementById('crs-delivery').value.trim(),
+          access_url: document.getElementById('crs-access-url').value.trim(),
+          description: document.getElementById('crs-desc').value.trim()
+        };
+        try {
+          await ensureWorkerSession();
+          const url = cid ? ('/api/courses/' + encodeURIComponent(cid)) : '/api/courses';
+          const res = await fetch(url, {
+            method: cid ? 'PUT' : 'POST',
+            credentials: 'include',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Could not save course.');
+          showToast('Course saved (' + (data.course.product_code || 'OK') + ')!');
+          showCoursesList();
+          await loadAdminCourses();
+        } catch (err) {
+          showToast(err.message || 'Could not save course.', true);
+        }
+      });
+    }
+
+    const threadsListEl = document.getElementById('admin-msg-threads-list');
+    const totalPillEl = document.getElementById('admin-inbox-total-pill');
+    const emptyStateEl = document.getElementById('admin-msg-empty-state');
+    const activeWrapEl = document.getElementById('admin-msg-active-wrap');
+    const inboxShellEl = document.querySelector('.inbox-shell');
+    const chatNameEl = document.getElementById('admin-chat-user-name');
+    const chatEmailEl = document.getElementById('admin-chat-user-email');
+    const pinWrapEl = document.getElementById('admin-pinned-requests');
+    const pinListEl = document.getElementById('admin-pinned-requests-list');
+    const chatLogEl = document.getElementById('admin-chat-messages');
+    const replyFormEl = document.getElementById('admin-chat-reply-form');
+    const replyInputEl = document.getElementById('admin-chat-reply-input');
+
+    const payModalEl = document.getElementById('admin-payment-modal');
+    const payTagsEl = document.getElementById('pay-comp-tags');
+    const payCountPill = document.getElementById('pay-comp-count-pill');
+    const paySearchEl = document.getElementById('pay-comp-search');
+    const payResultsEl = document.getElementById('pay-comp-results');
+    const payTotalEl = document.getElementById('pay-comp-total');
+    const payNoteEl = document.getElementById('pay-comp-note');
+    const payInstrEl = document.getElementById('pay-comp-instructions');
+
+    let adminThreads = [];
+    let activeThreadUserId = '';
+    let activePinnedRequests = [];
+    let premiumCatalog = [];
+    let composerItems = [];
+
+    async function loadPremiumCatalog() {
+      try {
+        const res = await fetch('/api/catalog/premium', { headers: { 'Accept': 'application/json' } });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok && Array.isArray(data.items)) {
+          premiumCatalog = data.items;
+        }
+      } catch (_) {}
+    }
+
+    function renderThreadsList() {
+      if (!threadsListEl) return;
+      if (totalPillEl) totalPillEl.textContent = String(adminThreads.length);
+      if (!adminThreads.length) {
+        threadsListEl.innerHTML = '<div class="admin-empty"><p>No user messages yet.</p></div>';
+        return;
+      }
+      threadsListEl.innerHTML = adminThreads.map(function (t) {
+        const isAct = t.user_id === activeThreadUserId;
+        const reqCount = Array.isArray(t.pinned_requests) ? t.pinned_requests.length : 0;
+        return (
+          '<button type="button" class="inbox-thread-row' + (isAct ? ' is-active' : '') + (t.unread_count > 0 ? ' is-unread' : '') + '" data-open-thread="' + escHtml(t.user_id) + '">' +
+            '<div class="inbox-thread-row__top">' +
+              '<strong>' + escHtml(t.user_name || t.user_email) + '</strong>' +
+              (t.unread_count > 0 ? '<span class="inbox-unread-pill">' + t.unread_count + ' Unread</span>' : '<span class="inbox-thread-time">' + escHtml(fmtTime(t.last_at)) + '</span>') +
+            '</div>' +
+            '<div class="inbox-thread-row__sub">' + escHtml(t.user_email) + (reqCount > 0 ? (' &middot; ' + reqCount + ' item' + (reqCount === 1 ? '' : 's')) : '') + '</div>' +
+            '<div class="inbox-thread-row__preview">' + escHtml(t.last_message || '') + '</div>' +
+          '</button>'
+        );
+      }).join('');
+    }
+
+    async function loadAdminThreads() {
+      if (!threadsListEl || !getSession()) return;
+      await ensureWorkerSession();
+      try {
+        const res = await fetch('/api/messages/threads', { credentials: 'include', headers: authHeaders() });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) return;
+        adminThreads = data.threads || [];
+        if (data.default_payment_details) savedDefaultPayment = data.default_payment_details;
+        renderThreadsList();
+        refreshUnreadAndAccess();
+      } catch (_) {}
+    }
+
+    async function openAdminThread(userId) {
+      activeThreadUserId = userId;
+      renderThreadsList();
+      if (emptyStateEl) emptyStateEl.hidden = true;
+      if (activeWrapEl) activeWrapEl.hidden = false;
+      if (inboxShellEl) inboxShellEl.classList.add('has-active-thread');
+
+      const t = adminThreads.find(x => x.user_id === userId);
+      if (chatNameEl) chatNameEl.textContent = (t && t.user_name) || userId;
+      if (chatEmailEl) chatEmailEl.textContent = (t && t.user_email) || userId;
+
+      await ensureWorkerSession();
+      try {
+        const res = await fetch('/api/messages?user_id=' + encodeURIComponent(userId) + '&markRead=1', {
+          credentials: 'include',
+          headers: authHeaders()
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) return;
+        if (data.default_payment_details) savedDefaultPayment = data.default_payment_details;
+        activePinnedRequests = data.pinned_requests || [];
+        if (pinWrapEl && pinListEl) {
+          pinWrapEl.hidden = !activePinnedRequests.length;
+          pinListEl.innerHTML = renderPinnedRequestsHtml(activePinnedRequests);
+        }
+        const msgs = data.messages || [];
+        if (chatLogEl) {
+          chatLogEl.innerHTML = msgs.length
+            ? msgs.map(m => renderMessageBubbleHtml(m, 'admin')).join('')
+            : '<div class="admin-empty"><p>No messages in this conversation yet.</p></div>';
+          chatLogEl.scrollTop = chatLogEl.scrollHeight;
+        }
+        if (t) t.unread_count = 0;
+        renderThreadsList();
+        refreshUnreadAndAccess();
+      } catch (_) {}
+    }
+
+    if (threadsListEl) {
+      threadsListEl.addEventListener('click', function (e) {
+        const row = e.target.closest('[data-open-thread]');
+        if (!row) return;
+        openAdminThread(row.getAttribute('data-open-thread'));
+      });
+    }
+
+    document.getElementById('admin-chat-back-mob')?.addEventListener('click', function () {
+      if (inboxShellEl) inboxShellEl.classList.remove('has-active-thread');
+    });
+    document.getElementById('admin-msg-refresh-btn')?.addEventListener('click', function () {
+      loadAdminThreads();
+      if (activeThreadUserId) openAdminThread(activeThreadUserId);
+    });
+
+    if (replyFormEl && replyInputEl) {
+      replyFormEl.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (!activeThreadUserId) return;
+        const txt = replyInputEl.value.trim();
+        if (!txt) return;
+        const btn = replyFormEl.querySelector('button[type="submit"]');
+        if (btn) btn.disabled = true;
+        try {
+          await ensureWorkerSession();
+          const res = await fetch('/api/messages', {
+            method: 'POST',
+            credentials: 'include',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({
+              user_id: activeThreadUserId,
+              as_admin: true,
+              message_type: 'text',
+              body: txt
+            })
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Reply failed.');
+          replyInputEl.value = '';
+          await openAdminThread(activeThreadUserId);
+          await loadAdminThreads();
+        } catch (err) {
+          showToast(err.message || 'Could not send reply.', true);
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      });
+    }
+
+    if (chatLogEl) {
+      chatLogEl.addEventListener('click', async function (e) {
+        const appBtn = e.target.closest('[data-admin-approve-pay]');
+        if (appBtn) {
+          const msgId = appBtn.getAttribute('data-admin-approve-pay');
+          appBtn.disabled = true;
+          appBtn.textContent = 'Granting...';
+          try {
+            await ensureWorkerSession();
+            const res = await fetch('/api/messages/' + encodeURIComponent(msgId) + '/approve', {
+              method: 'POST',
+              credentials: 'include',
+              headers: authHeaders({ 'Content-Type': 'application/json' })
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Approval failed.');
+            showToast('Access granted and unlocked in D1!');
+            await openAdminThread(activeThreadUserId);
+            await loadAdminThreads();
+          } catch (err) {
+            showToast(err.message || 'Could not grant access.', true);
+            appBtn.disabled = false;
+            appBtn.textContent = 'Grant Access';
+          }
+          return;
+        }
+
+        const decBtn = e.target.closest('[data-admin-decline-pay]');
+        if (decBtn) {
+          const msgId = decBtn.getAttribute('data-admin-decline-pay');
+          const reason = prompt('Optional reason / note for declining (the user\'s 3-field form will automatically re-open):', '');
+          if (reason === null) return;
+          decBtn.disabled = true;
+          try {
+            await ensureWorkerSession();
+            const res = await fetch('/api/messages/' + encodeURIComponent(msgId) + '/decline', {
+              method: 'POST',
+              credentials: 'include',
+              headers: authHeaders({ 'Content-Type': 'application/json' }),
+              body: JSON.stringify({ reason: reason.trim() })
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Decline failed.');
+            showToast('Payment declined and user\'s form re-opened.');
+            await openAdminThread(activeThreadUserId);
+            await loadAdminThreads();
+          } catch (err) {
+            showToast(err.message || 'Could not decline payment.', true);
+            decBtn.disabled = false;
+          }
+        }
+      });
+    }
+
+    function renderComposerTags() {
+      if (!payTagsEl) return;
+      if (payCountPill) payCountPill.textContent = composerItems.length + (composerItems.length === 1 ? ' item' : ' items');
+      if (!composerItems.length) {
+        payTagsEl.innerHTML = '<span class="upload-note" style="margin:0;">No items attached yet. Search below by name or product code (e.g., CRS-01, BK-01).</span>';
+      } else {
+        payTagsEl.innerHTML = composerItems.map(function (it, idx) {
+          return (
+            '<span class="pay-comp-tag">' +
+              (it.product_code ? '<code>' + escHtml(it.product_code) + '</code> ' : '') +
+              '<span>' + escHtml(it.item_title) + (it.price ? (' (' + escHtml(it.price) + ')') : '') + '</span>' +
+              '<button type="button" data-remove-comp-tag="' + idx + '" aria-label="Remove item">&times;</button>' +
+            '</span>'
+          );
+        }).join('');
+      }
+      if (payTotalEl) payTotalEl.value = computeAutoTotal(composerItems);
+    }
+
+    function renderComposerSearchResults(query) {
+      if (!payResultsEl) return;
+      const q = String(query || '').trim().toLowerCase();
+      const attachedSet = new Set(composerItems.map(i => i.item_type + ':' + i.item_id));
+      const matches = premiumCatalog.filter(function (it) {
+        if (attachedSet.has(it.item_type + ':' + it.item_id)) return false;
+        if (!q) return true;
+        return (
+          String(it.item_title || '').toLowerCase().includes(q) ||
+          String(it.product_code || '').toLowerCase().includes(q) ||
+          String(it.item_type || '').toLowerCase().includes(q)
+        );
+      }).slice(0, 8);
+
+      if (!matches.length) {
+        payResultsEl.innerHTML = '<div class="pay-comp-res-empty">No matching premium courses or books found.</div>';
+      } else {
+        payResultsEl.innerHTML = matches.map(function (it) {
+          return (
+            '<button type="button" class="pay-comp-res-item" data-pick-comp-item="' + escHtml(it.item_type + ':' + it.item_id) + '">' +
+              '<span>' +
+                (it.product_code ? '<code>' + escHtml(it.product_code) + '</code> ' : '') +
+                '<strong>' + escHtml(it.item_title) + '</strong>' +
+                ' <em>(' + (it.item_type === 'book' ? 'Book' : 'Course') + ')</em>' +
+              '</span>' +
+              '<span class="prem-price">' + escHtml(it.price || 'Premium') + '</span>' +
+            '</button>'
+          );
+        }).join('');
+      }
+      payResultsEl.hidden = false;
+    }
+
+    document.getElementById('admin-open-payment-composer')?.addEventListener('click', async function () {
+      if (!activeThreadUserId || !payModalEl) return;
+      await loadPremiumCatalog();
+      composerItems = activePinnedRequests
+        .filter(r => r.status !== 'unlocked')
+        .map(r => Object.assign({}, r));
+      renderComposerTags();
+      if (paySearchEl) paySearchEl.value = '';
+      if (payResultsEl) payResultsEl.hidden = true;
+      if (payNoteEl) payNoteEl.value = '';
+      if (payInstrEl) payInstrEl.value = savedDefaultPayment || '';
+      payModalEl.hidden = false;
+      if (paySearchEl) paySearchEl.focus();
+    });
+
+    if (payTagsEl) {
+      payTagsEl.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-remove-comp-tag]');
+        if (!btn) return;
+        const idx = parseInt(btn.getAttribute('data-remove-comp-tag'), 10);
+        if (Number.isFinite(idx)) {
+          composerItems.splice(idx, 1);
+          renderComposerTags();
+        }
+      });
+    }
+
+    if (paySearchEl && payResultsEl) {
+      paySearchEl.addEventListener('focus', function () { renderComposerSearchResults(paySearchEl.value); });
+      paySearchEl.addEventListener('input', function () { renderComposerSearchResults(paySearchEl.value); });
+      payResultsEl.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-pick-comp-item]');
+        if (!btn) return;
+        const key = btn.getAttribute('data-pick-comp-item');
+        const found = premiumCatalog.find(it => (it.item_type + ':' + it.item_id) === key);
+        if (found) {
+          composerItems.push(Object.assign({}, found));
+          renderComposerTags();
+          paySearchEl.value = '';
+          payResultsEl.hidden = true;
+        }
+      });
+      document.addEventListener('click', function (e) {
+        if (!paySearchEl.contains(e.target) && !payResultsEl.contains(e.target)) {
+          payResultsEl.hidden = true;
+        }
+      });
+    }
+
+    document.getElementById('pay-comp-cancel')?.addEventListener('click', function () {
+      if (payModalEl) payModalEl.hidden = true;
+    });
+    if (payModalEl) {
+      payModalEl.addEventListener('click', function (e) {
+        if (e.target === payModalEl) payModalEl.hidden = true;
+      });
+    }
+
+    document.getElementById('pay-comp-send')?.addEventListener('click', async function () {
+      if (!activeThreadUserId) return;
+      if (!composerItems.length) {
+        showToast('Attach at least one Premium Course or Book first.', true);
+        return;
+      }
+      const sendBtn = document.getElementById('pay-comp-send');
+      if (sendBtn) { sendBtn.disabled = true; sendBtn.textContent = 'Sending...'; }
+      try {
+        await ensureWorkerSession();
+        const res = await fetch('/api/messages', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            user_id: activeThreadUserId,
+            as_admin: true,
+            message_type: 'payment_form',
+            body: (payNoteEl && payNoteEl.value.trim()) || 'Here are your payment details. Please submit the form below once completed.',
+            payload: {
+              items: composerItems,
+              total_amount: (payTotalEl && payTotalEl.value.trim()) || '',
+              payment_instructions: (payInstrEl && payInstrEl.value.trim()) || savedDefaultPayment || ''
+            }
+          })
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Failed to send payment form.');
+        if (payModalEl) payModalEl.hidden = true;
+        showToast('Payment option & 3-field form sent to user!');
+        await openAdminThread(activeThreadUserId);
+        await loadAdminThreads();
+      } catch (err) {
+        showToast(err.message || 'Could not send payment option.', true);
+      } finally {
+        if (sendBtn) { sendBtn.disabled = false; sendBtn.textContent = 'Send Payment Form'; }
+      }
+    });
+
+    window.addEventListener('duburi:admin-view', function (ev) {
+      const v = ev && ev.detail ? ev.detail.view : '';
+      if (v === 'courses') loadAdminCourses();
+      else if (v === 'messages') { loadAdminThreads(); loadPremiumCatalog(); }
+      else if (v === 'settings') loadPaymentSettings();
+    });
+
+    if (getSession()) {
+      loadAdminCourses();
+      loadPaymentSettings();
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'messages') {
+        loadAdminThreads();
+        loadPremiumCatalog();
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    window.duburiEnsureAccessLoaded();
+    initCoursesPage();
+    initUserDashboardCommerce();
+    initAdminCommerce();
+  });
+})();

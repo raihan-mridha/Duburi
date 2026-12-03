@@ -11,10 +11,7 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024; // 5 MB max per media file
 
 const ALLOWED_IMAGE_TYPES = {
   'image/avif': 'avif',
-  'image/webp': 'webp',
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/jpg': 'jpg'
+  'image/webp': 'webp'
 };
 
 const MAX_AUDIO_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB for podcast audio episodes
@@ -476,6 +473,7 @@ async function ensureSchema(db) {
       author_en TEXT NOT NULL DEFAULT 'Duburi',
       author_bn TEXT NOT NULL DEFAULT '',
       cover_url TEXT NOT NULL DEFAULT '',
+      back_cover_url TEXT NOT NULL DEFAULT '',
       cover_title TEXT NOT NULL DEFAULT '',
       cover_subtitle TEXT NOT NULL DEFAULT '',
       cover_author TEXT NOT NULL DEFAULT '',
@@ -484,6 +482,9 @@ async function ensureSchema(db) {
       chapters TEXT NOT NULL DEFAULT '[]',
       audio_chapters TEXT NOT NULL DEFAULT '[]',
       featured INTEGER NOT NULL DEFAULT 0,
+      access_type TEXT NOT NULL DEFAULT 'free',
+      price TEXT NOT NULL DEFAULT '',
+      product_code TEXT NOT NULL DEFAULT '',
       access_level TEXT NOT NULL DEFAULT 'members',
       allowed_users TEXT NOT NULL DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'published',
@@ -556,11 +557,81 @@ async function ensureSchema(db) {
       expires_at INTEGER NOT NULL,
       created_at TEXT NOT NULL
     )`,
-    `CREATE INDEX IF NOT EXISTS idx_user_sessions_email ON user_sessions(email)`
+    `CREATE INDEX IF NOT EXISTS idx_user_sessions_email ON user_sessions(email)`,
+    `CREATE TABLE IF NOT EXISTS courses (
+      id TEXT PRIMARY KEY,
+      slug TEXT UNIQUE NOT NULL,
+      product_code TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL,
+      bn_subtitle TEXT NOT NULL DEFAULT '',
+      description TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'ready',
+      badge_label TEXT NOT NULL DEFAULT 'Course Series',
+      episodes_label TEXT NOT NULL DEFAULT 'Video Series',
+      delivery_note TEXT NOT NULL DEFAULT 'Private Access',
+      access_type TEXT NOT NULL DEFAULT 'free',
+      price TEXT NOT NULL DEFAULT '',
+      access_url TEXT NOT NULL DEFAULT '',
+      cover_url TEXT NOT NULL DEFAULT 'assets/img/illus-course-cover.webp',
+      is_compact INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'published',
+      sort_order INTEGER NOT NULL DEFAULT 10,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_courses_status_order ON courses(status, sort_order ASC, created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS messages (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      user_email TEXT NOT NULL DEFAULT '',
+      user_name TEXT NOT NULL DEFAULT '',
+      sender_role TEXT NOT NULL DEFAULT 'user',
+      sender_name TEXT NOT NULL DEFAULT '',
+      message_type TEXT NOT NULL DEFAULT 'text',
+      body TEXT NOT NULL DEFAULT '',
+      payload TEXT NOT NULL DEFAULT '{}',
+      is_read_by_user INTEGER NOT NULL DEFAULT 1,
+      is_read_by_admin INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_messages_user_id ON messages(user_id, created_at ASC)`,
+    `CREATE INDEX IF NOT EXISTS idx_messages_unread_admin ON messages(is_read_by_admin, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_messages_user_unread ON messages(user_id, is_read_by_user)`,
+    `CREATE TABLE IF NOT EXISTS user_access (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      user_email TEXT NOT NULL,
+      item_type TEXT NOT NULL,
+      item_id TEXT NOT NULL,
+      item_title TEXT NOT NULL DEFAULT '',
+      product_code TEXT NOT NULL DEFAULT '',
+      granted_by TEXT NOT NULL DEFAULT '',
+      granted_at TEXT NOT NULL,
+      UNIQUE(user_email, item_type, item_id)
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_user_access_email ON user_access(user_email, item_type)`,
+    `CREATE TABLE IF NOT EXISTS notifications (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      user_email TEXT NOT NULL,
+      type TEXT NOT NULL DEFAULT 'general',
+      title TEXT NOT NULL,
+      body TEXT NOT NULL DEFAULT '',
+      href TEXT NOT NULL DEFAULT 'account.html?tab=messages',
+      is_read INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_email, is_read, created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS site_settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL DEFAULT '',
+      updated_at TEXT NOT NULL
+    )`
   ];
 
   await db.batch(statements.map((sql) => db.prepare(sql)));
   const migrations = [
+    `ALTER TABLE books ADD COLUMN back_cover_url TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN cover_title TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN cover_subtitle TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN cover_author TEXT NOT NULL DEFAULT ''`,
@@ -571,6 +642,9 @@ async function ensureSchema(db) {
     `ALTER TABLE book_pages ADD COLUMN chapter_id TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE book_pages ADD COLUMN audio_url TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN featured INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE books ADD COLUMN access_type TEXT NOT NULL DEFAULT 'free'`,
+    `ALTER TABLE books ADD COLUMN price TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE books ADD COLUMN product_code TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN access_level TEXT NOT NULL DEFAULT 'members'`,
     `ALTER TABLE books ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
     `ALTER TABLE writings ADD COLUMN formatting TEXT NOT NULL DEFAULT ''`,
@@ -593,6 +667,8 @@ async function ensureSchema(db) {
   }
   await seedDefaultRolesIfEmpty(db);
   await seedDummyBookIfEmpty(db);
+  await seedDefaultCoursesIfEmpty(db);
+  await backfillMissingProductCodes(db);
   schemaInitialized = true;
 }
 
@@ -645,6 +721,9 @@ function hydrateWritingRow(row) {
     audio_url: row.audio_url || '',
     alt_audio_url: row.alt_audio_url || '',
     featured: Boolean(row.featured),
+    access_type: row.access_type === 'premium' ? 'premium' : 'free',
+    price: row.price != null ? String(row.price) : '',
+    product_code: row.product_code || '',
     access_level: row.access_level === 'private' ? 'private' : 'members',
     allowed_users: parseJsonSafe(row.allowed_users, []),
     author_id: row.author_id || 'u-admin-primary',
@@ -892,6 +971,17 @@ async function handleUpsertWriting(request, env, existingId = null) {
     .run();
 
   const saved = await env.DB.prepare('SELECT * FROM writings WHERE id = ?').bind(id).first();
+  if (existing && env.MEDIA_BUCKET) {
+    try {
+      const oldKeys = extractMediaKeysFromWritingRow(existing);
+      const newKeys = extractMediaKeysFromWritingRow(saved);
+      const removed = Array.from(oldKeys).filter((k) => !newKeys.has(k));
+      if (removed.length) {
+        const activeOther = await collectAllActiveD1MediaKeys(env.DB);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, removed, activeOther);
+      }
+    } catch (_) {}
+  }
   return jsonResponse({ ok: true, writing: hydrateWritingRow(saved) }, existing ? 200 : 201, request);
 }
 
@@ -901,8 +991,19 @@ async function handleDeleteWriting(request, env, id) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
+  const existing = await env.DB.prepare('SELECT * FROM writings WHERE id = ?').bind(id).first();
   await env.DB.prepare('DELETE FROM writings WHERE id = ?').bind(id).run();
   await env.DB.prepare('DELETE FROM comments WHERE writing_id = ?').bind(id).run();
+
+  if (existing && env.MEDIA_BUCKET) {
+    try {
+      const oldKeys = extractMediaKeysFromWritingRow(existing);
+      if (oldKeys.size) {
+        const activeOther = await collectAllActiveD1MediaKeys(env.DB);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, oldKeys, activeOther);
+      }
+    } catch (_) {}
+  }
   return jsonResponse({ ok: true, deleted: id }, 200, request);
 }
 
@@ -1081,8 +1182,6 @@ async function handleMediaUpload(request, env) {
       const lowerName = rawName.toLowerCase();
       if (lowerName.endsWith('.avif')) mime = 'image/avif';
       else if (lowerName.endsWith('.webp')) mime = 'image/webp';
-      else if (lowerName.endsWith('.png')) mime = 'image/png';
-      else if (lowerName.endsWith('.jpg') || lowerName.endsWith('.jpeg')) mime = 'image/jpeg';
       else if (lowerName.endsWith('.mp3')) mime = 'audio/mpeg';
       else if (lowerName.endsWith('.m4a')) mime = 'audio/mp4';
       else if (lowerName.endsWith('.aac')) mime = 'audio/aac';
@@ -1111,7 +1210,7 @@ async function handleMediaUpload(request, env) {
   const ext = ALLOWED_IMAGE_TYPES[mime] || ALLOWED_AUDIO_TYPES[mime];
   if (!ext) {
     return errorResponse(
-      'Unsupported file type. Only AVIF/WebP/PNG/JPG images and MP3/M4A/AAC/OGG/WAV/WebM/FLAC audio are allowed.',
+      'Unsupported file type. Only AVIF (.avif) and WebP (.webp) images and MP3/M4A/AAC/OGG/WAV/WebM/FLAC audio are allowed.',
       415,
       request
     );
@@ -1248,12 +1347,265 @@ async function handleMediaDelete(request, env, key) {
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.MEDIA_BUCKET) return errorResponse('R2 bucket binding (MEDIA_BUCKET) is not connected.', 503, request);
 
-  const cleanKey = decodeURIComponent(key).replace(/^\/+/, '');
-  if (!cleanKey || cleanKey.includes('..')) return errorResponse('Invalid media key.', 400, request);
+  const cleanKey = normalizeValidMediaKey(key);
+  if (!cleanKey) {
+    return errorResponse('Invalid media key or restricted folder.', 400, request);
+  }
+
+  const activeRefs = env.DB ? await collectAllActiveD1MediaKeys(env.DB) : new Set();
+  if (activeRefs.has(cleanKey)) {
+    return jsonResponse({ ok: true, deleted: null, skippedReferenced: [cleanKey] }, 200, request);
+  }
 
   await env.MEDIA_BUCKET.delete(cleanKey);
   return jsonResponse({ ok: true, deleted: cleanKey }, 200, request);
 }
+
+/* ==========================================================================
+   AUTOMATIC R2 MEDIA CLEANUP HELPERS (VALID FOLDERS + D1 REF CHECK + BATCH)
+   ========================================================================== */
+const VALID_MEDIA_DELETE_FOLDERS = ['audio/', 'writings/', 'covers/', 'books/', 'courses/', 'avatars/'];
+
+function normalizeValidMediaKey(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  let s = raw.trim();
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) {
+    try { s = new URL(s).pathname; } catch (_) { return ''; }
+  }
+  s = s.split('?')[0].split('#')[0];
+  s = s.replace(/^\/+/, '');
+  if (s.startsWith('media/')) s = s.slice('media/'.length);
+  else if (s.startsWith('api/audio/')) s = s.slice('api/audio/'.length);
+  s = s.replace(/^\/+/, '');
+  try { s = decodeURIComponent(s); } catch (_) { return ''; }
+  s = s.replace(/^\/+/, '');
+  if (!s || s.includes('..') || s.includes('\\')) return '';
+  if (!VALID_MEDIA_DELETE_FOLDERS.some((prefix) => s.startsWith(prefix))) return '';
+  return s;
+}
+
+function extractMediaKeysFromText(text, outSet) {
+  const s = String(text || '');
+  if (!s.includes('/media/')) return;
+  const re = /\/media\/([^\s"'()<>`]+)/g;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const k = normalizeValidMediaKey('/media/' + m[1]);
+    if (k) outSet.add(k);
+  }
+}
+
+function extractMediaKeysFromWritingRow(row) {
+  const keys = new Set();
+  if (!row || typeof row !== 'object') return keys;
+  [row.cover_image, row.audio_url, row.alt_audio_url].forEach((u) => {
+    const k = normalizeValidMediaKey(u);
+    if (k) keys.add(k);
+  });
+  const inlineObj = parseJsonSafe(row.inline_images, {});
+  if (inlineObj && typeof inlineObj === 'object') {
+    Object.values(inlineObj).forEach((u) => {
+      const k = normalizeValidMediaKey(u);
+      if (k) keys.add(k);
+    });
+  }
+  extractMediaKeysFromText(row.body, keys);
+  extractMediaKeysFromText(row.alt_body, keys);
+  return keys;
+}
+
+function extractMediaKeysFromBookRows(bookRow, pageRows) {
+  const keys = new Set();
+  if (bookRow && typeof bookRow === 'object') {
+    [bookRow.cover_url, bookRow.back_cover_url].forEach((u) => {
+      const k = normalizeValidMediaKey(u);
+      if (k) keys.add(k);
+    });
+    const audioChs = parseJsonSafe(bookRow.audio_chapters, []);
+    if (Array.isArray(audioChs)) {
+      audioChs.forEach((ch) => {
+        const k = normalizeValidMediaKey(ch && ch.audio_url);
+        if (k) keys.add(k);
+      });
+    }
+  }
+  if (Array.isArray(pageRows)) {
+    pageRows.forEach((pg) => {
+      if (!pg || typeof pg !== 'object') return;
+      [pg.full_image_url, pg.audio_url].forEach((u) => {
+        const k = normalizeValidMediaKey(u);
+        if (k) keys.add(k);
+      });
+      extractMediaKeysFromText(pg.content_en, keys);
+      extractMediaKeysFromText(pg.content_bn, keys);
+    });
+  }
+  return keys;
+}
+
+async function collectAllActiveD1MediaKeys(db, opts = {}) {
+  const active = new Set();
+  if (!db) return active;
+  await ensureSchema(db);
+  const exW = String(opts.excludeWritingId || '').trim();
+  const exB = String(opts.excludeBookId || '').trim();
+
+  try {
+    const wRes = await db.prepare(
+      'SELECT id, cover_image, inline_images, audio_url, alt_audio_url, body, alt_body FROM writings'
+    ).all();
+    const wRows = wRes.results || [];
+    for (const row of wRows) {
+      if (exW && row.id === exW) continue;
+      extractMediaKeysFromWritingRow(row).forEach((k) => active.add(k));
+    }
+  } catch (_) {}
+
+  try {
+    const bRes = await db.prepare('SELECT id, cover_url, back_cover_url, audio_chapters FROM books').all();
+    const bRows = bRes.results || [];
+    for (const row of bRows) {
+      if (exB && row.id === exB) continue;
+      extractMediaKeysFromBookRows(row, []).forEach((k) => active.add(k));
+    }
+  } catch (_) {}
+
+  try {
+    const pRes = await db.prepare(
+      'SELECT book_id, full_image_url, audio_url, content_en, content_bn FROM book_pages'
+    ).all();
+    const pRows = pRes.results || [];
+    for (const row of pRows) {
+      if (exB && row.book_id === exB) continue;
+      extractMediaKeysFromBookRows(null, [row]).forEach((k) => active.add(k));
+    }
+  } catch (_) {}
+
+  return active;
+}
+
+async function deleteR2KeysSafely(bucket, candidateKeys, activeRefSet = null) {
+  if (!bucket) return [];
+  const unique = [];
+  const seen = new Set();
+  const srcList = candidateKeys || [];
+  for (const raw of srcList) {
+    const k = normalizeValidMediaKey(raw);
+    if (!k || seen.has(k)) continue;
+    if (activeRefSet && activeRefSet.has(k)) continue;
+    seen.add(k);
+    unique.push(k);
+  }
+  if (!unique.length) return [];
+
+  for (let i = 0; i < unique.length; i += 1000) {
+    const chunk = unique.slice(i, i + 1000);
+    try {
+      await bucket.delete(chunk.length === 1 ? chunk[0] : chunk);
+    } catch (_) {
+      for (const k of chunk) {
+        try { await bucket.delete(k); } catch (__) {}
+      }
+    }
+  }
+  return unique;
+}
+
+async function handleMediaDeleteBatch(request, env) {
+  const auth = await requirePermission(request, env, 'upload');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.MEDIA_BUCKET) return errorResponse('R2 bucket binding (MEDIA_BUCKET) is not connected.', 503, request);
+
+  const payload = await request.json().catch(() => null);
+  if (!payload || typeof payload !== 'object') {
+    return errorResponse('Invalid JSON payload.', 400, request);
+  }
+
+  const rawList = [];
+  if (payload.url) rawList.push(payload.url);
+  if (payload.key) rawList.push(payload.key);
+  if (Array.isArray(payload.urls)) rawList.push(...payload.urls);
+  if (Array.isArray(payload.keys)) rawList.push(...payload.keys);
+
+  const validKeys = [];
+  const rejected = [];
+  rawList.forEach((item) => {
+    const k = normalizeValidMediaKey(String(item || ''));
+    if (k) validKeys.push(k);
+    else if (item) rejected.push(String(item));
+  });
+
+  if (!validKeys.length) {
+    return jsonResponse({ ok: true, deleted: [], skippedReferenced: [], rejected }, 200, request);
+  }
+
+  const activeRefs = env.DB
+    ? await collectAllActiveD1MediaKeys(env.DB, {
+        excludeWritingId: payload.excludeWritingId || '',
+        excludeBookId: payload.excludeBookId || ''
+      })
+    : new Set();
+
+  const skippedReferenced = validKeys.filter((k) => activeRefs.has(k));
+  const deleted = await deleteR2KeysSafely(env.MEDIA_BUCKET, validKeys, activeRefs);
+
+  return jsonResponse(
+    { ok: true, deleted, skippedReferenced, rejected },
+    200,
+    request
+  );
+}
+
+async function handleMediaCleanupOrphans(request, env) {
+  const auth = await requirePermission(request, env, 'admin');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.MEDIA_BUCKET) return errorResponse('R2 bucket binding (MEDIA_BUCKET) is not connected.', 503, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+
+  const activeKeys = await collectAllActiveD1MediaKeys(env.DB);
+  const orphanKeys = [];
+  let scannedCount = 0;
+  let freedBytes = 0;
+  let cursor = undefined;
+  let guardLoops = 0;
+
+  while (guardLoops < 100) {
+    guardLoops++;
+    const listOpts = { limit: 1000 };
+    if (cursor) listOpts.cursor = cursor;
+    const listed = await env.MEDIA_BUCKET.list(listOpts);
+    const objs = listed.objects || [];
+    for (const obj of objs) {
+      const k = normalizeValidMediaKey(obj.key || '');
+      if (!k) continue;
+      scannedCount++;
+      if (!activeKeys.has(k)) {
+        orphanKeys.push(k);
+        freedBytes += Number(obj.size) || 0;
+      }
+    }
+    if (!listed.truncated || !listed.cursor) break;
+    cursor = listed.cursor;
+  }
+
+  const deleted = await deleteR2KeysSafely(env.MEDIA_BUCKET, orphanKeys, null);
+  const freedMB = Number((freedBytes / (1024 * 1024)).toFixed(2));
+
+  return jsonResponse(
+    {
+      ok: true,
+      scannedCount,
+      activeCount: activeKeys.size,
+      deletedCount: deleted.length,
+      freedBytes,
+      freedMB
+    },
+    200,
+    request
+  );
+}
+
 
 /* ==========================================================================
    PUBLIC PODCAST & AUDIO STREAMING VIA /api/audio/* (R2 MEDIA_BUCKET)
@@ -1589,6 +1941,7 @@ function hydrateBookRow(row) {
     author_en: row.author_en || 'Duburi',
     author_bn: row.author_bn || '',
     cover_url: row.cover_url || '',
+    back_cover_url: row.back_cover_url || '',
     cover_title: row.cover_title != null ? String(row.cover_title) : '',
     cover_subtitle: row.cover_subtitle != null ? String(row.cover_subtitle) : '',
     cover_author: row.cover_author != null ? String(row.cover_author) : '',
@@ -1676,6 +2029,12 @@ async function handleUpsertBook(request, env, existingId = null) {
   const now = new Date().toISOString();
   const id = existingId || String(payload.id || '').trim() || ('book-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6));
   const existing = await env.DB.prepare('SELECT * FROM books WHERE id = ?').bind(id).first();
+  const existingPagesRes = existing
+    ? await env.DB.prepare('SELECT full_image_url, audio_url, content_en, content_bn FROM book_pages WHERE book_id = ?').bind(id).all()
+    : { results: [] };
+  const existingBookMediaKeys = existing
+    ? extractMediaKeysFromBookRows(existing, existingPagesRes.results || [])
+    : new Set();
 
   const titleEn = String(payload.title_en != null ? payload.title_en : (existing?.title_en || '')).trim();
   const titleBn = String(payload.title_bn != null ? payload.title_bn : (existing?.title_bn || '')).trim();
@@ -1686,6 +2045,7 @@ async function handleUpsertBook(request, env, existingId = null) {
   const authorEn = String(payload.author_en != null ? payload.author_en : (existing?.author_en || 'Duburi')).trim() || 'Duburi';
   const authorBn = String(payload.author_bn != null ? payload.author_bn : (existing?.author_bn || '')).trim();
   const coverUrl = String(payload.cover_url != null ? payload.cover_url : (existing?.cover_url || '')).trim();
+  const backCoverUrl = String(payload.back_cover_url != null ? payload.back_cover_url : (existing?.back_cover_url || '')).trim();
   const status = (payload.status || existing?.status) === 'draft' ? 'draft' : 'published';
   const createdAt = existing?.created_at || now;
   const baseSlug = String(payload.slug || existing?.slug || makeSlug(titleEn || titleBn, 'book')).trim();
@@ -1731,6 +2091,14 @@ async function handleUpsertBook(request, env, existingId = null) {
   const audioChaptersStr = JSON.stringify(audioChaptersList);
 
   const featuredFlag = payload.featured !== undefined ? (payload.featured ? 1 : 0) : (existing?.featured ? 1 : 0);
+  const accessType = (payload.access_type || existing?.access_type) === 'premium' ? 'premium' : 'free';
+  const priceStr = accessType === 'premium'
+    ? String(payload.price != null ? payload.price : (existing?.price || '')).trim().slice(0, 64)
+    : '';
+  let productCode = String(payload.product_code || existing?.product_code || '').trim();
+  if (!productCode) {
+    productCode = await generateNextProductCode(env.DB, 'books', 'BK');
+  }
   const accessLevel = (payload.access_level || existing?.access_level) === 'private' ? 'private' : 'members';
   const allowedUsersList = Array.isArray(payload.allowed_users)
     ? Array.from(new Set(payload.allowed_users.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)))
@@ -1738,8 +2106,8 @@ async function handleUpsertBook(request, env, existingId = null) {
   const allowedUsersStr = JSON.stringify(allowedUsersList);
   const stmts = [
     env.DB.prepare(`
-      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, cover_title, cover_subtitle, cover_author, category, formatting, chapters, audio_chapters, featured, access_level, allowed_users, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, back_cover_url, cover_title, cover_subtitle, cover_author, category, formatting, chapters, audio_chapters, featured, access_type, price, product_code, access_level, allowed_users, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         slug = excluded.slug,
         title_en = excluded.title_en,
@@ -1747,6 +2115,7 @@ async function handleUpsertBook(request, env, existingId = null) {
         author_en = excluded.author_en,
         author_bn = excluded.author_bn,
         cover_url = excluded.cover_url,
+        back_cover_url = excluded.back_cover_url,
         cover_title = excluded.cover_title,
         cover_subtitle = excluded.cover_subtitle,
         cover_author = excluded.cover_author,
@@ -1755,10 +2124,13 @@ async function handleUpsertBook(request, env, existingId = null) {
         chapters = excluded.chapters,
         audio_chapters = excluded.audio_chapters,
         featured = excluded.featured,
+        access_type = excluded.access_type,
+        price = excluded.price,
+        product_code = excluded.product_code,
         access_level = excluded.access_level,
         allowed_users = excluded.allowed_users,
         status = excluded.status
-    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessLevel, allowedUsersStr, status, createdAt)
+    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, backCoverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessType, priceStr, productCode, accessLevel, allowedUsersStr, status, createdAt)
   ];
 
   // Manual page-by-page replacement (supports Text + Resizable Inline Images & Full-Page Manga/Illustration!)
@@ -1793,6 +2165,16 @@ async function handleUpsertBook(request, env, existingId = null) {
 
   const hydrated = hydrateBookRow(savedBook);
   const pages = (savedPages.results || []).map(hydrateBookPageRow);
+  if (existing && env.MEDIA_BUCKET && existingBookMediaKeys.size) {
+    try {
+      const newBookMediaKeys = extractMediaKeysFromBookRows(savedBook, savedPages.results || []);
+      const removed = Array.from(existingBookMediaKeys).filter((k) => !newBookMediaKeys.has(k));
+      if (removed.length) {
+        const activeOther = await collectAllActiveD1MediaKeys(env.DB);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, removed, activeOther);
+      }
+    } catch (_) {}
+  }
   hydrated.page_count = pages.length;
   return jsonResponse({ ok: true, book: hydrated, pages }, existing ? 200 : 201, request);
 }
@@ -1803,10 +2185,25 @@ async function handleDeleteBook(request, env, id) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
+  const existingBook = await env.DB.prepare('SELECT * FROM books WHERE id = ?').bind(id).first();
+  const existingPagesRes = existingBook
+    ? await env.DB.prepare('SELECT full_image_url, audio_url, content_en, content_bn FROM book_pages WHERE book_id = ?').bind(id).all()
+    : { results: [] };
+
   await env.DB.batch([
     env.DB.prepare('DELETE FROM book_pages WHERE book_id = ?').bind(id),
     env.DB.prepare('DELETE FROM books WHERE id = ?').bind(id)
   ]);
+
+  if (existingBook && env.MEDIA_BUCKET) {
+    try {
+      const oldKeys = extractMediaKeysFromBookRows(existingBook, existingPagesRes.results || []);
+      if (oldKeys.size) {
+        const activeOther = await collectAllActiveD1MediaKeys(env.DB);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, oldKeys, activeOther);
+      }
+    } catch (_) {}
+  }
   return jsonResponse({ ok: true, deleted: id }, 200, request);
 }
 
@@ -2236,6 +2633,1144 @@ async function handlePublicStats(request, env) {
   );
 }
 
+
+/* ==========================================================================
+   COURSES, PREMIUM ACCESS, TEXT-ONLY MESSAGES, PAYMENT FLOW & NOTIFICATIONS
+   ========================================================================== */
+const DEFAULT_COURSES_SEED = [
+  {
+    id: 'course-law-of-change',
+    slug: 'law-of-change',
+    product_code: 'CRS-01',
+    title: 'Law of Change',
+    bn_subtitle: '৬ পর্বের ভিডিও সিরিজ',
+    description: 'Six foundational episodes on inner transformation and lasting spiritual growth through an Islamic lens.',
+    category: 'ready',
+    badge_label: 'Flagship Series',
+    episodes_label: '6 Episodes',
+    delivery_note: 'Immediate access',
+    access_type: 'premium',
+    price: '500 BDT',
+    access_url: '',
+    cover_url: 'assets/img/illus-course-cover.webp',
+    is_compact: 0,
+    status: 'published',
+    sort_order: 1
+  },
+  {
+    id: 'course-ramadan-prep',
+    slug: 'ramadan-preparation',
+    product_code: 'CRS-02',
+    title: 'Ramadan Preparation',
+    bn_subtitle: '৬ পর্বের সিরিজ',
+    description: 'A calm six-part spiritual and psychological roadmap to enter Ramadan awake, softened, and intentional.',
+    category: 'ready',
+    badge_label: 'Universal Reset',
+    episodes_label: '6 Episodes',
+    delivery_note: 'Immediate access',
+    access_type: 'premium',
+    price: '500 BDT',
+    access_url: '',
+    cover_url: 'assets/img/illus-course-cover.webp',
+    is_compact: 0,
+    status: 'published',
+    sort_order: 2
+  },
+  {
+    id: 'course-dua-series',
+    slug: 'dua-series',
+    product_code: 'CRS-03',
+    title: 'Dua Series',
+    bn_subtitle: 'দুআ সিরিজ',
+    description: 'Learning to converse with Allah with presence, adab, and quiet conviction — Part 1 ready now, Part 2 in preparation.',
+    category: 'ready ongoing',
+    badge_label: 'Ongoing Series',
+    episodes_label: 'Part 1 Ready',
+    delivery_note: 'Part 2 upcoming',
+    access_type: 'free',
+    price: '',
+    access_url: '',
+    cover_url: 'assets/img/illus-course-cover.webp',
+    is_compact: 0,
+    status: 'published',
+    sort_order: 3
+  },
+  {
+    id: 'course-qaanitah',
+    slug: 'qaanitah-series',
+    product_code: 'CRS-04',
+    title: 'Qaanitah Series',
+    bn_subtitle: 'ক্বানিতা সিরিজ',
+    description: 'Devoted stillness, humility, and steady obedience in everyday Muslim life — currently in careful production.',
+    category: 'upcoming',
+    badge_label: 'In Production',
+    episodes_label: 'Upcoming Series',
+    delivery_note: 'Waitlist open',
+    access_type: 'premium',
+    price: '600 BDT',
+    access_url: '',
+    cover_url: 'assets/img/illus-course-cover.webp',
+    is_compact: 0,
+    status: 'published',
+    sort_order: 4
+  },
+  {
+    id: 'course-consistency-dhikr',
+    slug: 'consistency-in-dhikr',
+    product_code: 'CRS-05',
+    title: 'Consistency in Dhikr',
+    bn_subtitle: 'দৈনন্দিন জিকিরে ধারাবাহিকতার প্রয়োজনীয়তা',
+    description: 'Why small, guarded remembrances anchor the restless heart far more deeply than occasional bursts of emotion.',
+    category: 'ready masterclass',
+    badge_label: 'Masterclass',
+    episodes_label: 'Single Session',
+    delivery_note: 'Private access',
+    access_type: 'free',
+    price: '',
+    access_url: '',
+    cover_url: 'assets/img/illus-course-cover.webp',
+    is_compact: 1,
+    status: 'published',
+    sort_order: 5
+  },
+  {
+    id: 'course-istiqamah',
+    slug: 'istiqamah',
+    product_code: 'CRS-06',
+    title: 'Istiqamah',
+    bn_subtitle: 'সার্বিক জীবনে অবিচলতা ও ধারাবাহিকতার মূলনীতি',
+    description: 'Practical prophetic principles for holding steady on the straight path through seasons of both ease and weariness.',
+    category: 'ready masterclass',
+    badge_label: 'Masterclass',
+    episodes_label: 'Single Session',
+    delivery_note: 'Private access',
+    access_type: 'premium',
+    price: '300 BDT',
+    access_url: '',
+    cover_url: 'assets/img/illus-course-cover.webp',
+    is_compact: 1,
+    status: 'published',
+    sort_order: 6
+  },
+  {
+    id: 'course-virtues-durood',
+    slug: 'virtues-of-durood',
+    product_code: 'CRS-07',
+    title: 'Virtues of Durood',
+    bn_subtitle: 'দুরুদের আত্মিক ও বাস্তবিক বারাকাহ',
+    description: 'Exploring the mercy, inner calm, and lived barakah of sending abundant blessings upon the Prophet ﷺ.',
+    category: 'ready masterclass',
+    badge_label: 'Masterclass',
+    episodes_label: 'Single Session',
+    delivery_note: 'Private access',
+    access_type: 'free',
+    price: '',
+    access_url: '',
+    cover_url: 'assets/img/illus-course-cover.webp',
+    is_compact: 1,
+    status: 'published',
+    sort_order: 7
+  }
+];
+
+async function generateNextProductCode(db, tableName, prefix) {
+  let maxNum = 0;
+  try {
+    const res = await db.prepare(`SELECT product_code FROM ${tableName}`).all();
+    const rows = res.results || [];
+    const re = new RegExp('^' + prefix + '-(\\d+)$', 'i');
+    for (const r of rows) {
+      const m = String(r && r.product_code || '').trim().match(re);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (Number.isFinite(n) && n > maxNum) maxNum = n;
+      }
+    }
+  } catch (_) {}
+  const next = maxNum + 1;
+  return prefix + '-' + (next < 10 ? '0' + next : String(next));
+}
+
+async function seedDefaultCoursesIfEmpty(db) {
+  try {
+    const cntRow = await db.prepare('SELECT COUNT(*) AS cnt FROM courses').first();
+    if (cntRow && Number(cntRow.cnt) > 0) return;
+    const now = new Date().toISOString();
+    const stmts = DEFAULT_COURSES_SEED.map((c) =>
+      db.prepare(`
+        INSERT OR IGNORE INTO courses (
+          id, slug, product_code, title, bn_subtitle, description, category,
+          badge_label, episodes_label, delivery_note, access_type, price,
+          access_url, cover_url, is_compact, status, sort_order, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        c.id, c.slug, c.product_code, c.title, c.bn_subtitle, c.description, c.category,
+        c.badge_label, c.episodes_label, c.delivery_note, c.access_type, c.price,
+        c.access_url, c.cover_url, c.is_compact, c.status, c.sort_order, now, now
+      )
+    );
+    await db.batch(stmts);
+  } catch (_) {}
+}
+
+async function backfillMissingProductCodes(db) {
+  try {
+    const bRes = await db.prepare("SELECT id, product_code FROM books ORDER BY created_at ASC").all();
+    const bRows = bRes.results || [];
+    let maxBk = 0;
+    const missingBk = [];
+    for (const r of bRows) {
+      const m = String(r.product_code || '').trim().match(/^BK-(\d+)$/i);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > maxBk) maxBk = n;
+      } else {
+        missingBk.push(r.id);
+      }
+    }
+    if (missingBk.length) {
+      const stmts = missingBk.map((bid) => {
+        maxBk++;
+        const code = 'BK-' + (maxBk < 10 ? '0' + maxBk : String(maxBk));
+        return db.prepare('UPDATE books SET product_code = ? WHERE id = ?').bind(code, bid);
+      });
+      await db.batch(stmts);
+    }
+
+    const cRes = await db.prepare("SELECT id, product_code FROM courses ORDER BY sort_order ASC, created_at ASC").all();
+    const cRows = cRes.results || [];
+    let maxCrs = 0;
+    const missingCrs = [];
+    for (const r of cRows) {
+      const m = String(r.product_code || '').trim().match(/^CRS-(\d+)$/i);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > maxCrs) maxCrs = n;
+      } else {
+        missingCrs.push(r.id);
+      }
+    }
+    if (missingCrs.length) {
+      const stmts = missingCrs.map((cid) => {
+        maxCrs++;
+        const code = 'CRS-' + (maxCrs < 10 ? '0' + maxCrs : String(maxCrs));
+        return db.prepare('UPDATE courses SET product_code = ? WHERE id = ?').bind(code, cid);
+      });
+      await db.batch(stmts);
+    }
+  } catch (_) {}
+}
+
+function hydrateCourseRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    slug: row.slug,
+    product_code: row.product_code || '',
+    title: row.title || '',
+    bn_subtitle: row.bn_subtitle || '',
+    description: row.description || '',
+    category: row.category || 'ready',
+    badge_label: row.badge_label || 'Course Series',
+    episodes_label: row.episodes_label || 'Video Series',
+    delivery_note: row.delivery_note || 'Private access',
+    access_type: row.access_type === 'premium' ? 'premium' : 'free',
+    price: row.price != null ? String(row.price) : '',
+    access_url: row.access_url || '',
+    cover_url: row.cover_url || 'assets/img/illus-course-cover.webp',
+    is_compact: Boolean(row.is_compact),
+    status: row.status === 'draft' ? 'draft' : 'published',
+    sort_order: Number(row.sort_order) || 10,
+    created_at: row.created_at || '',
+    updated_at: row.updated_at || ''
+  };
+}
+
+function hydrateMessageRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    user_email: row.user_email || row.user_id,
+    user_name: row.user_name || '',
+    sender_role: row.sender_role === 'admin' ? 'admin' : 'user',
+    sender_name: row.sender_name || '',
+    message_type: row.message_type || 'text',
+    body: row.body || '',
+    payload: parseJsonSafe(row.payload, {}),
+    is_read_by_user: Boolean(row.is_read_by_user),
+    is_read_by_admin: Boolean(row.is_read_by_admin),
+    created_at: row.created_at || ''
+  };
+}
+
+function hydrateNotificationRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    user_email: row.user_email,
+    type: row.type || 'general',
+    title: row.title || '',
+    body: row.body || '',
+    href: row.href || 'account.html?tab=messages',
+    is_read: Boolean(row.is_read),
+    created_at: row.created_at || ''
+  };
+}
+
+async function getSettingValue(db, key, fallback = '') {
+  if (!db) return fallback;
+  try {
+    const row = await db.prepare('SELECT value FROM site_settings WHERE key = ? LIMIT 1').bind(key).first();
+    return row ? String(row.value || '') : fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+async function setSettingValue(db, key, value) {
+  const now = new Date().toISOString();
+  await db.prepare(`
+    INSERT INTO site_settings (key, value, updated_at)
+    VALUES (?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+  `).bind(key, String(value || ''), now).run();
+}
+
+// ---- COURSES CRUD HANDLERS ----
+async function handleListCourses(request, env, url) {
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+  const includeDrafts = url.searchParams.get('includeDrafts') === '1' && (await isAdminRequest(request, env));
+  const sql = includeDrafts
+    ? 'SELECT * FROM courses ORDER BY sort_order ASC, created_at DESC'
+    : "SELECT * FROM courses WHERE status = 'published' ORDER BY sort_order ASC, created_at DESC";
+  const res = await env.DB.prepare(sql).all();
+  return jsonResponse({ ok: true, courses: (res.results || []).map(hydrateCourseRow) }, 200, request);
+}
+
+async function handleGetCourse(request, env, slugOrId) {
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+  const allowDraft = (await isAdminRequest(request, env));
+  const row = await env.DB.prepare(
+    'SELECT * FROM courses WHERE (slug = ? OR id = ?)' + (allowDraft ? '' : " AND status = 'published'") + ' LIMIT 1'
+  ).bind(slugOrId, slugOrId).first();
+  if (!row) return errorResponse('Course not found.', 404, request);
+  return jsonResponse({ ok: true, course: hydrateCourseRow(row) }, 200, request);
+}
+
+async function handleUpsertCourse(request, env, existingId = null) {
+  const auth = await requirePermission(request, env, 'write');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const p = await request.json().catch(() => null);
+  if (!p || typeof p !== 'object') return errorResponse('Invalid JSON payload.', 400, request);
+
+  const now = new Date().toISOString();
+  const id = existingId || String(p.id || '').trim() || ('course-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5));
+  const existing = await env.DB.prepare('SELECT * FROM courses WHERE id = ?').bind(id).first();
+
+  const title = String(p.title != null ? p.title : (existing?.title || '')).trim();
+  if (!title) return errorResponse('Course title is required.', 400, request);
+
+  const baseSlug = String(p.slug || existing?.slug || makeSlug(title, 'course')).trim();
+  let slug = baseSlug;
+  const conflict = await env.DB.prepare('SELECT id FROM courses WHERE slug = ? AND id != ? LIMIT 1').bind(slug, id).first();
+  if (conflict) slug = baseSlug + '-' + Date.now().toString(36).slice(-4);
+
+  let productCode = String(p.product_code || existing?.product_code || '').trim();
+  if (!productCode) productCode = await generateNextProductCode(env.DB, 'courses', 'CRS');
+
+  const bnSubtitle = String(p.bn_subtitle != null ? p.bn_subtitle : (existing?.bn_subtitle || '')).trim();
+  const description = String(p.description != null ? p.description : (existing?.description || '')).trim();
+  const category = String(p.category != null ? p.category : (existing?.category || 'ready')).trim() || 'ready';
+  const badgeLabel = String(p.badge_label != null ? p.badge_label : (existing?.badge_label || 'Course Series')).trim();
+  const episodesLabel = String(p.episodes_label != null ? p.episodes_label : (existing?.episodes_label || 'Video Series')).trim();
+  const deliveryNote = String(p.delivery_note != null ? p.delivery_note : (existing?.delivery_note || 'Private access')).trim();
+  const accessType = (p.access_type || existing?.access_type) === 'premium' ? 'premium' : 'free';
+  const priceStr = accessType === 'premium'
+    ? String(p.price != null ? p.price : (existing?.price || '')).trim().slice(0, 64)
+    : '';
+  const accessUrl = String(p.access_url != null ? p.access_url : (existing?.access_url || '')).trim();
+  const coverUrl = String(p.cover_url != null ? p.cover_url : (existing?.cover_url || 'assets/img/illus-course-cover.webp')).trim() || 'assets/img/illus-course-cover.webp';
+  const isCompact = p.is_compact !== undefined ? (p.is_compact ? 1 : 0) : (existing?.is_compact ? 1 : 0);
+  const status = (p.status || existing?.status) === 'draft' ? 'draft' : 'published';
+  const sortOrder = Number.isFinite(Number(p.sort_order)) ? Number(p.sort_order) : (Number(existing?.sort_order) || 10);
+  const createdAt = existing?.created_at || now;
+
+  await env.DB.prepare(`
+    INSERT INTO courses (
+      id, slug, product_code, title, bn_subtitle, description, category,
+      badge_label, episodes_label, delivery_note, access_type, price,
+      access_url, cover_url, is_compact, status, sort_order, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(id) DO UPDATE SET
+      slug = excluded.slug,
+      product_code = excluded.product_code,
+      title = excluded.title,
+      bn_subtitle = excluded.bn_subtitle,
+      description = excluded.description,
+      category = excluded.category,
+      badge_label = excluded.badge_label,
+      episodes_label = excluded.episodes_label,
+      delivery_note = excluded.delivery_note,
+      access_type = excluded.access_type,
+      price = excluded.price,
+      access_url = excluded.access_url,
+      cover_url = excluded.cover_url,
+      is_compact = excluded.is_compact,
+      status = excluded.status,
+      sort_order = excluded.sort_order,
+      updated_at = excluded.updated_at
+  `).bind(
+    id, slug, productCode, title, bnSubtitle, description, category,
+    badgeLabel, episodesLabel, deliveryNote, accessType, priceStr,
+    accessUrl, coverUrl, isCompact, status, sortOrder, createdAt, now
+  ).run();
+
+  const saved = await env.DB.prepare('SELECT * FROM courses WHERE id = ?').bind(id).first();
+  return jsonResponse({ ok: true, course: hydrateCourseRow(saved) }, existing ? 200 : 201, request);
+}
+
+async function handleDeleteCourse(request, env, id) {
+  const auth = await requirePermission(request, env, 'write');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+  const existing = await env.DB.prepare('SELECT cover_url FROM courses WHERE id = ?').bind(id).first();
+  await env.DB.prepare('DELETE FROM courses WHERE id = ?').bind(id).run();
+  if (existing && existing.cover_url && env.MEDIA_BUCKET) {
+    try {
+      const k = normalizeValidMediaKey(existing.cover_url);
+      if (k) {
+        const activeOther = await collectAllActiveD1MediaKeys(env.DB);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, [k], activeOther);
+      }
+    } catch (_) {}
+  }
+  return jsonResponse({ ok: true, deleted: id }, 200, request);
+}
+
+// ---- PREMIUM CATALOG SEARCH (FOR ADMIN PAYMENT COMPOSER TYPE-TO-SEARCH) ----
+async function handlePremiumCatalog(request, env) {
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+  const [cRes, bRes] = await Promise.all([
+    env.DB.prepare("SELECT id, slug, product_code, title, price, access_type FROM courses WHERE status = 'published' ORDER BY sort_order ASC, title ASC").all(),
+    env.DB.prepare("SELECT id, slug, product_code, title_en, title_bn, price, access_type FROM books WHERE status = 'published' ORDER BY created_at DESC").all()
+  ]);
+
+  const items = [];
+  for (const c of (cRes.results || [])) {
+    if (c.access_type !== 'premium') continue;
+    items.push({
+      item_type: 'course',
+      item_id: c.id,
+      product_code: c.product_code || '',
+      item_title: c.title || 'Course',
+      price: c.price || '',
+      slug: c.slug || '',
+      open_url: 'courses.html?open=' + encodeURIComponent(c.slug || c.id)
+    });
+  }
+  for (const b of (bRes.results || [])) {
+    if (b.access_type !== 'premium') continue;
+    items.push({
+      item_type: 'book',
+      item_id: b.id,
+      product_code: b.product_code || '',
+      item_title: b.title_en || b.title_bn || 'Book',
+      price: b.price || '',
+      slug: b.slug || '',
+      open_url: 'book.html?slug=' + encodeURIComponent(b.slug || b.id)
+    });
+  }
+  return jsonResponse({ ok: true, items }, 200, request);
+}
+
+// ---- DEFAULT PAYMENT SETTINGS (/api/settings/payment) ----
+const DEFAULT_PAYMENT_INSTRUCTIONS = 'Send payment via bKash / Nagad (Personal) or Bank Transfer, then enter your payment number and TrxID below.';
+
+async function handleGetPaymentSettings(request, env) {
+  const auth = await requirePermission(request, env, 'dashboard');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+  const details = await getSettingValue(env.DB, 'default_payment_details', DEFAULT_PAYMENT_INSTRUCTIONS);
+  return jsonResponse({ ok: true, default_payment_details: details }, 200, request);
+}
+
+async function handleSavePaymentSettings(request, env) {
+  const auth = await requirePermission(request, env, 'admin');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+  const p = await request.json().catch(() => null);
+  const details = String(p && p.default_payment_details != null ? p.default_payment_details : '').trim().slice(0, 2000);
+  await setSettingValue(env.DB, 'default_payment_details', details);
+  return jsonResponse({ ok: true, default_payment_details: details }, 200, request);
+}
+
+// ---- MY UNLOCKED ACCESS (/api/my-access) ----
+async function handleGetMyAccess(request, env) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated) {
+    return jsonResponse({ ok: true, authenticated: false, items: [], keys: [] }, 200, request);
+  }
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const email = String(actor.user.email || '').trim().toLowerCase();
+  const res = await env.DB.prepare('SELECT * FROM user_access WHERE user_email = ? ORDER BY granted_at DESC').bind(email).all();
+  const rows = res.results || [];
+
+  // Enrich with live slug / open URLs
+  const [cRes, bRes] = await Promise.all([
+    env.DB.prepare('SELECT id, slug, title, product_code, cover_url, access_url, episodes_label FROM courses').all(),
+    env.DB.prepare('SELECT id, slug, title_en, title_bn, product_code, cover_url FROM books').all()
+  ]);
+  const courseMap = {};
+  (cRes.results || []).forEach((c) => { courseMap[c.id] = c; });
+  const bookMap = {};
+  (bRes.results || []).forEach((b) => { bookMap[b.id] = b; });
+
+  const items = rows.map((r) => {
+    const isCourse = r.item_type === 'course';
+    const meta = isCourse ? courseMap[r.item_id] : bookMap[r.item_id];
+    const title = meta ? (isCourse ? meta.title : (meta.title_en || meta.title_bn)) : r.item_title;
+    const slug = meta ? meta.slug : r.item_id;
+    const openUrl = isCourse
+      ? ((meta && meta.access_url) ? meta.access_url : ('courses.html?open=' + encodeURIComponent(slug)))
+      : ('book.html?slug=' + encodeURIComponent(slug));
+    return {
+      id: r.id,
+      item_type: r.item_type,
+      item_id: r.item_id,
+      item_title: title || r.item_title,
+      product_code: (meta && meta.product_code) || r.product_code || '',
+      cover_url: (meta && meta.cover_url) || (isCourse ? 'assets/img/illus-course-cover.webp' : 'assets/img/illus-writing-cover.webp'),
+      open_url: openUrl,
+      granted_at: r.granted_at
+    };
+  });
+
+  const keys = items.map((it) => it.item_type + ':' + it.item_id);
+  return jsonResponse({ ok: true, authenticated: true, items, keys }, 200, request);
+}
+
+// ---- LIGHTWEIGHT UNREAD SUMMARY (/api/unread-summary — CALLED ON LOAD ONLY, NO POLLING!) ----
+async function handleUnreadSummary(request, env) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated) {
+    return jsonResponse({
+      ok: true,
+      authenticated: false,
+      unread_messages: 0,
+      unread_notifications: 0,
+      unread_replies: 0,
+      total_unread: 0,
+      unlocked_keys: []
+    }, 200, request);
+  }
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const email = String(actor.user.email || '').trim().toLowerCase();
+  const isStaffAdmin = actorHasPermission(actor, 'admin') || actorHasPermission(actor, 'comments');
+
+  let unreadMessages = 0;
+  let unreadNotifications = 0;
+  let unreadReplies = 0;
+  let unlockedKeys = [];
+
+  try {
+    if (isStaffAdmin) {
+      const mRow = await env.DB.prepare(
+        "SELECT COUNT(DISTINCT user_id) AS cnt FROM messages WHERE sender_role = 'user' AND is_read_by_admin = 0"
+      ).first();
+      unreadMessages = Number(mRow && mRow.cnt) || 0;
+
+      const cRow = await env.DB.prepare(
+        "SELECT COUNT(DISTINCT root_id) AS cnt FROM comments WHERE author_role NOT IN ('admin', 'moderator') AND is_read_by_admin = 0"
+      ).first();
+      unreadReplies = Number(cRow && cRow.cnt) || 0;
+    } else {
+      const mRow = await env.DB.prepare(
+        "SELECT COUNT(*) AS cnt FROM messages WHERE user_id = ? AND sender_role = 'admin' AND is_read_by_user = 0"
+      ).bind(email).first();
+      unreadMessages = Number(mRow && mRow.cnt) || 0;
+
+      const nRow = await env.DB.prepare(
+        'SELECT COUNT(*) AS cnt FROM notifications WHERE user_email = ? AND is_read = 0'
+      ).bind(email).first();
+      unreadNotifications = Number(nRow && nRow.cnt) || 0;
+
+      const cRow = await env.DB.prepare(`
+        SELECT COUNT(*) AS cnt FROM comments c
+        WHERE c.parent_id IS NOT NULL
+          AND c.author_role IN ('admin', 'moderator')
+          AND c.is_read_by_user = 0
+          AND c.root_id IN (SELECT id FROM comments WHERE parent_id IS NULL AND LOWER(author_email) = ?)
+      `).bind(email).first();
+      unreadReplies = Number(cRow && cRow.cnt) || 0;
+    }
+
+    const uaRes = await env.DB.prepare('SELECT item_type, item_id FROM user_access WHERE user_email = ?').bind(email).all();
+    unlockedKeys = (uaRes.results || []).map((r) => r.item_type + ':' + r.item_id);
+  } catch (_) {}
+
+  const totalUnread = unreadMessages + unreadNotifications + unreadReplies;
+  return jsonResponse({
+    ok: true,
+    authenticated: true,
+    is_admin: isStaffAdmin,
+    unread_messages: unreadMessages,
+    unread_notifications: unreadNotifications,
+    unread_replies: unreadReplies,
+    total_unread: totalUnread,
+    unlocked_keys: unlockedKeys
+  }, 200, request);
+}
+
+// ---- NOTIFICATIONS FEED (/api/notifications) ----
+async function handleListNotifications(request, env, url) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated) return errorResponse('Please sign in first.', 401, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const email = String(actor.user.email || '').trim().toLowerCase();
+  const res = await env.DB.prepare(
+    'SELECT * FROM notifications WHERE user_email = ? ORDER BY created_at DESC LIMIT 60'
+  ).bind(email).all();
+  const notifications = (res.results || []).map(hydrateNotificationRow);
+
+  if (url.searchParams.get('markRead') === '1') {
+    await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(email).run();
+  }
+  return jsonResponse({ ok: true, notifications }, 200, request);
+}
+
+async function handleMarkNotificationsRead(request, env) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated) return errorResponse('Please sign in first.', 401, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const email = String(actor.user.email || '').trim().toLowerCase();
+  await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(email).run();
+  return jsonResponse({ ok: true }, 200, request);
+}
+
+// ---- MESSAGES INBOX & PAYMENT WORKFLOW ----
+function extractPinnedRequestsFromMessages(messages, unlockedKeySet) {
+  const map = new Map();
+  for (const m of (messages || [])) {
+    const p = m.payload || {};
+    const items = Array.isArray(p.items) ? p.items : [];
+    for (const it of items) {
+      if (!it || !it.item_id) continue;
+      const k = (it.item_type || 'course') + ':' + it.item_id;
+      const status = unlockedKeySet && unlockedKeySet.has(k)
+        ? 'unlocked'
+        : (m.message_type === 'payment_submitted' ? 'payment_submitted' : (m.message_type === 'payment_form' ? 'payment_sent' : 'requested'));
+      const prev = map.get(k);
+      if (!prev || status === 'unlocked' || (prev.status === 'requested' && status !== 'requested')) {
+        map.set(k, {
+          item_type: it.item_type || 'course',
+          item_id: it.item_id,
+          product_code: it.product_code || '',
+          item_title: it.item_title || 'Premium Item',
+          price: it.price || '',
+          open_url: it.open_url || '',
+          status
+        });
+      }
+    }
+  }
+  return Array.from(map.values());
+}
+
+async function handleListMessageThreads(request, env) {
+  const auth = await requirePermission(request, env, 'comments');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const res = await env.DB.prepare('SELECT * FROM messages ORDER BY created_at ASC').all();
+  const rows = (res.results || []).map(hydrateMessageRow);
+  const uaRes = await env.DB.prepare('SELECT user_email, item_type, item_id FROM user_access').all();
+  const unlockedByEmail = {};
+  for (const r of (uaRes.results || [])) {
+    const em = String(r.user_email || '').toLowerCase();
+    if (!unlockedByEmail[em]) unlockedByEmail[em] = new Set();
+    unlockedByEmail[em].add(r.item_type + ':' + r.item_id);
+  }
+
+  const byUser = new Map();
+  for (const m of rows) {
+    const uid = String(m.user_id || '').toLowerCase();
+    if (!uid) continue;
+    if (!byUser.has(uid)) {
+      byUser.set(uid, {
+        user_id: uid,
+        user_email: m.user_email || uid,
+        user_name: m.user_name || (m.sender_role === 'user' ? m.sender_name : uid),
+        unread_count: 0,
+        last_message: m.body || m.message_type,
+        last_type: m.message_type,
+        last_at: m.created_at,
+        messages: []
+      });
+    }
+    const t = byUser.get(uid);
+    t.messages.push(m);
+    if (m.sender_role === 'user' && m.sender_name && (!t.user_name || t.user_name === uid)) {
+      t.user_name = m.sender_name;
+    }
+    if (m.sender_role === 'user' && !m.is_read_by_admin) {
+      t.unread_count++;
+    }
+    t.last_message = m.body || (
+      m.message_type === 'access_request' ? 'Requested access' :
+      m.message_type === 'payment_form' ? 'Payment details sent' :
+      m.message_type === 'payment_submitted' ? 'Payment details submitted' :
+      m.message_type === 'access_granted' ? 'Access granted' :
+      m.message_type === 'access_declined' ? 'Payment declined' : 'Message'
+    );
+    t.last_type = m.message_type;
+    t.last_at = m.created_at;
+  }
+
+  const threads = Array.from(byUser.values()).map((t) => ({
+    user_id: t.user_id,
+    user_email: t.user_email,
+    user_name: t.user_name,
+    unread_count: t.unread_count,
+    last_message: t.last_message,
+    last_type: t.last_type,
+    last_at: t.last_at,
+    message_count: t.messages.length,
+    pinned_requests: extractPinnedRequestsFromMessages(t.messages, unlockedByEmail[t.user_id] || new Set())
+  }));
+
+  threads.sort((a, b) => String(b.last_at || '').localeCompare(String(a.last_at || '')));
+  const defaultPayment = await getSettingValue(env.DB, 'default_payment_details', DEFAULT_PAYMENT_INSTRUCTIONS);
+  return jsonResponse({ ok: true, threads, default_payment_details: defaultPayment }, 200, request);
+}
+
+async function handleGetMessages(request, env, url) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated) return errorResponse('Please sign in to view messages.', 401, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const isStaff = actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin');
+  const actorEmail = String(actor.user.email || '').trim().toLowerCase();
+  const reqUser = String(url.searchParams.get('user_id') || url.searchParams.get('email') || '').trim().toLowerCase();
+  const targetUser = (isStaff && reqUser) ? reqUser : actorEmail;
+
+  const res = await env.DB.prepare(
+    'SELECT * FROM messages WHERE user_id = ? ORDER BY created_at ASC'
+  ).bind(targetUser).all();
+  const messages = (res.results || []).map(hydrateMessageRow);
+
+  if (url.searchParams.get('markRead') === '1') {
+    if (isStaff && reqUser) {
+      await env.DB.prepare(
+        "UPDATE messages SET is_read_by_admin = 1 WHERE user_id = ? AND sender_role = 'user' AND is_read_by_admin = 0"
+      ).bind(targetUser).run();
+    } else {
+      await env.DB.prepare(
+        "UPDATE messages SET is_read_by_user = 1 WHERE user_id = ? AND sender_role = 'admin' AND is_read_by_user = 0"
+      ).bind(targetUser).run();
+    }
+  }
+
+  const uaRes = await env.DB.prepare('SELECT item_type, item_id FROM user_access WHERE user_email = ?').bind(targetUser).all();
+  const unlockedSet = new Set((uaRes.results || []).map((r) => r.item_type + ':' + r.item_id));
+  const pinnedRequests = extractPinnedRequestsFromMessages(messages, unlockedSet);
+  const defaultPayment = isStaff
+    ? await getSettingValue(env.DB, 'default_payment_details', DEFAULT_PAYMENT_INSTRUCTIONS)
+    : '';
+
+  return jsonResponse({
+    ok: true,
+    user_id: targetUser,
+    messages,
+    pinned_requests: pinnedRequests,
+    unlocked_keys: Array.from(unlockedSet),
+    default_payment_details: defaultPayment
+  }, 200, request);
+}
+
+async function handleCreateMessage(request, env) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated) return errorResponse('Please sign in to send messages.', 401, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const p = await request.json().catch(() => null);
+  if (!p || typeof p !== 'object') return errorResponse('Invalid JSON payload.', 400, request);
+
+  const isStaff = actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin');
+  const actorEmail = String(actor.user.email || '').trim().toLowerCase();
+  const actorName = String(actor.user.name || actorEmail.split('@')[0] || 'Member').trim().slice(0, 80);
+
+  const targetUser = (isStaff && p.user_id)
+    ? String(p.user_id).trim().toLowerCase()
+    : actorEmail;
+  if (!targetUser) return errorResponse('Target user is required.', 400, request);
+
+  const senderRole = (isStaff && p.as_admin !== false && (p.user_id || p.message_type === 'payment_form')) ? 'admin' : 'user';
+  let msgType = String(p.message_type || 'text').trim().toLowerCase();
+  if (senderRole === 'user' && !['text', 'access_request'].includes(msgType)) {
+    msgType = 'text';
+  }
+  if (senderRole === 'admin' && !['text', 'payment_form'].includes(msgType)) {
+    msgType = 'text';
+  }
+
+  // Strictly text-only: strip any base64 or HTML tags
+  const body = String(p.body || '').replace(/<[^>]*>/g, '').trim().slice(0, 3000);
+  const rawPayload = (p.payload && typeof p.payload === 'object') ? p.payload : {};
+  const cleanItems = Array.isArray(rawPayload.items)
+    ? rawPayload.items
+        .filter((it) => it && it.item_id)
+        .map((it) => ({
+          item_type: it.item_type === 'book' ? 'book' : 'course',
+          item_id: String(it.item_id).trim(),
+          product_code: String(it.product_code || '').trim().slice(0, 24),
+          item_title: String(it.item_title || 'Item').trim().slice(0, 140),
+          price: String(it.price || '').trim().slice(0, 48),
+          open_url: String(it.open_url || '').trim().slice(0, 220)
+        }))
+    : [];
+
+  if (msgType === 'text' && !body) {
+    return errorResponse('Please write a message before sending.', 400, request);
+  }
+  if (msgType === 'access_request' && !cleanItems.length && !body) {
+    return errorResponse('Select an item or write a message.', 400, request);
+  }
+
+  let payloadObj = {};
+  if (msgType === 'access_request') {
+    payloadObj = { items: cleanItems };
+  } else if (msgType === 'payment_form') {
+    if (!cleanItems.length) {
+      return errorResponse('Attach at least one Premium Course or Book to send a payment option.', 400, request);
+    }
+    const payInstr = String(rawPayload.payment_instructions || '').replace(/<[^>]*>/g, '').trim().slice(0, 2000);
+    const totalAmt = String(rawPayload.total_amount || '').replace(/<[^>]*>/g, '').trim().slice(0, 80);
+    payloadObj = {
+      items: cleanItems,
+      payment_instructions: payInstr || (await getSettingValue(env.DB, 'default_payment_details', DEFAULT_PAYMENT_INSTRUCTIONS)),
+      total_amount: totalAmt,
+      form_status: 'open',
+      payer_email: '',
+      payer_number: '',
+      trx_id: ''
+    };
+  }
+
+  // Resolve target user display name for thread list
+  let targetUserName = String(p.user_name || '').trim();
+  if (!targetUserName) {
+    if (targetUser === actorEmail) {
+      targetUserName = actorName;
+    } else {
+      const uRow = await env.DB.prepare('SELECT name FROM users WHERE email = ? LIMIT 1').bind(targetUser).first();
+      targetUserName = (uRow && uRow.name) || targetUser.split('@')[0];
+    }
+  }
+
+  const id = 'msg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  const now = new Date().toISOString();
+  const isReadUser = senderRole === 'user' ? 1 : 0;
+  const isReadAdmin = senderRole === 'admin' ? 1 : 0;
+
+  const stmts = [
+    env.DB.prepare(`
+      INSERT INTO messages (
+        id, user_id, user_email, user_name, sender_role, sender_name,
+        message_type, body, payload, is_read_by_user, is_read_by_admin, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      id, targetUser, targetUser, targetUserName, senderRole,
+      senderRole === 'admin' ? 'Duburi Admin' : actorName,
+      msgType, body, JSON.stringify(payloadObj), isReadUser, isReadAdmin, now
+    )
+  ];
+
+  // Create notification for the user whenever Admin sends a payment option or direct message
+  if (senderRole === 'admin') {
+    const notifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const nTitle = msgType === 'payment_form'
+      ? 'Payment details received'
+      : 'New message from Duburi Admin';
+    const nBody = msgType === 'payment_form'
+      ? ('Admin sent payment details' + (payloadObj.total_amount ? (' (' + payloadObj.total_amount + ')') : '') + ' for ' + cleanItems.map(i => i.item_title).join(', ') + '.')
+      : body.slice(0, 140);
+    stmts.push(
+      env.DB.prepare(`
+        INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+      `).bind(notifId, targetUser, targetUser, msgType === 'payment_form' ? 'payment_form' : 'admin_message', nTitle, nBody, 'account.html?tab=messages', now)
+    );
+  }
+
+  await env.DB.batch(stmts);
+  const saved = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(id).first();
+  return jsonResponse({ ok: true, message: hydrateMessageRow(saved) }, 201, request);
+}
+
+async function handleSubmitPaymentForm(request, env, msgId) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated) return errorResponse('Please sign in to submit payment details.', 401, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const formRow = await env.DB.prepare('SELECT * FROM messages WHERE id = ? LIMIT 1').bind(msgId).first();
+  if (!formRow || formRow.message_type !== 'payment_form') {
+    return errorResponse('Payment form not found.', 404, request);
+  }
+  const actorEmail = String(actor.user.email || '').trim().toLowerCase();
+  if (formRow.user_id !== actorEmail && !actorHasPermission(actor, 'admin')) {
+    return errorResponse('Forbidden.', 403, request);
+  }
+
+  const formPayload = parseJsonSafe(formRow.payload, {});
+  if (formPayload.form_status === 'submitted' || formPayload.form_status === 'approved') {
+    return errorResponse('This payment form has already been submitted.', 409, request);
+  }
+
+  const p = await request.json().catch(() => null);
+  const payerEmail = String(p && p.payer_email || '').replace(/<[^>]*>/g, '').trim().slice(0, 140);
+  const payerNumber = String(p && p.payer_number || '').replace(/<[^>]*>/g, '').trim().slice(0, 120);
+  const trxId = String(p && p.trx_id || '').replace(/<[^>]*>/g, '').trim().slice(0, 300);
+
+  if (!payerNumber) return errorResponse('Payment Number / Bank Account is required.', 400, request);
+  if (!trxId) return errorResponse('Transaction ID (TrxID) / Other Info is required.', 400, request);
+
+  const updatedFormPayload = Object.assign({}, formPayload, {
+    form_status: 'submitted',
+    payer_email: payerEmail,
+    payer_number: payerNumber,
+    trx_id: trxId
+  });
+
+  const subMsgId = 'msg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  const now = new Date().toISOString();
+  const subPayload = {
+    source_form_id: msgId,
+    items: Array.isArray(formPayload.items) ? formPayload.items : [],
+    total_amount: formPayload.total_amount || '',
+    payer_email: payerEmail,
+    payer_number: payerNumber,
+    trx_id: trxId,
+    form_status: 'submitted'
+  };
+
+  await env.DB.batch([
+    env.DB.prepare('UPDATE messages SET payload = ? WHERE id = ?')
+      .bind(JSON.stringify(updatedFormPayload), msgId),
+    env.DB.prepare(`
+      INSERT INTO messages (
+        id, user_id, user_email, user_name, sender_role, sender_name,
+        message_type, body, payload, is_read_by_user, is_read_by_admin, created_at
+      ) VALUES (?, ?, ?, ?, 'user', ?, 'payment_submitted', ?, ?, 1, 0, ?)
+    `).bind(
+      subMsgId,
+      formRow.user_id,
+      formRow.user_email || formRow.user_id,
+      formRow.user_name || actor.user.name || actorEmail,
+      actor.user.name || formRow.user_name || actorEmail,
+      'Submitted payment details for verification.',
+      JSON.stringify(subPayload),
+      now
+    )
+  ]);
+
+  const savedSub = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(subMsgId).first();
+  return jsonResponse({ ok: true, message: hydrateMessageRow(savedSub) }, 200, request);
+}
+
+async function handleApprovePayment(request, env, msgId) {
+  const auth = await requirePermission(request, env, 'comments');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const row = await env.DB.prepare('SELECT * FROM messages WHERE id = ? LIMIT 1').bind(msgId).first();
+  if (!row || !['payment_submitted', 'payment_form'].includes(row.message_type)) {
+    return errorResponse('Payment submission not found.', 404, request);
+  }
+
+  const payload = parseJsonSafe(row.payload, {});
+  const items = Array.isArray(payload.items) ? payload.items : [];
+  if (!items.length) return errorResponse('No attached items to unlock.', 400, request);
+
+  const now = new Date().toISOString();
+  const targetEmail = String(row.user_email || row.user_id).trim().toLowerCase();
+  const granter = (auth.actor && auth.actor.user && auth.actor.user.email) || 'admin@duburi.org';
+
+  // Fetch live slugs so Open Now links are 100% accurate
+  const [cRes, bRes] = await Promise.all([
+    env.DB.prepare('SELECT id, slug, title, access_url FROM courses').all(),
+    env.DB.prepare('SELECT id, slug, title_en, title_bn FROM books').all()
+  ]);
+  const cMap = {};
+  (cRes.results || []).forEach((c) => { cMap[c.id] = c; });
+  const bMap = {};
+  (bRes.results || []).forEach((b) => { bMap[b.id] = b; });
+
+  const enrichedItems = items.map((it) => {
+    const isCourse = it.item_type === 'course';
+    const meta = isCourse ? cMap[it.item_id] : bMap[it.item_id];
+    const openUrl = isCourse
+      ? ((meta && meta.access_url) ? meta.access_url : ('courses.html?open=' + encodeURIComponent((meta && meta.slug) || it.item_id)))
+      : ('book.html?slug=' + encodeURIComponent((meta && meta.slug) || it.item_id));
+    return Object.assign({}, it, {
+      item_title: (meta ? (isCourse ? meta.title : (meta.title_en || meta.title_bn)) : it.item_title) || it.item_title,
+      open_url: openUrl
+    });
+  });
+
+  const stmts = [];
+
+  // 1. Unlock every attached Premium Course / Book in one batch
+  for (const it of enrichedItems) {
+    const uaId = 'ua-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    stmts.push(
+      env.DB.prepare(`
+        INSERT INTO user_access (id, user_id, user_email, item_type, item_id, item_title, product_code, granted_by, granted_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(user_email, item_type, item_id) DO UPDATE SET
+          item_title = excluded.item_title,
+          product_code = excluded.product_code,
+          granted_by = excluded.granted_by,
+          granted_at = excluded.granted_at
+      `).bind(uaId, targetEmail, targetEmail, it.item_type, it.item_id, it.item_title, it.product_code || '', granter, now)
+    );
+  }
+
+  // 2. Mark payment submission & source payment form as approved
+  const updatedSubPayload = Object.assign({}, payload, { form_status: 'approved', items: enrichedItems });
+  stmts.push(env.DB.prepare('UPDATE messages SET payload = ?, is_read_by_admin = 1 WHERE id = ?').bind(JSON.stringify(updatedSubPayload), msgId));
+
+  if (payload.source_form_id) {
+    const srcForm = await env.DB.prepare('SELECT payload FROM messages WHERE id = ? LIMIT 1').bind(payload.source_form_id).first();
+    if (srcForm) {
+      const sp = Object.assign({}, parseJsonSafe(srcForm.payload, {}), { form_status: 'approved' });
+      stmts.push(env.DB.prepare('UPDATE messages SET payload = ? WHERE id = ?').bind(JSON.stringify(sp), payload.source_form_id));
+    }
+  }
+
+  // 3. Post congratulations chat message with direct Open Now links
+  const namesList = enrichedItems.map((i) => i.item_title).join(', ');
+  const grantMsgId = 'msg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  const congratsText = 'Congratulations, you now have access to ' + namesList + '!';
+  stmts.push(
+    env.DB.prepare(`
+      INSERT INTO messages (
+        id, user_id, user_email, user_name, sender_role, sender_name,
+        message_type, body, payload, is_read_by_user, is_read_by_admin, created_at
+      ) VALUES (?, ?, ?, ?, 'admin', 'Duburi Admin', 'access_granted', ?, ?, 0, 1, ?)
+    `).bind(
+      grantMsgId, targetEmail, targetEmail, row.user_name || targetEmail,
+      congratsText, JSON.stringify({ items: enrichedItems }), now
+    )
+  );
+
+  // 4. Insert user notification
+  const notifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  stmts.push(
+    env.DB.prepare(`
+      INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
+      VALUES (?, ?, ?, 'access_granted', ?, ?, ?, 0, ?)
+    `).bind(
+      notifId, targetEmail, targetEmail,
+      'Access Granted!',
+      congratsText,
+      'account.html?tab=purchases',
+      now
+    )
+  );
+
+  await env.DB.batch(stmts);
+  const savedMsg = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(grantMsgId).first();
+  return jsonResponse({ ok: true, unlocked: enrichedItems, message: hydrateMessageRow(savedMsg) }, 200, request);
+}
+
+async function handleDeclinePayment(request, env, msgId) {
+  const auth = await requirePermission(request, env, 'comments');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const row = await env.DB.prepare('SELECT * FROM messages WHERE id = ? LIMIT 1').bind(msgId).first();
+  if (!row || !['payment_submitted', 'payment_form'].includes(row.message_type)) {
+    return errorResponse('Payment submission not found.', 404, request);
+  }
+
+  const reqBody = await request.json().catch(() => ({}));
+  const reason = String(reqBody && reqBody.reason || '').replace(/<[^>]*>/g, '').trim().slice(0, 1000);
+  const payload = parseJsonSafe(row.payload, {});
+  const now = new Date().toISOString();
+  const targetEmail = String(row.user_email || row.user_id).trim().toLowerCase();
+
+  const stmts = [];
+  const updatedSub = Object.assign({}, payload, { form_status: 'declined', decline_reason: reason });
+  stmts.push(env.DB.prepare('UPDATE messages SET payload = ?, is_read_by_admin = 1 WHERE id = ?').bind(JSON.stringify(updatedSub), msgId));
+
+  // Automatically re-open the user's 3-field form so they can resubmit without starting over!
+  const sourceFormId = payload.source_form_id || (row.message_type === 'payment_form' ? msgId : '');
+  if (sourceFormId) {
+    const srcForm = await env.DB.prepare('SELECT payload FROM messages WHERE id = ? LIMIT 1').bind(sourceFormId).first();
+    if (srcForm) {
+      const sp = Object.assign({}, parseJsonSafe(srcForm.payload, {}), {
+        form_status: 'open',
+        decline_reason: reason
+      });
+      stmts.push(env.DB.prepare('UPDATE messages SET payload = ? WHERE id = ?').bind(JSON.stringify(sp), sourceFormId));
+    }
+  }
+
+  const decMsgId = 'msg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  const decText = reason
+    ? ('Payment could not be verified: ' + reason + ' — Please review and resubmit the payment form above.')
+    : 'Payment could not be verified yet. Your payment form has been re-opened above so you can update and resubmit.';
+
+  stmts.push(
+    env.DB.prepare(`
+      INSERT INTO messages (
+        id, user_id, user_email, user_name, sender_role, sender_name,
+        message_type, body, payload, is_read_by_user, is_read_by_admin, created_at
+      ) VALUES (?, ?, ?, ?, 'admin', 'Duburi Admin', 'access_declined', ?, ?, 0, 1, ?)
+    `).bind(
+      decMsgId, targetEmail, targetEmail, row.user_name || targetEmail,
+      decText, JSON.stringify({ items: payload.items || [], source_form_id: sourceFormId, reason }), now
+    )
+  );
+
+  const notifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  stmts.push(
+    env.DB.prepare(`
+      INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
+      VALUES (?, ?, ?, 'access_declined', 'Payment Update Needed', ?, ?, 0, ?)
+    `).bind(notifId, targetEmail, targetEmail, decText.slice(0, 180), 'account.html?tab=messages', now)
+  );
+
+  await env.DB.batch(stmts);
+  const savedMsg = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(decMsgId).first();
+  return jsonResponse({ ok: true, message: hydrateMessageRow(savedMsg) }, 200, request);
+}
+
 /* ==========================================================================
    MAIN WORKER ROUTER
    ========================================================================== */
@@ -2277,6 +3812,61 @@ export default {
         return await handleSyncUserRole(request, env, userRoleMatch[1]);
       }
 
+      // --- COURSES CRUD & PREMIUM CATALOG API ---
+      if (pathname === '/api/courses') {
+        if (request.method === 'GET') return await handleListCourses(request, env, url);
+        if (request.method === 'POST') return await handleUpsertCourse(request, env, null);
+      }
+      const courseMatch = pathname.match(/^\/api\/courses\/([^/]+)$/);
+      if (courseMatch) {
+        const cKey = decodeURIComponent(courseMatch[1]);
+        if (request.method === 'GET') return await handleGetCourse(request, env, cKey);
+        if (request.method === 'PUT' || request.method === 'PATCH') return await handleUpsertCourse(request, env, cKey);
+        if (request.method === 'DELETE') return await handleDeleteCourse(request, env, cKey);
+      }
+      if (pathname === '/api/catalog/premium' && request.method === 'GET') {
+        return await handlePremiumCatalog(request, env);
+      }
+
+      // --- PAYMENT SETTINGS, UNLOCKED ACCESS, UNREAD SUMMARY & NOTIFICATIONS ---
+      if (pathname === '/api/settings/payment') {
+        if (request.method === 'GET') return await handleGetPaymentSettings(request, env);
+        if (request.method === 'PUT' || request.method === 'POST') return await handleSavePaymentSettings(request, env);
+      }
+      if (pathname === '/api/my-access' && request.method === 'GET') {
+        return await handleGetMyAccess(request, env);
+      }
+      if (pathname === '/api/unread-summary' && request.method === 'GET') {
+        return await handleUnreadSummary(request, env);
+      }
+      if (pathname === '/api/notifications' && request.method === 'GET') {
+        return await handleListNotifications(request, env, url);
+      }
+      if (pathname === '/api/notifications/read' && request.method === 'POST') {
+        return await handleMarkNotificationsRead(request, env);
+      }
+
+      // --- TEXT-ONLY MESSAGES INBOX & PAYMENT WORKFLOW ---
+      if (pathname === '/api/messages/threads' && request.method === 'GET') {
+        return await handleListMessageThreads(request, env);
+      }
+      if (pathname === '/api/messages') {
+        if (request.method === 'GET') return await handleGetMessages(request, env, url);
+        if (request.method === 'POST') return await handleCreateMessage(request, env);
+      }
+      const msgSubmitMatch = pathname.match(/^\/api\/messages\/([^/]+)\/submit-payment$/);
+      if (msgSubmitMatch && request.method === 'POST') {
+        return await handleSubmitPaymentForm(request, env, decodeURIComponent(msgSubmitMatch[1]));
+      }
+      const msgApproveMatch = pathname.match(/^\/api\/messages\/([^/]+)\/approve$/);
+      if (msgApproveMatch && request.method === 'POST') {
+        return await handleApprovePayment(request, env, decodeURIComponent(msgApproveMatch[1]));
+      }
+      const msgDeclineMatch = pathname.match(/^\/api\/messages\/([^/]+)\/decline$/);
+      if (msgDeclineMatch && request.method === 'POST') {
+        return await handleDeclinePayment(request, env, decodeURIComponent(msgDeclineMatch[1]));
+      }
+
       // --- PUBLIC D1 COUNTS FOR HOMEPAGE CARD ---
       if (pathname === '/api/stats' && request.method === 'GET') {
         return await handlePublicStats(request, env);
@@ -2314,9 +3904,15 @@ export default {
         return await handleMediaServe(request, env, pathname.slice('/media/'.length));
       }
 
-      // --- R2 MEDIA UPLOAD / DELETE ---
+      // --- R2 MEDIA UPLOAD / DELETE / ORPHAN CLEANUP ---
       if (pathname === '/api/media/upload' && request.method === 'POST') {
         return await handleMediaUpload(request, env);
+      }
+      if (pathname === '/api/media/delete' && request.method === 'POST') {
+        return await handleMediaDeleteBatch(request, env);
+      }
+      if (pathname === '/api/media/cleanup' && request.method === 'POST') {
+        return await handleMediaCleanupOrphans(request, env);
       }
       if (pathname.startsWith('/api/media/') && request.method === 'DELETE') {
         return await handleMediaDelete(request, env, pathname.slice('/api/media/'.length));

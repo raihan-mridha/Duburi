@@ -401,22 +401,21 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     if (!file) return { ok: false, error: 'No image file selected.' };
     const name = String(file.name || '').toLowerCase();
     const mime = String(file.type || '').toLowerCase();
-    const extOk = /\.(avif|webp|png|jpe?g)$/.test(name);
+    const extOk = /\.(avif|webp)$/.test(name);
     const mimeOk =
       mime === 'image/avif' || mime === 'image/webp' ||
-      mime === 'image/png' || mime === 'image/jpeg' || mime === 'image/jpg' ||
       ((mime === '' || mime === 'application/octet-stream') && extOk);
 
     if (!extOk || !mimeOk) {
       return {
         ok: false,
-        error: 'Unsupported image format. Please upload an AVIF, WebP, PNG, or JPG image.'
+        error: 'Only AVIF (.avif) and WebP (.webp) images are allowed. PNG, JPG, and other formats are blocked.'
       };
     }
     if (file.size > 5 * 1024 * 1024) {
       return {
         ok: false,
-        error: 'Image is too large (max 5 MB). Please compress your image and try again.'
+        error: 'Image is too large (max 5 MB). Please compress your AVIF or WebP file and try again.'
       };
     }
     return { ok: true };
@@ -432,13 +431,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       const reader = new FileReader();
       reader.onload = function () {
         let dataUrl = String(reader.result || '');
-        const lname = String(file.name || '').toLowerCase();
-        const ext = lname.endsWith('.avif') ? 'avif' : (lname.endsWith('.webp') ? 'webp' : (lname.endsWith('.png') ? 'png' : 'jpeg'));
+        const ext = String(file.name || '').toLowerCase().endsWith('.avif') ? 'avif' : 'webp';
         if (dataUrl.startsWith('data:application/octet-stream;base64,') || dataUrl.startsWith('data:;base64,')) {
           dataUrl = 'data:image/' + ext + ';base64,' + dataUrl.split(',')[1];
         }
-        if (!/^data:image\/(avif|webp|png|jpeg|jpg);base64,/i.test(dataUrl)) {
-          reject(new Error('Only AVIF, WebP, PNG, and JPG images are allowed.'));
+        if (!/^data:image\/(avif|webp);base64,/i.test(dataUrl)) {
+          reject(new Error('Only AVIF (.avif) and WebP (.webp) images are allowed.'));
           return;
         }
         resolve(dataUrl);
@@ -449,6 +447,41 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       reader.readAsDataURL(file);
     });
   }
+
+  function isR2MediaUrl(url) {
+    const s = String(url || '').trim();
+    return /^\/media\/(audio|writings|covers|books|courses|avatars)\//i.test(s);
+  }
+
+  async function deleteR2MediaUrls(urls, opts) {
+    const list = (Array.isArray(urls) ? urls : [urls])
+      .map(u => String(u || '').trim())
+      .filter(isR2MediaUrl);
+    if (!list.length) return { ok: true, deleted: [] };
+    try {
+      if (!getWorkerSessionToken() && getSession()) {
+        await syncWorkerSession();
+      }
+      const o = opts && typeof opts === 'object' ? opts : {};
+      const res = await fetch('/api/media/delete', {
+        method: 'POST',
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
+        body: JSON.stringify({
+          urls: list,
+          excludeWritingId: o.excludeWritingId || '',
+          excludeBookId: o.excludeBookId || ''
+        })
+      });
+      if (res.ok) {
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (ct.includes('application/json')) return await res.json();
+      }
+    } catch (_) {}
+    return { ok: false, deleted: [] };
+  }
+
+  window.duburiDeleteR2Media = deleteR2MediaUrls;
 
   async function uploadWritingImageToR2(file, slugHint, folder) {
     const check = validateAvifOrWebpFile(file);
@@ -1799,6 +1832,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
   }
 
   function checkWritingReadAccess(w, sess) {
+    // All non-private Writings are 100% free to read and listen to
+    if (!isPrivateItem(w)) {
+      return { allowed: true, reason: 'free' };
+    }
     if (!sess || !sess.email) {
       return { allowed: false, reason: 'login_required' };
     }
@@ -1808,7 +1845,6 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     if (w && w.author_email && String(w.author_email).trim().toLowerCase() === email) {
       return { allowed: true, reason: 'author' };
     }
-    if (!isPrivateItem(w)) return { allowed: true, reason: 'member' };
     const allowedList = normalizeAllowedUsers(w.allowed_users);
     if (allowedList.includes(email)) return { allowed: true, reason: 'granted' };
     return { allowed: false, reason: 'private_restricted' };
@@ -3641,6 +3677,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             file.name.replace(/\.[^.]+$/, '') ||
             'writing';
           const up = await uploadWritingImageToR2(file, slugHint, 'writings');
+          if (up.source === 'r2' && typeof opts.onUploaded === 'function') opts.onUploaded(up.url);
           const map = getInlineMap();
           const key = 'img-' + Date.now().toString(36).slice(-5);
           map[key] = up.url;
@@ -3835,7 +3872,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     const prog = getWritingProgress(w.slug);
     const cardSess = getSession();
     const isPriv = isPrivateItem(w);
-    const ctaText = !cardSess
+    const ctaText = (isPriv && !cardSess)
       ? 'Sign In to Read &rarr;'
       : (prog ? ('Continue (' + prog.percent + '%) &rarr;') : 'Read More &rarr;');
     const coverSrc = getCoverSrc(w);
@@ -4009,8 +4046,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             if (!f) return;
             showToast('Uploading cover image to R2...');
             try {
+              const prevQcCover = qcCoverData;
               const slugHint = document.getElementById('qc-title')?.value || f.name.replace(/\.[^.]+$/, '') || 'writing';
               const up = await uploadWritingImageToR2(f, slugHint, 'writings');
+              if (prevQcCover && prevQcCover !== up.url && isR2MediaUrl(prevQcCover)) {
+                deleteR2MediaUrls([prevQcCover]);
+              }
               qcCoverData = up.url;
               if (qcCoverStatus) qcCoverStatus.textContent = up.source === 'r2' ? ('Uploaded to R2: ' + up.url) : ('Attached: ' + f.name);
               if (qcCoverReset) qcCoverReset.hidden = false;
@@ -5271,12 +5312,19 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             window.location.href = redir;
             return;
           }
+          try {
+            if (sessionStorage.getItem('duburi_pending_access_v94')) {
+              window.location.href = 'account.html?tab=messages';
+              return;
+            }
+          } catch (_) {}
           if (hasStudioAccess(sess.role)) {
             window.location.href = 'admin.html';
             return;
           }
           showToast('Welcome back, ' + sess.name + '.');
-          await bootMemberDashboard();
+          window.duburiSwitchMemberView = switchMemberView;
+    await bootMemberDashboard();
         } catch (err) {
           if (inErr) {
             inErr.textContent = err.message || 'Sign in failed.';
@@ -5316,6 +5364,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             window.location.href = redir;
             return;
           }
+          try {
+            if (sessionStorage.getItem('duburi_pending_access_v94')) {
+              window.location.href = 'account.html?tab=messages';
+              return;
+            }
+          } catch (_) {}
           showToast('Welcome to Duburi! Your account is ready.');
           await bootMemberDashboard();
         } catch (err) {
@@ -5353,6 +5407,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           });
         }
       }
+      window.dispatchEvent(new CustomEvent('duburi:member-view', { detail: { view: view } }));
     }
 
     function renderMemberReplyCard(th) {
@@ -5814,7 +5869,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       bindMemberControls();
       await refreshMemberData();
       const reqTab = (urlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '')).toLowerCase();
-      if (['overview', 'replies', 'comments', 'saved', 'profile'].includes(reqTab)) {
+      if (['overview', 'messages', 'notifications', 'purchases', 'replies', 'comments', 'saved', 'profile'].includes(reqTab)) {
         switchMemberView(reqTab);
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
@@ -5862,7 +5917,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             return;
           }
           showToast('Welcome back to Duburi Studio.');
-          await bootStudio();
+          window.duburiSwitchAdminView = switchAdminView;
+    await bootStudio();
         } catch (err) {
           if (loginErr) {
             loginErr.textContent = err.message || 'Sign in failed.';
@@ -5888,6 +5944,14 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     let userFilter = 'all';
     let userSearch = '';
     let editingId = null;
+    let editorUnsavedUploads = new Set();
+
+    function cleanupUnsavedWritingUploads() {
+      if (!editorUnsavedUploads.size) return;
+      const toDel = Array.from(editorUnsavedUploads);
+      editorUnsavedUploads.clear();
+      deleteR2MediaUrls(toDel);
+    }
     let editorAccessLevel = 'members';
     let editorAllowedUsers = [];
     let editorAccessSearch = '';
@@ -5947,8 +6011,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     function switchAdminView(view) {
       const sess = getSession();
       if (sess) {
-        if ((view === 'writings' || view === 'editor' || view === 'books') && !canWrite(sess.role)) view = 'comments';
-        if ((view === 'comments' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'writings';
+        if ((view === 'writings' || view === 'editor' || view === 'books' || view === 'courses') && !canWrite(sess.role)) view = 'comments';
+        if ((view === 'comments' || view === 'messages' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'writings';
         if (view === 'users' && !canViewUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
         if (view === 'badges' && !canManageUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
         if ((view === 'settings' || view === 'categories') && sess.role !== 'admin') view = canWrite(sess.role) ? 'writings' : 'comments';
@@ -5969,6 +6033,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (view === 'books' && window.DuburiBooksAdmin && typeof window.DuburiBooksAdmin.refresh === 'function') {
         window.DuburiBooksAdmin.refresh();
       }
+      window.dispatchEvent(new CustomEvent('duburi:admin-view', { detail: { view: view } }));
       if (view === 'comments') {
         const hadUnread = allComments.some(c => c && c.author_role !== 'admin' && c.author_role !== 'moderator' && c.is_read_by_admin === false);
         if (hadUnread) {
@@ -6655,6 +6720,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     window.duburiRenderAccessChecklist = renderAccessChecklistHtml;
 
         function openEditor(writing) {
+      cleanupUnsavedWritingUploads();
       editingId = writing ? writing.id : null;
       editorCoverData = writing && writing.cover_image && isSafeImageSrc(writing.cover_image) ? writing.cover_image : '';
       editorInlineMap = writing && writing.inline_images && typeof writing.inline_images === 'object'
@@ -7241,8 +7307,14 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           if (!f) return;
           showToast('Uploading cover image to R2...');
           try {
+            const prevCover = editorCoverData;
             const slugHint = document.getElementById('ed-slug')?.value || document.getElementById('ed-title')?.value || f.name.replace(/\.[^.]+$/, '') || 'writing';
             const up = await uploadWritingImageToR2(f, slugHint, 'writings');
+            if (prevCover && prevCover !== up.url && isR2MediaUrl(prevCover)) {
+              editorUnsavedUploads.delete(prevCover);
+              deleteR2MediaUrls([prevCover], { excludeWritingId: editingId || '' });
+            }
+            if (up.source === 'r2' && isR2MediaUrl(up.url)) editorUnsavedUploads.add(up.url);
             editorCoverData = up.url;
             updateEditorCoverUI();
             showToast(up.source === 'r2' ? ('Cover uploaded to R2: ' + up.url) : ('Cover image updated (' + f.name + ').'));
@@ -7254,10 +7326,15 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }
       if (edCoverReset) {
         edCoverReset.addEventListener('click', function () {
+          const prevCover = editorCoverData;
           editorCoverData = '';
           if (edCoverInput) edCoverInput.value = '';
           updateEditorCoverUI();
-          showToast('Reset to default Duburi cover illustration.');
+          if (prevCover && isR2MediaUrl(prevCover)) {
+            editorUnsavedUploads.delete(prevCover);
+            deleteR2MediaUrls([prevCover], { excludeWritingId: editingId || '' });
+          }
+          showToast('Cover removed and reset to default.');
         });
       }
 
@@ -7369,6 +7446,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
               formatting: readEditorFormatting(),
               quiz: quizBuilderApi ? quizBuilderApi.getQuestions() : editorQuizData
             });
+            editorUnsavedUploads.clear();
             await refreshData();
             switchAdminView('writings');
             showToast(editingId ? 'Writing updated successfully!' : (saved.status === 'draft' ? 'Draft saved!' : 'New writing published!'));
@@ -7380,7 +7458,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }
 
       const edCancel = document.getElementById('ed-cancel-btn');
-      if (edCancel) edCancel.addEventListener('click', function () { switchAdminView('writings'); });
+      if (edCancel) edCancel.addEventListener('click', function () { cleanupUnsavedWritingUploads(); switchAdminView('writings'); });
 
       // Spacing & Indentation Sliders + Reset
       ['ed-sp-para', 'ed-sp-line', 'ed-sp-indent', 'ed-sp-list'].forEach(function (id) {
@@ -7400,6 +7478,47 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       if (qPanelEl) {
         qPanelEl.addEventListener('toggle', function () {
           if (qPanelEl.open) ensureQuizBuilderMounted();
+        });
+      }
+
+      // Settings: Clean Unused R2 Files Maintenance Tool
+      const r2CleanBtn = document.getElementById('admin-r2-cleanup-btn');
+      const r2CleanStatus = document.getElementById('admin-r2-cleanup-status');
+      if (r2CleanBtn) {
+        r2CleanBtn.addEventListener('click', async function () {
+          r2CleanBtn.disabled = true;
+          const prevTxt = r2CleanBtn.textContent;
+          r2CleanBtn.textContent = 'Scanning R2 bucket...';
+          if (r2CleanStatus) r2CleanStatus.textContent = 'Comparing R2 objects against D1 records...';
+          try {
+            if (!getWorkerSessionToken() && getSession()) {
+              await syncWorkerSession();
+            }
+            const res = await fetch('/api/media/cleanup', {
+              method: 'POST',
+              credentials: 'include',
+              headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+            });
+            const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+            if (!ct.includes('application/json')) {
+              throw new Error('R2 cleanup requires the deployed Cloudflare Worker.');
+            }
+            const data = await res.json();
+            if (!res.ok || !data.ok) {
+              throw new Error((data && data.error) || 'R2 cleanup failed.');
+            }
+            const msg = data.deletedCount > 0
+              ? ('Cleaned ' + data.deletedCount + ' unused R2 file' + (data.deletedCount === 1 ? '' : 's') + ' (' + data.freedMB + ' MB freed).')
+              : ('R2 storage is already clean (' + data.scannedCount + ' files scanned, 0 unused).');
+            if (r2CleanStatus) r2CleanStatus.textContent = msg;
+            showToast(msg);
+          } catch (err) {
+            if (r2CleanStatus) r2CleanStatus.textContent = err.message || 'Cleanup failed.';
+            showToast(err.message || 'Could not clean unused R2 files.', true);
+          } finally {
+            r2CleanBtn.disabled = false;
+            r2CleanBtn.textContent = prevTxt;
+          }
         });
       }
 
@@ -7569,9 +7688,14 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         if (uIn) uIn.addEventListener('input', syncWritingAudioPreviews);
         if (rBtn && uIn) {
           rBtn.addEventListener('click', function () {
+            const prevAud = uIn.value.trim();
             uIn.value = '';
             syncWritingAudioPreviews();
-            showToast('Audio removed from writing.');
+            if (prevAud && isR2MediaUrl(prevAud)) {
+              editorUnsavedUploads.delete(prevAud);
+              deleteR2MediaUrls([prevAud], { excludeWritingId: editingId || '' });
+            }
+            showToast('Audio removed from writing & R2.');
           });
         }
         if (fIn && uIn) {
@@ -7579,12 +7703,18 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             const f = fIn.files && fIn.files[0];
             fIn.value = '';
             if (!f) return;
+            const prevAud = uIn.value.trim();
             const pLang = document.getElementById('ed-primary-lang')?.value === 'bn' ? 'bn' : 'en';
             const langCode = isAlt ? (pLang === 'bn' ? 'en' : 'bn') : pLang;
             const slugHint = document.getElementById('ed-slug')?.value || document.getElementById('ed-title')?.value || 'writing';
             showToast('Uploading audio to R2...');
             try {
               const up = await uploadWritingAudioToR2(f, slugHint, langCode);
+              if (prevAud && prevAud !== up.url && isR2MediaUrl(prevAud)) {
+                editorUnsavedUploads.delete(prevAud);
+                deleteR2MediaUrls([prevAud], { excludeWritingId: editingId || '' });
+              }
+              if (up.source === 'r2' && isR2MediaUrl(up.url)) editorUnsavedUploads.add(up.url);
               uIn.value = up.url;
               syncWritingAudioPreviews();
               showToast(up.source === 'r2' ? ('Audio uploaded to R2: ' + up.url) : 'Audio attached for local preview!');
@@ -7989,6 +8119,11 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         if (target) openEditor(target);
       } else if (params.get('new') === '1') {
         openEditor(null);
+      } else if (params.get('view')) {
+        const reqV = String(params.get('view') || '').toLowerCase();
+        if (['writings', 'books', 'courses', 'messages', 'comments', 'users', 'badges', 'quiz-submissions', 'categories', 'settings'].includes(reqV)) {
+          switchAdminView(reqV);
+        }
       }
     }
 

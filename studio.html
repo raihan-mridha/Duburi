@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=91">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=94">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -46,6 +46,10 @@
 
       <div class="header-actions">
         <a href="account.html" class="nav-account-btn btn btn--coral btn--sm" data-account-nav>Sign In</a>
+        <a href="account.html?tab=notifications" class="mobile-notif-bell" data-mobile-notif-bell aria-label="Notifications" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="mobile-notif-bell__badge" data-unread-badge hidden>0</span>
+        </a>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -62,6 +66,7 @@
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
       <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
+      <li><a href="account.html?tab=messages" data-general-inquiry-link>Messages &amp; Inquiry <span class="arrow">&rarr;</span></a></li>
       <li><a href="contact.html">Enroll &amp; Contact <span class="arrow">&rarr;</span></a></li>
     </ul>
     <div class="mobile-drawer__footer">
@@ -255,6 +260,7 @@
           <li><a href="writings.html">Writings &#8599;</a></li>
           <li><a href="library.html">Books &#8599;</a></li>
           <li><a href="about.html">Mission &amp; Ethos</a></li>
+          <li><a href="account.html?tab=messages">Send Inquiry</a></li>
           <li><a href="contact.html">Enroll &amp; Contact</a></li>
         </ul>
       </div>
@@ -269,6 +275,7 @@
   </footer>
 
   <script src="assets/js/duburi-config.js?v=45" defer></script>
-  <script src="assets/js/duburi-v45.js?v=89" defer></script>
+  <script src="assets/js/duburi-v45.js?v=94" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=94" defer></script>
 </body>
 </html>
