@@ -1,0 +1,64 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Duburi (beta.duburi.org -> duburi.org) — Cloudflare Workers + Static Assets + R2 + D1 + Workers AI
+  "name": "duburi",
+  "account_id": "4e6f7b123ac8d593d44c63b326e9fc27",
+  "main": "src/index.js",
+  "compatibility_date": "2025-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+
+  // Serves static website files from repository root (.assetsignore excludes .git/, .wrangler/, *.sql, src/, README-DEPLOY.txt)
+  // while routing /api/* (including /api/audio/* podcast streaming), /media/*, and /books/* through src/index.js first.
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": [
+      "/api/*",
+      "/media/*",
+      "/books/*",
+      "/notifications",
+      "/notifications/",
+      "/src/*",
+      "/wrangler.jsonc",
+      "/SUPABASE-SETUP.sql",
+      "/D1-BOOKS-SCHEMA.sql",
+      "/README-DEPLOY.txt",
+      "/.assetsignore",
+      "/.gitignore"
+    ]
+  },
+
+  // R2 Bucket Binding (Private bucket — keep R2 Public Development URL disabled; podcast audio streams publicly via /api/audio/*)
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "duburi-media"
+    }
+  ],
+
+  // D1 Database Binding for writings, books, manual pages, categories, comments & quiz submissions
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "duburi-db",
+      "database_id": "85e9fd2b-d467-4e8a-a2fa-d7d80d29341d"
+    }
+  ],
+
+  // Workers AI Binding for Article Audio (TTS) and editorial helpers
+  "ai": {
+    "binding": "AI"
+  },
+
+  // Non-secret runtime configuration (store ADMIN_API_TOKEN via Cloudflare Dashboard Secrets)
+  // Main domain https://duburi.org will be added later.
+  "vars": {
+    "SITE_URL": "https://beta.duburi.org",
+    "AI_TTS_MODEL": "@cf/myshell-ai/melotts",
+    "AI_TEXT_MODEL": "@cf/meta/llama-3.1-8b-instruct"
+  }
+}

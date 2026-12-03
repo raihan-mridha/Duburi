@@ -1,0 +1,10 @@
+# Local Cloudflare Wrangler & Node state
+.wrangler/
+node_modules/
+.dev.vars
+.env
+.env.*
+
+# OS metadata
+.DS_Store
+Thumbs.db
