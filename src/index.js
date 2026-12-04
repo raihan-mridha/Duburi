@@ -491,6 +491,7 @@ async function ensureSchema(db) {
       price TEXT NOT NULL DEFAULT '',
       product_code TEXT NOT NULL DEFAULT '',
       preview_pages INTEGER NOT NULL DEFAULT 2,
+      language_mode TEXT NOT NULL DEFAULT '',
       access_level TEXT NOT NULL DEFAULT 'members',
       allowed_users TEXT NOT NULL DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'published',
@@ -697,9 +698,10 @@ async function ensureSchema(db) {
     `ALTER TABLE courses ADD COLUMN featured INTEGER NOT NULL DEFAULT 1`,
     `ALTER TABLE messages ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE messages ADD COLUMN guest_token TEXT NOT NULL DEFAULT ''`,
-    `ALTER TABLE books ADD COLUMN preview_pages INTEGER NOT NULL DEFAULT 2`
+    `ALTER TABLE books ADD COLUMN preview_pages INTEGER NOT NULL DEFAULT 2`,
+    `ALTER TABLE books ADD COLUMN language_mode TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v111';
+  const SCHEMA_VER = 'v116';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
@@ -2017,6 +2019,35 @@ async function handleAiExcerpt(request, env) {
 /* ==========================================================================
    D1 BOOKS & MANUAL BOOK PAGES HANDLERS (3D Books Library + Full-Screen Reader + Admin)
    ========================================================================== */
+function resolveBookLanguageMeta(row, hasPageEnOpt, hasPageBnOpt) {
+  const rawMode = String((row && row.language_mode) || '').trim().toLowerCase();
+  if (rawMode === 'bn') return { language_mode: 'bn', has_en: false, has_bn: true };
+  if (rawMode === 'en') return { language_mode: 'en', has_en: true, has_bn: false };
+  if (rawMode === 'bilingual') return { language_mode: 'bilingual', has_en: true, has_bn: true };
+
+  const hasPageEn = hasPageEnOpt !== undefined ? Boolean(hasPageEnOpt) : Boolean(row && row.has_page_en);
+  const hasPageBn = hasPageBnOpt !== undefined ? Boolean(hasPageBnOpt) : Boolean(row && row.has_page_bn);
+  if (hasPageEn || hasPageBn) {
+    return {
+      language_mode: (hasPageEn && hasPageBn) ? 'bilingual' : (hasPageBn ? 'bn' : 'en'),
+      has_en: hasPageEn,
+      has_bn: hasPageBn
+    };
+  }
+  const tEn = String((row && row.title_en) || '').trim();
+  const tBn = String((row && row.title_bn) || '').trim();
+  const isDupBanglaInEn = Boolean(tEn && tBn && tEn === tBn && /[\u0980-\u09FF]/.test(tEn));
+  const enTitleValid = Boolean(tEn) && !isDupBanglaInEn && !/[\u0980-\u09FF]/.test(tEn);
+  const bnTitleValid = Boolean(tBn) || /[\u0980-\u09FF]/.test(tEn);
+  const hEn = enTitleValid || (!bnTitleValid);
+  const hBn = bnTitleValid;
+  return {
+    language_mode: (hEn && hBn) ? 'bilingual' : (hBn ? 'bn' : 'en'),
+    has_en: hEn,
+    has_bn: hBn
+  };
+}
+
 function hydrateBookRow(row) {
   if (!row) return null;
   return {
@@ -2045,8 +2076,9 @@ function hydrateBookRow(row) {
     status: row.status === 'draft' ? 'draft' : 'published',
     created_at: row.created_at || '',
     page_count: row.page_count != null ? Number(row.page_count) : undefined,
-    has_en: row.has_en != null ? Boolean(row.has_en) : Boolean(String(row.title_en || '').trim()),
-    has_bn: row.has_bn != null ? Boolean(row.has_bn) : Boolean(String(row.title_bn || '').trim())
+    language_mode: resolveBookLanguageMeta(row).language_mode,
+    has_en: resolveBookLanguageMeta(row).has_en,
+    has_bn: resolveBookLanguageMeta(row).has_bn
   };
 }
 
@@ -2075,8 +2107,8 @@ async function handleListBooks(request, env, url) {
   const includeDrafts = url.searchParams.get('includeDrafts') === '1' && (await isAdminRequest(request, env));
   const bookListCols = `b.*,
     (SELECT COUNT(*) FROM book_pages p WHERE p.book_id = b.id) AS page_count,
-    (CASE WHEN trim(b.title_en) != '' OR EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_en) != '') THEN 1 ELSE 0 END) AS has_en,
-    (CASE WHEN trim(b.title_bn) != '' OR EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_bn) != '') THEN 1 ELSE 0 END) AS has_bn`;
+    (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_en) != '') THEN 1 ELSE 0 END) AS has_page_en,
+    (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_bn) != '') THEN 1 ELSE 0 END) AS has_page_bn`;
   const sql = includeDrafts
     ? `SELECT ${bookListCols} FROM books b ORDER BY b.created_at DESC`
     : `SELECT ${bookListCols} FROM books b WHERE b.status = 'published' ORDER BY b.created_at DESC`;
@@ -2106,8 +2138,14 @@ async function handleGetBook(request, env, slugOrId) {
     .bind(row.id)
     .all();
 
-  const book = hydrateBookRow(row);
   const allPages = (pagesRes.results || []).map(hydrateBookPageRow);
+  const hasPageEn = allPages.some((p) => Boolean(p && String(p.content_en || '').trim()));
+  const hasPageBn = allPages.some((p) => Boolean(p && String(p.content_bn || '').trim()));
+  const book = hydrateBookRow(row);
+  const langMeta = resolveBookLanguageMeta(row, hasPageEn, hasPageBn);
+  book.language_mode = langMeta.language_mode;
+  book.has_en = langMeta.has_en;
+  book.has_bn = langMeta.has_bn;
   book.page_count = allPages.length;
 
   let isPreviewOnly = false;
@@ -2159,8 +2197,14 @@ async function handleUpsertBook(request, env, existingId = null) {
     ? extractMediaKeysFromBookRows(existing, existingPagesRes.results || [])
     : new Set();
 
-  const titleEn = String(payload.title_en != null ? payload.title_en : (existing?.title_en || '')).trim();
-  const titleBn = String(payload.title_bn != null ? payload.title_bn : (existing?.title_bn || '')).trim();
+  const rawLangMode = String(payload.language_mode != null ? payload.language_mode : (existing?.language_mode || '')).trim().toLowerCase();
+  const languageMode = ['en', 'bn', 'bilingual'].includes(rawLangMode) ? rawLangMode : '';
+  const titleEn = languageMode === 'bn'
+    ? ''
+    : String(payload.title_en != null ? payload.title_en : (existing?.title_en || '')).trim();
+  const titleBn = languageMode === 'en'
+    ? ''
+    : String(payload.title_bn != null ? payload.title_bn : (existing?.title_bn || '')).trim();
   if (!titleEn && !titleBn) {
     return errorResponse('Book title (English or Bangla) is required.', 400, request);
   }
@@ -2231,8 +2275,8 @@ async function handleUpsertBook(request, env, existingId = null) {
   const allowedUsersStr = JSON.stringify(allowedUsersList);
   const stmts = [
     env.DB.prepare(`
-      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, back_cover_url, cover_title, cover_subtitle, cover_author, category, formatting, chapters, audio_chapters, featured, access_type, price, product_code, preview_pages, access_level, allowed_users, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, back_cover_url, cover_title, cover_subtitle, cover_author, category, formatting, chapters, audio_chapters, featured, access_type, price, product_code, preview_pages, language_mode, access_level, allowed_users, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         slug = excluded.slug,
         title_en = excluded.title_en,
@@ -2253,10 +2297,11 @@ async function handleUpsertBook(request, env, existingId = null) {
         price = excluded.price,
         product_code = excluded.product_code,
         preview_pages = excluded.preview_pages,
+        language_mode = excluded.language_mode,
         access_level = excluded.access_level,
         allowed_users = excluded.allowed_users,
         status = excluded.status
-    `).bind(id, slug, titleEn, titleBn, authorEn, authorBn, coverUrl, backCoverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessType, priceStr, productCode, previewPages, accessLevel, allowedUsersStr, status, createdAt)
+    `).bind(id, slug, titleEn, titleBn, authorEn, authorBn, coverUrl, backCoverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessType, priceStr, productCode, previewPages, languageMode, accessLevel, allowedUsersStr, status, createdAt)
   ];
 
   // Manual page-by-page replacement (supports Text + Resizable Inline Images & Full-Page Manga/Illustration!)

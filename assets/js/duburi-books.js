@@ -6,9 +6,9 @@
   const WORKER_TOKEN_KEY = 'duburi_worker_admin_token';
   const DEFAULT_COVER = 'assets/img/illus-writing-cover.webp';
 
-  const SIZE_STEPS = ['sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'];
+  const SIZE_STEPS = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl'];
   const SIZE_LABELS = {
-    'sm': '90%', 'md': '100%', 'lg': '110%', 'xl': '125%',
+    'xs': '80%', 'sm': '90%', 'md': '100%', 'lg': '110%', 'xl': '125%',
     '2xl': '145%', '3xl': '170%', '4xl': '195%', '5xl': '220%', '6xl': '245%'
   };
 
@@ -108,12 +108,12 @@
     try {
       const p = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') || {};
       let sz = SIZE_STEPS.includes(p.size) ? p.size : 'md';
-      // v111: Desktop 100% (md) is now calibrated to the old 145% (2xl) scale — reset old desktop 2xl to md once!
-      if (window.innerWidth >= 860 && Number(p.bookSizeVer) < 111 && sz === '2xl') {
+      // v116: Canonical proportional 100% (md) scale — reset older saved zoom prefs to md once cleanly!
+      if (Number(p.bookSizeVer) < 116) {
         sz = 'md';
         try {
           p.size = 'md';
-          p.bookSizeVer = 111;
+          p.bookSizeVer = 116;
           localStorage.setItem(READER_PREFS_KEY, JSON.stringify(p));
         } catch (_) {}
       }
@@ -137,7 +137,7 @@
       prev.size = prefs.size;
       prev.lang = prefs.lang;
       prev.singlePage = Boolean(prefs.singlePage);
-      prev.bookSizeVer = 111;
+      prev.bookSizeVer = 116;
       localStorage.setItem(READER_PREFS_KEY, JSON.stringify(prev));
     } catch (_) {}
   }
@@ -1070,23 +1070,31 @@
             '</div>' +
           '</div>' +
         '</button>' +
-        '<div class="book-3d-caption">' +
-          '<button type="button" class="book-3d-caption__title"' + openAttrs + '>' + escHtml(ariaTitle) + '</button>' +
-          (b.title_bn && b.title_en ? '<span class="book-3d-caption__bn">' + escHtml(b.title_bn) + '</span>' : '') +
-          (function () {
-            const hasEnCard = b.has_en !== undefined ? Boolean(b.has_en) : Boolean(String(b.title_en || '').trim());
-            const hasBnCard = b.has_bn !== undefined ? Boolean(b.has_bn) : Boolean(String(b.title_bn || '').trim());
-            const langLabel = (hasEnCard && hasBnCard) ? 'EN &middot; বাংলা' : (hasBnCard ? 'বাংলা' : 'English');
-            const langPill = '<span class="book-lang-pill">' + langLabel + '</span>';
-            return isPremiumBook(b)
-              ? '<div class="prem-badge-row prem-badge-row--book">' +
-                  '<span class="prem-badge">Premium Book</span>' +
-                  (b.price ? '<span class="prem-price">' + escHtml(b.price) + '</span>' : '') +
-                  langPill +
-                '</div>'
-              : '<div class="prem-badge-row prem-badge-row--book"><span class="eco-tag eco-tag--free" style="font-size:0.72rem;padding:0.18rem 0.6rem;">Free</span>' + langPill + '</div>';
-          })() +
-        '</div>' +
+        (function () {
+          const lmCard = String(b.language_mode || '').toLowerCase();
+          const tEnC = String(b.title_en || '').trim();
+          const tBnC = String(b.title_bn || '').trim();
+          const hasEnCard = lmCard === 'bn' ? false : (lmCard === 'en' || lmCard === 'bilingual' ? true : (b.has_en !== undefined ? Boolean(b.has_en) : Boolean(tEnC && tEnC !== tBnC)));
+          const hasBnCard = lmCard === 'en' ? false : (lmCard === 'bn' || lmCard === 'bilingual' ? true : (b.has_bn !== undefined ? Boolean(b.has_bn) : Boolean(tBnC)));
+          const isBiCard = hasEnCard && hasBnCard;
+          const cardMainTitle = (hasBnCard && !hasEnCard) ? (tBnC || tEnC || 'Duburi Book') : (tEnC || tBnC || 'Duburi Book');
+          const showSubBn = isBiCard && tBnC && tEnC && tBnC !== tEnC;
+          const langLabel = isBiCard ? 'EN &middot; বাংলা' : (hasBnCard ? 'বাংলা' : 'English');
+          const langPill = '<span class="book-lang-pill">' + langLabel + '</span>';
+          return (
+            '<div class="book-3d-caption">' +
+              '<button type="button" class="book-3d-caption__title' + ((hasBnCard && !hasEnCard) ? ' is-lang-bn' : '') + '"' + openAttrs + '>' + escHtml(cardMainTitle) + '</button>' +
+              (showSubBn ? '<span class="book-3d-caption__bn">' + escHtml(tBnC) + '</span>' : '') +
+              (isPremiumBook(b)
+                ? '<div class="prem-badge-row prem-badge-row--book">' +
+                    '<span class="prem-badge">Premium Book</span>' +
+                    (b.price ? '<span class="prem-price">' + escHtml(b.price) + '</span>' : '') +
+                    langPill +
+                  '</div>'
+                : '<div class="prem-badge-row prem-badge-row--book"><span class="eco-tag eco-tag--free" style="font-size:0.72rem;padding:0.18rem 0.6rem;">Free</span>' + langPill + '</div>') +
+            '</div>'
+          );
+        })() +
         '<div class="book-3d-actions">' +
           '<button type="button" class="book-neo-read-btn"' + openAttrs + ' aria-label="' + (isLockedPrem ? 'Get Access: ' : 'Read ') + escHtml(ariaTitle) + '">' +
             '<span class="book-neo-read-btn__ic" aria-hidden="true">' + BOOK_ICON_SVG + '</span>' +
@@ -1873,14 +1881,30 @@
     const totalNumberedPages = interiorPages.length + pageOffset;
     const hasCompletionPage = !isPreviewMode && interiorPages.length > 0;
     const totalPhysicalPages = totalNumberedPages + 2 + (isPreviewMode ? 1 : 0) + (hasCompletionPage ? 1 : 0);
-    const hasEnglish = Boolean(
-      (book.title_en && book.title_en.trim()) ||
-      interiorPages.some(p => p.content_en && p.content_en.trim())
-    );
-    const hasBangla = Boolean(
-      (book.title_bn && book.title_bn.trim()) ||
-      interiorPages.some(p => p.content_bn && p.content_bn.trim())
-    );
+    const explicitMode = String(book.language_mode || '').trim().toLowerCase();
+    const pagesHaveEn = interiorPages.some(p => p && p.page_type !== 'image' && String(p.content_en || '').trim().length > 0);
+    const pagesHaveBn = interiorPages.some(p => p && p.page_type !== 'image' && String(p.content_bn || '').trim().length > 0);
+    let hasEnglish = false;
+    let hasBangla = false;
+    if (explicitMode === 'bn') {
+      hasEnglish = false;
+      hasBangla = true;
+    } else if (explicitMode === 'en') {
+      hasEnglish = true;
+      hasBangla = false;
+    } else if (explicitMode === 'bilingual') {
+      hasEnglish = true;
+      hasBangla = true;
+    } else if (pagesHaveEn || pagesHaveBn) {
+      hasEnglish = pagesHaveEn;
+      hasBangla = pagesHaveBn;
+    } else {
+      const tEnR = String(book.title_en || '').trim();
+      const tBnR = String(book.title_bn || '').trim();
+      const dupBn = Boolean(tEnR && tBnR && tEnR === tBnR && /[\u0980-\u09FF]/.test(tEnR));
+      hasBangla = Boolean(tBnR) || /[\u0980-\u09FF]/.test(tEnR);
+      hasEnglish = (Boolean(tEnR) && !dupBn && !/[\u0980-\u09FF]/.test(tEnR)) || !hasBangla;
+    }
     const isBilingual = hasEnglish && hasBangla;
 
     const lastPageKey = 'duburi_book_lastpage_' + book.slug;
@@ -2234,6 +2258,11 @@
       );
     }
 
+    // Canonical Absolute Book Page Ratio (360 x 620 — identical line breaks on Mobile, Desktop & Admin!)
+    const CANON_PAGE_W = 360;
+    const CANON_PAGE_H = 620;
+    const CANON_RATIO = CANON_PAGE_W / CANON_PAGE_H;
+
     function layoutBookDimensions() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
@@ -2241,38 +2270,54 @@
       document.body.classList.toggle('is-desktop-single-mode', isDeskSingle);
 
       if (isNarrowViewport) {
-        const stackAllowance = 12;
-        singlePageW = Math.max(276, Math.min(vw - 18 - stackAllowance, 540));
-        singlePageH = Math.max(360, vh - 166);
+        // Mobile Priority: 14px extra top breathing room + locked 360:620 canonical book page!
+        const availW = Math.max(272, Math.min(vw - 24, 460));
+        const availH = Math.max(360, vh - 182);
+        let pW = availW;
+        let pH = Math.round(pW / CANON_RATIO);
+        if (pH > availH) {
+          pH = availH;
+          pW = Math.round(pH * CANON_RATIO);
+        }
+        singlePageW = Math.max(260, pW);
+        singlePageH = Math.max(360, pH);
         stageEl.classList.add('is-single');
         stageEl.classList.remove('is-desktop-single');
         stageEl.style.width = singlePageW + 'px';
         stageEl.style.height = singlePageH + 'px';
       } else if (isDeskSingle) {
-        // Desktop Folded 1-Page Mode: sits cleanly ABOVE bottom bar (20px top, 84px bottom) & fills larger single-page canvas!
+        // Desktop 1-Page Folded Mode: exact same 360:620 page ratio scaled up smoothly!
         const availH = Math.max(480, vh - 104);
-        const availW = Math.max(520, Math.min(vw - 160, 880));
-        singlePageH = availH;
-        singlePageW = Math.min(availW, Math.max(480, Math.round(availH * 0.84)));
+        const availW = Math.max(360, Math.min(vw - 160, 760));
+        let pH = availH;
+        let pW = Math.round(pH * CANON_RATIO);
+        if (pW > availW) {
+          pW = availW;
+          pH = Math.round(pW / CANON_RATIO);
+        }
+        singlePageW = Math.max(340, pW);
+        singlePageH = Math.max(460, pH);
         stageEl.classList.add('is-single', 'is-desktop-single');
         stageEl.style.width = singlePageW + 'px';
         stageEl.style.height = singlePageH + 'px';
       } else {
-        // Desktop 2-Page Spread: 20px top margin, sits cleanly ABOVE bottom toolbar (84px bottom clearance), wider comfortable pages!
-        const availW = Math.max(780, Math.min(vw - 120, 1740));
+        // Desktop 2-Page Spread: each page keeps the EXACT 360:620 ratio & proportional text scale!
+        const availW = Math.max(660, Math.min(vw - 120, 1740));
         const availH = Math.max(460, vh - 104);
         let pH = availH;
-        let pW = Math.round(pH * 0.82);
+        let pW = Math.round(pH * CANON_RATIO);
         if (pW * 2 > availW) {
           pW = Math.floor(availW / 2);
-          pH = Math.min(availH, Math.round(pW / 0.66));
+          pH = Math.round(pW / CANON_RATIO);
         }
-        singlePageW = Math.max(380, pW);
+        singlePageW = Math.max(310, pW);
         singlePageH = Math.max(460, pH);
         stageEl.classList.remove('is-single', 'is-desktop-single');
         stageEl.style.width = (singlePageW * 2) + 'px';
         stageEl.style.height = singlePageH + 'px';
       }
+      // Proportional scale factor: guarantees IDENTICAL line breaks & line count on Mobile, Desktop & Admin!
+      stageEl.style.setProperty('--bp-scale', (singlePageW / CANON_PAGE_W).toFixed(4));
     }
 
     let foldAnimBusy = false;
@@ -4058,11 +4103,12 @@
       showToast('Book spacing reset to defaults.');
     });
 
-    const BOOK_PAGE_TARGET_LINES = 17;
-    const BOOK_PAGE_REF_WIDTH = 445;
-    const BOOK_PAGE_REF_FONT_PX = 23;
-    const BOOK_PAGE_REF_LINE_H = 1.68;
-    const BOOK_PAGE_MAX_HEIGHT_PX = Math.round(BOOK_PAGE_TARGET_LINES * BOOK_PAGE_REF_FONT_PX * BOOK_PAGE_REF_LINE_H);
+    // Synced 1:1 to Canonical Mobile & Desktop Book Page (360 x 620 -> 316px inner width x 540px inner body height, 16.5px / 1.72 = 19 lines!)
+    const BOOK_PAGE_TARGET_LINES = 19;
+    const BOOK_PAGE_REF_WIDTH = 316;
+    const BOOK_PAGE_REF_FONT_PX = 16.5;
+    const BOOK_PAGE_REF_LINE_H = 1.72;
+    const BOOK_PAGE_MAX_HEIGHT_PX = 540;
     let pageMeasureEl = null;
 
     function getPageMeasureBox() {
@@ -4439,13 +4485,19 @@
               '<button type="button" class="editor-fmt-btn' + (isPrev ? ' is-active' : '') + '" data-bp-view="' + idx + '" data-view="preview">Live Preview</button>' +
             '</div>' +
           '</div>' +
-          (isPrev
-            ? '<div class="editor-preview-box book-page-preview-box">' +
-                '<div class="book-page__body book-page-preview-body' + (tab === 'bn' ? ' is-lang-bn' : '') + '">' +
-                  (renderBookPageMarkdown(val) || '<p style="opacity:0.5;">Nothing written on this page yet.</p>') +
-                '</div>' +
-              '</div>'
-            : '<textarea class="editor-textarea book-page-textarea' + (tab === 'bn' ? ' book-page-textarea--bn' : '') + '" data-bp-text="' + idx + '" data-lang="' + tab + '" placeholder="' + (tab === 'bn' ? 'এই পৃষ্ঠার বাংলা লেখা লিখুন — উপরের বাটন দিয়ে রঙ, লিস্ট বা ছবি যোগ করুন...' : 'Write Page ' + displayPageNum + ' here. Use the toolbar above for headings, colors, lists, or resizable AVIF/WebP images.') + '">' + escHtml(val) + '</textarea>') +
+          '<div class="bk-page-sheet-tray">' +
+            '<div class="bk-page-sheet-frame">' +
+              (isPrev
+                ? '<div class="editor-preview-box book-page-preview-box">' +
+                    '<div class="book-page__body book-page-preview-body' + (tab === 'bn' ? ' is-lang-bn' : '') + '">' +
+                      (renderBookPageMarkdown(val) || '<p style="opacity:0.5;">Nothing written on this page yet.</p>') +
+                    '</div>' +
+                    '<div class="bk-page-sheet-footer">&mdash; ' + (tab === 'bn' ? toBnDigits(displayPageNum) : displayPageNum) + ' &mdash;</div>' +
+                  '</div>'
+                : '<textarea class="editor-textarea book-page-textarea' + (tab === 'bn' ? ' book-page-textarea--bn' : '') + '" data-bp-text="' + idx + '" data-lang="' + tab + '" placeholder="' + (tab === 'bn' ? 'এই পৃষ্ঠার বাংলা লেখা লিখুন — হুবহু মোবাইল ও কম্পিউটারের বইয়ের পৃষ্ঠার মাপে দেখাবে...' : 'Write Page ' + displayPageNum + ' here — exact 1:1 mobile & desktop book page size.') + '">' + escHtml(val) + '</textarea>' +
+                  '<div class="bk-page-sheet-footer">&mdash; ' + (tab === 'bn' ? toBnDigits(displayPageNum) : displayPageNum) + ' &mdash;</div>') +
+            '</div>' +
+          '</div>' +
           renderInlineResizerHtml(idx, val) +
           '<div class="book-page-hint" data-bp-hint="' + idx + '">' + pageStatsHtml(val, tab) + '</div>';
       }
@@ -4649,10 +4701,24 @@
         document.getElementById('bk-slug').value = b.slug || '';
         document.getElementById('bk-title-en').value = b.title_en || '';
         document.getElementById('bk-title-bn').value = b.title_bn || '';
-        const hasEnEd = Boolean((b.title_en && b.title_en.trim()) || (loadedPages || []).some(p => p.content_en && p.content_en.trim()));
-        const hasBnEd = Boolean((b.title_bn && b.title_bn.trim()) || (loadedPages || []).some(p => p.content_bn && p.content_bn.trim()));
         const lmSel = document.getElementById('bk-lang-mode');
-        if (lmSel) lmSel.value = (hasEnEd && hasBnEd) ? 'bilingual' : (hasBnEd ? 'bn' : 'en');
+        if (lmSel) {
+          const savedLm = String(b.language_mode || '').toLowerCase();
+          if (['en', 'bn', 'bilingual'].includes(savedLm)) {
+            lmSel.value = savedLm;
+          } else {
+            const pEnEd = (loadedPages || []).some(p => p && p.page_type !== 'image' && String(p.content_en || '').trim());
+            const pBnEd = (loadedPages || []).some(p => p && p.page_type !== 'image' && String(p.content_bn || '').trim());
+            if (pEnEd || pBnEd) {
+              lmSel.value = (pEnEd && pBnEd) ? 'bilingual' : (pBnEd ? 'bn' : 'en');
+            } else {
+              const tEnE = String(b.title_en || '').trim();
+              const tBnE = String(b.title_bn || '').trim();
+              const isDup = Boolean(tEnE && tBnE && tEnE === tBnE && /[\u0980-\u09FF]/.test(tEnE));
+              lmSel.value = (tEnE && !isDup && tBnE) ? 'bilingual' : (tBnE ? 'bn' : 'en');
+            }
+          }
+        }
         syncBookLangModeUI();
         populateBookCategorySelect(b.category || 'Reflections');
         document.getElementById('bk-author-en').value = b.author_en || 'Duburi';
@@ -5718,8 +5784,9 @@
           const res = await apiSaveBook({
             id: document.getElementById('bk-id').value || null,
             slug: document.getElementById('bk-slug').value || null,
-            title_en: titleEn || titleBn,
+            title_en: titleEn,
             title_bn: titleBn,
+            language_mode: bkLmSave,
             author_en: document.getElementById('bk-author-en').value.trim() || 'Duburi',
             author_bn: document.getElementById('bk-author-bn').value.trim(),
             cover_url: (document.getElementById('bk-cover-url').value || currentCoverUrl || '').trim(),
