@@ -108,12 +108,12 @@
     try {
       const p = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') || {};
       let sz = SIZE_STEPS.includes(p.size) ? p.size : 'md';
-      // v116: Canonical proportional 100% (md) scale — reset older saved zoom prefs to md once cleanly!
-      if (Number(p.bookSizeVer) < 116) {
+      // v122: Old 110% (lg) is now the new 100% (md) base font scale — migrate saved zoom prefs to md once cleanly!
+      if (Number(p.bookSizeVer) < 122) {
         sz = 'md';
         try {
           p.size = 'md';
-          p.bookSizeVer = 116;
+          p.bookSizeVer = 122;
           localStorage.setItem(READER_PREFS_KEY, JSON.stringify(p));
         } catch (_) {}
       }
@@ -137,7 +137,7 @@
       prev.size = prefs.size;
       prev.lang = prefs.lang;
       prev.singlePage = Boolean(prefs.singlePage);
-      prev.bookSizeVer = 116;
+      prev.bookSizeVer = 122;
       localStorage.setItem(READER_PREFS_KEY, JSON.stringify(prev));
     } catch (_) {}
   }
@@ -1289,20 +1289,33 @@
     }
   }
 
+  // In-memory parsed chapter & paginated HTML caches for instant zero-reparse book re-opens
+  const BOOK_FLOW_PARSE_CACHE = new Map();
+  const BOOK_FLOW_PAGE_CACHE = new Map();
+  let fsChangeDebounceTimer = null;
+  let pendingFullscreenSettleResolve = null;
+
+  function resolveFullscreenSettleNow() {
+    if (typeof pendingFullscreenSettleResolve === 'function') {
+      const fn = pendingFullscreenSettleResolve;
+      pendingFullscreenSettleResolve = null;
+      fn();
+    }
+  }
+
   function handleBookFullscreenChange() {
+    resolveFullscreenSettleNow();
     const overlayEl = document.getElementById('duburi-book-fs-overlay');
     if (!overlayEl || overlayEl.hidden) return;
-    const refresh = function () {
+    clearTimeout(fsChangeDebounceTimer);
+    fsChangeDebounceTimer = setTimeout(function () {
       if (typeof activeReaderRefreshLayout === 'function') activeReaderRefreshLayout();
-    };
-    requestAnimationFrame(refresh);
-    setTimeout(refresh, 120);
-    setTimeout(refresh, 300);
+    }, 90);
   }
   document.addEventListener('fullscreenchange', handleBookFullscreenChange);
   document.addEventListener('webkitfullscreenchange', handleBookFullscreenChange);
 
-  // Capture-phase click handler: runs FIRST, opens overlay on exact same page & triggers fullscreen synchronously!
+  // Capture-phase click handler: paints visible light overlay 1 frame BEFORE requestFullscreen() (ZERO black flash!)
   document.addEventListener('click', function (e) {
     const closeBtn = e.target.closest('#book-overlay-close-btn');
     if (closeBtn) {
@@ -1328,22 +1341,52 @@
       overlaySavedTitle = document.title;
     }
 
-    // Make overlay visible & request true browser fullscreen SYNCHRONOUSLY before any await or fetch()!
-    overlayEl.hidden = false;
-    requestBookFullscreenSync(overlayEl);
-
     if (typeof activeReaderTeardown === 'function') {
       try { activeReaderTeardown(); } catch (_) {}
       activeReaderTeardown = null;
     }
 
+    // 1. Immediately mount & paint the active theme surface (#EFF2F6 light / saved theme) BEFORE fullscreen engages
+    const initPrefs = getReaderPrefs();
+    const initThemeCls = initPrefs.theme === 'dark'
+      ? 'reader-theme-dark'
+      : (initPrefs.theme === 'offwhite' ? 'reader-theme-offwhite' : (initPrefs.theme === 'light' ? 'reader-theme-paper' : 'reader-theme-white'));
+
+    overlayEl.hidden = false;
     document.documentElement.classList.add('is-book-fs-open');
-    document.body.classList.add('is-book-fs-open', 'page-book-reader', 'is-book-overlay-mode', 'is-book-loading', 'reader-theme-white');
-    document.body.classList.remove('is-book-ready');
+    document.body.classList.remove('reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark', 'is-book-ready');
+    document.body.classList.add('is-book-fs-open', 'page-book-reader', 'is-book-overlay-mode', 'is-book-loading', initThemeCls);
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
 
-    initBookReaderPage(slug, { overlayEl: overlayEl });
+    // 2. Create a single settle promise so pagination waits cleanly for fullscreen dimensions and runs ONLY ONCE
+    let fsSettled = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    const fsSettlePromise = fsSettled
+      ? Promise.resolve()
+      : new Promise(function (resolve) {
+          let done = false;
+          const finish = function () {
+            if (done) return;
+            done = true;
+            pendingFullscreenSettleResolve = null;
+            requestAnimationFrame(resolve);
+          };
+          pendingFullscreenSettleResolve = finish;
+          setTimeout(finish, 180);
+        });
+
+    // 3. Request fullscreen on the VERY NEXT animation frame after the light overlay has painted!
+    requestAnimationFrame(function () {
+      if (overlayEl.hidden) { resolveFullscreenSettleNow(); return; }
+      const fn = overlayEl.requestFullscreen || overlayEl.webkitRequestFullscreen || document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+      if (typeof fn !== 'function') {
+        resolveFullscreenSettleNow();
+        return;
+      }
+      requestBookFullscreenSync(overlayEl);
+    });
+
+    initBookReaderPage(slug, { overlayEl: overlayEl, fsSettlePromise: fsSettlePromise });
   }, true);
 
   // Global delegated handler for 3D Book Card Flip buttons (Books Library & Homepage Featured Books)
@@ -2060,6 +2103,10 @@
         : !String(ch.content_en || '').trim();
       const rawText = useBnCh ? String(ch.content_bn || '') : String(ch.content_en || '');
       const chTitle = (useBnCh && ch.title_bn) ? ch.title_bn : (ch.title_en || ch.title_bn || ('Chapter ' + (chIdx + 1)));
+      const pCacheKey = [book.id || book.slug, ch.id || chIdx, useBnCh ? 'bn' : 'en', chTitle.length, rawText.length].join(':');
+      if (BOOK_FLOW_PARSE_CACHE.has(pCacheKey)) {
+        return BOOK_FLOW_PARSE_CACHE.get(pCacheKey);
+      }
 
       const allLines = normalizeBookSpaces(rawText).split('\n');
       const footnoteMap = {};
@@ -2151,7 +2198,10 @@
         blocks.push({ kind: 'para', raw: t, html: '<p>' + formatBookInlineWithFootnotes(t).replace(/\n/g, '<br>') + '</p>', weight: t.length, fnIds: extractFnIds(t) });
       });
 
-      return { chTitle: chTitle, useBn: useBnCh, blocks: blocks, footnoteMap: footnoteMap };
+      const parsedOut = { chTitle: chTitle, useBn: useBnCh, blocks: blocks, footnoteMap: footnoteMap };
+      if (BOOK_FLOW_PARSE_CACHE.size > 160) BOOK_FLOW_PARSE_CACHE.clear();
+      BOOK_FLOW_PARSE_CACHE.set(pCacheKey, parsedOut);
+      return parsedOut;
     }
 
     function measureFlowReadingBox(isBnMode) {
@@ -2554,7 +2604,13 @@
       const anchor = preserveAnchor ? captureCurrentFlowAnchor() : null;
       lastFlowPaginationSig = sig;
 
-      const res = paginateFlowChapters(activeLang);
+      const pageCacheKey = [book.id || book.slug, sig, isPreviewMode ? configuredPreviewCount : 'full', rawFlowChapters.length].join('::');
+      let res = BOOK_FLOW_PAGE_CACHE.get(pageCacheKey);
+      if (!res) {
+        res = paginateFlowChapters(activeLang);
+        if (BOOK_FLOW_PAGE_CACHE.size > 24) BOOK_FLOW_PAGE_CACHE.clear();
+        BOOK_FLOW_PAGE_CACHE.set(pageCacheKey, res);
+      }
       const rawPaginated = res.pages.length ? res.pages : [{ page_type: 'text', isFlowPage: true, renderedHtml: '<p></p>', useBn: activeLang === 'bn', chapter_idx: 0, start_frac: 0, end_frac: 1, anchor_frac: 0 }];
       fullBookTotalPages = Math.max(rawPaginated.length, Number(loaded.total_pages) || 0);
       interiorPages = isPreviewMode ? rawPaginated.slice(0, Math.min(configuredPreviewCount, rawPaginated.length)) : rawPaginated;
@@ -3247,120 +3303,25 @@
       });
     }
 
-    // ---- SMART CHAPTER-SYNCED MORPHING AUDIO PLAYER (Mobile Dynamic-Island + Desktop Right-Corner) ----
-    const pageLevelAudioTracks = allPages
-      .filter(p => p && p.type === 'interior' && String(p.audio_url || '').trim())
-      .map(function (p) {
-        const chMatch = bookTocChapters.find(c => c.id === p.chapter_id);
-        return {
-          id: 'pg-aud-' + p.pageNumber,
-          chapter_id: p.chapter_id || '',
-          title: chMatch ? (chMatch.title + ' · Page ' + p.pageNumber) : ('Page ' + p.pageNumber),
-          start_page: p.pageNumber,
-          audio_url: resolveBookAudioSrc(p.audio_url)
-        };
-      });
-
-    const explicitChapterAudioTracks = (Array.isArray(book.audio_chapters) ? book.audio_chapters : [])
-      .filter(c => c && String(c.audio_url || '').trim())
-      .map(function (c, idx) {
-        return {
-          id: String(c.id || ('ch-' + (idx + 1))),
-          chapter_id: String(c.id || ''),
-          title: String(c.title || ('Chapter ' + (idx + 1))).trim(),
-          start_page: Math.max(1, parseInt(c.start_page, 10) || 1),
-          audio_url: resolveBookAudioSrc(c.audio_url)
-        };
-      });
-
+    // ---- LAZY-LOADED CHAPTER-SYNCED MORPHING AUDIO PLAYER (Zero <audio> / Listeners Until Listen Is Clicked!) ----
     const hasFlowAudio = isFlowChapterBook && rawFlowChapters.some(c => c && String(c.audio_url || '').trim());
-    const hasAnyBookAudio = hasFlowAudio || explicitChapterAudioTracks.length > 0 || pageLevelAudioTracks.length > 0;
-
-    let audioTimeline = [];
-    function rebuildAudioTimeline(tocList) {
-      if (!hasAnyBookAudio) { audioTimeline = []; return; }
-      const tocSrc = Array.isArray(tocList) && tocList.length ? tocList : bookTocChapters;
-      if (isFlowChapterBook) {
-        audioTimeline = rawFlowChapters.map(function (c, idx) {
-          const cid = String(c.id || ('bch-' + (idx + 1)));
-          const tocHit = tocSrc.find(function (t) { return t.id === cid; }) || tocSrc[idx];
-          const expHit = explicitChapterAudioTracks.find(function (e) {
-            return e.id === cid || (tocHit && e.start_page === tocHit.start_page);
-          });
-          const rawAud = String(c.audio_url || '').trim();
-          const audUrl = rawAud ? resolveBookAudioSrc(rawAud) : (expHit ? expHit.audio_url : '');
-          const localizedTitle = (activeLang === 'bn' && c.title_bn)
-            ? c.title_bn
-            : (c.title_en || c.title_bn || (tocHit ? tocHit.title : ('Chapter ' + (idx + 1))));
-          return {
-            id: cid,
-            chapter_id: cid,
-            title: String(localizedTitle).trim(),
-            start_page: (tocHit && tocHit.start_page) ? tocHit.start_page : (idx + 2),
-            audio_url: audUrl
-          };
-        }).sort(function (a, b) { return a.start_page - b.start_page; });
-      } else if (tocSrc.length > 0) {
-        const sortedToc = tocSrc.slice().sort(function (a, b) { return a.start_page - b.start_page; });
-        audioTimeline = sortedToc.map(function (ch, idx) {
-          const nextStart = sortedToc[idx + 1] ? sortedToc[idx + 1].start_page : Infinity;
-          const matchExp = explicitChapterAudioTracks.find(function (e) {
-            return e.start_page >= ch.start_page && e.start_page < nextStart;
-          });
-          const matchPg = pageLevelAudioTracks.find(function (p) {
-            return p.chapter_id === ch.id || (p.start_page >= ch.start_page && p.start_page < nextStart);
-          });
-          return {
-            id: ch.id,
-            chapter_id: ch.id,
-            title: ch.title,
-            start_page: ch.start_page,
-            audio_url: matchExp ? matchExp.audio_url : (matchPg ? matchPg.audio_url : '')
-          };
-        });
-      } else {
-        const merged = {};
-        explicitChapterAudioTracks.forEach(function (t) { merged[t.start_page] = t; });
-        pageLevelAudioTracks.forEach(function (t) { merged[t.start_page] = t; });
-        audioTimeline = Object.values(merged).sort(function (a, b) { return a.start_page - b.start_page; });
-      }
-    }
-    rebuildAudioTimeline(bookTocChapters);
+    const hasExplicitAudio = Array.isArray(book.audio_chapters) && book.audio_chapters.some(c => c && String(c.audio_url || '').trim());
+    const hasPageAudio = !isFlowChapterBook && interiorPages.some(p => p && String(p.audio_url || '').trim());
+    const hasAnyBookAudio = hasFlowAudio || hasExplicitAudio || hasPageAudio;
 
     let syncBookChapterAudioForPosition = null;
-    let syncBookAudioUIFn = null;
+    let rebuildLazyAudioTimeline = null;
     function syncFlowAudioTrackPages(tocList) {
-      rebuildAudioTimeline(tocList);
-      if (typeof syncBookAudioUIFn === 'function') syncBookAudioUIFn();
+      if (typeof rebuildLazyAudioTimeline === 'function') rebuildLazyAudioTimeline(tocList);
     }
 
     const prevBookAudDock = document.getElementById('duburi-book-float-audio');
     if (prevBookAudDock) prevBookAudDock.remove();
-
     document.body.classList.remove('is-book-audio-expanded');
-    document.body.classList.toggle('has-book-audio', hasAnyBookAudio && audioTimeline.length > 0);
-    if (hasAnyBookAudio && audioTimeline.length > 0) {
-      const AUDIO_PROG_KEY = 'duburi_book_audio_prog_v80';
-      const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
-      let bSpeedIdx = 0;
-      let bExpanded = false;
-      let audioActivated = false;
-      let activeChapterIdx = 0;
-      let savedChapterId = '';
-      let pendingRestoreTime = 0;
-      let suppressNextSync = false;
+    document.body.classList.toggle('has-book-audio', hasAnyBookAudio);
 
-      try {
-        const allProg = JSON.parse(localStorage.getItem(AUDIO_PROG_KEY) || '{}') || {};
-        const saved = allProg[book.slug];
-        if (saved && typeof saved === 'object') {
-          const spIdx = SPEEDS.indexOf(Number(saved.speed));
-          if (spIdx >= 0) bSpeedIdx = spIdx;
-          savedChapterId = String(saved.chapterId || '');
-          pendingRestoreTime = Math.max(0, Number(saved.time) || 0);
-        }
-      } catch (_) {}
-
+    if (hasAnyBookAudio) {
+      // Mount ONLY a lightweight static Listen pill on book open — NO <audio> element, NO metadata fetch, NO chapter binding!
       const bDock = document.createElement('div');
       bDock.id = 'duburi-book-float-audio';
       bDock.className = 'duburi-audio-dock duburi-audio-dock--book';
@@ -3373,209 +3334,324 @@
             '<span class="dfa-fab__label">Listen</span>' +
             '<span class="dfa-fab__pulse" aria-hidden="true"></span>' +
           '</button>' +
-          '<div id="bdfa-inline" class="dfa-inline" aria-hidden="true">' +
-            '<div class="dfa-inline__row1">' +
-              '<span id="bdfa-title" class="dfa-inline__title">Chapter Audio</span>' +
-              '<button type="button" id="bdfa-speed" class="dfa-inline__speed" aria-label="Playback speed" title="Cycle playback speed">' + SPEEDS[bSpeedIdx] + 'x</button>' +
-              '<button type="button" id="bdfa-close" class="dfa-inline__close" aria-label="Close audio player" title="Close player">&times;</button>' +
-            '</div>' +
-            '<div class="dfa-inline__row2">' +
-              '<button type="button" id="bdfa-play" class="dfa-inline__play" aria-label="Play audio">&#9654;</button>' +
-              '<input id="bdfa-range" class="dfa-inline__range" type="range" min="0" max="1000" step="1" value="0" aria-label="Chapter audio progress">' +
-              '<span id="bdfa-time" class="dfa-inline__time">0:00</span>' +
-            '</div>' +
-          '</div>' +
-          '<audio id="bdfa-audio" preload="none"></audio>' +
         '</div>';
       readerHost.appendChild(bDock);
       syncMobileAudioDockPosition();
 
-      const bAudEl = bDock.querySelector('#bdfa-audio');
       cleanupAudioFn = function () {
         document.body.classList.remove('is-book-audio-expanded');
-        try { bAudEl.pause(); bAudEl.currentTime = 0; bAudEl.removeAttribute('src'); bAudEl.load(); } catch (_) {}
         bDock.remove();
       };
-      const bFab = bDock.querySelector('#bdfa-fab');
-      const bInline = bDock.querySelector('#bdfa-inline');
-      const bPlayBtn = bDock.querySelector('#bdfa-play');
-      const bSpeedBtn = bDock.querySelector('#bdfa-speed');
-      const bCloseBtn = bDock.querySelector('#bdfa-close');
-      const bRange = bDock.querySelector('#bdfa-range');
-      const bTime = bDock.querySelector('#bdfa-time');
-      const bTitle = bDock.querySelector('#bdfa-title');
 
-      const saveBookAudioProgress = function () {
-        const ch = audioTimeline[activeChapterIdx];
-        if (!bAudEl || !ch || !ch.audio_url) return;
+      let lazyAudioMounted = false;
+      let openAndPlayAudioFn = null;
+
+      function mountLazyBookAudioEngine() {
+        if (lazyAudioMounted) return;
+        lazyAudioMounted = true;
+
+        const AUDIO_PROG_KEY = 'duburi_book_audio_prog_v80';
+        const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
+        let bSpeedIdx = 0;
+        let bExpanded = false;
+        let activeChapterIdx = 0;
+        let savedChapterId = '';
+        let pendingRestoreTime = 0;
+        let suppressNextSync = false;
+        let restoredOnce = false;
+        let audioTimeline = [];
+
         try {
           const allProg = JSON.parse(localStorage.getItem(AUDIO_PROG_KEY) || '{}') || {};
-          allProg[book.slug] = {
-            chapterId: ch.id,
-            time: Math.floor(bAudEl.currentTime || 0),
-            speed: SPEEDS[bSpeedIdx],
-            updatedAt: Date.now()
-          };
-          localStorage.setItem(AUDIO_PROG_KEY, JSON.stringify(allProg));
+          const saved = allProg[book.slug];
+          if (saved && typeof saved === 'object') {
+            const spIdx = SPEEDS.indexOf(Number(saved.speed));
+            if (spIdx >= 0) bSpeedIdx = spIdx;
+            savedChapterId = String(saved.chapterId || '');
+            pendingRestoreTime = Math.max(0, Number(saved.time) || 0);
+          }
         } catch (_) {}
-      };
 
-      function resolveChapterIndexForPage(pageNum) {
-        if (!audioTimeline.length) return 0;
-        if (!pageNum || pageNum < audioTimeline[0].start_page) return 0;
-        let matchIdx = 0;
-        for (let i = 0; i < audioTimeline.length; i++) {
-          if (audioTimeline[i].start_page <= pageNum) matchIdx = i;
-        }
-        return matchIdx;
-      }
+        const explicitChapterAudioTracks = (Array.isArray(book.audio_chapters) ? book.audio_chapters : [])
+          .filter(c => c && String(c.audio_url || '').trim())
+          .map(function (c, idx) {
+            return {
+              id: String(c.id || ('ch-' + (idx + 1))),
+              chapter_id: String(c.id || ''),
+              title: String(c.title || ('Chapter ' + (idx + 1))).trim(),
+              start_page: Math.max(1, parseInt(c.start_page, 10) || 1),
+              audio_url: resolveBookAudioSrc(c.audio_url)
+            };
+          });
 
-      function formatCompactAudioTime(curSec, durSec) {
-        const c = formatBookAudioTime(curSec || 0);
-        if (Number.isFinite(durSec) && durSec > 0) {
-          return c + ' / ' + formatBookAudioTime(durSec);
-        }
-        return c;
-      }
+        function buildTimeline(tocList) {
+          const tocSrc = Array.isArray(tocList) && tocList.length ? tocList : bookTocChapters;
+          const pageLevelAudioTracks = allPages
+            .filter(p => p && p.type === 'interior' && String(p.audio_url || '').trim())
+            .map(function (p) {
+              const chMatch = tocSrc.find(c => c.id === p.chapter_id);
+              return {
+                id: 'pg-aud-' + p.pageNumber,
+                chapter_id: p.chapter_id || '',
+                title: chMatch ? (chMatch.title + ' · Page ' + p.pageNumber) : ('Page ' + p.pageNumber),
+                start_page: p.pageNumber,
+                audio_url: resolveBookAudioSrc(p.audio_url)
+              };
+            });
 
-      function syncBookAudioUI() {
-        const ch = audioTimeline[activeChapterIdx] || audioTimeline[0];
-        const hasTrack = Boolean(ch && ch.audio_url);
-        const playing = Boolean(hasTrack && bAudEl && !bAudEl.paused && !bAudEl.ended);
-        bDock.classList.toggle('is-playing', playing);
-        bDock.classList.toggle('is-expanded', bExpanded);
-        bDock.classList.toggle('is-no-audio', !hasTrack);
-        document.body.classList.toggle('is-book-audio-expanded', bExpanded);
-        syncMobileAudioDockPosition();
-        if (bFab) bFab.setAttribute('aria-expanded', String(bExpanded));
-        if (bInline) bInline.setAttribute('aria-hidden', String(!bExpanded));
-        if (bTitle) {
-          if (!hasTrack) {
-            bTitle.textContent = (ch && ch.title ? (ch.title + ' · ') : '') + 'No audio for this chapter';
+          if (isFlowChapterBook) {
+            audioTimeline = rawFlowChapters.map(function (c, idx) {
+              const cid = String(c.id || ('bch-' + (idx + 1)));
+              const tocHit = tocSrc.find(function (t) { return t.id === cid; }) || tocSrc[idx];
+              const expHit = explicitChapterAudioTracks.find(function (e) {
+                return e.id === cid || (tocHit && e.start_page === tocHit.start_page);
+              });
+              const rawAud = String(c.audio_url || '').trim();
+              const audUrl = rawAud ? resolveBookAudioSrc(rawAud) : (expHit ? expHit.audio_url : '');
+              const localizedTitle = (activeLang === 'bn' && c.title_bn)
+                ? c.title_bn
+                : (c.title_en || c.title_bn || (tocHit ? tocHit.title : ('Chapter ' + (idx + 1))));
+              return {
+                id: cid,
+                chapter_id: cid,
+                title: String(localizedTitle).trim(),
+                start_page: (tocHit && tocHit.start_page) ? tocHit.start_page : (idx + 2),
+                audio_url: audUrl
+              };
+            }).sort(function (a, b) { return a.start_page - b.start_page; });
+          } else if (tocSrc.length > 0) {
+            const sortedToc = tocSrc.slice().sort(function (a, b) { return a.start_page - b.start_page; });
+            audioTimeline = sortedToc.map(function (ch, idx) {
+              const nextStart = sortedToc[idx + 1] ? sortedToc[idx + 1].start_page : Infinity;
+              const matchExp = explicitChapterAudioTracks.find(function (e) {
+                return e.start_page >= ch.start_page && e.start_page < nextStart;
+              });
+              const matchPg = pageLevelAudioTracks.find(function (p) {
+                return p.chapter_id === ch.id || (p.start_page >= ch.start_page && p.start_page < nextStart);
+              });
+              return {
+                id: ch.id,
+                chapter_id: ch.id,
+                title: ch.title,
+                start_page: ch.start_page,
+                audio_url: matchExp ? matchExp.audio_url : (matchPg ? matchPg.audio_url : '')
+              };
+            });
           } else {
-            bTitle.textContent = ch.title || ('Chapter ' + (activeChapterIdx + 1));
+            const merged = {};
+            explicitChapterAudioTracks.forEach(function (t) { merged[t.start_page] = t; });
+            pageLevelAudioTracks.forEach(function (t) { merged[t.start_page] = t; });
+            audioTimeline = Object.values(merged).sort(function (a, b) { return a.start_page - b.start_page; });
           }
         }
-        if (bPlayBtn) {
-          bPlayBtn.disabled = !hasTrack;
-          bPlayBtn.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
-          bPlayBtn.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio');
-        }
-        if (bRange) {
-          bRange.disabled = !hasTrack;
-          if (!hasTrack) bRange.value = '0';
-        }
-        if (bTime && !hasTrack) bTime.textContent = '--:--';
-        if (bSpeedBtn) bSpeedBtn.textContent = SPEEDS[bSpeedIdx] + 'x';
-      }
-      syncBookAudioUIFn = syncBookAudioUI;
+        buildTimeline(bookTocChapters);
 
-      function loadBookChapter(idx, autoPlay, restoreSec) {
-        if (!audioTimeline.length || !bAudEl) return;
-        const clamped = Math.max(0, Math.min(audioTimeline.length - 1, idx));
-        const ch = audioTimeline[clamped];
-        activeChapterIdx = clamped;
-        if (!ch || !ch.audio_url) {
+        // Inject inline controls & <audio preload="none"> ONLY now on first Listen click!
+        const morphHost = bDock.querySelector('.dfa-morph');
+        const inlineFrag = document.createElement('div');
+        inlineFrag.id = 'bdfa-inline';
+        inlineFrag.className = 'dfa-inline';
+        inlineFrag.setAttribute('aria-hidden', 'true');
+        inlineFrag.innerHTML =
+          '<div class="dfa-inline__row1">' +
+            '<span id="bdfa-title" class="dfa-inline__title">Chapter Audio</span>' +
+            '<button type="button" id="bdfa-speed" class="dfa-inline__speed" aria-label="Playback speed" title="Cycle playback speed">' + SPEEDS[bSpeedIdx] + 'x</button>' +
+            '<button type="button" id="bdfa-close" class="dfa-inline__close" aria-label="Close audio player" title="Close player">&times;</button>' +
+          '</div>' +
+          '<div class="dfa-inline__row2">' +
+            '<button type="button" id="bdfa-play" class="dfa-inline__play" aria-label="Play audio">&#9654;</button>' +
+            '<input id="bdfa-range" class="dfa-inline__range" type="range" min="0" max="1000" step="1" value="0" aria-label="Chapter audio progress">' +
+            '<span id="bdfa-time" class="dfa-inline__time">0:00</span>' +
+          '</div>';
+        const bAudEl = document.createElement('audio');
+        bAudEl.id = 'bdfa-audio';
+        bAudEl.setAttribute('preload', 'none');
+        if (morphHost) {
+          morphHost.appendChild(inlineFrag);
+          morphHost.appendChild(bAudEl);
+        }
+
+        cleanupAudioFn = function () {
+          document.body.classList.remove('is-book-audio-expanded');
           try { bAudEl.pause(); bAudEl.currentTime = 0; bAudEl.removeAttribute('src'); bAudEl.load(); } catch (_) {}
-          if (bRange) bRange.value = '0';
-          if (bTime) bTime.textContent = '--:--';
-          syncBookAudioUI();
-          return;
-        }
-        if (!audioActivated) {
-          syncBookAudioUI();
-          return;
-        }
-        const curSrc = bAudEl.getAttribute('src') || '';
-        if (curSrc !== ch.audio_url) {
-          bAudEl.pause();
-          bAudEl.setAttribute('src', ch.audio_url);
-          bAudEl.playbackRate = SPEEDS[bSpeedIdx];
-          if (bRange) bRange.value = '0';
-          if (bTime) bTime.textContent = '0:00';
-          pendingRestoreTime = (restoreSec && restoreSec > 0) ? restoreSec : 0;
-        } else if (restoreSec === 0 && !autoPlay && bAudEl.paused) {
-          bAudEl.currentTime = 0;
-          if (bRange) bRange.value = '0';
-          if (bTime) bTime.textContent = formatCompactAudioTime(0, bAudEl.duration);
-        }
-        if (autoPlay) {
-          bAudEl.playbackRate = SPEEDS[bSpeedIdx];
-          bAudEl.play().catch(function () {});
-        }
-        syncBookAudioUI();
-        saveBookAudioProgress();
-      }
+          bDock.remove();
+        };
 
-      syncBookChapterAudioForPosition = function (pos) {
-        if (suppressNextSync) { suppressNextSync = false; return; }
-        const bounds = getCurrentVisiblePageBounds(pos);
-        const pageNum = bounds.activePage;
-        if (pageNum < 1) return;
-        const nextIdx = resolveChapterIndexForPage(pageNum);
-        if (nextIdx === activeChapterIdx) return;
-        const wasPlaying = Boolean(bAudEl && !bAudEl.paused && !bAudEl.ended);
-        loadBookChapter(nextIdx, wasPlaying, 0);
-      };
+        const bFab = bDock.querySelector('#bdfa-fab');
+        const bPlayBtn = inlineFrag.querySelector('#bdfa-play');
+        const bSpeedBtn = inlineFrag.querySelector('#bdfa-speed');
+        const bCloseBtn = inlineFrag.querySelector('#bdfa-close');
+        const bRange = inlineFrag.querySelector('#bdfa-range');
+        const bTime = inlineFrag.querySelector('#bdfa-time');
+        const bTitle = inlineFrag.querySelector('#bdfa-title');
 
-      const initBounds = getCurrentVisiblePageBounds(currentPos);
-      activeChapterIdx = initBounds.activePage >= 1 ? resolveChapterIndexForPage(initBounds.activePage) : 0;
-      syncBookAudioUI();
-
-      if (bFab) {
-        bFab.addEventListener('click', function () {
-          const bounds = getCurrentVisiblePageBounds(currentPos);
-          const targetIdx = bounds.activePage >= 1 ? resolveChapterIndexForPage(bounds.activePage) : activeChapterIdx;
-          const targetCh = audioTimeline[targetIdx];
-          const restore = (!audioActivated && targetCh && targetCh.id === savedChapterId) ? pendingRestoreTime : 0;
-          audioActivated = true;
-          bExpanded = true;
-          loadBookChapter(targetIdx, true, restore);
-        });
-      }
-      if (bCloseBtn) {
-        bCloseBtn.addEventListener('click', function () {
-          try { if (bAudEl) bAudEl.pause(); } catch (_) {}
-          bExpanded = false;
-          syncBookAudioUI();
-          saveBookAudioProgress();
-        });
-      }
-      if (bPlayBtn && bAudEl) {
-        bPlayBtn.addEventListener('click', function () {
+        const saveBookAudioProgress = function () {
           const ch = audioTimeline[activeChapterIdx];
-          if (!ch || !ch.audio_url) return;
-          audioActivated = true;
-          if (!bAudEl.getAttribute('src') || bAudEl.getAttribute('src') !== ch.audio_url) {
-            loadBookChapter(activeChapterIdx, true, 0);
+          if (!bAudEl || !ch || !ch.audio_url) return;
+          try {
+            const allProg = JSON.parse(localStorage.getItem(AUDIO_PROG_KEY) || '{}') || {};
+            allProg[book.slug] = {
+              chapterId: ch.id,
+              time: Math.floor(bAudEl.currentTime || 0),
+              speed: SPEEDS[bSpeedIdx],
+              updatedAt: Date.now()
+            };
+            localStorage.setItem(AUDIO_PROG_KEY, JSON.stringify(allProg));
+          } catch (_) {}
+        };
+
+        function resolveChapterIndexForPage(pageNum) {
+          if (!audioTimeline.length) return 0;
+          if (!pageNum || pageNum < audioTimeline[0].start_page) return 0;
+          let matchIdx = 0;
+          for (let i = 0; i < audioTimeline.length; i++) {
+            if (audioTimeline[i].start_page <= pageNum) matchIdx = i;
+          }
+          return matchIdx;
+        }
+
+        function formatCompactAudioTime(curSec, durSec) {
+          const c = formatBookAudioTime(curSec || 0);
+          if (Number.isFinite(durSec) && durSec > 0) return c + ' / ' + formatBookAudioTime(durSec);
+          return c;
+        }
+
+        function syncBookAudioUI() {
+          const ch = audioTimeline[activeChapterIdx] || audioTimeline[0];
+          const hasTrack = Boolean(ch && ch.audio_url);
+          const playing = Boolean(hasTrack && bAudEl && !bAudEl.paused && !bAudEl.ended);
+          bDock.classList.toggle('is-playing', playing);
+          bDock.classList.toggle('is-expanded', bExpanded);
+          bDock.classList.toggle('is-no-audio', !hasTrack);
+          document.body.classList.toggle('is-book-audio-expanded', bExpanded);
+          if (bExpanded) {
+            requestAnimationFrame(function () {
+              if (bExpanded) bDock.classList.add('is-anim-in');
+            });
+          } else {
+            bDock.classList.remove('is-anim-in');
+          }
+          syncMobileAudioDockPosition();
+          if (bFab) bFab.setAttribute('aria-expanded', String(bExpanded));
+          inlineFrag.setAttribute('aria-hidden', String(!bExpanded));
+          if (bTitle) {
+            bTitle.textContent = !hasTrack
+              ? ((ch && ch.title ? (ch.title + ' · ') : '') + 'No audio for this chapter')
+              : (ch.title || ('Chapter ' + (activeChapterIdx + 1)));
+          }
+          if (bPlayBtn) {
+            bPlayBtn.disabled = !hasTrack;
+            bPlayBtn.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
+            bPlayBtn.setAttribute('aria-label', playing ? 'Pause audio' : 'Play audio');
+          }
+          if (bRange) {
+            bRange.disabled = !hasTrack;
+            if (!hasTrack) bRange.value = '0';
+          }
+          if (bTime && !hasTrack) bTime.textContent = '--:--';
+          if (bSpeedBtn) bSpeedBtn.textContent = SPEEDS[bSpeedIdx] + 'x';
+        }
+
+        rebuildLazyAudioTimeline = function (tocList) {
+          buildTimeline(tocList);
+          syncBookAudioUI();
+        };
+
+        function loadBookChapter(idx, autoPlay, restoreSec) {
+          if (!audioTimeline.length || !bAudEl) return;
+          const clamped = Math.max(0, Math.min(audioTimeline.length - 1, idx));
+          const ch = audioTimeline[clamped];
+          activeChapterIdx = clamped;
+          if (!ch || !ch.audio_url) {
+            try { bAudEl.pause(); bAudEl.currentTime = 0; bAudEl.removeAttribute('src'); bAudEl.load(); } catch (_) {}
+            if (bRange) bRange.value = '0';
+            if (bTime) bTime.textContent = '--:--';
+            syncBookAudioUI();
             return;
           }
-          if (bAudEl.paused) {
+          const curSrc = bAudEl.getAttribute('src') || '';
+          if (curSrc !== ch.audio_url) {
+            bAudEl.pause();
+            bAudEl.setAttribute('src', ch.audio_url);
+            bAudEl.playbackRate = SPEEDS[bSpeedIdx];
+            if (bRange) bRange.value = '0';
+            if (bTime) bTime.textContent = '0:00';
+            pendingRestoreTime = (restoreSec && restoreSec > 0) ? restoreSec : 0;
+          } else if (restoreSec === 0 && !autoPlay && bAudEl.paused) {
+            bAudEl.currentTime = 0;
+            if (bRange) bRange.value = '0';
+            if (bTime) bTime.textContent = formatCompactAudioTime(0, bAudEl.duration);
+          }
+          if (autoPlay) {
             bAudEl.playbackRate = SPEEDS[bSpeedIdx];
             bAudEl.play().catch(function () {});
-          } else {
-            bAudEl.pause();
           }
-        });
-      }
-      if (bSpeedBtn && bAudEl) {
-        bSpeedBtn.addEventListener('click', function () {
-          bSpeedIdx = (bSpeedIdx + 1) % SPEEDS.length;
-          const spd = SPEEDS[bSpeedIdx];
-          bAudEl.playbackRate = spd;
-          bSpeedBtn.textContent = spd + 'x';
+          syncBookAudioUI();
           saveBookAudioProgress();
-        });
-      }
-      if (bRange && bAudEl) {
-        bRange.addEventListener('input', function () {
-          if (Number.isFinite(bAudEl.duration) && bAudEl.duration > 0) {
-            bAudEl.currentTime = (Number(bRange.value) / 1000) * bAudEl.duration;
-            if (bTime) bTime.textContent = formatCompactAudioTime(bAudEl.currentTime, bAudEl.duration);
-          }
-        });
-      }
-      if (bAudEl) {
+        }
+
+        syncBookChapterAudioForPosition = function (pos) {
+          if (suppressNextSync) { suppressNextSync = false; return; }
+          const bounds = getCurrentVisiblePageBounds(pos);
+          const pageNum = bounds.activePage;
+          if (pageNum < 1) return;
+          const nextIdx = resolveChapterIndexForPage(pageNum);
+          if (nextIdx === activeChapterIdx) return;
+          const wasPlaying = Boolean(bAudEl && !bAudEl.paused && !bAudEl.ended);
+          loadBookChapter(nextIdx, wasPlaying, 0);
+        };
+
+        openAndPlayAudioFn = function () {
+          const bounds = getCurrentVisiblePageBounds(currentPos);
+          const targetIdx = bounds.activePage >= 1 ? resolveChapterIndexForPage(bounds.activePage) : 0;
+          const targetCh = audioTimeline[targetIdx];
+          const restore = (!restoredOnce && targetCh && targetCh.id === savedChapterId) ? pendingRestoreTime : 0;
+          restoredOnce = true;
+          bExpanded = true;
+          loadBookChapter(targetIdx, true, restore);
+        };
+
+        if (bCloseBtn) {
+          bCloseBtn.addEventListener('click', function () {
+            try { bAudEl.pause(); } catch (_) {}
+            bExpanded = false;
+            syncBookAudioUI();
+            saveBookAudioProgress();
+          });
+        }
+        if (bPlayBtn) {
+          bPlayBtn.addEventListener('click', function () {
+            const ch = audioTimeline[activeChapterIdx];
+            if (!ch || !ch.audio_url) return;
+            if (!bAudEl.getAttribute('src') || bAudEl.getAttribute('src') !== ch.audio_url) {
+              loadBookChapter(activeChapterIdx, true, 0);
+              return;
+            }
+            if (bAudEl.paused) {
+              bAudEl.playbackRate = SPEEDS[bSpeedIdx];
+              bAudEl.play().catch(function () {});
+            } else {
+              bAudEl.pause();
+            }
+          });
+        }
+        if (bSpeedBtn) {
+          bSpeedBtn.addEventListener('click', function () {
+            bSpeedIdx = (bSpeedIdx + 1) % SPEEDS.length;
+            const spd = SPEEDS[bSpeedIdx];
+            bAudEl.playbackRate = spd;
+            bSpeedBtn.textContent = spd + 'x';
+            saveBookAudioProgress();
+          });
+        }
+        if (bRange) {
+          bRange.addEventListener('input', function () {
+            if (Number.isFinite(bAudEl.duration) && bAudEl.duration > 0) {
+              bAudEl.currentTime = (Number(bRange.value) / 1000) * bAudEl.duration;
+              if (bTime) bTime.textContent = formatCompactAudioTime(bAudEl.currentTime, bAudEl.duration);
+            }
+          });
+        }
         let lastSaveSec = -1;
         bAudEl.addEventListener('loadedmetadata', function () {
           if (bTime) bTime.textContent = formatCompactAudioTime(bAudEl.currentTime, bAudEl.duration);
@@ -3600,10 +3676,7 @@
         bAudEl.addEventListener('ended', function () {
           let nextAudIdx = -1;
           for (let j = activeChapterIdx + 1; j < audioTimeline.length; j++) {
-            if (audioTimeline[j] && audioTimeline[j].audio_url) {
-              nextAudIdx = j;
-              break;
-            }
+            if (audioTimeline[j] && audioTimeline[j].audio_url) { nextAudIdx = j; break; }
           }
           if (nextAudIdx >= 0) {
             const nextCh = audioTimeline[nextAudIdx];
@@ -3616,6 +3689,14 @@
             syncBookAudioUI();
             saveBookAudioProgress();
           }
+        });
+      }
+
+      const staticFab = bDock.querySelector('#bdfa-fab');
+      if (staticFab) {
+        staticFab.addEventListener('click', function () {
+          mountLazyBookAudioEngine();
+          if (typeof openAndPlayAudioFn === 'function') openAndPlayAudioFn();
         });
       }
     }
@@ -4571,31 +4652,35 @@
       if (hoverPeelRaf !== null) { cancelAnimationFrame(hoverPeelRaf); hoverPeelRaf = null; }
     };
 
-    activeReaderRefreshLayout = handleReaderViewportChange;
+    let initialBootComplete = false;
+    activeReaderRefreshLayout = function () {
+      if (!initialBootComplete) return;
+      handleReaderViewportChange();
+    };
 
     document.title = getBookTitle() + ' — Duburi Books';
     buildFloatingBar();
     applyPrefsLive();
-    layoutBookDimensions();
-    if (isFlowChapterBook) {
-      runFlowRepagination(false, true);
+
+    // Wait for fullscreen sizing to settle (if entering fullscreen) so pagination & deck mount run ONLY ONCE!
+    if (opts && opts.fsSettlePromise && typeof opts.fsSettlePromise.then === 'function') {
+      await opts.fsSettlePromise;
+      if (mySessionId !== activeReaderSessionId) return;
     }
-    renderDogEarPopover();
-    mountPersistentDeck();
+
     requestAnimationFrame(function () {
       if (mySessionId !== activeReaderSessionId) return;
+      isNarrowViewport = window.innerWidth < 860;
+      isMobile = isNarrowViewport || desktopSinglePage;
       layoutBookDimensions();
       if (isFlowChapterBook) {
-        if (runFlowRepagination(true, false)) mountPersistentDeck();
-        else syncRestingDeck();
-      } else {
-        syncRestingDeck();
+        runFlowRepagination(false, true);
       }
+      renderDogEarPopover();
+      mountPersistentDeck();
+      initialBootComplete = true;
       revealBookReader();
     });
-    setTimeout(function () {
-      if (typeof activeReaderRefreshLayout === 'function') activeReaderRefreshLayout();
-    }, 140);
   }
 
   /* ========================================================================
