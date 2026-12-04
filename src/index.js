@@ -658,6 +658,16 @@ async function ensureSchema(db) {
       created_at TEXT NOT NULL
     )`,
     `CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_email, is_read, created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS series_follows (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL,
+      user_email TEXT NOT NULL DEFAULT '',
+      series_slug TEXT NOT NULL,
+      created_at TEXT NOT NULL,
+      UNIQUE(user_id, series_slug)
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_series_follows_slug ON series_follows(series_slug)`,
+    `CREATE INDEX IF NOT EXISTS idx_series_follows_user ON series_follows(user_id)`,
     `CREATE TABLE IF NOT EXISTS site_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL DEFAULT '',
@@ -718,7 +728,7 @@ async function ensureSchema(db) {
     `ALTER TABLE books ADD COLUMN price_usd TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v123';
+  const SCHEMA_VER = 'v126';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
@@ -1042,6 +1052,41 @@ async function handleUpsertWriting(request, env, existingId = null) {
     .run();
 
   const saved = await env.DB.prepare('SELECT * FROM writings WHERE id = ?').bind(id).first();
+
+  // Notify every follower of this series when a new part is published (or transitions draft -> published)
+  const wasPublishedBefore = Boolean(existing && String(existing.status || '').toLowerCase() === 'published');
+  if (status === 'published' && !wasPublishedBefore && seriesSlug) {
+    try {
+      const fRes = await env.DB.prepare(
+        'SELECT DISTINCT user_id, user_email FROM series_follows WHERE series_slug = ?'
+      ).bind(seriesSlug).all();
+      const followers = fRes.results || [];
+      if (followers.length > 0) {
+        const partPrefix = seriesPart ? ('Part ' + seriesPart + ': ') : '';
+        const nTitle = 'New part in ' + (seriesName || seriesSlug);
+        const nBody = (partPrefix + title).slice(0, 180);
+        const nHref = 'writing.html?slug=' + encodeURIComponent(slug);
+        const nStmts = [];
+        const seenEmails = new Set();
+        followers.forEach((fRow, idx) => {
+          const fEmail = String(fRow.user_email || fRow.user_id || '').trim().toLowerCase();
+          if (!fEmail || !fEmail.includes('@') || seenEmails.has(fEmail)) return;
+          seenEmails.add(fEmail);
+          const nId = 'ntf-' + Date.now().toString(36) + '-' + idx + '-' + Math.random().toString(36).slice(2, 6);
+          nStmts.push(
+            env.DB.prepare(`
+              INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
+              VALUES (?, ?, ?, 'series_new_part', ?, ?, ?, 0, ?)
+            `).bind(nId, fEmail, fEmail, nTitle, nBody, nHref, now)
+          );
+        });
+        for (let i = 0; i < nStmts.length; i += 50) {
+          await env.DB.batch(nStmts.slice(i, i + 50));
+        }
+      }
+    } catch (_) {}
+  }
+
   if (existing && env.MEDIA_BUCKET) {
     try {
       const oldKeys = extractMediaKeysFromWritingRow(existing);
@@ -3957,6 +4002,62 @@ async function handleMarkNotificationsRead(request, env) {
   return jsonResponse({ ok: true }, 200, request);
 }
 
+// ---- MULTI-PART SERIES FOLLOW API (GET /api/series/following, POST /api/series/follow) ----
+async function handleGetFollowedSeries(request, env) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated || !actor.user || !actor.user.email) {
+    return jsonResponse({ ok: true, authenticated: false, series: [] }, 200, request);
+  }
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const email = String(actor.user.email || '').trim().toLowerCase();
+  const uid = String(actor.user.id || email).trim();
+  const res = await env.DB.prepare(
+    'SELECT DISTINCT series_slug FROM series_follows WHERE user_id = ? OR lower(user_email) = ? ORDER BY created_at DESC'
+  ).bind(uid, email).all();
+  const slugs = (res.results || []).map((r) => String(r.series_slug || '').trim()).filter(Boolean);
+  return jsonResponse({ ok: true, authenticated: true, series: slugs }, 200, request);
+}
+
+async function handleToggleFollowSeries(request, env) {
+  const actor = await resolveActor(request, env);
+  if (!actor.authenticated || !actor.user || !actor.user.email) {
+    return errorResponse('Please sign in to follow a series.', 401, request);
+  }
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const p = await request.json().catch(() => null);
+  const rawSlug = String(p && (p.series_slug || p.series_name) || '').trim();
+  const seriesSlug = rawSlug ? makeSlug(rawSlug, '').slice(0, 120) : '';
+  if (!seriesSlug) {
+    return errorResponse('Valid series_slug is required.', 400, request);
+  }
+
+  const email = String(actor.user.email || '').trim().toLowerCase();
+  const uid = email;
+  const existing = await env.DB.prepare(
+    'SELECT id FROM series_follows WHERE (user_id = ? OR lower(user_email) = ?) AND series_slug = ? LIMIT 1'
+  ).bind(uid, email, seriesSlug).first();
+
+  if (existing) {
+    await env.DB.prepare(
+      'DELETE FROM series_follows WHERE (user_id = ? OR lower(user_email) = ?) AND series_slug = ?'
+    ).bind(uid, email, seriesSlug).run();
+    return jsonResponse({ ok: true, following: false, series_slug: seriesSlug }, 200, request);
+  }
+
+  const now = new Date().toISOString();
+  const fId = 'sf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+  await env.DB.prepare(`
+    INSERT OR IGNORE INTO series_follows (id, user_id, user_email, series_slug, created_at)
+    VALUES (?, ?, ?, ?, ?)
+  `).bind(fId, uid, email, seriesSlug, now).run();
+
+  return jsonResponse({ ok: true, following: true, series_slug: seriesSlug }, 200, request);
+}
+
 // ---- MESSAGES INBOX & PAYMENT WORKFLOW ----
 function extractPinnedRequestsFromMessages(messages, unlockedKeySet) {
   const map = new Map();
@@ -4628,6 +4729,12 @@ export default {
       }
       if (pathname === '/api/notifications/read' && request.method === 'POST') {
         return await handleMarkNotificationsRead(request, env);
+      }
+      if (pathname === '/api/series/following' && request.method === 'GET') {
+        return await handleGetFollowedSeries(request, env);
+      }
+      if (pathname === '/api/series/follow' && request.method === 'POST') {
+        return await handleToggleFollowSeries(request, env);
       }
 
       // --- TEXT-ONLY MESSAGES INBOX & PAYMENT WORKFLOW ---

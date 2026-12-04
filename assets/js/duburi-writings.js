@@ -1114,7 +1114,85 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     };
   }
 
-  function getAllSeriesSummaries(writings) {
+    const FOLLOWED_SERIES_CACHE_PREFIX = 'duburi_followed_series_v126_';
+
+  function readCachedFollowedSeries(email) {
+    if (!email) return [];
+    try {
+      const raw = localStorage.getItem(FOLLOWED_SERIES_CACHE_PREFIX + String(email).toLowerCase());
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.filter(Boolean) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeCachedFollowedSeries(email, slugs) {
+    if (!email) return;
+    try {
+      localStorage.setItem(FOLLOWED_SERIES_CACHE_PREFIX + String(email).toLowerCase(), JSON.stringify(Array.from(new Set(slugs))));
+    } catch (_) {}
+  }
+
+  async function fetchFollowedSeries() {
+    const sess = getSession();
+    if (!sess || !sess.email) return [];
+    const cached = readCachedFollowedSeries(sess.email);
+    try {
+      await syncWorkerSession(sess);
+      const res = await fetch('/api/series/following', {
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data && data.ok && Array.isArray(data.series)) {
+        writeCachedFollowedSeries(sess.email, data.series);
+        return data.series;
+      }
+    } catch (_) {}
+    return cached;
+  }
+
+  async function toggleFollowSeries(seriesSlug, seriesName) {
+    const slug = normalizeSeriesSlug(seriesSlug || seriesName || '');
+    if (!slug) throw new Error('Invalid series.');
+    const sess = getSession();
+    if (!sess || !sess.email) {
+      showToast('Sign in to follow this series and get notified when new parts release.');
+      const curRel = (window.location.pathname.split('/').pop() || 'writings.html') + (window.location.search || '');
+      setTimeout(function () {
+        window.location.href = 'account.html?redirect=' + encodeURIComponent(curRel);
+      }, 650);
+      return null;
+    }
+    await syncWorkerSession(sess);
+    const res = await fetch('/api/series/follow', {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
+      body: JSON.stringify({ series_slug: slug, series_name: seriesName || slug })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || 'Could not update series follow status.');
+    }
+    const isNow = Boolean(data.following);
+    const curSet = new Set(readCachedFollowedSeries(sess.email));
+    if (isNow) curSet.add(slug);
+    else curSet.delete(slug);
+    writeCachedFollowedSeries(sess.email, Array.from(curSet));
+    return isNow;
+  }
+
+  function renderFollowBtnInner(isFollowing, isBn) {
+    const bellSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>';
+    if (isFollowing) {
+      return '<span>' + (isBn ? 'ফলো করা হচ্ছে &#10003;' : 'Following &#10003;') + '</span>';
+    }
+    return bellSvg + '<span>' + (isBn ? 'ফলো করুন' : 'Follow Series') + '</span>';
+  }
+
+function getAllSeriesSummaries(writings) {
     const map = {};
     (writings || []).forEach(function (w) {
       if (!w || !w.series_name || !String(w.series_name).trim()) return;
@@ -4259,6 +4337,39 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       dl.innerHTML = summaries.map(s => '<option value="' + escHtml(s.name) + '"></option>').join('');
     }
 
+    let seriesSearchQuery = '';
+    let followedSeriesSet = new Set(getSession() ? readCachedFollowedSeries(getSession().email) : []);
+
+    function renderSeriesPillsOnly(summaries) {
+      const cardsEl = seriesStrip ? seriesStrip.querySelector('#writings-series-cards') : null;
+      if (!cardsEl) return;
+      const q = String(seriesSearchQuery || '').trim().toLowerCase();
+      const filtered = q
+        ? summaries.filter(function (s) {
+            return String(s.name || '').toLowerCase().includes(q) || String(s.slug || '').toLowerCase().includes(q);
+          })
+        : summaries;
+      if (!filtered.length) {
+        cardsEl.innerHTML = '<span class="series-strip__empty">No series match &ldquo;' + escHtml(seriesSearchQuery.trim()) + '&rdquo;.</span>';
+        return;
+      }
+      cardsEl.innerHTML = filtered.map(function (s) {
+        const active = currentSeries === s.slug;
+        const following = followedSeriesSet.has(s.slug);
+        return (
+          '<div class="series-pill-item' + (active ? ' is-active' : '') + '" role="listitem">' +
+            '<button type="button" class="series-card-pill' + (active ? ' is-active' : '') + '" data-select-series="' + escHtml(s.slug) + '">' +
+              '<span class="series-card-pill__title">' + escHtml(s.name) + '</span>' +
+              '<span class="series-card-pill__meta">' + s.parts.length + (s.parts.length === 1 ? ' Part' : ' Parts') + '</span>' +
+            '</button>' +
+            '<button type="button" class="series-follow-btn series-follow-btn--compact' + (following ? ' is-following' : '') + '" data-follow-series="' + escHtml(s.slug) + '" data-series-name="' + escHtml(s.name) + '" aria-pressed="' + following + '" title="' + (following ? ('Following ' + escHtml(s.name)) : ('Follow ' + escHtml(s.name) + ' for new parts')) + '">' +
+              (following ? 'Following &#10003;' : '+ Follow') +
+            '</button>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
     function renderSeriesStrip() {
       if (!seriesStrip) return;
       const summaries = getAllSeriesSummaries(writings);
@@ -4267,22 +4378,49 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         return;
       }
       seriesStrip.hidden = false;
-      seriesStrip.innerHTML =
-        '<div class="series-strip__head">' +
-          '<span class="series-strip__label">Multi-Part Series</span>' +
-          (currentSeries ? '<button type="button" class="series-strip__clear" data-clear-series>Show All Writings &times;</button>' : '') +
-        '</div>' +
-        '<div class="series-strip__cards">' +
-          summaries.map(function (s) {
-            const active = currentSeries === s.slug;
-            return (
-              '<button type="button" class="series-card-pill' + (active ? ' is-active' : '') + '" data-select-series="' + escHtml(s.slug) + '">' +
-                '<span class="series-card-pill__title">' + escHtml(s.name) + '</span>' +
-                '<span class="series-card-pill__meta">' + s.parts.length + (s.parts.length === 1 ? ' Part' : ' Parts') + '</span>' +
-              '</button>'
-            );
-          }).join('') +
-        '</div>';
+      const existingInput = seriesStrip.querySelector('#writings-series-search');
+      if (!existingInput) {
+        seriesStrip.innerHTML =
+          '<div class="series-strip__head">' +
+            '<div class="series-strip__head-left">' +
+              '<span class="series-strip__label">Multi-Part Series</span>' +
+              '<span id="writings-series-total" class="series-strip__count"></span>' +
+              '<button type="button" id="writings-series-clear" class="series-strip__clear" data-clear-series hidden>Show All Writings &times;</button>' +
+            '</div>' +
+            '<div class="series-search-wrap">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>' +
+              '<input id="writings-series-search" type="search" class="series-search-input" placeholder="Search series..." autocomplete="off" aria-label="Search multi-part series">' +
+            '</div>' +
+          '</div>' +
+          '<div id="writings-series-cards" class="series-strip__cards" role="list"></div>';
+      }
+      const totalEl = seriesStrip.querySelector('#writings-series-total');
+      if (totalEl) totalEl.textContent = summaries.length + ' series';
+      const clrBtn = seriesStrip.querySelector('#writings-series-clear');
+      if (clrBtn) clrBtn.hidden = !currentSeries;
+      const srchIn = seriesStrip.querySelector('#writings-series-search');
+      if (srchIn && srchIn.value !== seriesSearchQuery) srchIn.value = seriesSearchQuery;
+      let activeBar = seriesStrip.querySelector('#writings-active-series-bar');
+      if (!activeBar) {
+        activeBar = document.createElement('div');
+        activeBar.id = 'writings-active-series-bar';
+        activeBar.className = 'series-active-follow-bar';
+        activeBar.hidden = true;
+        seriesStrip.appendChild(activeBar);
+      }
+      const activeSum = currentSeries ? summaries.find(function (x) { return x.slug === currentSeries; }) : null;
+      if (activeSum) {
+        const isFol = followedSeriesSet.has(activeSum.slug);
+        activeBar.hidden = false;
+        activeBar.innerHTML =
+          '<span class="series-active-follow-bar__text"><strong>' + escHtml(activeSum.name) + '</strong> &middot; Get notified when the next part releases.</span>' +
+          '<button type="button" class="series-follow-btn' + (isFol ? ' is-following' : '') + '" data-follow-series="' + escHtml(activeSum.slug) + '" data-series-name="' + escHtml(activeSum.name) + '" aria-pressed="' + isFol + '">' +
+            renderFollowBtnInner(isFol, false) +
+          '</button>';
+      } else {
+        activeBar.hidden = true;
+      }
+      renderSeriesPillsOnly(summaries);
     }
 
     function renderGrid() {
@@ -4337,7 +4475,36 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
 
     if (seriesStrip) {
-      seriesStrip.addEventListener('click', function (e) {
+      seriesStrip.addEventListener('input', function (e) {
+        const inp = e.target.closest('#writings-series-search');
+        if (!inp) return;
+        seriesSearchQuery = inp.value || '';
+        renderSeriesPillsOnly(getAllSeriesSummaries(writings));
+      });
+      seriesStrip.addEventListener('click', async function (e) {
+        const folBtn = e.target.closest('[data-follow-series]');
+        if (folBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const sSlug = folBtn.getAttribute('data-follow-series') || '';
+          const sName = folBtn.getAttribute('data-series-name') || sSlug;
+          folBtn.disabled = true;
+          try {
+            const nowFollowing = await toggleFollowSeries(sSlug, sName);
+            if (nowFollowing === true) {
+              followedSeriesSet.add(sSlug);
+              showToast('Following "' + sName + '" — you\'ll be notified when the next part releases!');
+            } else if (nowFollowing === false) {
+              followedSeriesSet.delete(sSlug);
+              showToast('Unfollowed "' + sName + '".');
+            }
+            renderSeriesStrip();
+          } catch (err) {
+            showToast(err.message || 'Could not update follow status.', true);
+            folBtn.disabled = false;
+          }
+          return;
+        }
         if (e.target.closest('[data-clear-series]')) {
           currentSeries = '';
           renderFilters();
@@ -4367,12 +4534,14 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
 
     async function loadAndRender() {
       try {
-        const [wRes, sRes] = await Promise.all([
+        const [wRes, sRes, fRes] = await Promise.all([
           fetchWritings(false),
-          getSession() ? fetchSavedWritingIds() : Promise.resolve([])
+          getSession() ? fetchSavedWritingIds() : Promise.resolve([]),
+          getSession() ? fetchFollowedSeries() : Promise.resolve([])
         ]);
         writings = (wRes || []).filter(w => canSeeWritingPreview(w, getSession()));
         savedWritingIds = sRes;
+        followedSeriesSet = new Set(fRes || []);
         populateQcSeriesList();
         renderFilters();
         renderSeriesStrip();
@@ -4568,6 +4737,24 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       return h;
     }
 
+    let isFollowingSeries = Boolean(
+      seriesInfo && sess && sess.email && readCachedFollowedSeries(sess.email).includes(seriesInfo.slug)
+    );
+    function syncReaderFollowButtons() {
+      const isBnNow = activeLang === 'bn';
+      shell.querySelectorAll('[data-follow-series]').forEach(function (btn) {
+        btn.classList.toggle('is-following', isFollowingSeries);
+        btn.setAttribute('aria-pressed', String(isFollowingSeries));
+        btn.innerHTML = renderFollowBtnInner(isFollowingSeries, isBnNow);
+      });
+    }
+    if (seriesInfo && sess && sess.email) {
+      fetchFollowedSeries().then(function (list) {
+        isFollowingSeries = Array.isArray(list) && list.includes(seriesInfo.slug);
+        syncReaderFollowButtons();
+      }).catch(function () {});
+    }
+
     function buildSeriesTopHtml() {
       if (!seriesInfo) return '';
       const isBnView = activeLang === 'bn';
@@ -4583,10 +4770,15 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
               '</a>' +
               '<span class="reader-series-banner__badge">' + escHtml(partLabel) + '</span>' +
             '</div>' +
-            '<button type="button" id="reader-series-toc-btn" class="reader-series-toc-btn" aria-expanded="false">' +
-              '<span>' + (isBnView ? 'সব পর্ব দেখুন' : 'All ' + seriesInfo.parts.length + ' parts') + '</span>' +
-              '<span class="reader-series-toc-btn__chev" aria-hidden="true">&#9662;</span>' +
-            '</button>' +
+            '<div class="reader-series-banner__actions">' +
+              '<button type="button" class="series-follow-btn' + (isFollowingSeries ? ' is-following' : '') + '" data-follow-series="' + escHtml(seriesInfo.slug) + '" data-series-name="' + escHtml(seriesInfo.name) + '" aria-pressed="' + isFollowingSeries + '">' +
+                renderFollowBtnInner(isFollowingSeries, isBnView) +
+              '</button>' +
+              '<button type="button" id="reader-series-toc-btn" class="reader-series-toc-btn" aria-expanded="false">' +
+                '<span>' + (isBnView ? 'সব পর্ব দেখুন' : 'All ' + seriesInfo.parts.length + ' parts') + '</span>' +
+                '<span class="reader-series-toc-btn__chev" aria-hidden="true">&#9662;</span>' +
+              '</button>' +
+            '</div>' +
           '</div>' +
           '<div class="reader-series-progress" aria-hidden="true"><span style="width:' + pct + '%"></span></div>' +
           '<ol id="reader-series-toc-list" class="reader-series-toc" hidden>' +
@@ -4627,7 +4819,12 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         '<nav class="reader-series-nav" aria-label="Series navigation">' +
           '<div class="reader-series-nav__head">' +
             '<span class="reader-series-nav__series">' + escHtml(seriesInfo.name) + '</span>' +
-            '<span class="reader-series-nav__count">' + escHtml(isBnView ? seriesInfo.labelBn : seriesInfo.labelEn) + '</span>' +
+            '<div class="reader-series-nav__head-right">' +
+              '<span class="reader-series-nav__count">' + escHtml(isBnView ? seriesInfo.labelBn : seriesInfo.labelEn) + '</span>' +
+              '<button type="button" class="series-follow-btn' + (isFollowingSeries ? ' is-following' : '') + '" data-follow-series="' + escHtml(seriesInfo.slug) + '" data-series-name="' + escHtml(seriesInfo.name) + '" aria-pressed="' + isFollowingSeries + '">' +
+                renderFollowBtnInner(isFollowingSeries, isBnView) +
+              '</button>' +
+            '</div>' +
           '</div>' +
           '<div class="reader-series-nav__grid">' +
             (seriesInfo.prevPart
@@ -4973,6 +5170,30 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       }
     }
     bindSeriesToc();
+
+    if (seriesInfo) {
+      shell.addEventListener('click', async function (e) {
+        const folBtn = e.target.closest('[data-follow-series]');
+        if (!folBtn) return;
+        e.preventDefault();
+        folBtn.disabled = true;
+        try {
+          const resState = await toggleFollowSeries(seriesInfo.slug, seriesInfo.name);
+          if (resState === true) {
+            isFollowingSeries = true;
+            showToast('Following "' + seriesInfo.name + '" — we\'ll notify you when the next part releases!');
+          } else if (resState === false) {
+            isFollowingSeries = false;
+            showToast('Unfollowed "' + seriesInfo.name + '".');
+          }
+          syncReaderFollowButtons();
+        } catch (err) {
+          showToast(err.message || 'Could not update follow status.', true);
+        } finally {
+          folBtn.disabled = false;
+        }
+      });
+    }
 
     // Bind Manual Bilingual Language Switcher (English <-> বাংলা) inside Floating Bottom Bar
     const langBar = document.getElementById('reader-lang-bar');
