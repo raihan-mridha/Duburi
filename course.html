@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=116">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=118">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
   <script>(function(){try{var p=new URLSearchParams(location.search);var sl=(p.get("slug")||p.get("id")||"").trim();if(!sl)return;var h={"Accept":"application/json"};var tok=(localStorage.getItem("duburi_worker_session_v81")||"").trim();if(tok)h["X-Duburi-Session"]=tok;var rs=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(rs){var s=JSON.parse(rs);if(s&&s.email){h["X-Duburi-User-Email"]=String(s.email).trim().toLowerCase();h["X-Duburi-User-Role"]=String(s.role||"user").trim().toLowerCase();}}window.__duburiCoursePrefetch={slug:sl,promise:fetch("/api/courses/"+encodeURIComponent(sl),{credentials:"include",headers:h}).then(function(r){return r.json().catch(function(){return null;}).then(function(d){return{status:r.status,ok:r.ok,data:d};});}).catch(function(){return null;})};}catch(_){}})();</script>
 </head>
@@ -157,8 +157,8 @@
     </div>
   </footer>
 
-  <script src="assets/js/duburi-config.js?v=116" defer></script>
-  <script src="assets/js/duburi-v45.js?v=116" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=116" defer></script>
+  <script src="assets/js/duburi-config.js?v=118" defer></script>
+  <script src="assets/js/duburi-v45.js?v=118" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=118" defer></script>
 </body>
 </html>

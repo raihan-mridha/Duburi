@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=116">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=116">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=118">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=118">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -1013,17 +1013,21 @@
                           </div>
                           <span id="bk-product-code-pill" class="studio-subpanel__pill">Auto Code</span>
                         </div>
-                        <div class="form-grid form-grid--2" style="margin-top:0.85rem;">
+                        <div class="field" style="margin-top:0.85rem;">
+                          <label for="bk-access-type">Book Access Type</label>
+                          <select id="bk-access-type">
+                            <option value="free">Free</option>
+                            <option value="premium">Paid / Premium</option>
+                          </select>
+                        </div>
+                        <div id="bk-price-field" class="form-grid form-grid--2" style="margin-top:0.85rem;" hidden>
                           <div class="field">
-                            <label for="bk-access-type">Book Access Type</label>
-                            <select id="bk-access-type">
-                              <option value="free">Free</option>
-                              <option value="premium">Premium (Paid Access)</option>
-                            </select>
+                            <label for="bk-price">Price in BDT / Taka <span class="studio-subpanel__opt">(Optional)</span></label>
+                            <input id="bk-price" type="text" placeholder="e.g., 500 BDT or ৳500">
                           </div>
-                          <div class="field" id="bk-price-field" hidden>
-                            <label for="bk-price">Price (e.g., 500 BDT)</label>
-                            <input id="bk-price" type="text" placeholder="e.g., 500 BDT">
+                          <div class="field">
+                            <label for="bk-price-usd">Price in USD / Dollar <span class="studio-subpanel__opt">(Optional)</span></label>
+                            <input id="bk-price-usd" type="text" placeholder="e.g., $10">
                           </div>
                         </div>
                         <div class="field" id="bk-preview-pages-field" style="margin-top:0.85rem;" hidden>
@@ -1052,10 +1056,13 @@
                       <div class="book-pages-mgr">
                         <div class="book-pages-mgr__head">
                           <div>
-                            <div class="studio-subpanel__title">Book Pages &amp; Chapters <span id="book-pages-count-label" class="studio-subpanel__opt">(1 manual page)</span></div>
-                            <p class="studio-subpanel__desc">Organize longer books into Chapter Blocks (automatically generating a Page 1 Table of Contents), or use a flat page list for short books.</p>
+                            <div class="studio-subpanel__title">Book Chapters &amp; Content <span id="book-pages-count-label" class="studio-subpanel__opt">(1 chapter)</span></div>
+                            <p class="studio-subpanel__desc">Upload complete chapters below&mdash;the reader automatically divides each chapter into responsive Desktop &amp; Mobile pages while preserving images, tables, quotes, and footnotes.</p>
                           </div>
-                          <div id="bk-flat-actions" class="book-pages-mgr__btns">
+                          <div id="bk-flow-actions" class="book-pages-mgr__btns">
+                            <button type="button" id="bk-add-flow-chapter-btn" class="studio-btn studio-btn--primary">+ Add Chapter</button>
+                          </div>
+                          <div id="bk-flat-actions" class="book-pages-mgr__btns" hidden>
                             <label class="studio-btn studio-btn--subtle" style="cursor:pointer;" title="Select multiple .avif or .webp pages to upload to R2 in order">
                               <span id="bk-bulk-upload-label">&#128247; Bulk Upload Pages (.avif / .webp)</span>
                               <input id="bk-bulk-pages-file" type="file" multiple accept=".avif,.webp,image/avif,image/webp" hidden>
@@ -1068,19 +1075,23 @@
                         </div>
 
                         <!-- BOOK STRUCTURE MODE TOGGLE -->
-                        <div class="bk-org-mode-bar" role="radiogroup" aria-label="Book page organization mode">
+                        <div class="bk-org-mode-bar" role="radiogroup" aria-label="Book content organization mode">
+                          <button type="button" class="bk-org-mode-btn is-active" role="radio" aria-checked="true" data-bk-org-mode="flow-chapters">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg>
+                            <span>Chapters (Auto-Paginated)</span>
+                          </button>
                           <button type="button" class="bk-org-mode-btn" role="radio" aria-checked="false" data-bk-org-mode="chapters">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
-                            <span>Organize by Chapters</span>
+                            <span>Manual Pages (by Chapter)</span>
                           </button>
-                          <button type="button" class="bk-org-mode-btn is-active" role="radio" aria-checked="true" data-bk-org-mode="flat">
+                          <button type="button" class="bk-org-mode-btn" role="radio" aria-checked="false" data-bk-org-mode="flat">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                            <span>No Chapters (Standard Pages)</span>
+                            <span>Manual / Manga Pages</span>
                           </button>
                         </div>
 
-                        <div id="bk-toc-auto-note" class="bk-toc-auto-note" hidden>
-                          <strong>Page 1 is reserved automatically for the Table of Contents.</strong> Chapter 1 starts on Page 2, and every chapter&rsquo;s starting page updates automatically as you add or reorder pages.
+                        <div id="bk-toc-auto-note" class="bk-toc-auto-note">
+                          <strong>Automatic Responsive Pagination:</strong> Write or paste each complete chapter below (unlimited length, with headings, subheadings, quotes, tables, lists, footnotes &amp; images). Desktop and mobile automatically split chapters into crisp pages with a live Page 1 Table of Contents.
                         </div>
                         <div id="bk-bulk-status" class="upload-note" hidden></div>
 
@@ -1473,7 +1484,7 @@
 
                   <div class="studio-surface-card">
                     <h3 class="studio-card-heading">Change Local Preview Password</h3>
-                    <p class="studio-card-sub">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=116</code>.</p>
+                    <p class="studio-card-sub">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=118</code>.</p>
                     <div class="form-grid form-grid--2" style="margin-bottom: 1.35rem;">
                       <div class="field">
                         <label for="hash-email">Admin Email</label>
@@ -1948,10 +1959,10 @@
     </div>
 
 
-  <script src="assets/js/duburi-config.js?v=116" defer></script>
-  <script src="assets/js/duburi-v45.js?v=116" defer></script>
-  <script src="assets/js/duburi-writings.js?v=116" defer></script>
-  <script src="assets/js/duburi-books.js?v=116" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=116" defer></script>
+  <script src="assets/js/duburi-config.js?v=118" defer></script>
+  <script src="assets/js/duburi-v45.js?v=118" defer></script>
+  <script src="assets/js/duburi-writings.js?v=118" defer></script>
+  <script src="assets/js/duburi-books.js?v=118" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=118" defer></script>
 </body>
 </html>

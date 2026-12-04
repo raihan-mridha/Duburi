@@ -489,6 +489,7 @@ async function ensureSchema(db) {
       featured INTEGER NOT NULL DEFAULT 0,
       access_type TEXT NOT NULL DEFAULT 'free',
       price TEXT NOT NULL DEFAULT '',
+      price_usd TEXT NOT NULL DEFAULT '',
       product_code TEXT NOT NULL DEFAULT '',
       preview_pages INTEGER NOT NULL DEFAULT 2,
       language_mode TEXT NOT NULL DEFAULT '',
@@ -513,6 +514,19 @@ async function ensureSchema(db) {
       FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
     )`,
     `CREATE UNIQUE INDEX IF NOT EXISTS idx_book_pages_order ON book_pages(book_id, page_number)`,
+    `CREATE TABLE IF NOT EXISTS book_chapters (
+      id TEXT PRIMARY KEY,
+      book_id TEXT NOT NULL,
+      chapter_number INTEGER NOT NULL,
+      title_en TEXT NOT NULL DEFAULT '',
+      title_bn TEXT NOT NULL DEFAULT '',
+      content_en TEXT NOT NULL DEFAULT '',
+      content_bn TEXT NOT NULL DEFAULT '',
+      audio_url TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE
+    )`,
+    `CREATE UNIQUE INDEX IF NOT EXISTS idx_book_chapters_order ON book_chapters(book_id, chapter_number)`,
     `CREATE TABLE IF NOT EXISTS quiz_submissions (
       id TEXT PRIMARY KEY,
       writing_id TEXT NOT NULL DEFAULT '',
@@ -699,9 +713,10 @@ async function ensureSchema(db) {
     `ALTER TABLE messages ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE messages ADD COLUMN guest_token TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN preview_pages INTEGER NOT NULL DEFAULT 2`,
-    `ALTER TABLE books ADD COLUMN language_mode TEXT NOT NULL DEFAULT ''`
+    `ALTER TABLE books ADD COLUMN language_mode TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE books ADD COLUMN price_usd TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v116';
+  const SCHEMA_VER = 'v117';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
@@ -1492,7 +1507,7 @@ function extractMediaKeysFromWritingRow(row) {
   return keys;
 }
 
-function extractMediaKeysFromBookRows(bookRow, pageRows) {
+function extractMediaKeysFromBookRows(bookRow, pageRows, chapterRows) {
   const keys = new Set();
   if (bookRow && typeof bookRow === 'object') {
     [bookRow.cover_url, bookRow.back_cover_url].forEach((u) => {
@@ -1516,6 +1531,15 @@ function extractMediaKeysFromBookRows(bookRow, pageRows) {
       });
       extractMediaKeysFromText(pg.content_en, keys);
       extractMediaKeysFromText(pg.content_bn, keys);
+    });
+  }
+  if (Array.isArray(chapterRows)) {
+    chapterRows.forEach((ch) => {
+      if (!ch || typeof ch !== 'object') return;
+      const ak = normalizeValidMediaKey(ch.audio_url);
+      if (ak) keys.add(ak);
+      extractMediaKeysFromText(ch.content_en, keys);
+      extractMediaKeysFromText(ch.content_bn, keys);
     });
   }
   return keys;
@@ -1557,6 +1581,17 @@ async function collectAllActiveD1MediaKeys(db, opts = {}) {
     for (const row of pRows) {
       if (exB && row.book_id === exB) continue;
       extractMediaKeysFromBookRows(null, [row]).forEach((k) => active.add(k));
+    }
+  } catch (_) {}
+
+  try {
+    const chRes = await db.prepare(
+      'SELECT book_id, audio_url, content_en, content_bn FROM book_chapters'
+    ).all();
+    const chRows = chRes.results || [];
+    for (const row of chRows) {
+      if (exB && row.book_id === exB) continue;
+      extractMediaKeysFromBookRows(null, [], [row]).forEach((k) => active.add(k));
     }
   } catch (_) {}
 
@@ -2069,6 +2104,7 @@ function hydrateBookRow(row) {
     featured: Boolean(row.featured),
     access_type: row.access_type === 'premium' ? 'premium' : 'free',
     price: row.price || '',
+    price_usd: row.price_usd || '',
     product_code: row.product_code || '',
     preview_pages: Math.max(1, Math.min(500, parseInt(row.preview_pages, 10) || 2)),
     access_level: row.access_level === 'private' ? 'private' : 'members',
@@ -2076,9 +2112,35 @@ function hydrateBookRow(row) {
     status: row.status === 'draft' ? 'draft' : 'published',
     created_at: row.created_at || '',
     page_count: row.page_count != null ? Number(row.page_count) : undefined,
+    chapter_count: row.chapter_count != null ? Number(row.chapter_count) : undefined,
     language_mode: resolveBookLanguageMeta(row).language_mode,
     has_en: resolveBookLanguageMeta(row).has_en,
     has_bn: resolveBookLanguageMeta(row).has_bn
+  };
+}
+
+function formatBookPricePair(priceBdt, priceUsd) {
+  const bdt = String(priceBdt || '').trim();
+  const rawUsd = String(priceUsd || '').trim();
+  const usd = rawUsd ? (/^[$€£]/.test(rawUsd) || /usd/i.test(rawUsd) ? rawUsd : ('$' + rawUsd)) : '';
+  const parts = [];
+  if (bdt) parts.push(bdt);
+  if (usd) parts.push(usd);
+  return parts.join(' · ');
+}
+
+function hydrateBookChapterRow(row) {
+  if (!row) return null;
+  return {
+    id: row.id,
+    book_id: row.book_id,
+    chapter_number: Number(row.chapter_number) || 1,
+    title_en: row.title_en || '',
+    title_bn: row.title_bn || '',
+    content_en: row.content_en || '',
+    content_bn: row.content_bn || '',
+    audio_url: row.audio_url || '',
+    created_at: row.created_at || ''
   };
 }
 
@@ -2107,8 +2169,9 @@ async function handleListBooks(request, env, url) {
   const includeDrafts = url.searchParams.get('includeDrafts') === '1' && (await isAdminRequest(request, env));
   const bookListCols = `b.*,
     (SELECT COUNT(*) FROM book_pages p WHERE p.book_id = b.id) AS page_count,
-    (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_en) != '') THEN 1 ELSE 0 END) AS has_page_en,
-    (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_bn) != '') THEN 1 ELSE 0 END) AS has_page_bn`;
+    (SELECT COUNT(*) FROM book_chapters c WHERE c.book_id = b.id) AS chapter_count,
+    (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_en) != '') OR EXISTS(SELECT 1 FROM book_chapters c WHERE c.book_id = b.id AND trim(c.content_en) != '') THEN 1 ELSE 0 END) AS has_page_en,
+    (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_bn) != '') OR EXISTS(SELECT 1 FROM book_chapters c WHERE c.book_id = b.id AND trim(c.content_bn) != '') THEN 1 ELSE 0 END) AS has_page_bn`;
   const sql = includeDrafts
     ? `SELECT ${bookListCols} FROM books b ORDER BY b.created_at DESC`
     : `SELECT ${bookListCols} FROM books b WHERE b.status = 'published' ORDER BY b.created_at DESC`;
@@ -2132,15 +2195,17 @@ async function handleGetBook(request, env, slugOrId) {
 
   if (!row) return errorResponse('Book not found.', 404, request);
 
-  const pagesRes = await env.DB.prepare(
-    'SELECT * FROM book_pages WHERE book_id = ? ORDER BY page_number ASC'
-  )
-    .bind(row.id)
-    .all();
+  const [pagesRes, chaptersRes] = await Promise.all([
+    env.DB.prepare('SELECT * FROM book_pages WHERE book_id = ? ORDER BY page_number ASC').bind(row.id).all(),
+    env.DB.prepare('SELECT * FROM book_chapters WHERE book_id = ? ORDER BY chapter_number ASC').bind(row.id).all()
+  ]);
 
   const allPages = (pagesRes.results || []).map(hydrateBookPageRow);
-  const hasPageEn = allPages.some((p) => Boolean(p && String(p.content_en || '').trim()));
-  const hasPageBn = allPages.some((p) => Boolean(p && String(p.content_bn || '').trim()));
+  const allChapters = (chaptersRes.results || []).map(hydrateBookChapterRow);
+  const hasPageEn = allPages.some((p) => Boolean(p && String(p.content_en || '').trim())) ||
+    allChapters.some((ch) => Boolean(ch && String(ch.content_en || '').trim()));
+  const hasPageBn = allPages.some((p) => Boolean(p && String(p.content_bn || '').trim())) ||
+    allChapters.some((ch) => Boolean(ch && String(ch.content_bn || '').trim()));
   const book = hydrateBookRow(row);
   const langMeta = resolveBookLanguageMeta(row, hasPageEn, hasPageBn);
   book.language_mode = langMeta.language_mode;
@@ -2148,8 +2213,10 @@ async function handleGetBook(request, env, slugOrId) {
   book.has_bn = langMeta.has_bn;
   book.page_count = allPages.length;
 
+  book.chapter_count = allChapters.length;
   let isPreviewOnly = false;
   let pagesOut = allPages;
+  let chaptersOut = allChapters;
   if (book.access_type === 'premium' && !allowDraft) {
     const actor = await resolveActor(request, env);
     let unlocked = Boolean(actor.authenticated && actorHasPermission(actor, 'write'));
@@ -2164,6 +2231,27 @@ async function handleGetBook(request, env, slugOrId) {
       const cfgPreview = Math.max(1, Math.min(500, parseInt(book.preview_pages, 10) || 2));
       const previewLimit = Math.min(cfgPreview, Math.max(1, allPages.length));
       pagesOut = allPages.slice(0, previewLimit);
+      if (allChapters.length > 0) {
+        const charBudget = Math.max(3600, cfgPreview * 2600);
+        const slicedCh = [];
+        let accChars = 0;
+        for (const ch of allChapters) {
+          if (slicedCh.length > 0 && accChars >= charBudget) break;
+          const rem = Math.max(1200, charBudget - accChars);
+          const trimTxt = (s) => {
+            const str = String(s || '');
+            if (str.length <= rem) return str;
+            const cut = str.lastIndexOf('\n\n', rem);
+            return str.slice(0, cut > rem * 0.5 ? cut : rem);
+          };
+          slicedCh.push(Object.assign({}, ch, {
+            content_en: trimTxt(ch.content_en),
+            content_bn: trimTxt(ch.content_bn)
+          }));
+          accChars += Math.max(String(ch.content_en || '').length, String(ch.content_bn || '').length);
+        }
+        chaptersOut = slicedCh;
+      }
     }
   }
 
@@ -2171,8 +2259,10 @@ async function handleGetBook(request, env, slugOrId) {
     ok: true,
     book,
     pages: pagesOut,
+    book_chapters: chaptersOut,
     is_preview: isPreviewOnly,
-    total_pages: allPages.length
+    total_pages: allPages.length,
+    total_chapters: allChapters.length
   }, 200, request);
 }
 
@@ -2193,8 +2283,11 @@ async function handleUpsertBook(request, env, existingId = null) {
   const existingPagesRes = existing
     ? await env.DB.prepare('SELECT full_image_url, audio_url, content_en, content_bn FROM book_pages WHERE book_id = ?').bind(id).all()
     : { results: [] };
+  const existingChRes = existing
+    ? await env.DB.prepare('SELECT audio_url, content_en, content_bn FROM book_chapters WHERE book_id = ?').bind(id).all()
+    : { results: [] };
   const existingBookMediaKeys = existing
-    ? extractMediaKeysFromBookRows(existing, existingPagesRes.results || [])
+    ? extractMediaKeysFromBookRows(existing, existingPagesRes.results || [], existingChRes.results || [])
     : new Set();
 
   const rawLangMode = String(payload.language_mode != null ? payload.language_mode : (existing?.language_mode || '')).trim().toLowerCase();
@@ -2262,6 +2355,9 @@ async function handleUpsertBook(request, env, existingId = null) {
   const priceStr = accessType === 'premium'
     ? String(payload.price != null ? payload.price : (existing?.price || '')).trim().slice(0, 64)
     : '';
+  const priceUsdStr = accessType === 'premium'
+    ? String(payload.price_usd != null ? payload.price_usd : (existing?.price_usd || '')).trim().slice(0, 64)
+    : '';
   let productCode = String(payload.product_code || existing?.product_code || '').trim();
   if (!productCode) {
     productCode = await generateNextProductCode(env.DB, 'books', 'BK');
@@ -2275,8 +2371,8 @@ async function handleUpsertBook(request, env, existingId = null) {
   const allowedUsersStr = JSON.stringify(allowedUsersList);
   const stmts = [
     env.DB.prepare(`
-      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, back_cover_url, cover_title, cover_subtitle, cover_author, category, formatting, chapters, audio_chapters, featured, access_type, price, product_code, preview_pages, language_mode, access_level, allowed_users, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, back_cover_url, cover_title, cover_subtitle, cover_author, category, formatting, chapters, audio_chapters, featured, access_type, price, price_usd, product_code, preview_pages, language_mode, access_level, allowed_users, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         slug = excluded.slug,
         title_en = excluded.title_en,
@@ -2295,13 +2391,14 @@ async function handleUpsertBook(request, env, existingId = null) {
         featured = excluded.featured,
         access_type = excluded.access_type,
         price = excluded.price,
+        price_usd = excluded.price_usd,
         product_code = excluded.product_code,
         preview_pages = excluded.preview_pages,
         language_mode = excluded.language_mode,
         access_level = excluded.access_level,
         allowed_users = excluded.allowed_users,
         status = excluded.status
-    `).bind(id, slug, titleEn, titleBn, authorEn, authorBn, coverUrl, backCoverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessType, priceStr, productCode, previewPages, languageMode, accessLevel, allowedUsersStr, status, createdAt)
+    `).bind(id, slug, titleEn, titleBn, authorEn, authorBn, coverUrl, backCoverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessType, priceStr, priceUsdStr, productCode, previewPages, languageMode, accessLevel, allowedUsersStr, status, createdAt)
   ];
 
   // Manual page-by-page replacement (supports Text + Resizable Inline Images & Full-Page Manga/Illustration!)
@@ -2323,6 +2420,24 @@ async function handleUpsertBook(request, env, existingId = null) {
         env.DB.prepare(
           'INSERT INTO book_pages (id, book_id, page_number, page_type, content_en, content_bn, full_image_url, full_image_fit, full_image_scale, chapter_id, audio_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
         ).bind(pageId, id, pageNum, pType, cEn, cBn, fullImg, fullFit, fullScale, chapterId, pageAudioUrl)
+      );
+    });
+  }
+
+  if (Array.isArray(payload.book_chapters)) {
+    stmts.push(env.DB.prepare('DELETE FROM book_chapters WHERE book_id = ?').bind(id));
+    payload.book_chapters.forEach((ch, idx) => {
+      const chNum = idx + 1;
+      const chId = String(ch && ch.id ? ch.id : '').trim() || ('bch-' + id + '-' + chNum + '-' + Date.now().toString(36).slice(-4));
+      const tEn = languageMode === 'bn' ? '' : String(ch && ch.title_en != null ? ch.title_en : '').trim().slice(0, 180);
+      const tBn = languageMode === 'en' ? '' : String(ch && ch.title_bn != null ? ch.title_bn : '').trim().slice(0, 180);
+      const cEn = languageMode === 'bn' ? '' : String(ch && ch.content_en != null ? ch.content_en : '').trim();
+      const cBn = languageMode === 'en' ? '' : String(ch && ch.content_bn != null ? ch.content_bn : '').trim();
+      const audUrl = String(ch && ch.audio_url != null ? ch.audio_url : '').trim();
+      stmts.push(
+        env.DB.prepare(
+          'INSERT INTO book_chapters (id, book_id, chapter_number, title_en, title_bn, content_en, content_bn, audio_url, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        ).bind(chId, id, chNum, tEn, tBn, cEn, cBn, audUrl, now)
       );
     });
   }
@@ -2360,15 +2475,19 @@ async function handleDeleteBook(request, env, id) {
   const existingPagesRes = existingBook
     ? await env.DB.prepare('SELECT full_image_url, audio_url, content_en, content_bn FROM book_pages WHERE book_id = ?').bind(id).all()
     : { results: [] };
+  const existingChRes = existingBook
+    ? await env.DB.prepare('SELECT audio_url, content_en, content_bn FROM book_chapters WHERE book_id = ?').bind(id).all()
+    : { results: [] };
 
   await env.DB.batch([
     env.DB.prepare('DELETE FROM book_pages WHERE book_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM book_chapters WHERE book_id = ?').bind(id),
     env.DB.prepare('DELETE FROM books WHERE id = ?').bind(id)
   ]);
 
   if (existingBook && env.MEDIA_BUCKET) {
     try {
-      const oldKeys = extractMediaKeysFromBookRows(existingBook, existingPagesRes.results || []);
+      const oldKeys = extractMediaKeysFromBookRows(existingBook, existingPagesRes.results || [], existingChRes.results || []);
       if (oldKeys.size) {
         const activeOther = await collectAllActiveD1MediaKeys(env.DB);
         await deleteR2KeysSafely(env.MEDIA_BUCKET, oldKeys, activeOther);
@@ -3424,7 +3543,7 @@ async function handlePremiumCatalog(request, env) {
   await ensureSchema(env.DB);
   const [cRes, bRes] = await Promise.all([
     env.DB.prepare("SELECT id, slug, product_code, title, price, access_type FROM courses WHERE status = 'published' ORDER BY sort_order ASC, title ASC").all(),
-    env.DB.prepare("SELECT id, slug, product_code, title_en, title_bn, price, access_type FROM books WHERE status = 'published' ORDER BY created_at DESC").all()
+    env.DB.prepare("SELECT id, slug, product_code, title_en, title_bn, price, price_usd, access_type FROM books WHERE status = 'published' ORDER BY created_at DESC").all()
   ]);
 
   const items = [];
@@ -3447,7 +3566,7 @@ async function handlePremiumCatalog(request, env) {
       item_id: b.id,
       product_code: b.product_code || '',
       item_title: b.title_en || b.title_bn || 'Book',
-      price: b.price || '',
+      price: formatBookPricePair(b.price, b.price_usd),
       slug: b.slug || '',
       open_url: 'book.html?slug=' + encodeURIComponent(b.slug || b.id)
     });
