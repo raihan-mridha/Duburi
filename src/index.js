@@ -1202,6 +1202,18 @@ async function handleCreateComment(request, env) {
           now
         ).run();
       }
+    } else if (!canModerate) {
+      const aNotifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      await env.DB.prepare(`
+        INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
+        VALUES (?, '__admin__', '__admin__', 'user_comment', ?, ?, ?, 0, ?)
+      `).bind(
+        aNotifId,
+        'New comment from ' + authorName,
+        'On "' + wTitleClean + '": ' + body.slice(0, 140),
+        'admin.html?view=comments',
+        now
+      ).run();
     }
   } catch (_) {}
 
@@ -3722,7 +3734,11 @@ async function handleUnreadSummary(request, env) {
       ).first();
       unreadMessages = Number(mRow && mRow.cnt) || 0;
 
-      unreadNotifications = 0;
+      await cleanupExpiredNotifications(env.DB);
+      const nAdmRow = await env.DB.prepare(
+        "SELECT COUNT(*) AS cnt FROM notifications WHERE (user_email = ? OR user_email = '__admin__') AND is_read = 0"
+      ).bind(email).first();
+      unreadNotifications = Number(nAdmRow && nAdmRow.cnt) || 0;
 
       const cRow = await env.DB.prepare(
         "SELECT COUNT(DISTINCT root_id) AS cnt FROM comments WHERE author_role NOT IN ('admin', 'moderator') AND is_read_by_admin = 0"
@@ -3779,13 +3795,22 @@ async function handleListNotifications(request, env, url) {
   const rawLim = parseInt(url.searchParams.get('limit'), 10);
   const limit = (Number.isFinite(rawLim) && rawLim > 0 && rawLim <= 200) ? rawLim : 120;
 
-  const res = await env.DB.prepare(
-    'SELECT * FROM notifications WHERE user_email = ? ORDER BY created_at DESC LIMIT ?'
-  ).bind(email, limit).all();
+  const isStaffAdmin = actorHasPermission(actor, 'admin') || actorHasPermission(actor, 'comments');
+  const res = isStaffAdmin
+    ? await env.DB.prepare(
+        "SELECT * FROM notifications WHERE (user_email = ? OR user_email = '__admin__') ORDER BY created_at DESC LIMIT ?"
+      ).bind(email, limit).all()
+    : await env.DB.prepare(
+        'SELECT * FROM notifications WHERE user_email = ? ORDER BY created_at DESC LIMIT ?'
+      ).bind(email, limit).all();
   const notifications = (res.results || []).map(hydrateNotificationRow);
 
   if (url.searchParams.get('markRead') === '1') {
-    await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(email).run();
+    if (isStaffAdmin) {
+      await env.DB.prepare("UPDATE notifications SET is_read = 1 WHERE (user_email = ? OR user_email = '__admin__') AND is_read = 0").bind(email).run();
+    } else {
+      await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(email).run();
+    }
   }
   return jsonResponse({ ok: true, notifications }, 200, request);
 }
@@ -3798,7 +3823,12 @@ async function handleMarkNotificationsRead(request, env) {
   await cleanupExpiredNotifications(env.DB);
 
   const email = String(actor.user.email || '').trim().toLowerCase();
-  await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(email).run();
+  const isStaffAdmin = actorHasPermission(actor, 'admin') || actorHasPermission(actor, 'comments');
+  if (isStaffAdmin) {
+    await env.DB.prepare("UPDATE notifications SET is_read = 1 WHERE (user_email = ? OR user_email = '__admin__') AND is_read = 0").bind(email).run();
+  } else {
+    await env.DB.prepare('UPDATE notifications SET is_read = 1 WHERE user_email = ? AND is_read = 0').bind(email).run();
+  }
   return jsonResponse({ ok: true }, 200, request);
 }
 
@@ -4118,6 +4148,18 @@ async function handleCreateMessage(request, env) {
         VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
       `).bind(notifId, targetUser, targetUser, msgType === 'payment_form' ? 'payment_form' : 'admin_message', nTitle, nBody, 'messages.html', now)
     );
+  } else if (senderRole === 'user') {
+    const aNotifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    const aTitle = msgType === 'access_request'
+      ? ('Access request from ' + senderName)
+      : ('New message from ' + senderName);
+    const aHref = 'messages.html?user=' + encodeURIComponent(targetUser);
+    stmts.push(
+      env.DB.prepare(`
+        INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
+        VALUES (?, '__admin__', '__admin__', ?, ?, ?, ?, 0, ?)
+      `).bind(aNotifId, msgType === 'access_request' ? 'access_request' : 'user_message', aTitle, body.slice(0, 140), aHref, now)
+    );
   }
 
   await env.DB.batch(stmts);
@@ -4188,6 +4230,16 @@ async function handleSubmitPaymentForm(request, env, msgId) {
       actor.user.name || formRow.user_name || actorEmail,
       'Submitted payment details for verification.',
       JSON.stringify(subPayload),
+      now
+    ),
+    env.DB.prepare(`
+      INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
+      VALUES (?, '__admin__', '__admin__', 'payment_submitted', ?, ?, ?, 0, ?)
+    `).bind(
+      'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      'Payment submitted by ' + (formRow.user_name || payerEmail),
+      'TrxID: ' + trxId + (formPayload.total_amount ? (' · ' + formPayload.total_amount) : ''),
+      'messages.html?user=' + encodeURIComponent(formRow.user_id),
       now
     )
   ]);

@@ -2846,9 +2846,9 @@
       document.body.classList.toggle('is-desktop-single-mode', isDeskSingle);
 
       if (isMobileChrome) {
-        // Mobile (<= 767px): crisp 9px outer side margins & exact 4-corner frame
+        // Mobile (<= 767px): crisp 9px outer side margins & 4px extra bottom room so expanded audio player never overlaps page number
         const availW = Math.max(276, Math.min(vw - 18, 460));
-        const availH = Math.max(360, vh - 176);
+        const availH = Math.max(356, vh - 180);
         singlePageW = availW;
         singlePageH = availH;
         stageEl.classList.add('is-single');
@@ -2899,7 +2899,7 @@
     function syncMobileAudioDockPosition() {
       const dockEl = document.getElementById('duburi-book-float-audio');
       if (!dockEl) return;
-      if (window.innerWidth >= 768) {
+      if (window.innerWidth >= 768 || dockEl.classList.contains('is-expanded')) {
         dockEl.style.bottom = '';
         return;
       }
@@ -2907,6 +2907,10 @@
       if (!mobNavRow) return;
       requestAnimationFrame(function () {
         if (window.innerWidth >= 768 || !document.body.contains(dockEl)) return;
+        if (dockEl.classList.contains('is-expanded')) {
+          dockEl.style.bottom = '';
+          return;
+        }
         const r = mobNavRow.getBoundingClientRect();
         if (r && r.height > 0 && r.bottom > 0) {
           const fromBot = Math.max(58, Math.round(window.innerHeight - r.bottom));
@@ -3442,6 +3446,7 @@
         bDock.classList.toggle('is-expanded', bExpanded);
         bDock.classList.toggle('is-no-audio', !hasTrack);
         document.body.classList.toggle('is-book-audio-expanded', bExpanded);
+        syncMobileAudioDockPosition();
         if (bFab) bFab.setAttribute('aria-expanded', String(bExpanded));
         if (bInline) bInline.setAttribute('aria-hidden', String(!bExpanded));
         if (bTitle) {

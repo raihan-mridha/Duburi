@@ -5968,6 +5968,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
 
     function switchAdminView(view) {
+      if (view === 'messages') {
+        window.location.href = 'messages.html';
+        return;
+      }
       const sess = getSession();
       if (sess) {
         if ((view === 'writings' || view === 'editor' || view === 'books' || view === 'courses') && !canWrite(sess.role)) view = 'comments';

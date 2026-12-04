@@ -1784,11 +1784,6 @@
 
     const role = sess ? String(sess.role || 'user').toLowerCase() : 'guest';
     const isAdmin = role === 'admin' || role === 'moderator';
-    if (isAdmin && window.innerWidth >= 1024) {
-      const up = new URLSearchParams(window.location.search).get('user');
-      window.location.replace('admin.html?view=messages' + (up ? ('&user=' + encodeURIComponent(up)) : ''));
-      return;
-    }
     frame.classList.toggle('is-admin-mode', isAdmin);
     frame.classList.toggle('is-user-mode', !isAdmin);
 
@@ -1809,7 +1804,7 @@
       }
     }
     if (railDash) railDash.href = isAdmin ? 'admin.html' : 'account.html';
-    if (railNotifs) railNotifs.href = isAdmin ? 'admin.html?view=notifications' : 'account.html?tab=notifications';
+    if (railNotifs) railNotifs.href = 'notifications.html';
     if (railSettings) railSettings.href = isAdmin ? 'admin.html?view=settings' : 'account.html?tab=profile';
 
     if (railSignout) {
@@ -2520,7 +2515,10 @@
         if (window.history.length > 1 && document.referrer && document.referrer.startsWith(window.location.origin)) {
           window.history.back();
         } else {
-          window.location.href = getSession() ? 'account.html' : 'index.html';
+          const sB = getSession();
+          const rB = sB ? String(sB.role || '').toLowerCase() : '';
+          const isStB = rB === 'admin' || rB === 'moderator' || rB === 'writer';
+          window.location.href = sB ? (isStB ? 'admin.html' : 'account.html') : 'index.html';
         }
       });
     }

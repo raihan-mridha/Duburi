@@ -897,10 +897,10 @@ function syncHeaderAccountNav(){
   var msgBadgeText = unreadMessages > 99 ? '99+' : String(unreadMessages);
 
   var dashHref = !sess ? 'account.html' : (isStaff ? 'admin.html' : 'account.html');
-  var deskMsgHref = isStaff ? 'admin.html?view=messages' : 'messages.html';
+  var deskMsgHref = 'messages.html';
   var mobMsgHref = 'messages.html';
   var profHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=settings' : 'account.html?tab=profile');
-  var bellHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=notifications' : 'account.html?tab=notifications');
+  var bellHref = !sess ? 'account.html' : 'notifications.html';
 
   var displayName = sess && sess.name ? String(sess.name).trim() : (isStaff ? 'Admin' : 'Member');
   var firstWord = displayName.split(/\s+/)[0].slice(0, 14);
@@ -915,12 +915,10 @@ function syncHeaderAccountNav(){
     window.location.href = 'index.html';
   }
 
-  var isOnAdminPage = /\/admin(?:\.html)?$/i.test(window.location.pathname || '');
   var notifBadgeNum = unreadNotifs;
   var notifBadgeTxt = notifBadgeNum > 99 ? '99+' : String(notifBadgeNum);
   document.querySelectorAll('[data-notif-wrap]').forEach(function(wrapEl){
-    // Keep notifications strictly for signed-in users and NEVER inside /admin
-    if (!sess || isOnAdminPage || isStaff) {
+    if (!sess) {
       wrapEl.hidden = true;
       return;
     }
