@@ -17,6 +17,31 @@
   const LEGACY_SESS_KEY = 'duburi_admin_v36_session';
   const WORKER_SESS_KEY = 'duburi_worker_session_v81';
   const PENDING_ACCESS_KEY = 'duburi_pending_access_v94';
+  const GUEST_TOKEN_KEY = 'duburi_guest_token';
+  const GUEST_PROFILE_KEY = 'duburi_guest_profile_v109';
+
+  function getStoredGuestToken() {
+    try {
+      const t = (localStorage.getItem(GUEST_TOKEN_KEY) || '').trim();
+      return /^guest_[A-Za-z0-9_-]{12,64}$/.test(t) ? t : '';
+    } catch (_) { return ''; }
+  }
+
+  function ensureGuestToken() {
+    let t = getStoredGuestToken();
+    if (t) return t;
+    let rand = '';
+    try {
+      const arr = new Uint8Array(12);
+      crypto.getRandomValues(arr);
+      for (let i = 0; i < arr.length; i++) rand += arr[i].toString(16).padStart(2, '0');
+    } catch (_) {
+      rand = Date.now().toString(36) + Math.random().toString(36).slice(2, 12);
+    }
+    t = 'guest_' + rand;
+    try { localStorage.setItem(GUEST_TOKEN_KEY, t); } catch (_) {}
+    return t;
+  }
 
   let unlockedKeysSet = new Set();
   let accessLoadedPromise = null;
@@ -320,25 +345,32 @@
     const detailHref = 'course.html?slug=' + encodeURIComponent(c.slug || c.id);
 
     const genderBadge = c.gender_restriction === 'female'
-      ? '<span class="eco-tag eco-tag--info">Sisters Only</span>'
-      : (c.gender_restriction === 'male' ? '<span class="eco-tag eco-tag--info">Brothers Only</span>' : '');
+      ? '<span class="course-card__aud">Sisters Only</span>'
+      : (c.gender_restriction === 'male' ? '<span class="course-card__aud">Brothers Only</span>' : '');
 
-    const premTopHtml =
-      '<div class="prem-badge-row">' +
-        (isPrem
-          ? '<span class="prem-badge">Premium Course</span>' +
-            (c.price ? '<span class="prem-price">' + escHtml(c.price) + '</span>' : '')
-          : '<span class="eco-tag eco-tag--free">Free Course</span>') +
-        (isPrem && isUnlocked ? '<span class="eco-tag eco-tag--live">Unlocked</span>' : '') +
-        genderBadge +
+    // Clean single-row header inside card body: subtle pill on left, crisp bold price on right
+    const topRowHtml =
+      '<div class="course-card__top-row">' +
+        '<div class="course-card__top-left">' +
+          (isPrem
+            ? '<span class="course-card__type-pill course-card__type-pill--prem">Premium Course</span>'
+            : '<span class="course-card__type-pill course-card__type-pill--free">Free Course</span>') +
+          genderBadge +
+        '</div>' +
+        (isPrem && c.price
+          ? '<span class="course-card__price-text">' + escHtml(c.price) + '</span>'
+          : (!isPrem ? '<span class="course-card__price-text course-card__price-text--free">Free</span>' : '')) +
       '</div>';
 
     const metaStrong = c.video_count > 0
-      ? (c.video_count + (c.video_count === 1 ? ' Video' : ' Videos'))
+      ? (c.video_count + (c.video_count === 1 ? ' Episode' : ' Episodes'))
       : escHtml(c.episodes_label || 'Video Series');
     const metaSub = c.duration ? escHtml(c.duration) : escHtml(c.delivery_note || 'Private Telegram');
+    const unlockedFootHtml = (isPrem && isUnlocked)
+      ? '<span class="course-card__unlocked">&#10003; Unlocked</span>'
+      : '';
 
-    const actionHtml = '<a href="' + detailHref + '" class="btn btn--coral btn--sm">View Course Details &rarr;</a>';
+    const actionHtml = '<a href="' + detailHref + '" class="btn btn--coral btn--sm course-card__cta">View Course Details &rarr;</a>';
 
     if (isCompact) {
       return (
@@ -351,12 +383,12 @@
             '</div>' +
           '</a>' +
           '<div class="course-card__body">' +
-            premTopHtml +
+            topRowHtml +
             '<h3 class="course-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
             (c.bn_subtitle ? '<p class="course-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
             '<p class="course-card__desc">' + escHtml(c.description || '') + '</p>' +
             '<div class="course-card__footer">' +
-              '<div class="course-card__meta"><strong>' + metaStrong + '</strong><span>' + metaSub + '</span></div>' +
+              '<div class="course-card__meta"><strong>' + metaStrong + '</strong><span>' + metaSub + '</span>' + unlockedFootHtml + '</div>' +
               actionHtml +
             '</div>' +
           '</div>' +
@@ -374,12 +406,12 @@
           '</div>' +
         '</a>' +
         '<div class="course-card__body">' +
-          premTopHtml +
+          topRowHtml +
           '<h3 class="course-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
           (c.bn_subtitle ? '<p class="course-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
           '<p class="course-card__desc">' + escHtml(c.description || '') + '</p>' +
           '<div class="course-card__footer">' +
-            '<div class="course-card__meta"><strong>' + metaStrong + '</strong><span>' + metaSub + '</span></div>' +
+            '<div class="course-card__meta"><strong>' + metaStrong + '</strong><span>' + metaSub + '</span>' + unlockedFootHtml + '</div>' +
             actionHtml +
           '</div>' +
         '</div>' +
@@ -1172,13 +1204,15 @@
       }
       threadsListEl.innerHTML = filtered.map(function (t) {
         const isAct = t.user_id === activeThreadUserId;
-        const nm = t.user_name || t.user_email || 'Member';
-        const ini = (nm.charAt(0) || 'M').toUpperCase();
+        const isGuestT = Boolean(t.is_guest) || String(t.user_id || '').startsWith('guest:');
+        const nm = t.user_name || (isGuestT ? 'Guest User' : (t.user_email || 'Member'));
+        const ini = isGuestT ? 'G' : (nm.charAt(0) || 'M').toUpperCase();
+        const guestBadge = isGuestT ? ' <span class="msg-guest-tag">Guest</span>' : '';
         return (
           '<button type="button" class="msg-person-row' + (isAct ? ' is-active' : '') + (t.unread_count > 0 ? ' is-unread' : '') + '" data-open-thread="' + escHtml(t.user_id) + '">' +
-            '<span class="msg-person-row__av" aria-hidden="true">' + escHtml(ini) + '</span>' +
+            '<span class="msg-person-row__av' + (isGuestT ? ' is-guest' : '') + '" aria-hidden="true">' + escHtml(ini) + '</span>' +
             '<span class="msg-person-row__mid">' +
-              '<strong class="msg-person-row__name">' + escHtml(nm) + '</strong>' +
+              '<strong class="msg-person-row__name">' + escHtml(nm) + guestBadge + '</strong>' +
               '<span class="msg-person-row__prev">' + escHtml(t.last_message || '') + '</span>' +
             '</span>' +
             '<span class="msg-person-row__right">' +
@@ -1221,10 +1255,11 @@
       if (activeWrapEl) activeWrapEl.hidden = false;
 
       const t = adminThreads.find(x => x.user_id === userId);
-      const nm = (t && t.user_name) || userId;
-      if (chatAvatarEl) chatAvatarEl.textContent = (nm.charAt(0) || 'M').toUpperCase();
-      if (chatNameEl) chatNameEl.textContent = nm;
-      if (chatEmailEl) chatEmailEl.textContent = (t && t.user_email) || userId;
+      const isGuestT = Boolean((t && t.is_guest) || String(userId || '').startsWith('guest:'));
+      const nm = (t && t.user_name) || (isGuestT ? 'Guest User' : userId);
+      if (chatAvatarEl) chatAvatarEl.textContent = isGuestT ? 'G' : (nm.charAt(0) || 'M').toUpperCase();
+      if (chatNameEl) chatNameEl.innerHTML = escHtml(nm) + (isGuestT ? ' <span class="msg-guest-tag">Guest</span>' : '');
+      if (chatEmailEl) chatEmailEl.textContent = isGuestT ? ((t && t.user_email) ? t.user_email : 'Guest visitor via Contact Us') : ((t && t.user_email) || userId);
 
       await ensureWorkerSession();
       try {
@@ -1697,7 +1732,9 @@
     if (!frame) return;
 
     const sess = getSession();
-    if (!sess) {
+    const guestTok = !sess ? getStoredGuestToken() : '';
+    const isGuestSession = !sess && Boolean(guestTok);
+    if (!sess && !isGuestSession) {
       if (guestGate) guestGate.hidden = false;
       frame.hidden = true;
       return;
@@ -1706,7 +1743,7 @@
     if (guestGate) guestGate.hidden = true;
     frame.hidden = false;
 
-    const role = String(sess.role || 'user').toLowerCase();
+    const role = sess ? String(sess.role || 'user').toLowerCase() : 'guest';
     const isAdmin = role === 'admin' || role === 'moderator';
     if (isAdmin && window.innerWidth >= 1024) {
       const up = new URLSearchParams(window.location.search).get('user');
@@ -1724,7 +1761,7 @@
     const railSignout = document.getElementById('msg-rail-signout');
     const railNotifDot = document.getElementById('msg-rail-notif-dot');
 
-    const dispName = String(sess.name || sess.email || 'D').trim();
+    const dispName = sess ? String(sess.name || sess.email || 'D').trim() : 'Guest';
     if (railAv) {
       if (isAdmin) {
         railAv.innerHTML = '<svg viewBox="0 0 32 32" fill="none" style="width:24px;height:24px;"><circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/><path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/><path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -1893,12 +1930,13 @@
         } else {
           mobPeopleChips.innerHTML = filtered.map(function (t) {
             const isAct = t.user_id === activeUserId;
-            const nm = t.user_name || t.user_email || 'Member';
-            const first = nm.split(/\s+/)[0];
+            const isGuestT = Boolean(t.is_guest) || String(t.user_id || '').startsWith('guest:');
+            const nm = t.user_name || (isGuestT ? 'Guest User' : (t.user_email || 'Member'));
+            const first = isGuestT && nm === 'Guest User' ? 'Guest' : nm.split(/\s+/)[0];
             return (
               '<button type="button" class="msg-mob-chip' + (isAct ? ' is-active' : '') + '" data-msg-person="' + escHtml(t.user_id) + '">' +
-                '<span class="msg-mob-chip__av">' + escHtml((nm.charAt(0) || 'M').toUpperCase()) + '</span>' +
-                '<span class="msg-mob-chip__name">' + escHtml(first) + '</span>' +
+                '<span class="msg-mob-chip__av">' + escHtml(isGuestT ? 'G' : (nm.charAt(0) || 'M').toUpperCase()) + '</span>' +
+                '<span class="msg-mob-chip__name">' + escHtml(first) + (isGuestT && first !== 'Guest' ? ' (Guest)' : '') + '</span>' +
                 (t.unread_count > 0 ? '<span class="msg-mob-chip__badge">' + t.unread_count + '</span>' : '') +
               '</button>'
             );
@@ -1908,12 +1946,15 @@
     }
 
     async function loadActiveChat(targetUserId, markRead) {
-      await ensureWorkerSession();
+      if (!isGuestSession) await ensureWorkerSession();
       const qs = isAdmin
         ? ('?user_id=' + encodeURIComponent(targetUserId) + (markRead ? '&markRead=1' : ''))
-        : (markRead ? '?markRead=1' : '');
+        : (isGuestSession
+            ? ('?guest_token=' + encodeURIComponent(guestTok) + (markRead ? '&markRead=1' : ''))
+            : (markRead ? '?markRead=1' : ''));
+      const reqHeaders = isGuestSession ? { 'Accept': 'application/json', 'X-Duburi-Guest-Token': guestTok } : authHeaders();
       try {
-        const res = await fetch('/api/messages' + qs, { credentials: 'include', headers: authHeaders() });
+        const res = await fetch('/api/messages' + qs, { credentials: 'include', headers: reqHeaders });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data || !data.ok) return;
         if (data.default_payment_details) savedDefaultPay = data.default_payment_details;
@@ -1943,12 +1984,13 @@
     async function selectAdminPerson(uid) {
       activeUserId = uid;
       const t = threads.find(x => x.user_id === uid);
-      const nm = (t && t.user_name) || uid;
+      const isGuestT = Boolean((t && t.is_guest) || String(uid || '').startsWith('guest:'));
+      const nm = (t && t.user_name) || (isGuestT ? 'Guest User' : uid);
       if (chatPlaceholder) chatPlaceholder.hidden = true;
       if (chatActive) chatActive.hidden = false;
-      if (chatAvatar) chatAvatar.textContent = (nm.charAt(0) || 'M').toUpperCase();
-      if (chatName) chatName.textContent = nm;
-      if (chatSub) chatSub.textContent = (t && t.user_email) || uid;
+      if (chatAvatar) chatAvatar.textContent = isGuestT ? 'G' : (nm.charAt(0) || 'M').toUpperCase();
+      if (chatName) chatName.innerHTML = escHtml(nm) + (isGuestT ? ' <span class="msg-guest-tag">Guest</span>' : '');
+      if (chatSub) chatSub.textContent = isGuestT ? ((t && t.user_email) ? t.user_email : 'Guest visitor via Contact Us') : ((t && t.user_email) || uid);
       if (openPayBtn) openPayBtn.hidden = false;
       renderPeopleLists();
       await loadActiveChat(uid, true);
@@ -2045,10 +2087,21 @@
 
       if (composerSend) composerSend.disabled = true;
       try {
-        await ensureWorkerSession();
+        if (!isGuestSession) await ensureWorkerSession();
         let bodyObj;
         if (isAdmin) {
           bodyObj = { user_id: activeUserId, as_admin: true, message_type: 'text', body: txt };
+        } else if (isGuestSession) {
+          let gProf = {};
+          try { gProf = JSON.parse(localStorage.getItem(GUEST_PROFILE_KEY) || '{}') || {}; } catch (_) {}
+          bodyObj = {
+            is_guest: true,
+            guest_token: guestTok,
+            guest_name: gProf.name || 'Guest User',
+            guest_email: gProf.email || '',
+            message_type: 'text',
+            body: txt
+          };
         } else if (pendingInquiryItem) {
           bodyObj = {
             as_admin: false,
@@ -2060,10 +2113,13 @@
           bodyObj = { as_admin: false, message_type: 'text', body: txt };
         }
 
+        const sendHeaders = isGuestSession
+          ? { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Duburi-Guest-Token': guestTok }
+          : authHeaders({ 'Content-Type': 'application/json' });
         const res = await fetch('/api/messages', {
           method: 'POST',
           credentials: 'include',
-          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          headers: sendHeaders,
           body: JSON.stringify(bodyObj)
         });
         const data = await res.json().catch(() => null);
@@ -2554,6 +2610,139 @@
     }
   }
 
+
+  // =========================================================================
+  // 11. CONTACT US DIRECT-TO-ADMIN GUEST CHAT (contact.html)
+  // =========================================================================
+  async function initContactGuestChat() {
+    const form = document.getElementById('duburi-guest-contact-form');
+    if (!form) return;
+
+    const nameIn = document.getElementById('cg-name');
+    const emailIn = document.getElementById('cg-email');
+    const msgIn = document.getElementById('cg-message');
+    const submitBtn = document.getElementById('cg-submit-btn');
+    const fbEl = document.getElementById('form-feedback');
+    const threadWrap = document.getElementById('contact-guest-thread');
+    const threadLog = document.getElementById('contact-guest-log');
+    const guestLbl = document.getElementById('contact-guest-label');
+    const idRow = document.getElementById('contact-guest-identity-row');
+
+    const sess = getSession();
+    if (sess) {
+      if (nameIn && !nameIn.value) nameIn.value = sess.name || '';
+      if (emailIn && !emailIn.value) emailIn.value = sess.email || '';
+      if (idRow) idRow.hidden = true;
+      if (guestLbl) guestLbl.textContent = sess.name || sess.email;
+    } else {
+      try {
+        const gp = JSON.parse(localStorage.getItem(GUEST_PROFILE_KEY) || '{}') || {};
+        if (nameIn && gp.name) nameIn.value = gp.name;
+        if (emailIn && gp.email) emailIn.value = gp.email;
+      } catch (_) {}
+    }
+
+    const prm = new URLSearchParams(window.location.search);
+    const reqProg = (prm.get('program') || '').trim();
+    if (reqProg && msgIn && !msgIn.value) {
+      msgIn.value = 'Assalamu Alaikum, I would like to inquire about ' + reqProg + '.';
+    }
+
+    async function loadExistingConversation() {
+      const curSess = getSession();
+      const gTok = !curSess ? getStoredGuestToken() : '';
+      if (!curSess && !gTok) return;
+
+      if (curSess) await ensureWorkerSession();
+      const qs = curSess ? '?markRead=1' : ('?guest_token=' + encodeURIComponent(gTok) + '&markRead=1');
+      const hdrs = curSess ? authHeaders() : { 'Accept': 'application/json', 'X-Duburi-Guest-Token': gTok };
+
+      try {
+        const res = await fetch('/api/messages' + qs, { credentials: 'include', headers: hdrs });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) return;
+        const msgs = Array.isArray(data.messages) ? data.messages : [];
+        if (!msgs.length) return;
+        if (threadWrap) threadWrap.hidden = false;
+        if (threadLog) {
+          threadLog.innerHTML = msgs.map(m => renderCleanChatMessageHtml(m, false)).join('');
+          threadLog.scrollTop = threadLog.scrollHeight;
+        }
+        if (!curSess && guestLbl) {
+          let gp = {};
+          try { gp = JSON.parse(localStorage.getItem(GUEST_PROFILE_KEY) || '{}') || {}; } catch (_) {}
+          guestLbl.textContent = (gp.name ? (gp.name + ' · ') : '') + 'Guest User';
+        }
+      } catch (_) {}
+    }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const bodyTxt = (msgIn?.value || '').trim();
+      if (!bodyTxt) {
+        showToast('Please write your message before sending.', true);
+        return;
+      }
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending...'; }
+      try {
+        const curSess = getSession();
+        let res;
+        if (curSess) {
+          await ensureWorkerSession();
+          res = await fetch('/api/messages', {
+            method: 'POST',
+            credentials: 'include',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ as_admin: false, message_type: 'text', body: bodyTxt })
+          });
+        } else {
+          const gTok = ensureGuestToken();
+          const gName = (nameIn?.value || '').trim();
+          const gEmail = (emailIn?.value || '').trim();
+          try {
+            localStorage.setItem(GUEST_PROFILE_KEY, JSON.stringify({ name: gName, email: gEmail }));
+          } catch (_) {}
+          res = await fetch('/api/messages', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Duburi-Guest-Token': gTok },
+            body: JSON.stringify({
+              is_guest: true,
+              guest_token: gTok,
+              guest_name: gName || 'Guest User',
+              guest_email: gEmail,
+              message_type: 'text',
+              body: bodyTxt
+            })
+          });
+        }
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) {
+          throw new Error((data && data.error) || 'Could not send your message. Please try again.');
+        }
+        if (data.guest_token) {
+          try { localStorage.setItem(GUEST_TOKEN_KEY, data.guest_token); } catch (_) {}
+        }
+        if (msgIn) msgIn.value = '';
+        showToast('Message sent to Duburi Admin!');
+        if (fbEl) {
+          fbEl.innerHTML = '<strong>Message received.</strong> You can keep chatting right here or open <a href="messages.html" style="text-decoration:underline;font-weight:700;">Messages</a> anytime to see Admin&rsquo;s reply.';
+          fbEl.classList.add('is-visible');
+        }
+        await loadExistingConversation();
+      } catch (err) {
+        showToast(err.message || 'Could not send message.', true);
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = 'Send Message to Admin &rarr;';
+        }
+      }
+    });
+
+    await loadExistingConversation();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     window.duburiEnsureAccessLoaded();
     initHeaderNotificationBell();
@@ -2561,6 +2750,7 @@
     initHomeFeaturedCoursesSection();
     initCoursesPage();
     initCourseDetailPage();
+    initContactGuestChat();
     initStandaloneMessagesApp();
     initUserDashboardCommerce();
     initAdminCommerce();

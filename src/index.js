@@ -97,7 +97,7 @@ function corsHeaders(request) {
   const headers = {
     'Access-Control-Allow-Origin': origin || '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token, X-Duburi-Session, X-Duburi-User-Email, X-Duburi-User-Role',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token, X-Duburi-Session, X-Duburi-User-Email, X-Duburi-User-Role, X-Duburi-Guest-Token',
     'Vary': 'Origin'
   };
   if (origin) {
@@ -462,6 +462,8 @@ async function ensureSchema(db) {
       author_email TEXT NOT NULL DEFAULT '',
       author_role TEXT NOT NULL DEFAULT 'user',
       body TEXT NOT NULL,
+      is_guest INTEGER NOT NULL DEFAULT 0,
+      guest_token TEXT NOT NULL DEFAULT '',
       is_read_by_user INTEGER NOT NULL DEFAULT 1,
       is_read_by_admin INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL
@@ -691,9 +693,11 @@ async function ensureSchema(db) {
     `ALTER TABLE courses ADD COLUMN gender_restriction TEXT NOT NULL DEFAULT 'all'`,
     `ALTER TABLE courses ADD COLUMN access_level TEXT NOT NULL DEFAULT 'public'`,
     `ALTER TABLE courses ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
-    `ALTER TABLE courses ADD COLUMN featured INTEGER NOT NULL DEFAULT 1`
+    `ALTER TABLE courses ADD COLUMN featured INTEGER NOT NULL DEFAULT 1`,
+    `ALTER TABLE messages ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE messages ADD COLUMN guest_token TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v107';
+  const SCHEMA_VER = 'v109';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
@@ -3062,10 +3066,28 @@ function hydrateMessageRow(row) {
     message_type: row.message_type || 'text',
     body: row.body || '',
     payload: parseJsonSafe(row.payload, {}),
+    is_guest: Boolean(row.is_guest) || String(row.user_id || '').startsWith('guest:'),
+    guest_token: row.guest_token || '',
     is_read_by_user: Boolean(row.is_read_by_user),
     is_read_by_admin: Boolean(row.is_read_by_admin),
     created_at: row.created_at || ''
   };
+}
+
+function sanitizeGuestToken(raw) {
+  const s = String(raw || '').trim();
+  if (/^guest_[A-Za-z0-9_-]{12,64}$/.test(s)) return s;
+  return '';
+}
+
+function generateGuestToken() {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  let hex = '';
+  for (let i = 0; i < bytes.length; i++) {
+    hex += bytes[i].toString(16).padStart(2, '0');
+  }
+  return 'guest_' + hex;
 }
 
 function hydrateNotificationRow(row) {
@@ -3646,10 +3668,12 @@ async function handleListMessageThreads(request, env) {
     const uid = String(m.user_id || '').toLowerCase();
     if (!uid) continue;
     if (!byUser.has(uid)) {
+      const isGuestThread = Boolean(m.is_guest) || uid.startsWith('guest:');
       byUser.set(uid, {
         user_id: uid,
-        user_email: m.user_email || uid,
-        user_name: m.user_name || (m.sender_role === 'user' ? m.sender_name : uid),
+        is_guest: isGuestThread,
+        user_email: isGuestThread ? (m.user_email && !m.user_email.startsWith('guest:') ? m.user_email : '') : (m.user_email || uid),
+        user_name: m.user_name || (m.sender_role === 'user' ? m.sender_name : (isGuestThread ? 'Guest User' : uid)),
         unread_count: 0,
         last_message: m.body || m.message_type,
         last_type: m.message_type,
@@ -3678,8 +3702,9 @@ async function handleListMessageThreads(request, env) {
 
   const threads = Array.from(byUser.values()).map((t) => ({
     user_id: t.user_id,
+    is_guest: Boolean(t.is_guest),
     user_email: t.user_email,
-    user_name: t.user_name,
+    user_name: t.user_name || (t.is_guest ? 'Guest User' : t.user_email),
     unread_count: t.unread_count,
     last_message: t.last_message,
     last_type: t.last_type,
@@ -3694,15 +3719,21 @@ async function handleListMessageThreads(request, env) {
 }
 
 async function handleGetMessages(request, env, url) {
-  const actor = await resolveActor(request, env);
-  if (!actor.authenticated) return errorResponse('Please sign in to view messages.', 401, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
-  const isStaff = actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin');
-  const actorEmail = String(actor.user.email || '').trim().toLowerCase();
+  const actor = await resolveActor(request, env);
+  const guestTok = sanitizeGuestToken(url.searchParams.get('guest_token') || request.headers.get('X-Duburi-Guest-Token'));
+
+  if (!actor.authenticated && !guestTok) {
+    return errorResponse('Please sign in to view messages.', 401, request);
+  }
+
+  const isStaff = actor.authenticated && (actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin'));
+  const actorEmail = actor.authenticated ? String(actor.user.email || '').trim().toLowerCase() : '';
   const reqUser = String(url.searchParams.get('user_id') || url.searchParams.get('email') || '').trim().toLowerCase();
-  const targetUser = (isStaff && reqUser) ? reqUser : actorEmail;
+  const isGuestMode = !actor.authenticated && Boolean(guestTok);
+  const targetUser = isGuestMode ? ('guest:' + guestTok) : ((isStaff && reqUser) ? reqUser : actorEmail);
 
   const res = await env.DB.prepare(
     'SELECT * FROM messages WHERE user_id = ? ORDER BY created_at ASC'
@@ -3721,8 +3752,11 @@ async function handleGetMessages(request, env, url) {
     }
   }
 
-  const uaRes = await env.DB.prepare('SELECT item_type, item_id FROM user_access WHERE user_email = ?').bind(targetUser).all();
-  const unlockedSet = new Set((uaRes.results || []).map((r) => r.item_type + ':' + r.item_id));
+  let unlockedSet = new Set();
+  if (!isGuestMode && !targetUser.startsWith('guest:')) {
+    const uaRes = await env.DB.prepare('SELECT item_type, item_id FROM user_access WHERE user_email = ?').bind(targetUser).all();
+    unlockedSet = new Set((uaRes.results || []).map((r) => r.item_type + ':' + r.item_id));
+  }
   const pinnedRequests = extractPinnedRequestsFromMessages(messages, unlockedSet);
   const defaultPayment = isStaff
     ? await getSettingValue(env.DB, 'default_payment_details', DEFAULT_PAYMENT_INSTRUCTIONS)
@@ -3731,6 +3765,7 @@ async function handleGetMessages(request, env, url) {
   return jsonResponse({
     ok: true,
     user_id: targetUser,
+    is_guest: isGuestMode || targetUser.startsWith('guest:'),
     messages,
     pinned_requests: pinnedRequests,
     unlocked_keys: Array.from(unlockedSet),
@@ -3739,21 +3774,50 @@ async function handleGetMessages(request, env, url) {
 }
 
 async function handleCreateMessage(request, env) {
-  const actor = await resolveActor(request, env);
-  if (!actor.authenticated) return errorResponse('Please sign in to send messages.', 401, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
   const p = await request.json().catch(() => null);
   if (!p || typeof p !== 'object') return errorResponse('Invalid JSON payload.', 400, request);
 
-  const isStaff = actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin');
-  const actorEmail = String(actor.user.email || '').trim().toLowerCase();
-  const actorName = String(actor.user.name || actorEmail.split('@')[0] || 'Member').trim().slice(0, 80);
+  const actor = await resolveActor(request, env);
+  const incomingGuestTok = sanitizeGuestToken(p.guest_token || request.headers.get('X-Duburi-Guest-Token'));
+  const allowGuestSend = !actor.authenticated && (Boolean(incomingGuestTok) || Boolean(p.is_guest));
 
-  const targetUser = (isStaff && p.user_id)
-    ? String(p.user_id).trim().toLowerCase()
-    : actorEmail;
+  if (!actor.authenticated && !allowGuestSend) {
+    return errorResponse('Please sign in to send messages.', 401, request);
+  }
+
+  let guestTokenUsed = '';
+  let isGuestMsg = false;
+  let isStaff = false;
+  let actorEmail = '';
+  let actorName = '';
+  let targetUser = '';
+  let targetUserEmail = '';
+
+  if (allowGuestSend) {
+    guestTokenUsed = incomingGuestTok || generateGuestToken();
+    isGuestMsg = true;
+    const rawGuestName = String(p.guest_name || p.user_name || '').replace(/<[^>]*>/g, '').trim().slice(0, 80);
+    const rawGuestEmail = String(p.guest_email || '').replace(/<[^>]*>/g, '').trim().toLowerCase().slice(0, 120);
+    actorName = rawGuestName || 'Guest User';
+    actorEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawGuestEmail) ? rawGuestEmail : '';
+    targetUser = 'guest:' + guestTokenUsed;
+    targetUserEmail = actorEmail;
+  } else {
+    isStaff = actorHasPermission(actor, 'comments') || actorHasPermission(actor, 'admin');
+    actorEmail = String(actor.user.email || '').trim().toLowerCase();
+    actorName = String(actor.user.name || actorEmail.split('@')[0] || 'Member').trim().slice(0, 80);
+    targetUser = (isStaff && p.user_id)
+      ? String(p.user_id).trim().toLowerCase()
+      : actorEmail;
+    isGuestMsg = targetUser.startsWith('guest:');
+    if (isGuestMsg) {
+      guestTokenUsed = targetUser.slice('guest:'.length);
+    }
+    targetUserEmail = isGuestMsg ? '' : targetUser;
+  }
   if (!targetUser) return errorResponse('Target user is required.', 400, request);
 
   const senderRole = (isStaff && p.as_admin !== false && (p.user_id || p.message_type === 'payment_form')) ? 'admin' : 'user';
@@ -3808,9 +3872,27 @@ async function handleCreateMessage(request, env) {
     };
   }
 
-  // Resolve target user display name for thread list
-  let targetUserName = String(p.user_name || '').trim();
-  if (!targetUserName) {
+  // Resolve target user display name & email for thread list
+  let targetUserName = String(p.user_name || '').replace(/<[^>]*>/g, '').trim().slice(0, 80);
+  if (isGuestMsg) {
+    if (allowGuestSend) {
+      const prevGuest = await env.DB.prepare(
+        'SELECT user_name, user_email FROM messages WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
+      ).bind(targetUser).first();
+      if (!targetUserName || targetUserName === 'Guest User') {
+        targetUserName = (prevGuest && prevGuest.user_name) || actorName || 'Guest User';
+      }
+      if (!targetUserEmail && prevGuest && prevGuest.user_email) {
+        targetUserEmail = prevGuest.user_email;
+      }
+    } else {
+      const prevGuest = await env.DB.prepare(
+        'SELECT user_name, user_email FROM messages WHERE user_id = ? ORDER BY created_at DESC LIMIT 1'
+      ).bind(targetUser).first();
+      targetUserName = targetUserName || (prevGuest && prevGuest.user_name) || 'Guest User';
+      targetUserEmail = (prevGuest && prevGuest.user_email) || '';
+    }
+  } else if (!targetUserName) {
     if (targetUser === actorEmail) {
       targetUserName = actorName;
     } else {
@@ -3828,17 +3910,17 @@ async function handleCreateMessage(request, env) {
     env.DB.prepare(`
       INSERT INTO messages (
         id, user_id, user_email, user_name, sender_role, sender_name,
-        message_type, body, payload, is_read_by_user, is_read_by_admin, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        message_type, body, payload, is_guest, guest_token, is_read_by_user, is_read_by_admin, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
-      id, targetUser, targetUser, targetUserName, senderRole,
-      senderRole === 'admin' ? 'Duburi Admin' : actorName,
-      msgType, body, JSON.stringify(payloadObj), isReadUser, isReadAdmin, now
+      id, targetUser, targetUserEmail, targetUserName, senderRole,
+      senderRole === 'admin' ? 'Duburi Admin' : (isGuestMsg ? targetUserName : actorName),
+      msgType, body, JSON.stringify(payloadObj), isGuestMsg ? 1 : 0, guestTokenUsed, isReadUser, isReadAdmin, now
     )
   ];
 
-  // Create notification for the user whenever Admin sends a payment option or direct message
-  if (senderRole === 'admin') {
+  // Create notification for signed-in users whenever Admin sends a payment option or direct message
+  if (senderRole === 'admin' && !isGuestMsg) {
     const notifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const nTitle = msgType === 'payment_form'
       ? 'Payment details received'
@@ -3856,7 +3938,7 @@ async function handleCreateMessage(request, env) {
 
   await env.DB.batch(stmts);
   const saved = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(id).first();
-  return jsonResponse({ ok: true, message: hydrateMessageRow(saved) }, 201, request);
+  return jsonResponse({ ok: true, message: hydrateMessageRow(saved), guest_token: guestTokenUsed || undefined }, 201, request);
 }
 
 async function handleSubmitPaymentForm(request, env, msgId) {

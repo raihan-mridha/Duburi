@@ -1,6 +1,6 @@
-# Duburi Coding & Packaging Rules
+# Duburi Coding & Deployment Rules
 
-Always read and follow these rules before modifying any code in this repository:
+Always read and follow these rules before modifying any file in the Duburi codebase:
 
 1. **Replace, Never Append:** Modify or replace existing CSS/JS rules in place—never append duplicate override blocks at the bottom of files.
 2. **Zero Manual SQL & No Legacy Services:** Never create `.sql` files or reference Supabase. Gate any D1 schema change behind `site_settings.schema_version` inside `ensureSchema(db)` in `src/index.js`.

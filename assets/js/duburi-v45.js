@@ -310,13 +310,27 @@ const frag=document.createDocumentFragment();
 let chunk='',cnt=0;
 const flush=function(){
 if(!chunk){return;}
-const s=document.createElement('span');s.className='water-phrase';s.textContent=chunk;
+const leadM=chunk.match(/^\s+/);
+const trailM=chunk.match(/\s+$/);
+const core=chunk.trim();
+if(leadM){frag.appendChild(document.createTextNode(' '));}
+if(core){
+const s=document.createElement('span');s.className='water-phrase';s.textContent=core;
 s.style.transitionDelay=Math.min(idx*60,860)+'ms';idx++;
-frag.appendChild(s);chunk='';cnt=0;
+frag.appendChild(s);
+}
+if(trailM&&core){frag.appendChild(document.createTextNode(' '));}
+chunk='';cnt=0;
 };
 t.split(/(\s+)/).forEach(function(tok){
+if(!tok){return;}
+if(/^\s+$/.test(tok)){
+if(chunk){chunk+=' ';}else{frag.appendChild(document.createTextNode(' '));}
+return;
+}
 chunk+=tok;
-if(!/^\s+$/.test(tok)&&tok.length>0){cnt++;if(cnt>=3||/[.,;!?—:]$/.test(tok)){flush();}}
+cnt++;
+if(cnt>=3||/[.,;!?—:]$/.test(tok)){flush();}
 });
 flush();
 return frag;
