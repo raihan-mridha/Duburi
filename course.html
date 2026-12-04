@@ -15,8 +15,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=109">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=111">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
+  <script>(function(){try{var p=new URLSearchParams(location.search);var sl=(p.get("slug")||p.get("id")||"").trim();if(!sl)return;var h={"Accept":"application/json"};var tok=(localStorage.getItem("duburi_worker_session_v81")||"").trim();if(tok)h["X-Duburi-Session"]=tok;var rs=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(rs){var s=JSON.parse(rs);if(s&&s.email){h["X-Duburi-User-Email"]=String(s.email).trim().toLowerCase();h["X-Duburi-User-Role"]=String(s.role||"user").trim().toLowerCase();}}window.__duburiCoursePrefetch={slug:sl,promise:fetch("/api/courses/"+encodeURIComponent(sl),{credentials:"include",headers:h}).then(function(r){return r.json().catch(function(){return null;}).then(function(d){return{status:r.status,ok:r.ok,data:d};});}).catch(function(){return null;})};}catch(_){}})();</script>
 </head>
 <body class="page-editorial page-courses">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -92,8 +93,29 @@
 
   <main id="main-content">
     <section id="course-detail-root" class="course-detail-page" aria-live="polite">
-      <div class="container" style="padding: clamp(3rem, 6vw, 5rem) 0;">
-        <div class="admin-empty"><p>Loading course details...</p></div>
+      <div class="section--ocean cd-hero cd-skel-hero" aria-hidden="true">
+        <div class="container cd-hero__grid">
+          <div class="cd-hero__copy">
+            <span class="cd-skel-bar" style="width:110px;height:14px;"></span>
+            <span class="cd-skel-bar" style="width:180px;height:26px;margin-top:1rem;"></span>
+            <span class="cd-skel-bar" style="width:82%;height:42px;margin-top:0.9rem;"></span>
+            <span class="cd-skel-bar" style="width:52%;height:20px;margin-top:0.65rem;"></span>
+            <span class="cd-skel-bar" style="width:94%;height:16px;margin-top:1.15rem;"></span>
+            <span class="cd-skel-bar" style="width:76%;height:16px;margin-top:0.45rem;"></span>
+            <div class="cd-skel-meta"></div>
+          </div>
+          <div class="cd-hero__aside">
+            <div class="cd-skel-media"></div>
+            <div class="cd-skel-box">
+              <div class="cd-skel-box__row">
+                <span class="cd-skel-bar cd-skel-bar--light" style="width:96px;height:28px;"></span>
+                <span class="cd-skel-bar cd-skel-bar--light" style="width:120px;height:24px;"></span>
+              </div>
+              <span class="cd-skel-bar cd-skel-bar--light" style="width:100%;height:48px;border-radius:10px;"></span>
+              <span class="cd-skel-bar cd-skel-bar--light" style="width:84%;height:14px;"></span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -135,8 +157,8 @@
     </div>
   </footer>
 
-  <script src="assets/js/duburi-config.js?v=109" defer></script>
-  <script src="assets/js/duburi-v45.js?v=109" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=109" defer></script>
+  <script src="assets/js/duburi-config.js?v=111" defer></script>
+  <script src="assets/js/duburi-v45.js?v=111" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=111" defer></script>
 </body>
 </html>

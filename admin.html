@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=109">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=109">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=111">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=111">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -1017,6 +1017,11 @@
                             <input id="bk-price" type="text" placeholder="e.g., 500 BDT">
                           </div>
                         </div>
+                        <div class="field" id="bk-preview-pages-field" style="margin-top:0.85rem;" hidden>
+                          <label for="bk-preview-pages">Free Preview Pages (First N Pages Readers Can Read Before Buying)</label>
+                          <input id="bk-preview-pages" type="number" min="1" max="500" value="2" placeholder="e.g., 5 or 10">
+                          <span class="upload-note" style="margin:0.25rem 0 0;">Visitors can read the first <strong>N</strong> pages free, then click <strong>Unlock Full Book</strong> to message Admin &amp; purchase.</span>
+                        </div>
                       </div>
 
                       <!-- HOMEPAGE FEATURED BOOK TOGGLE (ADMIN ONLY) -->
@@ -1071,6 +1076,13 @@
                         <div id="bk-bulk-status" class="upload-note" hidden></div>
 
                         <div id="book-pages-list" style="display:flex;flex-direction:column;gap:1.25rem;"></div>
+
+                        <div id="bk-pages-bottom-bar" class="bk-pages-bottom-bar">
+                          <button type="button" id="bk-add-page-bottom-btn" class="bk-add-page-dock-btn">
+                            <span class="bk-add-page-dock-btn__plus" aria-hidden="true">+</span>
+                            <span>Add Page</span>
+                          </button>
+                        </div>
                       </div>
 
                       <!-- CHAPTER-BY-CHAPTER BOOK AUDIO UPLOADER (R2 /media/audio/...) -->
@@ -1452,7 +1464,7 @@
 
                   <div class="studio-surface-card">
                     <h3 class="studio-card-heading">Change Local Preview Password</h3>
-                    <p class="studio-card-sub">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=109</code>.</p>
+                    <p class="studio-card-sub">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=111</code>.</p>
                     <div class="form-grid form-grid--2" style="margin-bottom: 1.35rem;">
                       <div class="field">
                         <label for="hash-email">Admin Email</label>
@@ -1927,10 +1939,10 @@
     </div>
 
 
-  <script src="assets/js/duburi-config.js?v=109" defer></script>
-  <script src="assets/js/duburi-v45.js?v=109" defer></script>
-  <script src="assets/js/duburi-writings.js?v=109" defer></script>
-  <script src="assets/js/duburi-books.js?v=109" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=109" defer></script>
+  <script src="assets/js/duburi-config.js?v=111" defer></script>
+  <script src="assets/js/duburi-v45.js?v=111" defer></script>
+  <script src="assets/js/duburi-writings.js?v=111" defer></script>
+  <script src="assets/js/duburi-books.js?v=111" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=111" defer></script>
 </body>
 </html>

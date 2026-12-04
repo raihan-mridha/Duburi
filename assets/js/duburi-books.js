@@ -107,13 +107,24 @@
     } catch (_) {}
     try {
       const p = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') || {};
+      let sz = SIZE_STEPS.includes(p.size) ? p.size : 'md';
+      // v111: Desktop 100% (md) is now calibrated to the old 145% (2xl) scale — reset old desktop 2xl to md once!
+      if (window.innerWidth >= 860 && Number(p.bookSizeVer) < 111 && sz === '2xl') {
+        sz = 'md';
+        try {
+          p.size = 'md';
+          p.bookSizeVer = 111;
+          localStorage.setItem(READER_PREFS_KEY, JSON.stringify(p));
+        } catch (_) {}
+      }
       return {
         theme: bookTheme,
-        size: SIZE_STEPS.includes(p.size) ? p.size : 'md',
-        lang: (p.lang === 'bn' || p.lang === 'en') ? p.lang : 'en'
+        size: sz,
+        lang: (p.lang === 'bn' || p.lang === 'en') ? p.lang : 'en',
+        singlePage: Boolean(p.singlePage)
       };
     } catch (_) {
-      return { theme: bookTheme, size: 'md', lang: 'en' };
+      return { theme: bookTheme, size: 'md', lang: 'en', singlePage: false };
     }
   }
 
@@ -125,6 +136,8 @@
       const prev = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') || {};
       prev.size = prefs.size;
       prev.lang = prefs.lang;
+      prev.singlePage = Boolean(prefs.singlePage);
+      prev.bookSizeVer = 111;
       localStorage.setItem(READER_PREFS_KEY, JSON.stringify(prev));
     } catch (_) {}
   }
@@ -1081,6 +1094,77 @@
     );
   }
 
+  // True Browser Fullscreen Book Reader Overlay (Desktop F11-like & Mobile Fullscreen on clicking Read!)
+  let activeBookFsOverlay = null;
+  function closeBookFullscreenOverlay() {
+    if (!activeBookFsOverlay) return;
+    const ov = activeBookFsOverlay;
+    activeBookFsOverlay = null;
+    try {
+      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+      else if (document.webkitFullscreenElement && document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } catch (_) {}
+    document.documentElement.classList.remove('is-book-fs-open');
+    document.body.classList.remove('is-book-fs-open');
+    ov.remove();
+  }
+
+  function openBookFullscreenOverlay(href) {
+    closeBookFullscreenOverlay();
+    const sep = href.includes('?') ? '&' : '?';
+    const frameSrc = href + sep + 'fs=1';
+
+    const ov = document.createElement('div');
+    ov.id = 'duburi-book-fs-overlay';
+    ov.className = 'duburi-book-fs-overlay';
+    ov.innerHTML = '<iframe class="duburi-book-fs-iframe" src="' + escHtml(frameSrc) + '" title="Duburi Book Reader" allow="fullscreen; autoplay" allowfullscreen></iframe>';
+    document.body.appendChild(ov);
+    activeBookFsOverlay = ov;
+    document.documentElement.classList.add('is-book-fs-open');
+    document.body.classList.add('is-book-fs-open');
+
+    // Request real browser Fullscreen API immediately inside the user click gesture!
+    try {
+      const reqFs = ov.requestFullscreen || ov.webkitRequestFullscreen || ov.msRequestFullscreen;
+      if (typeof reqFs === 'function') {
+        const pr = reqFs.call(ov);
+        if (pr && typeof pr.catch === 'function') pr.catch(function () {});
+      }
+    } catch (_) {}
+  }
+
+  window.addEventListener('message', function (ev) {
+    const d = ev && ev.data;
+    if (!d || typeof d !== 'object') return;
+    if (d.type === 'duburi-close-book-fs') {
+      closeBookFullscreenOverlay();
+    } else if (d.type === 'duburi-book-fs-navigate' && d.url) {
+      if (d.item) {
+        try { sessionStorage.setItem('duburi_pending_access_v94', JSON.stringify(d.item)); } catch (_) {}
+      }
+      closeBookFullscreenOverlay();
+      window.location.href = d.url;
+    }
+  });
+
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement && activeBookFsOverlay) {
+      closeBookFullscreenOverlay();
+    }
+  });
+
+  // Intercept normal clicks on book Read / Preview links to open true browser Fullscreen Reader
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const bookLink = e.target.closest('a.book-neo-read-btn, a.book-3d-link, a.book-3d-caption__title');
+    if (!bookLink) return;
+    if (bookLink.closest('#duburi-book-fs-overlay')) return;
+    const href = bookLink.getAttribute('href') || '';
+    if (!href || !href.includes('book.html')) return;
+    e.preventDefault();
+    openBookFullscreenOverlay(href);
+  });
+
   // Global delegated handler for 3D Book Card Flip buttons (Books Library & Homepage Featured Books)
   document.addEventListener('click', function (e) {
     const flipBtn = e.target.closest('[data-flip-book-card]');
@@ -1447,6 +1531,19 @@
       document.body.classList.add('is-book-ready');
     }
 
+    // Wire Back / Return to Books buttons to exit fullscreen cleanly if opened inside fullscreen overlay
+    const isEmbeddedFs = window.self !== window.top;
+    document.addEventListener('click', function (e) {
+      const backEl = e.target.closest('a.book-back-btn, a.book-back-inner__btn');
+      if (!backEl) return;
+      if (isEmbeddedFs) {
+        e.preventDefault();
+        try { window.parent.postMessage({ type: 'duburi-close-book-fs' }, '*'); } catch (_) {}
+      } else if (document.fullscreenElement) {
+        try { document.exitFullscreen().catch(function () {}); } catch (_) {}
+      }
+    });
+
     // Resolve slug from ?slug=... or /books/:slug
     const params = new URLSearchParams(window.location.search);
     let slug = params.get('slug') || '';
@@ -1586,7 +1683,8 @@
     const isPreviewMode = Boolean(bookAccess.preview || loaded.is_preview);
     const rawLoadedPages = loaded.pages && loaded.pages.length ? loaded.pages : DUMMY_BOOK.pages;
     const fullBookTotalPages = Math.max(Number(loaded.total_pages) || 0, Number(book.page_count) || 0, rawLoadedPages.length);
-    const interiorPages = isPreviewMode ? rawLoadedPages.slice(0, Math.min(2, rawLoadedPages.length)) : rawLoadedPages;
+    const configuredPreviewCount = Math.max(1, Math.min(500, parseInt(book.preview_pages, 10) || 2));
+    const interiorPages = isPreviewMode ? rawLoadedPages.slice(0, Math.min(configuredPreviewCount, rawLoadedPages.length)) : rawLoadedPages;
 
     if (isPreviewMode) {
       let prevBanner = document.getElementById('book-preview-unlock-bar');
@@ -1747,7 +1845,9 @@
       return leftPg ? leftPg.physIdx : 0;
     }
 
-    let isMobile = window.innerWidth < 860;
+    let isNarrowViewport = window.innerWidth < 860;
+    let desktopSinglePage = Boolean(prefs.singlePage);
+    let isMobile = isNarrowViewport || desktopSinglePage;
     let currentPos = physToPosition(getSavedLastPage(), isMobile);
     let singlePageW = 360;
     let singlePageH = 560;
@@ -1843,9 +1943,6 @@
         return (
           '<div class="book-page book-page--interior book-page--toc' + sideClass + '" data-interior-page="1">' +
             '<div class="book-page__inner">' +
-              '<div class="book-page__header">' +
-                '<span class="book-page__header-title" data-running-title>' + escHtml(bTitle) + '</span>' +
-              '</div>' +
               '<div class="book-page__body book-toc-body' + (isBn ? ' is-lang-bn' : '') + '">' +
                 '<div class="book-toc-head">' +
                   '<span class="book-toc-kicker">' + escHtml(tocKicker) + '</span>' +
@@ -1923,9 +2020,6 @@
         '<div class="book-page book-page--interior' + sideClass + '" data-interior-page="' + pNum + '">' +
           '<button type="button" class="book-dogear-btn' + (folded ? ' is-folded' : '') + '" data-dogear-page="' + pNum + '" aria-pressed="' + folded + '" aria-label="Fold dog-ear bookmark on page ' + pNum + '" title="' + (folded ? 'Remove dog-ear' : 'Fold corner to bookmark page') + '"></button>' +
           '<div class="book-page__inner">' +
-            '<div class="book-page__header">' +
-              '<span class="book-page__header-title" data-running-title>' + escHtml(bTitle) + '</span>' +
-            '</div>' +
             '<div class="book-page__body' + (useBn ? ' is-lang-bn' : '') + '" data-page-body="' + pNum + '">' +
               renderBookPageMarkdown(rawContent) +
             '</div>' +
@@ -1940,29 +2034,88 @@
     function layoutBookDimensions() {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      if (isMobile) {
+      const isDeskSingle = !isNarrowViewport && desktopSinglePage;
+      document.body.classList.toggle('is-desktop-single-mode', isDeskSingle);
+
+      if (isNarrowViewport) {
         const stackAllowance = 12;
         singlePageW = Math.max(276, Math.min(vw - 18 - stackAllowance, 540));
         singlePageH = Math.max(360, vh - 166);
         stageEl.classList.add('is-single');
+        stageEl.classList.remove('is-desktop-single');
+        stageEl.style.width = singlePageW + 'px';
+        stageEl.style.height = singlePageH + 'px';
+      } else if (isDeskSingle) {
+        // Desktop Folded 1-Page Mode: sits cleanly ABOVE bottom bar (20px top, 84px bottom) & fills larger single-page canvas!
+        const availH = Math.max(480, vh - 104);
+        const availW = Math.max(520, Math.min(vw - 160, 880));
+        singlePageH = availH;
+        singlePageW = Math.min(availW, Math.max(480, Math.round(availH * 0.84)));
+        stageEl.classList.add('is-single', 'is-desktop-single');
         stageEl.style.width = singlePageW + 'px';
         stageEl.style.height = singlePageH + 'px';
       } else {
-        // Desktop: fill almost the entire viewport height & width, keeping exact 20px top & 20px bottom margin!
-        const availW = Math.max(760, Math.min(vw - 120, 1720));
-        const availH = Math.max(480, vh - 40);
+        // Desktop 2-Page Spread: 20px top margin, sits cleanly ABOVE bottom toolbar (84px bottom clearance), wider comfortable pages!
+        const availW = Math.max(780, Math.min(vw - 120, 1740));
+        const availH = Math.max(460, vh - 104);
         let pH = availH;
-        let pW = Math.round(pH * 0.78);
+        let pW = Math.round(pH * 0.82);
         if (pW * 2 > availW) {
           pW = Math.floor(availW / 2);
           pH = Math.min(availH, Math.round(pW / 0.66));
         }
-        singlePageW = Math.max(360, pW);
-        singlePageH = Math.max(480, pH);
-        stageEl.classList.remove('is-single');
+        singlePageW = Math.max(380, pW);
+        singlePageH = Math.max(460, pH);
+        stageEl.classList.remove('is-single', 'is-desktop-single');
         stageEl.style.width = (singlePageW * 2) + 'px';
         stageEl.style.height = singlePageH + 'px';
       }
+    }
+
+    let foldAnimBusy = false;
+    function toggleDesktopSinglePageMode() {
+      if (isNarrowViewport || foldAnimBusy) return;
+      finalizePendingTurnIfNeeded();
+      const curPhys = positionToPhys(currentPos, isMobile);
+      const nextSingle = !desktopSinglePage;
+      foldAnimBusy = true;
+
+      const commitMode = function () {
+        desktopSinglePage = nextSingle;
+        prefs.singlePage = nextSingle;
+        saveReaderPrefs(prefs);
+        isMobile = isNarrowViewport || desktopSinglePage;
+        currentPos = physToPosition(curPhys, isMobile);
+        layoutBookDimensions();
+        mountPersistentDeck();
+        syncSingleModeBtn();
+        shellEl.classList.remove('is-folding-to-single');
+        shellEl.classList.add(nextSingle ? 'is-folded-single-enter' : 'is-unfolding-to-spread');
+        setTimeout(function () {
+          shellEl.classList.remove('is-folded-single-enter', 'is-unfolding-to-spread');
+          foldAnimBusy = false;
+        }, 380);
+      };
+
+      PaperSound.unlock();
+      PaperSound.playTurn(true);
+      if (nextSingle) {
+        shellEl.classList.add('is-folding-to-single');
+        setTimeout(commitMode, 340);
+      } else {
+        commitMode();
+      }
+    }
+
+    function syncSingleModeBtn() {
+      const btn = document.getElementById('book-single-toggle');
+      if (!btn) return;
+      btn.setAttribute('aria-pressed', String(desktopSinglePage));
+      btn.classList.toggle('is-active', desktopSinglePage);
+      btn.setAttribute('title', desktopSinglePage ? 'Switch back to 2-Page Spread' : 'Fold into Single Page View');
+      btn.innerHTML = desktopSinglePage
+        ? '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg><span class="rf-btn-label">2 Pages</span>'
+        : '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg><span class="rf-btn-label">1 Page</span>';
     }
 
     // MOUNT PERSISTENT DOM DECK ONCE (NEVER REBUILT ON SWIPE/TURN!)
@@ -3135,6 +3288,7 @@
             }).join('') +
           '</div>' +
         '</div>' +
+        '<button type="button" id="book-single-toggle" class="rf-btn rf-btn--desk-only" aria-pressed="false" aria-label="Toggle single page reading mode"></button>' +
         '<button type="button" id="book-sound-toggle" class="rf-btn" aria-pressed="false" aria-label="Toggle page-turn sound" title="Toggle page-turn sound"></button>' +
         (hasChapters
           ? '<div class="rf-chapters-wrap">' +
@@ -3245,6 +3399,8 @@
           ? '<span aria-hidden="true">&#128263;</span><span class="rf-btn-label">Muted</span>'
           : '<span aria-hidden="true">&#128266;</span><span class="rf-btn-label">Sound</span>';
       };
+      syncSingleModeBtn();
+      document.getElementById('book-single-toggle')?.addEventListener('click', toggleDesktopSinglePageMode);
       syncSoundBtn();
       document.getElementById('book-sound-toggle')?.addEventListener('click', function () {
         PaperSound.unlock();
@@ -3345,9 +3501,10 @@
       resizeTimer = setTimeout(function () {
         finalizePendingTurnIfNeeded();
         const curPhys = positionToPhys(currentPos, isMobile);
-        const nextMobile = window.innerWidth < 860;
-        if (nextMobile !== isMobile) {
-          isMobile = nextMobile;
+        isNarrowViewport = window.innerWidth < 860;
+        const nextSingle = isNarrowViewport || desktopSinglePage;
+        if (nextSingle !== isMobile) {
+          isMobile = nextSingle;
           currentPos = physToPosition(curPhys, isMobile);
           layoutBookDimensions();
           mountPersistentDeck();
@@ -3583,22 +3740,43 @@
       showToast('Book spacing reset to defaults.');
     });
 
+    const MAX_BOOK_PAGE_WORDS = 210;
+    const MAX_BOOK_PAGE_CHARS = 1350;
+
+    function enforceBookPageLimit(rawText) {
+      const st = computeBookPageStats(rawText);
+      if (st.words <= MAX_BOOK_PAGE_WORDS && st.chars <= MAX_BOOK_PAGE_CHARS) {
+        return { text: rawText, trimmed: false };
+      }
+      let out = String(rawText || '');
+      let guard = 0;
+      while (guard++ < 400) {
+        const cur = computeBookPageStats(out);
+        if (cur.words <= MAX_BOOK_PAGE_WORDS && cur.chars <= MAX_BOOK_PAGE_CHARS) break;
+        const cutPos = Math.max(0, out.length - Math.max(8, Math.ceil((cur.chars - MAX_BOOK_PAGE_CHARS) * 0.6), (cur.words - MAX_BOOK_PAGE_WORDS) * 4));
+        const sp = out.lastIndexOf(' ', cutPos);
+        const nl = out.lastIndexOf('\n', cutPos);
+        const breakAt = Math.max(sp, nl);
+        out = breakAt > 0 ? out.slice(0, breakAt) : out.slice(0, cutPos);
+      }
+      return { text: out, trimmed: true };
+    }
+
     function pageStatsHtml(text) {
       const st = computeBookPageStats(text);
       let fitText = 'Empty page';
       let isFull = false;
-      if (st.chars > 0 && st.chars < 220) fitText = 'Light page';
-      else if (st.chars >= 220 && st.chars <= 1150) fitText = 'Balanced page';
-      else if (st.chars > 1150) { fitText = 'Full page (scrollable on reader)'; isFull = true; }
+      const pct = Math.max(st.words / MAX_BOOK_PAGE_WORDS, st.chars / MAX_BOOK_PAGE_CHARS);
+      if (st.chars > 0 && pct < 0.35) fitText = 'Light page';
+      else if (pct >= 0.35 && pct < 0.92) fitText = 'Fits desktop & mobile cleanly';
+      else if (pct >= 0.92) { fitText = 'Page full (210w / 1,350c max)'; isFull = true; }
       return (
-        '<span><strong>' + st.words + '</strong> ' + (st.words === 1 ? 'word' : 'words') +
-        ' &middot; <strong>' + st.chars + '</strong> chars' +
+        '<span><strong>' + st.words + '</strong> / ' + MAX_BOOK_PAGE_WORDS + ' words' +
+        ' &middot; <strong>' + st.chars + '</strong> / ' + MAX_BOOK_PAGE_CHARS + ' chars' +
         ' &middot; <strong>' + st.paragraphs + '</strong> ' + (st.paragraphs === 1 ? 'paragraph' : 'paragraphs') + '</span>' +
-        '<span class="book-page-hint__fit' + (isFull ? ' is-full' : '') + '">' + escHtml(fitText) + '</span>'
+        '<span class="book-page-fit' + (isFull ? ' is-full' : '') + '">' + fitText + '</span>'
       );
     }
-
-    // Extract inline image tokens on a text page so writer can resize each one with a slider!
     function extractInlineImages(text) {
       const found = [];
       const re = /^!\[([^\]]*)\]\(([^)]+)\)$/gm;
@@ -3935,6 +4113,14 @@
         '<div class="book-page-editor-card" data-bp-idx="' + idx + '">' +
           '<div class="book-page-editor-card__top">' +
             '<span class="book-page-editor-card__num">Page ' + displayPageNum + '</span>' +
+            (function () {
+              const isPremEd = document.getElementById('bk-access-type')?.value === 'premium';
+              if (!isPremEd) return '';
+              const prevLim = Math.max(1, parseInt(document.getElementById('bk-preview-pages')?.value, 10) || 2);
+              return idx < prevLim
+                ? '<span class="bk-preview-pill bk-preview-pill--free">Free Preview</span>'
+                : '<span class="bk-preview-pill bk-preview-pill--paid">Paid</span>';
+            })() +
             (!isImgPage
               ? '<div class="book-page-lang-tabs" role="tablist">' +
                   '<button type="button" class="book-page-lang-tab' + (tab === 'en' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="en">English</button>' +
@@ -4124,9 +4310,13 @@
         const prIn = document.getElementById('bk-price');
         const prFld = document.getElementById('bk-price-field');
         const cdPill = document.getElementById('bk-product-code-pill');
+        const prevIn = document.getElementById('bk-preview-pages');
+        const prevFld = document.getElementById('bk-preview-pages-field');
         if (atSel) atSel.value = b.access_type === 'premium' ? 'premium' : 'free';
         if (prIn) prIn.value = b.price || '';
         if (prFld) prFld.hidden = b.access_type !== 'premium';
+        if (prevIn) prevIn.value = String(Math.max(1, parseInt(b.preview_pages, 10) || 2));
+        if (prevFld) prevFld.hidden = b.access_type !== 'premium';
         if (cdPill) cdPill.textContent = b.product_code || 'Auto Code';
         bkAccessLevel = b.access_level === 'private' ? 'private' : 'members';
         bkAllowedUsers = normalizeBookAllowedUsers(b.allowed_users);
@@ -4199,9 +4389,13 @@
         const prIn = document.getElementById('bk-price');
         const prFld = document.getElementById('bk-price-field');
         const cdPill = document.getElementById('bk-product-code-pill');
+        const prevIn = document.getElementById('bk-preview-pages');
+        const prevFld = document.getElementById('bk-preview-pages-field');
         if (atSel) atSel.value = 'free';
         if (prIn) prIn.value = '';
         if (prFld) prFld.hidden = true;
+        if (prevIn) prevIn.value = '2';
+        if (prevFld) prevFld.hidden = true;
         if (cdPill) cdPill.textContent = 'Auto Code';
         bkAccessLevel = 'members';
         bkAllowedUsers = [];
@@ -4321,12 +4515,20 @@
     });
     document.getElementById('bk-cancel-btn')?.addEventListener('click', function () { cleanupUnsavedBookUploads(); showBooksList(); });
 
-    document.getElementById('bk-add-page-btn')?.addEventListener('click', function () {
-      editingPages.push({ id: '', page_type: 'text', content_en: '', content_bn: '', full_image_url: '', full_image_fit: 'cover', full_image_scale: 100, activeTab: 'en', previewMode: false });
+    function appendNewBookPageAndFocus() {
+      const lastChId = editingChaptersMode && editingChapterBlocks.length
+        ? editingChapterBlocks[editingChapterBlocks.length - 1].id
+        : '';
+      editingPages.push({ id: '', chapter_id: lastChId, page_type: 'text', content_en: '', content_bn: '', full_image_url: '', full_image_fit: 'cover', full_image_scale: 100, activeTab: 'en', previewMode: false });
       renderPagesEditor();
+      const lastCard = pagesHost?.querySelector('[data-bp-idx="' + (editingPages.length - 1) + '"]');
+      if (lastCard) lastCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
       const lastTa = pagesHost?.querySelector('[data-bp-text="' + (editingPages.length - 1) + '"]');
       if (lastTa) lastTa.focus();
-    });
+    }
+
+    document.getElementById('bk-add-page-btn')?.addEventListener('click', appendNewBookPageAndFocus);
+    document.getElementById('bk-add-page-bottom-btn')?.addEventListener('click', appendNewBookPageAndFocus);
 
     // Bulk Illustrated / Manga Pages Upload (.avif / .webp multi-select -> books/{slug}/page-{N}.avif)
     const bulkPagesIn = document.getElementById('bk-bulk-pages-file');
@@ -5106,6 +5308,11 @@
         const idx = parseInt(ta.getAttribute('data-bp-text'), 10);
         const lang = ta.getAttribute('data-lang');
         if (!editingPages[idx]) return;
+        const lim = enforceBookPageLimit(ta.value);
+        if (lim.trimmed) {
+          ta.value = lim.text;
+          showToast('Page limit reached (' + MAX_BOOK_PAGE_WORDS + ' words / ' + MAX_BOOK_PAGE_CHARS + ' chars). Click + Add Page below for the next page.', true);
+        }
         if (lang === 'bn') editingPages[idx].content_bn = ta.value;
         else editingPages[idx].content_en = ta.value;
         const hintEl = pagesHost.querySelector('[data-bp-hint="' + idx + '"]');
@@ -5168,6 +5375,7 @@
             featured: document.getElementById('bk-featured-toggle') ? Boolean(document.getElementById('bk-featured-toggle').checked) : true,
             access_type: document.getElementById('bk-access-type')?.value === 'premium' ? 'premium' : 'free',
             price: document.getElementById('bk-access-type')?.value === 'premium' ? (document.getElementById('bk-price')?.value || '').trim() : '',
+            preview_pages: Math.max(1, Math.min(500, parseInt(document.getElementById('bk-preview-pages')?.value, 10) || 2)),
             access_level: 'members',
             allowed_users: [],
             status: document.getElementById('bk-status').value,
@@ -5234,8 +5442,15 @@
     }
 
     document.getElementById('bk-access-type')?.addEventListener('change', function (e) {
+      const isP = e.target.value === 'premium';
       const pf = document.getElementById('bk-price-field');
-      if (pf) pf.hidden = e.target.value !== 'premium';
+      const prevF = document.getElementById('bk-preview-pages-field');
+      if (pf) pf.hidden = !isP;
+      if (prevF) prevF.hidden = !isP;
+      renderPagesEditor();
+    });
+    document.getElementById('bk-preview-pages')?.addEventListener('input', function () {
+      renderPagesEditor();
     });
     window.DuburiBooksAdmin = { refresh: refreshBooks };
     const initBookView = (new URLSearchParams(window.location.search).get('view') || '').toLowerCase();

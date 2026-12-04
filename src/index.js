@@ -490,6 +490,7 @@ async function ensureSchema(db) {
       access_type TEXT NOT NULL DEFAULT 'free',
       price TEXT NOT NULL DEFAULT '',
       product_code TEXT NOT NULL DEFAULT '',
+      preview_pages INTEGER NOT NULL DEFAULT 2,
       access_level TEXT NOT NULL DEFAULT 'members',
       allowed_users TEXT NOT NULL DEFAULT '[]',
       status TEXT NOT NULL DEFAULT 'published',
@@ -695,9 +696,10 @@ async function ensureSchema(db) {
     `ALTER TABLE courses ADD COLUMN allowed_users TEXT NOT NULL DEFAULT '[]'`,
     `ALTER TABLE courses ADD COLUMN featured INTEGER NOT NULL DEFAULT 1`,
     `ALTER TABLE messages ADD COLUMN is_guest INTEGER NOT NULL DEFAULT 0`,
-    `ALTER TABLE messages ADD COLUMN guest_token TEXT NOT NULL DEFAULT ''`
+    `ALTER TABLE messages ADD COLUMN guest_token TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE books ADD COLUMN preview_pages INTEGER NOT NULL DEFAULT 2`
   ];
-  const SCHEMA_VER = 'v109';
+  const SCHEMA_VER = 'v111';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
@@ -2034,6 +2036,10 @@ function hydrateBookRow(row) {
     chapters: parseJsonSafe(row.chapters, []),
     audio_chapters: parseJsonSafe(row.audio_chapters, []),
     featured: Boolean(row.featured),
+    access_type: row.access_type === 'premium' ? 'premium' : 'free',
+    price: row.price || '',
+    product_code: row.product_code || '',
+    preview_pages: Math.max(1, Math.min(500, parseInt(row.preview_pages, 10) || 2)),
     access_level: row.access_level === 'private' ? 'private' : 'members',
     allowed_users: parseJsonSafe(row.allowed_users, []),
     status: row.status === 'draft' ? 'draft' : 'published',
@@ -2111,7 +2117,8 @@ async function handleGetBook(request, env, slugOrId) {
     }
     if (!unlocked) {
       isPreviewOnly = true;
-      const previewLimit = Math.min(2, Math.max(1, allPages.length));
+      const cfgPreview = Math.max(1, Math.min(500, parseInt(book.preview_pages, 10) || 2));
+      const previewLimit = Math.min(cfgPreview, Math.max(1, allPages.length));
       pagesOut = allPages.slice(0, previewLimit);
     }
   }
@@ -2209,6 +2216,8 @@ async function handleUpsertBook(request, env, existingId = null) {
   if (!productCode) {
     productCode = await generateNextProductCode(env.DB, 'books', 'BK');
   }
+  const rawPrevPages = payload.preview_pages !== undefined ? parseInt(payload.preview_pages, 10) : parseInt(existing?.preview_pages, 10);
+  const previewPages = Number.isFinite(rawPrevPages) ? Math.max(1, Math.min(500, rawPrevPages)) : 2;
   const accessLevel = (payload.access_level || existing?.access_level) === 'private' ? 'private' : 'members';
   const allowedUsersList = Array.isArray(payload.allowed_users)
     ? Array.from(new Set(payload.allowed_users.map(e => String(e || '').trim().toLowerCase()).filter(Boolean)))
@@ -2216,8 +2225,8 @@ async function handleUpsertBook(request, env, existingId = null) {
   const allowedUsersStr = JSON.stringify(allowedUsersList);
   const stmts = [
     env.DB.prepare(`
-      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, back_cover_url, cover_title, cover_subtitle, cover_author, category, formatting, chapters, audio_chapters, featured, access_type, price, product_code, access_level, allowed_users, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO books (id, slug, title_en, title_bn, author_en, author_bn, cover_url, back_cover_url, cover_title, cover_subtitle, cover_author, category, formatting, chapters, audio_chapters, featured, access_type, price, product_code, preview_pages, access_level, allowed_users, status, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         slug = excluded.slug,
         title_en = excluded.title_en,
@@ -2237,10 +2246,11 @@ async function handleUpsertBook(request, env, existingId = null) {
         access_type = excluded.access_type,
         price = excluded.price,
         product_code = excluded.product_code,
+        preview_pages = excluded.preview_pages,
         access_level = excluded.access_level,
         allowed_users = excluded.allowed_users,
         status = excluded.status
-    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, backCoverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessType, priceStr, productCode, accessLevel, allowedUsersStr, status, createdAt)
+    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, backCoverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessType, priceStr, productCode, previewPages, accessLevel, allowedUsersStr, status, createdAt)
   ];
 
   // Manual page-by-page replacement (supports Text + Resizable Inline Images & Full-Page Manga/Illustration!)
@@ -3170,12 +3180,12 @@ async function handleGetCourse(request, env, slugOrId) {
   if (!row) return errorResponse('Course not found.', 404, request);
 
   const course = hydrateCourseRow(row);
-  let unlockedSet = new Set();
-  if (actor.authenticated && actor.user && actor.user.email) {
-    const uaRes = await env.DB.prepare(
-      "SELECT item_id FROM user_access WHERE user_email = ? AND item_type = 'course'"
-    ).bind(String(actor.user.email).trim().toLowerCase()).all();
-    unlockedSet = new Set((uaRes.results || []).map((r) => r.item_id));
+  const unlockedSet = new Set();
+  if (!isStaff && actor.authenticated && actor.user && actor.user.email && (course.access_type === 'premium' || course.access_level === 'private' || course.gender_restriction !== 'all')) {
+    const uaRow = await env.DB.prepare(
+      "SELECT item_id FROM user_access WHERE user_email = ? AND item_type = 'course' AND item_id = ? LIMIT 1"
+    ).bind(String(actor.user.email).trim().toLowerCase(), course.id).first();
+    if (uaRow && uaRow.item_id) unlockedSet.add(uaRow.item_id);
   }
 
   if (!canActorSeeCourse(course, actor, unlockedSet)) {
@@ -3192,12 +3202,16 @@ async function handleGetCourse(request, env, slugOrId) {
         : (reason === 'login_required_gender'
           ? 'Please sign in to view this gender-specific course.'
           : ('This course is exclusively available for ' + (course.gender_restriction === 'female' ? 'Sisters (Female)' : 'Brothers (Male)') + '.'))
-    }, 403, request);
+    }, 403, request, { 'Cache-Control': 'private, no-store' });
   }
 
   const isUnlocked = isStaff || course.access_type !== 'premium' || unlockedSet.has(course.id);
   const outCourse = isUnlocked ? course : Object.assign({}, course, { access_url: '' });
-  return jsonResponse({ ok: true, course: outCourse, unlocked: isUnlocked }, 200, request);
+  const isPublicCacheable = !actor.authenticated && course.access_level !== 'private' && course.gender_restriction === 'all';
+  const cacheHdr = isPublicCacheable
+    ? { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' }
+    : { 'Cache-Control': 'private, no-store' };
+  return jsonResponse({ ok: true, course: outCourse, unlocked: isUnlocked }, 200, request, cacheHdr);
 }
 
 async function handleUpsertCourse(request, env, existingId = null) {
