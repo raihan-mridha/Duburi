@@ -304,12 +304,8 @@
       ? ('account.html?redirect=' + encodeURIComponent('messages.html'))
       : 'messages.html';
 
-    // If inside the fullscreen Book Reader overlay iframe, hand off cleanly to parent window!
-    if (window.self !== window.top) {
-      try {
-        window.parent.postMessage({ type: 'duburi-book-fs-navigate', url: targetUrl, item: item }, '*');
-        return;
-      } catch (_) {}
+    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+      try { document.exitFullscreen().catch(function () {}); } catch (_) {}
     }
 
     if (!sess) {

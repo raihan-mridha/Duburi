@@ -1403,6 +1403,7 @@ window.addEventListener('storage', syncHeaderAccountNav);
     const a = e.target.closest('a[href]');
     if (!a) return;
     if (a.target === '_blank' || a.hasAttribute('download')) return;
+    if (a.hasAttribute('data-open-book-overlay') || a.hasAttribute('data-get-access')) return;
     const rawHref = (a.getAttribute('href') || '').trim();
     if (!rawHref || rawHref.startsWith('#') || rawHref.startsWith('mailto:') || rawHref.startsWith('tel:') || rawHref.startsWith('javascript:')) return;
     let targetUrl;

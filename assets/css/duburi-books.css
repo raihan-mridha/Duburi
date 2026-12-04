@@ -1,7 +1,7 @@
 .books-shelf-wrap{margin-top:clamp(2.5rem, 4.5vw, 3.75rem);}
 .books-shelf-grid{display:grid;grid-template-columns:repeat(auto-fill, minmax(235px, 1fr));gap:clamp(2.5rem, 4.5vw, 3.75rem) clamp(1.75rem, 3.5vw, 3rem);align-items:end;justify-items:center;}
 @media (max-width: 520px){.books-shelf-grid{grid-template-columns:minmax(0, 1fr);gap:2.85rem;}}
-.book-3d-link{display:flex;flex-direction:column;align-items:center;width:100%;max-width:268px;text-decoration:none;color:inherit;perspective:1400px;-webkit-tap-highlight-color:transparent;}
+.book-3d-link{display:flex;flex-direction:column;align-items:center;width:100%;max-width:268px;padding:0;margin:0;border:0;background:transparent;font:inherit;text-align:inherit;text-decoration:none;color:inherit;cursor:pointer;perspective:1400px;-webkit-tap-highlight-color:transparent;}
 .book-3d-stage{position:relative;width:100%;padding-right:14px;padding-bottom:18px;}
 .book-3d-shadow{position:absolute;left:6%;right:6%;bottom:2px;height:22px;border-radius:50%;background:radial-gradient(ellipse at center, rgba(2, 24, 36, 0.34) 0%, rgba(2, 24, 36, 0.14) 55%, rgba(2, 24, 36, 0) 78%);filter:blur(5px);transition:transform 0.55s var(--ease-wave), opacity 0.45s ease;pointer-events:none;}
 .book-3d{position:relative;width:100%;aspect-ratio:2 / 3;transform-style:preserve-3d;transform:rotateY(-10deg) rotateX(1.5deg);transform-origin:left center;transition:transform 0.58s var(--ease-wave), box-shadow 0.58s var(--ease-wave);}
@@ -250,7 +250,7 @@ body.page-book-reader.reader-theme-white .book-page--full-image{background:#FFFF
 .books-shelf-section{position:relative;overflow:hidden;background:linear-gradient(180deg, #F3F6F8 0%, #EEF3F6 100%);}
 .book-3d-item{display:flex;flex-direction:column;align-items:center;width:100%;max-width:274px;}
 .book-3d__cover--clean{background:#02202E;}
-.book-neo-read-btn{margin-top:1.15rem;display:inline-flex;align-items:center;justify-content:center;gap:0.65rem;min-width:168px;height:48px;padding:0 0.55rem 0 1.25rem;border-radius:999px;background:linear-gradient(145deg, #F8FBFD 0%, #E7EEF2 100%);border:1px solid rgba(255, 255, 255, 0.85);color:#053244;font-family:var(--font-sans);font-size:0.94rem;font-weight:600;letter-spacing:0.02em;text-decoration:none;box-shadow:-7px -7px 16px rgba(255, 255, 255, 0.96), 7px 7px 18px rgba(4, 42, 58, 0.14), inset 1px 1px 1px rgba(255, 255, 255, 0.90);transition:transform 0.26s var(--ease-wave), box-shadow 0.26s ease, color 0.22s ease;-webkit-tap-highlight-color:transparent;}
+.book-neo-read-btn{margin-top:1.15rem;display:inline-flex;align-items:center;justify-content:center;gap:0.65rem;min-width:168px;height:48px;padding:0 0.55rem 0 1.25rem;border-radius:999px;background:linear-gradient(145deg, #F8FBFD 0%, #E7EEF2 100%);border:1px solid rgba(255, 255, 255, 0.85);color:#053244;font-family:var(--font-sans);font-size:0.94rem;font-weight:600;letter-spacing:0.02em;text-decoration:none;box-shadow:-7px -7px 16px rgba(255, 255, 255, 0.96), 7px 7px 18px rgba(4, 42, 58, 0.14), inset 1px 1px 1px rgba(255, 255, 255, 0.90);cursor:pointer;transition:transform 0.26s var(--ease-wave), box-shadow 0.26s ease, color 0.22s ease;-webkit-tap-highlight-color:transparent;}
 .book-neo-read-btn__ic{display:inline-flex;align-items:center;justify-content:center;color:#06526D;transition:color 0.22s ease;}
 .book-neo-read-btn__ic svg{width:17px;height:17px;}
 .book-neo-read-btn__label{flex:1 1 auto;text-align:center;}
@@ -465,7 +465,7 @@ body.reader-theme-dark .rf-chapter-item.is-active strong{color:#FFE4D6;}
 .bk-live-cover-thumb__empty small{font-size:0.68rem;font-weight:500;color:rgba(191, 232, 240, 0.68);}
 .bk-live-cover-thumb__spine--right{left:auto;right:0;}
 .book-3d-caption{display:flex;flex-direction:column;align-items:center;text-align:center;gap:0.18rem;margin-top:0.35rem;padding-inline:0.25rem;}
-.book-3d-caption__title{font-family:var(--font-serif);font-size:1.04rem;font-weight:600;line-height:1.28;color:#042230;text-decoration:none;transition:color 0.18s ease;}
+.book-3d-caption__title{border:0;padding:0;margin:0;background:transparent;cursor:pointer;text-align:center;font-family:var(--font-serif);font-size:1.04rem;font-weight:600;line-height:1.28;color:#042230;text-decoration:none;transition:color 0.18s ease;}
 .book-3d-caption__title:hover{color:#CC470A;}
 .book-3d-caption__bn{font-family:var(--font-bn);font-size:0.82rem;color:#546F7D;}
 .book-card-unlock-link{margin-top:0.22rem;border:0;background:transparent;color:#CC470A;font-family:var(--font-sans);font-size:0.82rem;font-weight:700;cursor:pointer;padding:0.2rem 0.5rem;border-radius:8px;transition:background-color 0.16s ease, color 0.16s ease;}
@@ -513,7 +513,8 @@ body.page-book-reader.is-desktop-single-mode[data-reader-size="xl"] .book-page__
 @keyframes bookFoldCenterBack{0%{transform:perspective(1600px) scaleX(1) rotateY(0deg);opacity:1;}100%{transform:perspective(1600px) scaleX(0.54) rotateY(-46deg);opacity:0.55;}}
 @keyframes bookSingleSettleIn{0%{transform:perspective(1600px) rotateY(22deg) scale(0.95);opacity:0.7;}100%{transform:perspective(1600px) rotateY(0deg) scale(1);opacity:1;}}
 @keyframes bookUnfoldSpread{0%{transform:perspective(1600px) scaleX(0.62) rotateY(16deg);opacity:0.65;}100%{transform:perspective(1600px) scaleX(1) rotateY(0deg);opacity:1;}}
-.duburi-book-fs-overlay{position:fixed;inset:0;width:100vw;height:100dvh;z-index:9999;margin:0;padding:0;overflow:hidden;overscroll-behavior:none;background:radial-gradient(ellipse at 50% 35%, #F7F8FA 0%, #EEF0F3 70%, #E5E8EC 100%);color:#111111;}
+.duburi-book-fs-overlay,.duburi-book-fs-overlay:fullscreen,.duburi-book-fs-overlay:-webkit-full-screen{position:fixed;inset:0;width:100vw;height:100dvh;z-index:9999;margin:0;padding:0;overflow:hidden;overscroll-behavior:none;background:radial-gradient(ellipse at 50% 35%, #F7F8FA 0%, #EEF0F3 70%, #E5E8EC 100%);color:#111111;}
+.duburi-book-fs-overlay::backdrop{background:#0C1116;}
 .duburi-book-fs-overlay[hidden]{display:none!important;}
 body.page-book-reader.is-book-overlay-mode{width:auto!important;height:auto!important;min-height:100%;overflow:hidden!important;}
 body.page-book-reader.reader-theme-white .duburi-book-fs-overlay{background:radial-gradient(ellipse at 50% 35%, #F7F8FA 0%, #EEF0F3 70%, #E5E8EC 100%);color:#111111;}
