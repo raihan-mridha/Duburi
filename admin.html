@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=122">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=122">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=124">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=124">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -1488,7 +1488,7 @@
 
                   <div class="studio-surface-card">
                     <h3 class="studio-card-heading">Change Local Preview Password</h3>
-                    <p class="studio-card-sub">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=122</code>.</p>
+                    <p class="studio-card-sub">Generate a new SHA-256 password hash and paste it into <code>assets/js/duburi-config.js?v=124</code>.</p>
                     <div class="form-grid form-grid--2" style="margin-bottom: 1.35rem;">
                       <div class="field">
                         <label for="hash-email">Admin Email</label>
@@ -1893,11 +1893,40 @@
       </div>
     </div>
 
+    <div id="admin-reset-pw-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="reset-pw-heading" hidden>
+      <div class="admin-modal__box">
+        <h3 id="reset-pw-heading">Set New Password</h3>
+        <p id="reset-pw-user-meta" style="color:#4D6A78;line-height:1.55;margin-bottom:1rem;"></p>
+        <form id="admin-reset-pw-form" class="form-grid" autocomplete="off">
+          <input type="hidden" id="reset-pw-uid" value="">
+          <div class="field">
+            <label for="reset-pw-new">New Password</label>
+            <div class="admin-pw-wrap">
+              <input id="reset-pw-new" type="password" required minlength="6" maxlength="128" autocomplete="new-password" placeholder="At least 6 characters">
+              <button type="button" class="admin-pw-toggle" data-pw-eye="reset-pw-new" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="reset-pw-confirm">Confirm New Password</label>
+            <div class="admin-pw-wrap">
+              <input id="reset-pw-confirm" type="password" required minlength="6" maxlength="128" autocomplete="new-password" placeholder="Re-enter new password">
+              <button type="button" class="admin-pw-toggle" data-pw-eye="reset-pw-confirm" aria-label="Show password">Show</button>
+            </div>
+          </div>
+          <div id="reset-pw-error" class="admin-login-error" role="alert" hidden></div>
+          <div class="admin-modal__actions">
+            <button type="button" id="reset-pw-cancel-btn" class="admin-act-btn">Cancel</button>
+            <button type="submit" id="reset-pw-save-btn" class="studio-btn studio-btn--primary">Save Password</button>
+          </div>
+        </form>
+      </div>
+    </div>
 
-  <script src="assets/js/duburi-config.js?v=122" defer></script>
-  <script src="assets/js/duburi-v45.js?v=122" defer></script>
-  <script src="assets/js/duburi-writings.js?v=122" defer></script>
-  <script src="assets/js/duburi-books.js?v=122" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=122" defer></script>
+
+  <script src="assets/js/duburi-config.js?v=124" defer></script>
+  <script src="assets/js/duburi-v45.js?v=124" defer></script>
+  <script src="assets/js/duburi-writings.js?v=124" defer></script>
+  <script src="assets/js/duburi-books.js?v=124" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=124" defer></script>
 </body>
 </html>

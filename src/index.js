@@ -568,6 +568,7 @@ async function ensureSchema(db) {
       gender TEXT NOT NULL DEFAULT '',
       role_slug TEXT NOT NULL DEFAULT 'user',
       is_blocked INTEGER NOT NULL DEFAULT 0,
+      password_hash TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL
     )`,
     `CREATE TABLE IF NOT EXISTS user_sessions (
@@ -714,9 +715,10 @@ async function ensureSchema(db) {
     `ALTER TABLE messages ADD COLUMN guest_token TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN preview_pages INTEGER NOT NULL DEFAULT 2`,
     `ALTER TABLE books ADD COLUMN language_mode TEXT NOT NULL DEFAULT ''`,
-    `ALTER TABLE books ADD COLUMN price_usd TEXT NOT NULL DEFAULT ''`
+    `ALTER TABLE books ADD COLUMN price_usd TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v117';
+  const SCHEMA_VER = 'v123';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
@@ -2697,6 +2699,115 @@ function buildSessionCookie(token, request, clear = false) {
   return parts.join('; ');
 }
 
+async function hashUserPassword(email, password) {
+  const canonical = String(email || '').trim().toLowerCase() + '::' + String(password || '');
+  const data = new TextEncoder().encode(canonical);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function handleVerifyPasswordLogin(request, env) {
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const p = await request.json().catch(() => null);
+  const email = String(p && p.email || '').trim().toLowerCase();
+  const password = String(p && p.password || '');
+  if (!email || !password) {
+    return errorResponse('Email and password are required.', 400, request);
+  }
+
+  const row = await env.DB.prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1').bind(email).first();
+  if (!row) {
+    return jsonResponse({ ok: true, matched: false, fallback_local: true }, 200, request);
+  }
+  if (row.is_blocked) {
+    return errorResponse('This account has been blocked by an administrator and cannot sign in.', 403, request);
+  }
+  const storedHash = String(row.password_hash || '').trim().toLowerCase();
+  if (!storedHash) {
+    return jsonResponse({ ok: true, matched: false, fallback_local: true }, 200, request);
+  }
+
+  const computed = await hashUserPassword(email, password);
+  if (computed !== storedHash) {
+    return errorResponse('Incorrect password. Please verify and try again.', 401, request);
+  }
+
+  return jsonResponse({
+    ok: true,
+    matched: true,
+    user: {
+      id: row.id || ('u-' + email),
+      email: row.email,
+      name: row.name || email.split('@')[0],
+      gender: row.gender || '',
+      role: row.role_slug || 'user',
+      is_blocked: Boolean(row.is_blocked),
+      password_hash: storedHash
+    }
+  }, 200, request);
+}
+
+async function handleAdminResetUserPassword(request, env, rawTargetId) {
+  const auth = await requirePermission(request, env, 'admin');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const targetKey = decodeURIComponent(String(rawTargetId || '')).trim();
+  const p = await request.json().catch(() => null);
+  const newPassword = String(p && p.password || '');
+  if (newPassword.length < 6) {
+    return errorResponse('New password must be at least 6 characters long.', 400, request);
+  }
+  if (newPassword.length > 128) {
+    return errorResponse('Password is too long (128 characters max).', 400, request);
+  }
+
+  const hintEmail = String(p && p.email || '').trim().toLowerCase();
+  const existing = await env.DB.prepare(
+    'SELECT * FROM users WHERE id = ? OR lower(email) = ? OR lower(email) = ? LIMIT 1'
+  ).bind(targetKey, targetKey.toLowerCase(), hintEmail || '__none__').first();
+
+  const targetEmail = String((existing && existing.email) || hintEmail || (targetKey.includes('@') ? targetKey : '')).trim().toLowerCase();
+  if (!targetEmail || !targetEmail.includes('@')) {
+    return errorResponse('Target user email could not be resolved.', 400, request);
+  }
+
+  const targetRole = String((existing && existing.role_slug) || (p && p.role) || 'user').trim().toLowerCase();
+  if (targetRole === 'admin' || targetEmail === 'admin@duburi.org') {
+    return errorResponse('Primary Admin password cannot be reset from this user card.', 403, request);
+  }
+
+  const targetId = String((existing && existing.id) || (targetKey && !targetKey.includes('@') ? targetKey : ('u-' + targetEmail))).trim().slice(0, 80);
+  const targetName = String((existing && existing.name) || (p && p.name) || targetEmail.split('@')[0]).trim().slice(0, 100);
+  const targetBlocked = existing ? (existing.is_blocked ? 1 : 0) : (p && p.is_blocked ? 1 : 0);
+  const newHash = await hashUserPassword(targetEmail, newPassword);
+  const now = new Date().toISOString();
+
+  await env.DB.batch([
+    env.DB.prepare(`
+      INSERT INTO users (email, id, name, role_slug, is_blocked, password_hash, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(email) DO UPDATE SET
+        password_hash = excluded.password_hash,
+        updated_at = excluded.updated_at
+    `).bind(targetEmail, targetId, targetName, targetRole || 'user', targetBlocked, newHash, now),
+    env.DB.prepare('DELETE FROM user_sessions WHERE lower(email) = ?').bind(targetEmail)
+  ]);
+
+  return jsonResponse({
+    ok: true,
+    id: targetId,
+    email: targetEmail,
+    password_hash: newHash,
+    sessions_invalidated: true
+  }, 200, request);
+}
+
 async function handleCreateOrSyncSession(request, env) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -2719,18 +2830,32 @@ async function handleCreateOrSyncSession(request, env) {
     return errorResponse('This account has been blocked.', 403, request);
   }
 
+  const rawPwHash = String(p && p.password_hash || '').trim().toLowerCase();
+  const validPwHash = /^[a-f0-9]{64}$/.test(rawPwHash) ? rawPwHash : '';
+  const curTokCheck = getSessionTokenFromRequest(request);
+  let hasActiveOwnSess = false;
+  if (curTokCheck && existingUser) {
+    const sChk = await env.DB.prepare('SELECT email, expires_at FROM user_sessions WHERE token = ? LIMIT 1').bind(curTokCheck).first();
+    if (sChk && String(sChk.email || '').toLowerCase() === email && Number(sChk.expires_at) > Date.now()) {
+      hasActiveOwnSess = true;
+    }
+  }
+
   let effectiveRole = reqRole || 'user';
   let effectiveGender = reqGender || (existingUser && existingUser.gender ? String(existingUser.gender).trim().toLowerCase() : '');
   if (existingUser && existingUser.role_slug) {
     effectiveRole = existingUser.role_slug;
-    if ((name && name !== existingUser.name) || (reqGender && reqGender !== existingUser.gender)) {
-      await env.DB.prepare('UPDATE users SET name = ?, gender = ?, updated_at = ? WHERE email = ?')
-        .bind(name || existingUser.name, effectiveGender, now, email).run();
+    const nextPwHash = validPwHash && (!existingUser.password_hash || hasActiveOwnSess)
+      ? validPwHash
+      : (existingUser.password_hash || '');
+    if ((name && name !== existingUser.name) || (reqGender && reqGender !== existingUser.gender) || (nextPwHash !== (existingUser.password_hash || ''))) {
+      await env.DB.prepare('UPDATE users SET name = ?, gender = ?, password_hash = ?, updated_at = ? WHERE email = ?')
+        .bind(name || existingUser.name, effectiveGender, nextPwHash, now, email).run();
     }
   } else {
     await env.DB.prepare(
-      'INSERT OR REPLACE INTO users (email, id, name, gender, role_slug, is_blocked, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?)'
-    ).bind(email, userId, name, effectiveGender, effectiveRole, now).run();
+      'INSERT OR REPLACE INTO users (email, id, name, gender, role_slug, is_blocked, password_hash, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)'
+    ).bind(email, userId, name, effectiveGender, effectiveRole, validPwHash, now).run();
   }
 
   const perms = await lookupRolePermissions(env.DB, effectiveRole);
@@ -4440,10 +4565,17 @@ export default {
 
     try {
       // --- DYNAMIC SESSION & ROLE PERMISSIONS API ---
+      if (pathname === '/api/auth/login' && request.method === 'POST') {
+        return await handleVerifyPasswordLogin(request, env);
+      }
       if (pathname === '/api/auth/session') {
         if (request.method === 'POST') return await handleCreateOrSyncSession(request, env);
         if (request.method === 'GET') return await handleGetSession(request, env);
         if (request.method === 'DELETE') return await handleDeleteSession(request, env);
+      }
+      const adminResetPwMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/password$/);
+      if (adminResetPwMatch && request.method === 'POST') {
+        return await handleAdminResetUserPassword(request, env, adminResetPwMatch[1]);
       }
       if (pathname === '/api/roles') {
         if (request.method === 'GET') return await handleListRoles(request, env);
@@ -4620,12 +4752,6 @@ export default {
           return await handleUpsertBook(request, env, key);
         }
         if (request.method === 'DELETE') return await handleDeleteBook(request, env, key);
-      }
-
-      // Clean distraction-free notifications route: /notifications -> notifications.html
-      if ((pathname === '/notifications' || pathname === '/notifications/') && (request.method === 'GET' || request.method === 'HEAD') && env.ASSETS) {
-        const nAssetUrl = new URL('/notifications.html', url.origin);
-        return await env.ASSETS.fetch(new Request(nAssetUrl.toString(), request));
       }
 
       // Clean reader route: /books/:slug -> serves full-screen book.html

@@ -20,8 +20,6 @@
       "/api/*",
       "/media/*",
       "/books/*",
-      "/notifications",
-      "/notifications/",
       "/src/*",
       "/wrangler.jsonc",
       "/.assetsignore",

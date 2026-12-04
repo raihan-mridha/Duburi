@@ -1209,7 +1209,7 @@
       '<button type="button" id="book-prev-btn" class="book-edge-nav book-edge-nav--prev" aria-label="Previous page">&larr;</button>' +
       '<button type="button" id="book-next-btn" class="book-edge-nav book-edge-nav--next" aria-label="Next page">&rarr;</button>' +
       '<div id="book-reader-viewport" class="book-viewport">' +
-        '<div id="book-loading-skeleton" class="book-loading-skeleton" aria-hidden="true"></div>' +
+        '<div id="book-loading-skeleton" class="book-loading-skeleton" aria-hidden="true">' + '<span class="book-skel-line book-skel-line--title"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--med"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--short"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--med"></span><span class="book-skel-line book-skel-line--short"></span><span class="book-skel-line book-skel-line--foot"></span>' + '</div>' +
         '<div id="book-physical-shell" class="book-physical-shell">' +
           '<span class="book-desk-shadow" aria-hidden="true"></span>' +
           '<div id="book-stack-left" class="book-stack book-stack--left is-empty" aria-hidden="true"></div>' +
@@ -1790,15 +1790,21 @@
         skNew.id = 'book-loading-skeleton';
         skNew.className = 'book-loading-skeleton';
         skNew.setAttribute('aria-hidden', 'true');
+        skNew.innerHTML = '<span class="book-skel-line book-skel-line--title"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--med"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--short"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--med"></span><span class="book-skel-line book-skel-line--short"></span><span class="book-skel-line book-skel-line--foot"></span>';
         viewport.insertBefore(skNew, shellEl);
       }
     };
 
     function revealBookReader() {
       const sk = document.getElementById('book-loading-skeleton');
-      if (sk) sk.remove();
       document.body.classList.remove('is-book-loading');
       document.body.classList.add('is-book-ready');
+      if (sk) {
+        sk.classList.add('is-fading-out');
+        setTimeout(function () {
+          if (sk.parentNode) sk.remove();
+        }, 210);
+      }
     }
 
     // Wire Back / Return to Books buttons to close overlay (on index/library) or exit fullscreen (on book.html)
@@ -2904,7 +2910,7 @@
       if (isMobileChrome) {
         // Mobile (<= 767px): crisp 9px outer side margins & 4px extra bottom room so expanded audio player never overlaps page number
         const availW = Math.max(276, Math.min(vw - 18, 460));
-        const availH = Math.max(356, vh - 180);
+        const availH = Math.max(346, vh - 190);
         singlePageW = availW;
         singlePageH = availH;
         stageEl.classList.add('is-single');
@@ -3601,7 +3607,11 @@
           loadBookChapter(nextIdx, wasPlaying, 0);
         };
 
+        let closeAnimTimer = null;
+
         openAndPlayAudioFn = function () {
+          clearTimeout(closeAnimTimer);
+          bDock.classList.remove('is-closing', 'is-fab-entering');
           const bounds = getCurrentVisiblePageBounds(currentPos);
           const targetIdx = bounds.activePage >= 1 ? resolveChapterIndexForPage(bounds.activePage) : 0;
           const targetCh = audioTimeline[targetIdx];
@@ -3614,9 +3624,21 @@
         if (bCloseBtn) {
           bCloseBtn.addEventListener('click', function () {
             try { bAudEl.pause(); } catch (_) {}
-            bExpanded = false;
-            syncBookAudioUI();
             saveBookAudioProgress();
+            if (!bExpanded) return;
+            bExpanded = false;
+            clearTimeout(closeAnimTimer);
+            bDock.classList.remove('is-anim-in');
+            bDock.classList.add('is-closing');
+            closeAnimTimer = setTimeout(function () {
+              if (bExpanded) return;
+              bDock.classList.remove('is-closing');
+              bDock.classList.add('is-fab-entering');
+              syncBookAudioUI();
+              requestAnimationFrame(function () {
+                bDock.classList.remove('is-fab-entering');
+              });
+            }, 220);
           });
         }
         if (bPlayBtn) {

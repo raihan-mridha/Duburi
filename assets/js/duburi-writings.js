@@ -1585,7 +1585,8 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
           email: sess.email,
           name: sess.name || '',
           gender: sess.gender || '',
-          role: sess.role || 'user'
+          role: sess.role || 'user',
+          password_hash: sess.password_hash || ''
         })
       });
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
@@ -2289,18 +2290,63 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       return sess;
     }
 
-    // Local Preview Mode: check unified users directory (includes Admin, Moderators, Writers, Members)
+    // Verify against Cloudflare D1 first (supports cross-device Admin password resets!)
+    let d1User = null;
+    try {
+      const d1Res = await fetch('/api/auth/login', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ email: email, password: pass })
+      });
+      const d1Data = await d1Res.json().catch(() => null);
+      if (d1Res.status === 401 || d1Res.status === 403) {
+        throw new Error((d1Data && d1Data.error) || 'Incorrect password. Please verify and try again.');
+      }
+      if (d1Res.ok && d1Data && d1Data.ok && d1Data.matched && d1Data.user) {
+        d1User = d1Data.user;
+      }
+    } catch (netErr) {
+      if (netErr && /Incorrect password|blocked/i.test(String(netErr.message || ''))) {
+        throw netErr;
+      }
+    }
+
     const users = readLocalUsers();
-    const user = users.find(u => u.email.toLowerCase() === email);
-    if (!user) {
-      throw new Error('No account found for this email. Please check your email or create an account.');
-    }
-    if (user.is_blocked) {
-      throw new Error('This account has been blocked by an administrator and cannot sign in.');
-    }
-    const computed = sha256Hex(email + '::' + pass);
-    if (computed !== user.password_hash) {
-      throw new Error('Incorrect password. Please verify and try again.');
+    let user = users.find(u => u.email.toLowerCase() === email);
+    if (d1User) {
+      if (!user) {
+        user = {
+          id: d1User.id || ('u-' + email),
+          email: email,
+          name: d1User.name || email.split('@')[0],
+          gender: d1User.gender || '',
+          bio: '',
+          role: d1User.role || 'user',
+          badges: defaultBadgesForRole(d1User.role || 'user'),
+          is_blocked: Boolean(d1User.is_blocked),
+          password_hash: d1User.password_hash || sha256Hex(email + '::' + pass),
+          created_at: new Date().toISOString()
+        };
+        users.push(user);
+      } else {
+        user.password_hash = d1User.password_hash || sha256Hex(email + '::' + pass);
+        if (d1User.role) user.role = d1User.role;
+        if (d1User.name) user.name = d1User.name;
+        user.is_blocked = Boolean(d1User.is_blocked);
+      }
+      writeLocalUsers(users);
+    } else {
+      if (!user) {
+        throw new Error('No account found for this email. Please check your email or create an account.');
+      }
+      if (user.is_blocked) {
+        throw new Error('This account has been blocked by an administrator and cannot sign in.');
+      }
+      const computed = sha256Hex(email + '::' + pass);
+      if (computed !== user.password_hash) {
+        throw new Error('Incorrect password. Please verify and try again.');
+      }
     }
     const sess = {
       mode: 'local',
@@ -2310,6 +2356,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       gender: user.gender || '',
       bio: user.bio || '',
       role: user.role,
+      password_hash: user.password_hash || '',
       created_at: user.created_at,
       token: 'local-session-' + user.id,
       expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
@@ -2397,6 +2444,7 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
       gender: gender,
       bio: '',
       role: 'user',
+      password_hash: newUser.password_hash,
       created_at: newUser.created_at,
       token: 'local-session-' + newUser.id,
       expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
@@ -2478,6 +2526,9 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     }
     u.password_hash = sha256Hex(u.email.toLowerCase() + '::' + newPw);
     writeLocalUsers(users);
+    sess.password_hash = u.password_hash;
+    saveSession(sess);
+    try { await syncWorkerSession(sess, true); } catch (_) {}
     return true;
   }
 
@@ -2539,6 +2590,44 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
     } catch (_) {}
     notifyNavSync();
     return u;
+  }
+
+  async function adminResetUserPassword(targetId, newPassword) {
+    const sess = getSession();
+    if (!sess || !canManageUsers(sess.role)) {
+      throw new Error('Only the primary Admin can reset user passwords.');
+    }
+    const pw = String(newPassword || '');
+    if (pw.length < 6) {
+      throw new Error('Password must be at least 6 characters long.');
+    }
+    const users = readLocalUsers();
+    const u = users.find(x => x.id === targetId) || null;
+    if (u && u.role === 'admin') {
+      throw new Error('Primary Admin password cannot be reset from this user card.');
+    }
+    const targetEmail = u ? String(u.email || '').trim().toLowerCase() : '';
+    const res = await fetch('/api/admin/users/' + encodeURIComponent(targetId) + '/password', {
+      method: 'POST',
+      credentials: 'include',
+      headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
+      body: JSON.stringify({
+        password: pw,
+        email: targetEmail,
+        name: u ? (u.name || '') : '',
+        role: u ? (u.role || 'user') : 'user',
+        is_blocked: u ? Boolean(u.is_blocked) : false
+      })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || 'Could not reset password. Please ensure you are signed in as Admin.');
+    }
+    if (u) {
+      u.password_hash = data.password_hash || sha256Hex(targetEmail + '::' + pw);
+      writeLocalUsers(users);
+    }
+    return data;
   }
 
   async function toggleUserBlock(targetId) {
@@ -6385,6 +6474,10 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
                     '</select>' +
                   '</label>' +
                   badgeBox +
+                  '<button type="button" class="user-nm-pw-btn" data-user-reset-pw="' + escHtml(u.id) + '">' +
+                    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
+                    '<span>Reset Password</span>' +
+                  '</button>' +
                 '</div>'
               );
             })()
@@ -7212,6 +7305,83 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
         });
       }
 
+      // Lightweight Admin Reset Password Modal Controller
+      const pwModal = document.getElementById('admin-reset-pw-modal');
+      const pwForm = document.getElementById('admin-reset-pw-form');
+      const pwUidIn = document.getElementById('reset-pw-uid');
+      const pwMetaEl = document.getElementById('reset-pw-user-meta');
+      const pwNewIn = document.getElementById('reset-pw-new');
+      const pwConfIn = document.getElementById('reset-pw-confirm');
+      const pwErrEl = document.getElementById('reset-pw-error');
+      const pwCancelBtn = document.getElementById('reset-pw-cancel-btn');
+      const pwSaveBtn = document.getElementById('reset-pw-save-btn');
+
+      function closeResetPwModal() {
+        if (!pwModal) return;
+        pwModal.hidden = true;
+        if (pwForm) pwForm.reset();
+        if (pwErrEl) { pwErrEl.hidden = true; pwErrEl.textContent = ''; }
+        if (pwNewIn) pwNewIn.type = 'password';
+        if (pwConfIn) pwConfIn.type = 'password';
+        pwModal.querySelectorAll('[data-pw-eye]').forEach(function (b) { b.textContent = 'Show'; });
+      }
+
+      function openResetPwModal(u) {
+        if (!pwModal || !u) return;
+        closeResetPwModal();
+        if (pwUidIn) pwUidIn.value = u.id;
+        if (pwMetaEl) {
+          pwMetaEl.innerHTML = 'Set a new login password for <strong>' + escHtml(u.name || u.email) + '</strong> (' + escHtml(u.email) + '). Existing sessions will be signed out.';
+        }
+        pwModal.hidden = false;
+        if (pwNewIn) pwNewIn.focus();
+      }
+
+      if (pwModal) {
+        pwModal.addEventListener('click', function (e) {
+          if (e.target === pwModal) { closeResetPwModal(); return; }
+          const eyeBtn = e.target.closest('[data-pw-eye]');
+          if (eyeBtn) {
+            const inp = document.getElementById(eyeBtn.getAttribute('data-pw-eye'));
+            if (inp) {
+              const show = inp.type === 'password';
+              inp.type = show ? 'text' : 'password';
+              eyeBtn.textContent = show ? 'Hide' : 'Show';
+              eyeBtn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            }
+          }
+        });
+        if (pwCancelBtn) pwCancelBtn.addEventListener('click', closeResetPwModal);
+      }
+      if (pwForm) {
+        pwForm.addEventListener('submit', async function (e) {
+          e.preventDefault();
+          const uid = pwUidIn ? pwUidIn.value : '';
+          const npw = pwNewIn ? pwNewIn.value : '';
+          const cpw = pwConfIn ? pwConfIn.value : '';
+          if (pwErrEl) { pwErrEl.hidden = true; pwErrEl.textContent = ''; }
+          if (npw.length < 6) {
+            if (pwErrEl) { pwErrEl.textContent = 'Password must be at least 6 characters long.'; pwErrEl.hidden = false; }
+            return;
+          }
+          if (npw !== cpw) {
+            if (pwErrEl) { pwErrEl.textContent = 'Passwords do not match. Please re-enter.'; pwErrEl.hidden = false; }
+            return;
+          }
+          if (pwSaveBtn) { pwSaveBtn.disabled = true; pwSaveBtn.textContent = 'Saving...'; }
+          try {
+            await adminResetUserPassword(uid, npw);
+            const uTarget = allUsers.find(x => x.id === uid);
+            closeResetPwModal();
+            showToast('Password updated for ' + (uTarget ? (uTarget.name || uTarget.email) : 'user') + '.');
+          } catch (err) {
+            if (pwErrEl) { pwErrEl.textContent = err.message || 'Could not update password.'; pwErrEl.hidden = false; }
+          } finally {
+            if (pwSaveBtn) { pwSaveBtn.disabled = false; pwSaveBtn.textContent = 'Save Password'; }
+          }
+        });
+      }
+
       // Users & Roles Actions (Admin Only)
       const usrHost = document.getElementById('admin-users-list');
       if (usrHost) {
@@ -7242,6 +7412,13 @@ Consistency never meant perfection without a single stumble. True *istiqamah* me
             } catch (err) {
               showToast(err.message || 'Could not update badge.', true);
             }
+            return;
+          }
+          const pwBtn = e.target.closest('[data-user-reset-pw]');
+          if (pwBtn) {
+            const uid = pwBtn.getAttribute('data-user-reset-pw');
+            const u = allUsers.find(x => x.id === uid);
+            if (u && typeof openResetPwModal === 'function') openResetPwModal(u);
             return;
           }
           const blkBtn = e.target.closest('[data-user-block]');
