@@ -2044,7 +2044,9 @@ function hydrateBookRow(row) {
     allowed_users: parseJsonSafe(row.allowed_users, []),
     status: row.status === 'draft' ? 'draft' : 'published',
     created_at: row.created_at || '',
-    page_count: row.page_count != null ? Number(row.page_count) : undefined
+    page_count: row.page_count != null ? Number(row.page_count) : undefined,
+    has_en: row.has_en != null ? Boolean(row.has_en) : Boolean(String(row.title_en || '').trim()),
+    has_bn: row.has_bn != null ? Boolean(row.has_bn) : Boolean(String(row.title_bn || '').trim())
   };
 }
 
@@ -2071,9 +2073,13 @@ async function handleListBooks(request, env, url) {
   await ensureSchema(env.DB);
 
   const includeDrafts = url.searchParams.get('includeDrafts') === '1' && (await isAdminRequest(request, env));
+  const bookListCols = `b.*,
+    (SELECT COUNT(*) FROM book_pages p WHERE p.book_id = b.id) AS page_count,
+    (CASE WHEN trim(b.title_en) != '' OR EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_en) != '') THEN 1 ELSE 0 END) AS has_en,
+    (CASE WHEN trim(b.title_bn) != '' OR EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_bn) != '') THEN 1 ELSE 0 END) AS has_bn`;
   const sql = includeDrafts
-    ? `SELECT b.*, (SELECT COUNT(*) FROM book_pages p WHERE p.book_id = b.id) AS page_count FROM books b ORDER BY b.created_at DESC`
-    : `SELECT b.*, (SELECT COUNT(*) FROM book_pages p WHERE p.book_id = b.id) AS page_count FROM books b WHERE b.status = 'published' ORDER BY b.created_at DESC`;
+    ? `SELECT ${bookListCols} FROM books b ORDER BY b.created_at DESC`
+    : `SELECT ${bookListCols} FROM books b WHERE b.status = 'published' ORDER BY b.created_at DESC`;
 
   const res = await env.DB.prepare(sql).all();
   const books = (res.results || []).map(hydrateBookRow);
@@ -2250,7 +2256,7 @@ async function handleUpsertBook(request, env, existingId = null) {
         access_level = excluded.access_level,
         allowed_users = excluded.allowed_users,
         status = excluded.status
-    `).bind(id, slug, titleEn || titleBn, titleBn, authorEn, authorBn, coverUrl, backCoverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessType, priceStr, productCode, previewPages, accessLevel, allowedUsersStr, status, createdAt)
+    `).bind(id, slug, titleEn, titleBn, authorEn, authorBn, coverUrl, backCoverUrl, coverTitle, coverSubtitle, coverAuthor, category, formattingStr, chaptersStr, audioChaptersStr, featuredFlag, accessType, priceStr, productCode, previewPages, accessLevel, allowedUsersStr, status, createdAt)
   ];
 
   // Manual page-by-page replacement (supports Text + Resizable Inline Images & Full-Page Manga/Illustration!)

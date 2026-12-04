@@ -1073,12 +1073,19 @@
         '<div class="book-3d-caption">' +
           '<button type="button" class="book-3d-caption__title"' + openAttrs + '>' + escHtml(ariaTitle) + '</button>' +
           (b.title_bn && b.title_en ? '<span class="book-3d-caption__bn">' + escHtml(b.title_bn) + '</span>' : '') +
-          (isPremiumBook(b)
-            ? '<div class="prem-badge-row prem-badge-row--book">' +
-                '<span class="prem-badge">Premium Book</span>' +
-                (b.price ? '<span class="prem-price">' + escHtml(b.price) + '</span>' : '') +
-              '</div>'
-            : '<div class="prem-badge-row prem-badge-row--book"><span class="eco-tag eco-tag--free" style="font-size:0.72rem;padding:0.18rem 0.6rem;">Free</span></div>') +
+          (function () {
+            const hasEnCard = b.has_en !== undefined ? Boolean(b.has_en) : Boolean(String(b.title_en || '').trim());
+            const hasBnCard = b.has_bn !== undefined ? Boolean(b.has_bn) : Boolean(String(b.title_bn || '').trim());
+            const langLabel = (hasEnCard && hasBnCard) ? 'EN &middot; বাংলা' : (hasBnCard ? 'বাংলা' : 'English');
+            const langPill = '<span class="book-lang-pill">' + langLabel + '</span>';
+            return isPremiumBook(b)
+              ? '<div class="prem-badge-row prem-badge-row--book">' +
+                  '<span class="prem-badge">Premium Book</span>' +
+                  (b.price ? '<span class="prem-price">' + escHtml(b.price) + '</span>' : '') +
+                  langPill +
+                '</div>'
+              : '<div class="prem-badge-row prem-badge-row--book"><span class="eco-tag eco-tag--free" style="font-size:0.72rem;padding:0.18rem 0.6rem;">Free</span>' + langPill + '</div>';
+          })() +
         '</div>' +
         '<div class="book-3d-actions">' +
           '<button type="button" class="book-neo-read-btn"' + openAttrs + ' aria-label="' + (isLockedPrem ? 'Get Access: ' : 'Read ') + escHtml(ariaTitle) + '">' +
@@ -1673,6 +1680,12 @@
 
     // Wire Back / Return to Books buttons to close overlay (on index/library) or exit fullscreen (on book.html)
     onR(document, 'click', function (e) {
+      const againEl = e.target.closest('[data-book-read-again]');
+      if (againEl) {
+        e.preventDefault();
+        jumpToPhysicalPage(0);
+        return;
+      }
       const backEl = e.target.closest('a.book-back-btn, a.book-back-inner__btn');
       if (!backEl) return;
       if (isOverlayMode) {
@@ -1858,14 +1871,25 @@
     const hasChapters = bookTocChapters.length > 0;
     const pageOffset = hasChapters ? 1 : 0;
     const totalNumberedPages = interiorPages.length + pageOffset;
-    const totalPhysicalPages = totalNumberedPages + 2 + (isPreviewMode ? 1 : 0);
-    const hasBangla = Boolean(book.title_bn || interiorPages.some(p => p.content_bn && p.content_bn.trim()));
+    const hasCompletionPage = !isPreviewMode && interiorPages.length > 0;
+    const totalPhysicalPages = totalNumberedPages + 2 + (isPreviewMode ? 1 : 0) + (hasCompletionPage ? 1 : 0);
+    const hasEnglish = Boolean(
+      (book.title_en && book.title_en.trim()) ||
+      interiorPages.some(p => p.content_en && p.content_en.trim())
+    );
+    const hasBangla = Boolean(
+      (book.title_bn && book.title_bn.trim()) ||
+      interiorPages.some(p => p.content_bn && p.content_bn.trim())
+    );
+    const isBilingual = hasEnglish && hasBangla;
 
     const lastPageKey = 'duburi_book_lastpage_' + book.slug;
     const dogEarKey = 'duburi_book_dogears_' + book.slug;
 
     const prefs = getReaderPrefs();
-    let activeLang = (prefs.lang === 'bn' && hasBangla) ? 'bn' : 'en';
+    let activeLang = isBilingual
+      ? (prefs.lang === 'bn' ? 'bn' : 'en')
+      : (hasBangla && !hasEnglish ? 'bn' : 'en');
 
     function readDogEars() {
       try {
@@ -1936,6 +1960,13 @@
     if (isPreviewMode) {
       allPages.push({
         type: 'preview-lock',
+        physIdx: totalNumberedPages + 1,
+        pageNumber: totalNumberedPages + 1
+      });
+      allPages.push({ type: 'cover-back', physIdx: totalNumberedPages + 2 });
+    } else if (hasCompletionPage) {
+      allPages.push({
+        type: 'book-complete',
         physIdx: totalNumberedPages + 1,
         pageNumber: totalNumberedPages + 1
       });
@@ -2126,6 +2157,34 @@
               '<p class="book-unlock-page__desc">You have reached the end of the free preview (' + interiorPages.length + ' of ' + fullBookTotalPages + ' pages). Unlock the full volume to read every page, jump chapters, and listen to audio.</p>' +
               '<button type="button" class="btn btn--coral book-unlock-page__cta" data-get-access="1" data-item-type="book" data-item-id="' + escHtml(book.id) + '" data-item-title="' + escHtml(bTitleL) + '" data-item-price="' + escHtml(book.price || '') + '" data-item-code="' + escHtml(book.product_code || '') + '" data-open-url="book.html?slug=' + escHtml(encodeURIComponent(book.slug)) + '">Unlock Full Book &rarr;</button>' +
               '<span class="get-access-helper" style="margin-top:0.35rem;">Chat with us to ask questions or get payment details</span>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      if (pageObj.type === 'book-complete') {
+        const isBnDone = activeLang === 'bn';
+        const doneKicker = isBnDone ? 'সমাপ্তি' : 'Volume Completed';
+        const doneTitle = isBnDone ? 'মাশাআল্লাহ — আপনি বইটি সম্পূর্ণ পড়েছেন।' : 'Well done — you have finished this book.';
+        const doneDesc = isBnDone
+          ? 'আশা করি এই পৃষ্ঠাগুলোর ভাবনা ও শিক্ষা আপনার হৃদয়ে স্থির হয়ে থাকবে এবং আগামীর পথচলায় আলো দেখাবে।'
+          : 'May the reflections in these pages stay quietly with you and illuminate the days ahead.';
+        const doneBackTxt = isBnDone ? 'বইয়ের তালিকায় ফিরুন' : 'Return to Books';
+        const doneAgainTxt = isBnDone ? 'আবার পড়ুন' : 'Read Again';
+        return (
+          '<div class="book-page book-page--interior book-page--complete' + sideClass + '">' +
+            '<div class="book-page__inner book-complete-page' + (isBnDone ? ' is-lang-bn' : '') + '">' +
+              '<span class="book-complete-page__mark" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+              '</span>' +
+              '<span class="book-complete-page__kicker" data-done-kicker>' + doneKicker + '</span>' +
+              '<h2 class="book-complete-page__title" data-done-title>' + doneTitle + '</h2>' +
+              '<p class="book-complete-page__book-name">' + escHtml(bTitle) + '</p>' +
+              '<p class="book-complete-page__desc" data-done-desc>' + doneDesc + '</p>' +
+              '<div class="book-complete-page__actions">' +
+                '<a href="library.html" class="book-back-inner__btn book-complete-btn book-complete-btn--primary" data-done-back>&larr; ' + doneBackTxt + '</a>' +
+                '<button type="button" class="book-complete-btn book-complete-btn--ghost" data-book-read-again>' + doneAgainTxt + '</button>' +
+              '</div>' +
             '</div>' +
           '</div>'
         );
@@ -2332,28 +2391,48 @@
       return 0;
     }
 
+    let lastChromeStatus = '';
+    let lastLeftScale = -1;
+    let lastRightScale = -1;
+    let lastShiftStr = '';
+
     function updateStacksAndChrome(floatPos) {
       const maxPos = Math.max(1, maxPositionForMode(isMobile));
       const clamped = Math.min(maxPos, Math.max(0, floatPos));
       const ratio = clamped / maxPos;
-      const maxStackPx = isMobile ? 9 : 18;
 
-      const leftPx = clamped <= 0.02 ? 0 : Math.max(3, Math.round(ratio * maxStackPx));
-      const rightPx = clamped >= maxPos - 0.02 ? 0 : Math.max(3, Math.round((1 - ratio) * maxStackPx));
+      const leftScale = clamped <= 0.015 ? 0 : Math.min(1, Math.max(0.18, ratio));
+      const rightScale = clamped >= maxPos - 0.015 ? 0 : Math.min(1, Math.max(0.18, 1 - ratio));
+      const lRnd = Math.round(leftScale * 100) / 100;
+      const rRnd = Math.round(rightScale * 100) / 100;
 
-      shellEl.style.setProperty('--stack-left', leftPx + 'px');
-      shellEl.style.setProperty('--stack-right', rightPx + 'px');
-      if (stackLeftEl) stackLeftEl.classList.toggle('is-empty', leftPx === 0);
-      if (stackRightEl) stackRightEl.classList.toggle('is-empty', rightPx === 0);
+      if (lRnd !== lastLeftScale) {
+        lastLeftScale = lRnd;
+        if (stackLeftEl) {
+          stackLeftEl.style.transform = 'scaleX(' + lRnd + ')';
+          stackLeftEl.classList.toggle('is-empty', lRnd === 0);
+        }
+      }
+      if (rRnd !== lastRightScale) {
+        lastRightScale = rRnd;
+        if (stackRightEl) {
+          stackRightEl.style.transform = 'scaleX(' + rRnd + ')';
+          stackRightEl.classList.toggle('is-empty', rRnd === 0);
+        }
+      }
 
-      if (isMobile) {
-        shellEl.style.setProperty('--book-shift-x', '0%');
-      } else {
+      let nextShiftStr = '0%';
+      if (!isMobile) {
         const lo = Math.floor(clamped);
         const hi = Math.min(maxPos, Math.ceil(clamped));
-        const frac = clamped - lo;
+        const rawFrac = clamped - lo;
+        const frac = rawFrac * rawFrac * (3 - 2 * rawFrac);
         const shift = getShiftForDesktopPos(lo) * (1 - frac) + getShiftForDesktopPos(hi) * frac;
-        shellEl.style.setProperty('--book-shift-x', shift.toFixed(2) + '%');
+        nextShiftStr = shift.toFixed(3) + '%';
+      }
+      if (nextShiftStr !== lastShiftStr) {
+        lastShiftStr = nextShiftStr;
+        shellEl.style.setProperty('--book-shift-x', nextShiftStr);
       }
 
       const dispPos = Math.round(clamped);
@@ -2368,6 +2447,8 @@
           statusLabel = activeLang === 'bn' ? 'সূচিপত্র' : 'Contents';
         } else if (pg && pg.type === 'preview-lock') {
           statusLabel = 'Unlock Full Book';
+        } else if (pg && pg.type === 'book-complete') {
+          statusLabel = activeLang === 'bn' ? 'সমাপ্তি' : 'Completed';
         } else {
           const pNum = pg && pg.pageNumber ? pg.pageNumber : dispPos;
           statusLabel = activeLang === 'bn'
@@ -2385,7 +2466,7 @@
           : ('Pages ' + rangeTxt + ' of ' + totalNumberedPages);
       }
 
-      if (statusEl) statusEl.textContent = statusLabel;
+      if (statusEl && statusLabel !== lastChromeStatus) { lastChromeStatus = statusLabel; statusEl.textContent = statusLabel; }
       if (mobPagePill) mobPagePill.textContent = statusLabel;
 
       const atStart = dispPos <= 0;
@@ -2459,6 +2540,44 @@
       if (typeof syncBookChapterAudioForPosition === 'function') {
         syncBookChapterAudioForPosition(currentPos);
       }
+      autoFitVisibleBookPages();
+    }
+
+    // Automatically fits page text cleanly inside the physical page height at default 100% (md) size — ZERO half-cut lines!
+    function autoFitVisibleBookPages() {
+      const isDefaultSize = prefs.size === 'md';
+      stageEl.querySelectorAll('.book-page--interior .book-page__body:not(.book-toc-body)').forEach(function (bodyEl) {
+        bodyEl.style.fontSize = '';
+        bodyEl.style.lineHeight = '';
+        bodyEl.classList.remove('is-auto-fitted');
+        if (!isDefaultSize) return;
+        const availH = bodyEl.clientHeight;
+        if (!availH || availH < 100) return;
+        if (bodyEl.scrollHeight <= availH + 1) {
+          bodyEl.classList.add('is-auto-fitted');
+          return;
+        }
+        const cs = window.getComputedStyle(bodyEl);
+        const basePx = parseFloat(cs.fontSize) || 18;
+        const minPx = Math.max(12.5, basePx * 0.72);
+        let lo = minPx;
+        let hi = basePx;
+        let best = minPx;
+        for (let step = 0; step < 6; step++) {
+          const mid = (lo + hi) * 0.5;
+          bodyEl.style.fontSize = mid.toFixed(2) + 'px';
+          if (bodyEl.scrollHeight <= availH + 1) {
+            best = mid;
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        bodyEl.style.fontSize = best.toFixed(2) + 'px';
+        if (bodyEl.scrollHeight <= availH + 2) {
+          bodyEl.classList.add('is-auto-fitted');
+        }
+      });
     }
 
     // Smart Lazy-Loader: Loads ONLY current spread + preloads next 2 pages (plus 1 prev for instant back-turn)
@@ -2923,7 +3042,7 @@
       const startY = turn.curlY;
       const endP = commit ? 1 : 0;
       const dist = Math.abs(endP - startP);
-      const duration = Math.max(150, Math.min(255, Math.round(dist * 190 + 65)));
+      const duration = Math.max(195, Math.min(320, Math.round(dist * 245 + 75)));
       const t0 = performance.now();
 
       if (playAudio !== false) {
@@ -2934,7 +3053,7 @@
       function step(now) {
         if (!turn) return;
         const t = Math.min(1, (now - t0) / duration);
-        const eased = 1 - Math.pow(1 - t, 2.2);
+        const eased = 1 - Math.pow(1 - t, 3);
         renderTurnFrame(startP + (endP - startP) * eased, startY + (0.5 - startY) * eased);
 
         if (t < 1) {
@@ -3198,6 +3317,15 @@
         return;
       }
 
+      if (wheelTarget <= 0.002 && nextP <= 0.008) {
+        wheelRaf = null;
+        clearTimeout(wheelIdleTimer);
+        turn = null;
+        wheelTarget = 0;
+        syncRestingDeck();
+        return;
+      }
+
       if (Math.abs(wheelTarget - nextP) > 0.002) {
         wheelRaf = requestAnimationFrame(pumpWheelLerp);
       } else {
@@ -3330,6 +3458,7 @@
         valBtn.textContent = SIZE_LABELS[prefs.size] || '100%';
         valBtn.classList.toggle('is-custom', prefs.size !== 'md');
       }
+      requestAnimationFrame(autoFitVisibleBookPages);
     }
 
     function applyLanguageLive() {
@@ -3409,7 +3538,7 @@
       const bar = document.getElementById('book-float-bar');
       if (!bar) return;
       bar.innerHTML =
-        (hasBangla
+        (isBilingual
           ? '<div id="book-lang-switch" class="rf-lang-switch" role="tablist" aria-label="Switch book language">' +
               '<button type="button" class="rf-lang-btn' + (activeLang === 'en' ? ' is-active' : '') + '" role="tab" aria-selected="' + (activeLang === 'en') + '" data-book-lang="en">EN</button>' +
               '<button type="button" class="rf-lang-btn rf-lang-btn--bn' + (activeLang === 'bn' ? ' is-active' : '') + '" role="tab" aria-selected="' + (activeLang === 'bn') + '" data-book-lang="bn">বাংলা</button>' +
@@ -3544,8 +3673,8 @@
         sb.setAttribute('title', isOff ? 'Sound muted (Tap to enable)' : 'Page sound on (Tap to mute)');
         sb.classList.toggle('is-muted', isOff);
         sb.innerHTML = isOff
-          ? '<span aria-hidden="true">&#128263;</span><span class="rf-btn-label">Muted</span>'
-          : '<span aria-hidden="true">&#128266;</span><span class="rf-btn-label">Sound</span>';
+          ? '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg><span class="rf-btn-label">Muted</span>'
+          : '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg><span class="rf-btn-label">Sound</span>';
       };
       syncSingleModeBtn();
       document.getElementById('book-single-toggle')?.addEventListener('click', toggleDesktopSinglePageMode);
@@ -3848,6 +3977,14 @@
       return { chapters: chaptersOut, orderedPages: ordered };
     }
 
+    function syncBookLangModeUI() {
+      const lm = document.getElementById('bk-lang-mode')?.value || 'bilingual';
+      const enF = document.getElementById('bk-title-en-field');
+      const bnF = document.getElementById('bk-title-bn-field');
+      if (enF) enF.hidden = (lm === 'bn');
+      if (bnF) bnF.hidden = (lm === 'en');
+    }
+
     function syncOrgModeUI() {
       const flatActs = document.getElementById('bk-flat-actions');
       const chActs = document.getElementById('bk-chapters-actions');
@@ -3921,39 +4058,75 @@
       showToast('Book spacing reset to defaults.');
     });
 
-    const MAX_BOOK_PAGE_WORDS = 210;
-    const MAX_BOOK_PAGE_CHARS = 1350;
+    const BOOK_PAGE_TARGET_LINES = 17;
+    const BOOK_PAGE_REF_WIDTH = 445;
+    const BOOK_PAGE_REF_FONT_PX = 23;
+    const BOOK_PAGE_REF_LINE_H = 1.68;
+    const BOOK_PAGE_MAX_HEIGHT_PX = Math.round(BOOK_PAGE_TARGET_LINES * BOOK_PAGE_REF_FONT_PX * BOOK_PAGE_REF_LINE_H);
+    let pageMeasureEl = null;
 
-    function enforceBookPageLimit(rawText) {
-      const st = computeBookPageStats(rawText);
-      if (st.words <= MAX_BOOK_PAGE_WORDS && st.chars <= MAX_BOOK_PAGE_CHARS) {
-        return { text: rawText, trimmed: false };
-      }
-      let out = String(rawText || '');
-      let guard = 0;
-      while (guard++ < 400) {
-        const cur = computeBookPageStats(out);
-        if (cur.words <= MAX_BOOK_PAGE_WORDS && cur.chars <= MAX_BOOK_PAGE_CHARS) break;
-        const cutPos = Math.max(0, out.length - Math.max(8, Math.ceil((cur.chars - MAX_BOOK_PAGE_CHARS) * 0.6), (cur.words - MAX_BOOK_PAGE_WORDS) * 4));
-        const sp = out.lastIndexOf(' ', cutPos);
-        const nl = out.lastIndexOf('\n', cutPos);
-        const breakAt = Math.max(sp, nl);
-        out = breakAt > 0 ? out.slice(0, breakAt) : out.slice(0, cutPos);
-      }
-      return { text: out, trimmed: true };
+    function getPageMeasureBox() {
+      if (pageMeasureEl && document.body.contains(pageMeasureEl)) return pageMeasureEl;
+      pageMeasureEl = document.createElement('div');
+      pageMeasureEl.className = 'book-page__body bk-measure-mirror';
+      pageMeasureEl.setAttribute('aria-hidden', 'true');
+      pageMeasureEl.style.cssText =
+        'position:fixed;left:-99999px;top:0;visibility:hidden;pointer-events:none;z-index:-1;' +
+        'width:' + BOOK_PAGE_REF_WIDTH + 'px;font-size:' + BOOK_PAGE_REF_FONT_PX + 'px;line-height:' + BOOK_PAGE_REF_LINE_H + ';' +
+        'padding:0;margin:0;box-sizing:border-box;overflow:visible;';
+      document.body.appendChild(pageMeasureEl);
+      return pageMeasureEl;
     }
 
-    function pageStatsHtml(text) {
+    function measureBookPageFit(rawText, lang) {
+      const str = String(rawText || '').trim();
+      if (!str) return { lines: 0, maxLines: BOOK_PAGE_TARGET_LINES, pct: 0, overflow: false };
+      const box = getPageMeasureBox();
+      box.classList.toggle('is-lang-bn', lang === 'bn');
+      applyBookFormattingVars(box, readBookEditorFormatting());
+      box.innerHTML = renderBookPageMarkdown(str);
+      const h = box.scrollHeight || 0;
+      const linePx = BOOK_PAGE_REF_FONT_PX * BOOK_PAGE_REF_LINE_H;
+      const estLines = Math.max(1, Math.round(h / linePx));
+      const pct = Math.round((h / BOOK_PAGE_MAX_HEIGHT_PX) * 100);
+      return { lines: estLines, maxLines: BOOK_PAGE_TARGET_LINES, pct: pct, overflow: h > BOOK_PAGE_MAX_HEIGHT_PX + 2 };
+    }
+
+    function enforceBookPageLimit(rawText, lang) {
+      const m0 = measureBookPageFit(rawText, lang);
+      if (!m0.overflow) return { text: rawText, trimmed: false, fit: m0 };
+      let lo = 0;
+      let hi = String(rawText || '').length;
+      let best = 0;
+      for (let step = 0; step < 12 && lo <= hi; step++) {
+        const mid = (lo + hi) >> 1;
+        const cand = rawText.slice(0, mid);
+        if (!measureBookPageFit(cand, lang).overflow) {
+          best = mid;
+          lo = mid + 1;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      let trimmedStr = rawText.slice(0, best);
+      if (best < rawText.length && !/\s/.test(rawText.charAt(best))) {
+        const sp = Math.max(trimmedStr.lastIndexOf(' '), trimmedStr.lastIndexOf('\n'));
+        if (sp > best - 28 && sp > 0) trimmedStr = trimmedStr.slice(0, sp);
+      }
+      return { text: trimmedStr, trimmed: true, fit: measureBookPageFit(trimmedStr, lang) };
+    }
+
+    function pageStatsHtml(text, lang) {
       const st = computeBookPageStats(text);
+      const fit = measureBookPageFit(text, lang || 'en');
       let fitText = 'Empty page';
       let isFull = false;
-      const pct = Math.max(st.words / MAX_BOOK_PAGE_WORDS, st.chars / MAX_BOOK_PAGE_CHARS);
-      if (st.chars > 0 && pct < 0.35) fitText = 'Light page';
-      else if (pct >= 0.35 && pct < 0.92) fitText = 'Fits desktop & mobile cleanly';
-      else if (pct >= 0.92) { fitText = 'Page full (210w / 1,350c max)'; isFull = true; }
+      if (fit.pct > 0 && fit.pct < 35) fitText = 'Light page (' + fit.pct + '%)';
+      else if (fit.pct >= 35 && fit.pct < 92) fitText = 'Fits page cleanly (' + fit.pct + '%)';
+      else if (fit.pct >= 92) { fitText = 'Page full (' + Math.min(100, fit.pct) + '% — add next page)'; isFull = true; }
       return (
-        '<span><strong>' + st.words + '</strong> / ' + MAX_BOOK_PAGE_WORDS + ' words' +
-        ' &middot; <strong>' + st.chars + '</strong> / ' + MAX_BOOK_PAGE_CHARS + ' chars' +
+        '<span><strong>' + fit.lines + '</strong> / ' + fit.maxLines + ' lines' +
+        ' &middot; <strong>' + st.words + '</strong> words' +
         ' &middot; <strong>' + st.paragraphs + '</strong> ' + (st.paragraphs === 1 ? 'paragraph' : 'paragraphs') + '</span>' +
         '<span class="book-page-fit' + (isFull ? ' is-full' : '') + '">' + fitText + '</span>'
       );
@@ -4197,7 +4370,8 @@
 
         function renderSinglePageCardMarkup(pg, idx, displayPageNum, siblingIdx, siblingTotal) {
       const isImgPage = pg.page_type === 'image';
-      const tab = pg.activeTab === 'bn' ? 'bn' : 'en';
+      const bkLangMode = document.getElementById('bk-lang-mode')?.value || 'bilingual';
+      const tab = bkLangMode === 'en' ? 'en' : (bkLangMode === 'bn' ? 'bn' : (pg.activeTab === 'bn' ? 'bn' : 'en'));
       const val = tab === 'bn' ? (pg.content_bn || '') : (pg.content_en || '');
       const isPrev = Boolean(pg.previewMode);
       const hasPgAud = Boolean(String(pg.audio_url || '').trim());
@@ -4273,7 +4447,7 @@
               '</div>'
             : '<textarea class="editor-textarea book-page-textarea' + (tab === 'bn' ? ' book-page-textarea--bn' : '') + '" data-bp-text="' + idx + '" data-lang="' + tab + '" placeholder="' + (tab === 'bn' ? 'এই পৃষ্ঠার বাংলা লেখা লিখুন — উপরের বাটন দিয়ে রঙ, লিস্ট বা ছবি যোগ করুন...' : 'Write Page ' + displayPageNum + ' here. Use the toolbar above for headings, colors, lists, or resizable AVIF/WebP images.') + '">' + escHtml(val) + '</textarea>') +
           renderInlineResizerHtml(idx, val) +
-          '<div class="book-page-hint" data-bp-hint="' + idx + '">' + pageStatsHtml(val) + '</div>';
+          '<div class="book-page-hint" data-bp-hint="' + idx + '">' + pageStatsHtml(val, tab) + '</div>';
       }
 
       const pageAudioHtml =
@@ -4303,10 +4477,12 @@
                 : '<span class="bk-preview-pill bk-preview-pill--paid">Paid</span>';
             })() +
             (!isImgPage
-              ? '<div class="book-page-lang-tabs" role="tablist">' +
-                  '<button type="button" class="book-page-lang-tab' + (tab === 'en' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="en">English</button>' +
-                  '<button type="button" class="book-page-lang-tab' + (tab === 'bn' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="bn">বাংলা</button>' +
-                '</div>'
+              ? (bkLangMode === 'bilingual'
+                  ? '<div class="book-page-lang-tabs" role="tablist">' +
+                      '<button type="button" class="book-page-lang-tab' + (tab === 'en' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="en">English</button>' +
+                      '<button type="button" class="book-page-lang-tab' + (tab === 'bn' ? ' is-active' : '') + '" data-bp-tab="' + idx + '" data-lang="bn">বাংলা</button>' +
+                    '</div>'
+                  : '<span class="studio-subpanel__pill">' + (bkLangMode === 'bn' ? 'বাংলা Only' : 'English Only') + '</span>')
               : '<span class="studio-subpanel__pill">Full-Page Art</span>') +
             '<div class="book-page-editor-card__tools">' +
               (siblingIdx > 0 ? '<button type="button" class="qb-icon-btn" data-bp-move="' + idx + '" data-dir="-1" title="Move Page Up" aria-label="Move Page Up">&uarr;</button>' : '') +
@@ -4473,6 +4649,11 @@
         document.getElementById('bk-slug').value = b.slug || '';
         document.getElementById('bk-title-en').value = b.title_en || '';
         document.getElementById('bk-title-bn').value = b.title_bn || '';
+        const hasEnEd = Boolean((b.title_en && b.title_en.trim()) || (loadedPages || []).some(p => p.content_en && p.content_en.trim()));
+        const hasBnEd = Boolean((b.title_bn && b.title_bn.trim()) || (loadedPages || []).some(p => p.content_bn && p.content_bn.trim()));
+        const lmSel = document.getElementById('bk-lang-mode');
+        if (lmSel) lmSel.value = (hasEnEd && hasBnEd) ? 'bilingual' : (hasBnEd ? 'bn' : 'en');
+        syncBookLangModeUI();
         populateBookCategorySelect(b.category || 'Reflections');
         document.getElementById('bk-author-en').value = b.author_en || 'Duburi';
         document.getElementById('bk-author-bn').value = b.author_bn || '';
@@ -4536,8 +4717,8 @@
               return {
                 id: p.id || '',
                 page_type: p.page_type === 'image' ? 'image' : 'text',
-                content_en: p.content_en || '',
-                content_bn: p.content_bn || '',
+                content_en: (p.page_type === 'image' || bkLmSave === 'bn') ? '' : (p.content_en || ''),
+                content_bn: (p.page_type === 'image' || bkLmSave === 'en') ? '' : (p.content_bn || ''),
                 full_image_url: p.full_image_url || '',
                 full_image_fit: p.full_image_fit === 'contain' ? 'contain' : 'cover',
                 full_image_scale: Number(p.full_image_scale) || 100,
@@ -4556,6 +4737,9 @@
         document.getElementById('bk-id').value = '';
         document.getElementById('bk-slug').value = '';
         populateBookCategorySelect(readBookCategories()[0] || 'Reflections');
+        const lmNew = document.getElementById('bk-lang-mode');
+        if (lmNew) lmNew.value = 'bilingual';
+        syncBookLangModeUI();
         document.getElementById('bk-author-en').value = 'Duburi';
         const ctInN = document.getElementById('bk-cover-title');
         const csInN = document.getElementById('bk-cover-subtitle');
@@ -5489,15 +5673,15 @@
         const idx = parseInt(ta.getAttribute('data-bp-text'), 10);
         const lang = ta.getAttribute('data-lang');
         if (!editingPages[idx]) return;
-        const lim = enforceBookPageLimit(ta.value);
+        const lim = enforceBookPageLimit(ta.value, lang);
         if (lim.trimmed) {
           ta.value = lim.text;
-          showToast('Page limit reached (' + MAX_BOOK_PAGE_WORDS + ' words / ' + MAX_BOOK_PAGE_CHARS + ' chars). Click + Add Page below for the next page.', true);
+          showToast('Page is full (' + BOOK_PAGE_TARGET_LINES + ' visual lines max). Click + Add Page below to continue on the next page.', true);
         }
         if (lang === 'bn') editingPages[idx].content_bn = ta.value;
         else editingPages[idx].content_en = ta.value;
         const hintEl = pagesHost.querySelector('[data-bp-hint="' + idx + '"]');
-        if (hintEl) hintEl.innerHTML = pageStatsHtml(ta.value);
+        if (hintEl) hintEl.innerHTML = pageStatsHtml(ta.value, lang);
       });
 
       pagesHost.addEventListener('change', function (e) {
@@ -5515,10 +5699,11 @@
     if (editorForm) {
       editorForm.addEventListener('submit', async function (e) {
         e.preventDefault();
-        const titleEn = document.getElementById('bk-title-en').value.trim();
-        const titleBn = document.getElementById('bk-title-bn').value.trim();
+        const bkLmSave = document.getElementById('bk-lang-mode')?.value || 'bilingual';
+        const titleEn = bkLmSave === 'bn' ? '' : document.getElementById('bk-title-en').value.trim();
+        const titleBn = bkLmSave === 'en' ? '' : document.getElementById('bk-title-bn').value.trim();
         if (!titleEn && !titleBn) {
-          showToast('Please enter a Book Title (English or Bangla).', true);
+          showToast('Please enter a Book Title for the selected language.', true);
           return;
         }
         const btn = editorForm.querySelector('button[type="submit"]');
@@ -5631,6 +5816,10 @@
       renderPagesEditor();
     });
     document.getElementById('bk-preview-pages')?.addEventListener('input', function () {
+      renderPagesEditor();
+    });
+    document.getElementById('bk-lang-mode')?.addEventListener('change', function () {
+      syncBookLangModeUI();
       renderPagesEditor();
     });
     window.DuburiBooksAdmin = { refresh: refreshBooks };
