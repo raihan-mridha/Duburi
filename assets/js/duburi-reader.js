@@ -225,7 +225,7 @@
             requestAnimationFrame(resolve);
           };
           pendingFullscreenSettleResolve = finish;
-          setTimeout(finish, 180);
+          setTimeout(finish, 110);
         });
 
     // 3. Request fullscreen on the VERY NEXT animation frame after the light overlay has painted!
@@ -672,11 +672,63 @@
     }
 
     const isPreviewMode = Boolean(bookAccess.preview || loaded.is_preview);
-    const rawFlowChapters = Array.isArray(loaded.book_chapters)
+    const nativeFlowChapters = Array.isArray(loaded.book_chapters)
       ? loaded.book_chapters.filter(c => c && (String(c.content_en || '').trim() || String(c.content_bn || '').trim() || String(c.title_en || '').trim() || String(c.title_bn || '').trim()))
       : [];
+    const fallbackPages = (nativeFlowChapters.length === 0)
+      ? ((loaded.pages && loaded.pages.length) ? loaded.pages : DUMMY_BOOK.pages)
+      : [];
+    const hasFullImagePages = fallbackPages.some(p => p && p.page_type === 'image' && isSafeBookImageUrl(p.full_image_url));
+    const explicitManualChapters = (Array.isArray(book.chapters) ? book.chapters : [])
+      .filter(c => c && String(c.title || '').trim())
+      .map(function (c, i) {
+        return {
+          id: String(c.id || ('chap-' + (i + 1))),
+          title: String(c.title).trim(),
+          start_page: Math.max(2, parseInt(c.start_page, 10) || 2)
+        };
+      });
+
+    // Convert manual text-only books into auto-paginated flow chapters so text ALWAYS fits any zoom with zero scroll!
+    let rawFlowChapters = nativeFlowChapters;
+    let showFlowToc = nativeFlowChapters.length > 0;
+    if (nativeFlowChapters.length === 0 && !hasFullImagePages && fallbackPages.length > 0) {
+      if (explicitManualChapters.length > 0) {
+        showFlowToc = true;
+        rawFlowChapters = explicitManualChapters.map(function (ch, ci) {
+          const nextStart = explicitManualChapters[ci + 1] ? explicitManualChapters[ci + 1].start_page : Infinity;
+          const matching = fallbackPages.filter(function (p, pi) {
+            const pNum = Number(p.page_number) || (pi + 1);
+            const displayNum = pNum + 1;
+            return (p.chapter_id && p.chapter_id === ch.id) || (!p.chapter_id && displayNum >= ch.start_page && displayNum < nextStart);
+          });
+          const audPg = matching.find(p => p && String(p.audio_url || '').trim());
+          return {
+            id: ch.id,
+            title_en: ch.title,
+            title_bn: '',
+            content_en: matching.map(p => String(p.content_en || '').trim()).filter(Boolean).join('\n\n'),
+            content_bn: matching.map(p => String(p.content_bn || '').trim()).filter(Boolean).join('\n\n'),
+            audio_url: audPg ? audPg.audio_url : ''
+          };
+        }).filter(c => c.content_en || c.content_bn);
+      } else {
+        showFlowToc = false;
+        rawFlowChapters = fallbackPages.map(function (p, pi) {
+          return {
+            id: String(p.id || ('mpg-' + (pi + 1))),
+            title_en: '',
+            title_bn: '',
+            content_en: String(p.content_en || '').trim(),
+            content_bn: String(p.content_bn || '').trim(),
+            audio_url: String(p.audio_url || '').trim()
+          };
+        }).filter(c => c.content_en || c.content_bn);
+      }
+    }
+
     const isFlowChapterBook = rawFlowChapters.length > 0;
-    const rawLoadedPages = (!isFlowChapterBook && loaded.pages && loaded.pages.length) ? loaded.pages : (isFlowChapterBook ? [] : DUMMY_BOOK.pages);
+    const rawLoadedPages = isFlowChapterBook ? [] : fallbackPages;
     let fullBookTotalPages = Math.max(Number(loaded.total_pages) || 0, Number(book.page_count) || 0, rawLoadedPages.length);
     const configuredPreviewCount = Math.max(1, Math.min(500, parseInt(book.preview_pages, 10) || 2));
     let interiorPages = isFlowChapterBook
@@ -699,7 +751,7 @@
         '</span>' +
         '<button type="button" class="book-preview-unlock-bar__btn" data-get-access="1" data-item-type="book" data-item-id="' + escHtml(book.id) + '" data-item-title="' + escHtml(bTitlePrev) + '" data-item-price="' + escHtml(formatBookPriceLabel(book)) + '" data-item-code="' + escHtml(book.product_code || '') + '" data-open-url="book.html?slug=' + escHtml(encodeURIComponent(book.slug)) + '">Unlock Full Book &rarr;</button>';
     }
-    let bookTocChapters = isFlowChapterBook
+    let bookTocChapters = (isFlowChapterBook && showFlowToc)
       ? rawFlowChapters.map(function (c, i) {
           return {
             id: String(c.id || ('bch-' + (i + 1))),
@@ -709,15 +761,7 @@
             start_page: 2
           };
         })
-      : (Array.isArray(book.chapters) ? book.chapters : [])
-          .filter(c => c && String(c.title || '').trim())
-          .map(function (c, i) {
-            return {
-              id: String(c.id || ('chap-' + (i + 1))),
-              title: String(c.title).trim(),
-              start_page: Math.max(2, parseInt(c.start_page, 10) || 2)
-            };
-          });
+      : (isFlowChapterBook ? [] : explicitManualChapters);
     let hasChapters = bookTocChapters.length > 0;
     let pageOffset = hasChapters ? 1 : 0;
     let totalNumberedPages = interiorPages.length + pageOffset;
@@ -813,7 +857,8 @@
         ? (Boolean(String(ch.content_bn || '').trim()) || !String(ch.content_en || '').trim())
         : !String(ch.content_en || '').trim();
       const rawText = useBnCh ? String(ch.content_bn || '') : String(ch.content_en || '');
-      const chTitle = (useBnCh && ch.title_bn) ? ch.title_bn : (ch.title_en || ch.title_bn || ('Chapter ' + (chIdx + 1)));
+      const rawTitle = (useBnCh && ch.title_bn) ? ch.title_bn : (ch.title_en || ch.title_bn || '');
+      const chTitle = showFlowToc ? (rawTitle || ('Chapter ' + (chIdx + 1))) : rawTitle;
       const pCacheKey = [book.id || book.slug, ch.id || chIdx, useBnCh ? 'bn' : 'en', chTitle.length, rawText.length].join(':');
       if (BOOK_FLOW_PARSE_CACHE.has(pCacheKey)) {
         return BOOK_FLOW_PARSE_CACHE.get(pCacheKey);
@@ -869,8 +914,8 @@
           return;
         }
         if (t.startsWith('> ')) {
-          const q = t.split('\n').map(l => l.replace(/^>\s?/, '')).join('<br>');
-          blocks.push({ kind: 'quote', html: '<blockquote>' + formatBookInlineWithFootnotes(q) + '</blockquote>', weight: t.length, fnIds: extractFnIds(t) });
+          const qRaw = t.split('\n').map(l => l.replace(/^>\s?/, '')).join('\n').trim();
+          blocks.push({ kind: 'quote', raw: qRaw, html: '<blockquote>' + formatBookInlineWithFootnotes(qRaw).replace(/\n/g, '<br>') + '</blockquote>', weight: t.length, fnIds: extractFnIds(t) });
           return;
         }
         const rawLines = blk.replace(/^\n+|\n+$/g, '').split('\n').filter(l => l.trim().length > 0);
@@ -933,8 +978,9 @@
       const bodyProbe = probePage.querySelector('.book-page__body');
       if (bodyProbe && book.formatting) applyBookFormattingVars(bodyProbe, book.formatting);
       const cs = bodyProbe ? window.getComputedStyle(bodyProbe) : null;
-      const bodyW = Math.max(180, bodyProbe ? bodyProbe.clientWidth : (singlePageW - 44));
-      const bodyH = Math.max(200, (bodyProbe ? bodyProbe.clientHeight : (singlePageH - 80)) - 6);
+      const rectProbe = bodyProbe ? bodyProbe.getBoundingClientRect() : null;
+      const bodyW = Math.max(180, rectProbe && rectProbe.width > 0 ? Math.floor(rectProbe.width) : (singlePageW - 44));
+      const bodyH = Math.max(180, (rectProbe && rectProbe.height > 0 ? Math.floor(rectProbe.height) : (singlePageH - 80)) - 14);
       const fontSizePx = cs ? (parseFloat(cs.fontSize) || 17) : 17;
       const lineHPx = cs ? (parseFloat(cs.lineHeight) || fontSizePx * 1.72) : fontSizePx * 1.72;
       probePage.remove();
@@ -1022,17 +1068,22 @@
         return parts.join('\n') + buildFootnoteHtml(fnIds, fnMap);
       };
 
-      const splitParaToFit = function (rawPara, curItems, fnMap, fnIdsAll) {
-        const tokens = rawPara.split(/(\s+)/);
-        if (tokens.length < 4) return null;
+      const wrapTextKind = function (kind, txt) {
+        const inner = formatBookInlineWithFootnotes(txt).replace(/\n/g, '<br>');
+        return kind === 'quote' ? ('<blockquote>' + inner + '</blockquote>') : ('<p>' + inner + '</p>');
+      };
+
+      const splitTextBlockToFit = function (kind, rawTxt, curItems, fnMap, fnIdsAll) {
+        const tokens = rawTxt.split(/(\s+)/);
+        if (tokens.length < 3) return null;
         let lo = 1;
         let hi = tokens.length - 1;
         let best = 0;
-        for (let step = 0; step < 12 && lo <= hi; step++) {
+        for (let step = 0; step < 14 && lo <= hi; step++) {
           const mid = (lo + hi) >> 1;
           const headTxt = tokens.slice(0, mid).join('').trim();
           if (!headTxt) { lo = mid + 1; continue; }
-          const candBlock = { kind: 'para', raw: headTxt, html: '<p>' + formatBookInlineWithFootnotes(headTxt).replace(/\n/g, '<br>') + '</p>', fnIds: fnIdsAll };
+          const candBlock = { kind: kind, raw: headTxt, html: wrapTextKind(kind, headTxt), fnIds: fnIdsAll };
           if (measureItemsHeight(curItems.concat([candBlock]), fnMap) <= availH) {
             best = mid;
             lo = mid + 1;
@@ -1046,18 +1097,19 @@
           const tk = tokens[k - 1] || '';
           if (/[।.!?]["”’')\]]*$/.test(tk.trim())) {
             const headCand = tokens.slice(0, k).join('').trim();
-            if (headCand.length >= rawPara.length * 0.30) { chosen = k; break; }
+            if (headCand.length >= rawTxt.length * 0.30) { chosen = k; break; }
           }
         }
         const headStr = tokens.slice(0, chosen).join('').trim();
         const tailStr = tokens.slice(chosen).join('').trim();
-        if (!headStr || !tailStr || headStr.length < 40) return null;
+        const minHeadLen = curItems.length === 0 ? 12 : 32;
+        if (!headStr || !tailStr || headStr.length < minHeadLen) return null;
         return { head: headStr, tail: tailStr };
       };
 
       const paginated = [];
       const computedToc = [];
-      const showToc = rawFlowChapters.length > 0;
+      const showToc = Boolean(showFlowToc && rawFlowChapters.length > 0);
       const offsetPg = showToc ? 1 : 0;
 
       rawFlowChapters.forEach(function (ch, chIdx) {
@@ -1133,15 +1185,16 @@
             }
           }
 
-          if (blk.kind === 'para') {
+          if (blk.kind === 'para' || blk.kind === 'quote') {
             const curH = curItems.length ? measureItemsHeight(curItems, parsed.footnoteMap) : 0;
-            if (availH - curH >= minSplitLinesH || curItems.length === 0) {
-              const split = splitParaToFit(blk.raw || '', curItems, parsed.footnoteMap, blk.fnIds || []);
+            const minRoom = blk.kind === 'quote' ? Math.round(boxMetrics.lineHPx * 2.4) : minSplitLinesH;
+            if (availH - curH >= minRoom || curItems.length === 0) {
+              const split = splitTextBlockToFit(blk.kind, blk.raw || '', curItems, parsed.footnoteMap, blk.fnIds || []);
               if (split) {
                 const headW = Math.max(10, Math.round((blk.weight || 40) * (split.head.length / Math.max(1, (blk.raw || '').length))));
-                curItems.push({ kind: 'para', raw: split.head, html: '<p>' + formatBookInlineWithFootnotes(split.head).replace(/\n/g, '<br>') + '</p>', weight: headW, fnIds: [] });
+                curItems.push({ kind: blk.kind, raw: split.head, html: wrapTextKind(blk.kind, split.head), weight: headW, fnIds: [] });
                 flushPage();
-                queue.unshift({ kind: 'para', raw: split.tail, html: '<p>' + formatBookInlineWithFootnotes(split.tail).replace(/\n/g, '<br>') + '</p>', weight: Math.max(10, (blk.weight || 40) - headW), fnIds: blk.fnIds || [] });
+                queue.unshift({ kind: blk.kind, raw: split.tail, html: wrapTextKind(blk.kind, split.tail), weight: Math.max(10, (blk.weight || 40) - headW), fnIds: blk.fnIds || [] });
                 continue;
               }
             }
@@ -1325,9 +1378,11 @@
       const rawPaginated = res.pages.length ? res.pages : [{ page_type: 'text', isFlowPage: true, renderedHtml: '<p></p>', useBn: activeLang === 'bn', chapter_idx: 0, start_frac: 0, end_frac: 1, anchor_frac: 0 }];
       fullBookTotalPages = Math.max(rawPaginated.length, Number(loaded.total_pages) || 0);
       interiorPages = isPreviewMode ? rawPaginated.slice(0, Math.min(configuredPreviewCount, rawPaginated.length)) : rawPaginated;
-      bookTocChapters = res.toc.filter(function (c) {
-        return !isPreviewMode || c.start_page <= (interiorPages.length + 1);
-      });
+      bookTocChapters = showFlowToc
+        ? res.toc.filter(function (c) {
+            return !isPreviewMode || c.start_page <= (interiorPages.length + 1);
+          })
+        : [];
 
       rebuildAllPagesAndLeaves();
 
@@ -1349,13 +1404,17 @@
     function scheduleFlowRepagination(delayMs) {
       if (!isFlowChapterBook) return;
       clearTimeout(flowRepaginateTimer);
+      stageEl.classList.add('is-reflowing');
       flowRepaginateTimer = setTimeout(function () {
         if (mySessionId !== activeReaderSessionId) return;
         finalizePendingTurnIfNeeded();
         if (runFlowRepagination(true, true)) {
           mountPersistentDeck();
         }
-      }, delayMs || 90);
+        requestAnimationFrame(function () {
+          stageEl.classList.remove('is-reflowing');
+        });
+      }, delayMs || 28);
     }
 
     if (!isFlowChapterBook) {
@@ -1785,7 +1844,15 @@
             '<span class="book-hover-peel book-hover-peel--left" data-peel-left aria-hidden="true"></span>' +
             '<span class="book-hover-peel book-hover-peel--right" data-peel-right aria-hidden="true"></span>' +
           '</div>';
-        desktopLeafEls = Array.from(stageEl.querySelectorAll('.book-leaf'));
+        desktopLeafEls = Array.from(stageEl.querySelectorAll('.book-leaf')).map(function (el) {
+          el._frontFace = el.querySelector('.book-leaf-face--front');
+          el._backFace = el.querySelector('.book-leaf-face--back');
+          el._shadeFront = el.querySelector('.book-turn-shade--front');
+          el._shadeBack = el.querySelector('.book-turn-shade--back');
+          el._castFront = el.querySelector('.book-leaf-cast--front');
+          el._castBack = el.querySelector('.book-leaf-cast--back');
+          return el;
+        });
         hoverPeelLeft = stageEl.querySelector('[data-peel-left]');
         hoverPeelRight = stageEl.querySelector('[data-peel-right]');
       }
@@ -1893,26 +1960,27 @@
     function syncRestingDeck() {
       if (isMobile) {
         mobileSheetEls.forEach(function (el, idx) {
+          el.classList.remove('is-turning');
           if (el._shadeFront) el._shadeFront.style.opacity = '0';
           if (idx === currentPos) {
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '20';
-            el.style.transform = 'translateZ(2px) rotateY(0deg)';
+            el.style.transform = 'translate3d(0,0,2px) rotateY(0deg)';
             el.style.pointerEvents = 'auto';
             if (el._shadowEl) el._shadowEl.style.opacity = '0';
           } else if (idx === currentPos + 1) {
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '10';
-            el.style.transform = 'translateZ(0px) rotateY(0deg)';
+            el.style.transform = 'translate3d(0,0,0) rotateY(0deg)';
             el.style.pointerEvents = 'none';
-            if (el._shadowEl) el._shadowEl.style.opacity = '0.36';
+            if (el._shadowEl) el._shadowEl.style.opacity = '0.28';
           } else if (idx === currentPos - 1) {
             el.classList.add('is-visible');
             el.style.opacity = '0';
             el.style.zIndex = '30';
-            el.style.transform = 'translateZ(4px) rotateY(-96deg)';
+            el.style.transform = 'translate3d(0,0,4px) rotateY(-96deg)';
             el.style.pointerEvents = 'none';
             if (el._shadowEl) el._shadowEl.style.opacity = '0';
           } else {
@@ -1926,6 +1994,7 @@
       } else {
         const totalL = desktopLeafEls.length;
         desktopLeafEls.forEach(function (el, idx) {
+          el.classList.remove('is-turning');
           const isLeft = idx < currentPos;
           const isTopLeft = idx === currentPos - 1;
           const isTopRight = idx === currentPos;
@@ -1935,15 +2004,12 @@
           el.style.transform = isLeft ? 'rotateY(-180deg)' : 'rotateY(0deg)';
           el.style.zIndex = isLeft ? String(idx + 1) : String(totalL - idx);
           el.style.pointerEvents = (isTopLeft || isTopRight) ? 'auto' : 'none';
-          el.style.setProperty('--turn-sin', '0');
-          el.style.setProperty('--curl-y', '50%');
-          el.style.setProperty('--cast-front', '0');
-          el.style.setProperty('--cast-back', '0');
-
-          const fFace = el.querySelector('.book-leaf-face--front');
-          const bFace = el.querySelector('.book-leaf-face--back');
-          if (fFace) fFace.style.pointerEvents = isTopRight ? 'auto' : 'none';
-          if (bFace) bFace.style.pointerEvents = isTopLeft ? 'auto' : 'none';
+          if (el._shadeFront) el._shadeFront.style.opacity = '0';
+          if (el._shadeBack) el._shadeBack.style.opacity = '0';
+          if (el._castFront) el._castFront.style.opacity = '0';
+          if (el._castBack) el._castBack.style.opacity = '0';
+          if (el._frontFace) el._frontFace.style.pointerEvents = isTopRight ? 'auto' : 'none';
+          if (el._backFace) el._backFace.style.pointerEvents = isTopLeft ? 'auto' : 'none';
         });
       }
 
@@ -1952,16 +2018,6 @@
       if (typeof syncBookChapterAudioForPosition === 'function') {
         syncBookChapterAudioForPosition(currentPos);
       }
-      autoFitVisibleBookPages();
-    }
-
-    // Preserves exact mobile & desktop typography without ever shrinking font size
-    function autoFitVisibleBookPages() {
-      stageEl.querySelectorAll('.book-page--interior .book-page__body:not(.book-toc-body)').forEach(function (bodyEl) {
-        bodyEl.style.fontSize = '';
-        bodyEl.style.lineHeight = '';
-        bodyEl.classList.remove('is-auto-fitted');
-      });
     }
 
     // Smart Lazy-Loader: Loads ONLY current spread + preloads next 2 pages (plus 1 prev for instant back-turn)
@@ -2471,12 +2527,18 @@
         settlingCommit: false
       };
 
-      if (!isMobile) {
+      if (isMobile) {
+        const activeSheet = dir === 1 ? mobileSheetEls[currentPos] : mobileSheetEls[currentPos - 1];
+        const underSheet = dir === 1 ? mobileSheetEls[currentPos + 1] : mobileSheetEls[currentPos];
+        if (activeSheet) activeSheet.classList.add('is-turning');
+        if (underSheet) underSheet.classList.add('is-turning');
+      } else {
         const activeLeafIdx = dir === 1 ? currentPos : (currentPos - 1);
         const activeEl = desktopLeafEls[activeLeafIdx];
         if (activeEl) {
           activeEl.style.display = 'block';
           activeEl.style.zIndex = '100';
+          activeEl.classList.add('is-turning');
         }
       }
 
@@ -2498,78 +2560,78 @@
         const curEl = mobileSheetEls[turn.fromPos];
         const nxtEl = mobileSheetEls[turn.fromPos + 1];
         const prvEl = mobileSheetEls[turn.fromPos - 1];
-        const tiltDeg = (turn.curlY - 0.5) * -2.6 * sinP;
-        const shadeOp = (sinP * 0.66).toFixed(3);
+        const tiltDeg = (turn.curlY - 0.5) * -2.2 * sinP;
+        const shadeOp = (sinP * 0.54).toFixed(3);
 
         if (turn.dir === 1) {
           if (prvEl) {
             prvEl.style.opacity = '0';
-            prvEl.style.transform = 'translateZ(4px) rotateY(-96deg)';
+            prvEl.style.transform = 'translate3d(0,0,4px) rotateY(-96deg)';
           }
           if (curEl) {
-            const angle = -Math.pow(clamped, 0.76) * 96;
-            const edgeFade = clamped > 0.86 ? Math.max(0, 1 - (clamped - 0.86) / 0.14) : 1;
+            const angle = -clamped * 96;
+            const edgeFade = clamped > 0.84 ? Math.max(0, 1 - (clamped - 0.84) / 0.16) : 1;
             curEl.style.opacity = edgeFade.toFixed(3);
             curEl.style.transform =
-              'translateZ(2px) rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
+              'translate3d(0,0,2px) rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
             if (curEl._shadeFront) curEl._shadeFront.style.opacity = shadeOp;
             if (curEl._shadowEl) curEl._shadowEl.style.opacity = '0';
           }
           if (nxtEl) {
             nxtEl.style.opacity = '1';
-            nxtEl.style.transform = 'translateZ(0px) rotateY(0deg)';
+            nxtEl.style.transform = 'translate3d(0,0,0) rotateY(0deg)';
             if (nxtEl._shadeFront) nxtEl._shadeFront.style.opacity = '0';
-            if (nxtEl._shadowEl) nxtEl._shadowEl.style.opacity = ((1 - clamped) * 0.42).toFixed(3);
+            if (nxtEl._shadowEl) nxtEl._shadowEl.style.opacity = ((1 - clamped) * 0.34).toFixed(3);
           }
         } else {
           if (prvEl) {
             const rev = 1 - clamped;
-            const angle = -Math.pow(rev, 0.76) * 96;
-            const edgeFade = clamped < 0.14 ? Math.min(1, clamped / 0.14) : 1;
+            const angle = -rev * 96;
+            const edgeFade = clamped < 0.16 ? Math.min(1, clamped / 0.16) : 1;
             prvEl.style.opacity = edgeFade.toFixed(3);
             prvEl.style.transform =
-              'translateZ(4px) rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
+              'translate3d(0,0,4px) rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
             if (prvEl._shadeFront) prvEl._shadeFront.style.opacity = shadeOp;
             if (prvEl._shadowEl) prvEl._shadowEl.style.opacity = '0';
           }
           if (curEl) {
             curEl.style.opacity = '1';
-            curEl.style.transform = 'translateZ(2px) rotateY(0deg)';
+            curEl.style.transform = 'translate3d(0,0,2px) rotateY(0deg)';
             if (curEl._shadeFront) curEl._shadeFront.style.opacity = '0';
-            if (curEl._shadowEl) curEl._shadowEl.style.opacity = (clamped * 0.42).toFixed(3);
+            if (curEl._shadowEl) curEl._shadowEl.style.opacity = (clamped * 0.34).toFixed(3);
           }
         }
-      } else {
-        // DESKTOP: Persistent 3D 2-sided leaf rotating 0deg <-> -180deg following cursor X & Y!
-        const activeLeafIdx = turn.dir === 1 ? turn.fromPos : (turn.fromPos - 1);
-        const activeEl = desktopLeafEls[activeLeafIdx];
-        const underRightEl = desktopLeafEls[activeLeafIdx + 1];
-        const underLeftEl = desktopLeafEls[activeLeafIdx - 1];
+        return;
+      }
 
-        const angle = turn.dir === 1 ? (-clamped * 180) : (-180 + clamped * 180);
-        const tiltDeg = (turn.curlY - 0.5) * -4.2 * sinP;
-        if (activeEl) {
-          activeEl.style.transform =
-            'rotateY(' + angle.toFixed(3) + 'deg) rotateZ(' + tiltDeg.toFixed(3) + 'deg)';
-          activeEl.style.setProperty('--turn-sin', sinP.toFixed(4));
-          activeEl.style.setProperty('--curl-y', Math.round(turn.curlY * 100) + '%');
-        }
+      // DESKTOP: Persistent 3D 2-sided leaf rotating 0deg <-> -180deg (direct opacity updates, zero CSS var thrash)
+      const activeLeafIdx = turn.dir === 1 ? turn.fromPos : (turn.fromPos - 1);
+      const activeEl = desktopLeafEls[activeLeafIdx];
+      const underRightEl = desktopLeafEls[activeLeafIdx + 1];
+      const underLeftEl = desktopLeafEls[activeLeafIdx - 1];
 
-        const normAngle = Math.abs(angle) / 180;
-        if (underRightEl) {
-          const rSh = normAngle < 0.5 ? (1 - normAngle * 2) * 0.62 : 0;
-          underRightEl.style.setProperty('--cast-front', rSh.toFixed(3));
-        }
-        if (underLeftEl) {
-          const lSh = normAngle > 0.5 ? ((normAngle - 0.5) * 2) * 0.62 : 0;
-          underLeftEl.style.setProperty('--cast-back', lSh.toFixed(3));
-        }
+      const angle = turn.dir === 1 ? (-clamped * 180) : (-180 + clamped * 180);
+      const tiltDeg = (turn.curlY - 0.5) * -3.6 * sinP;
+      const shadeOp = (sinP * 0.68).toFixed(3);
+      if (activeEl) {
+        activeEl.style.transform =
+          'rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
+        if (activeEl._shadeFront) activeEl._shadeFront.style.opacity = shadeOp;
+        if (activeEl._shadeBack) activeEl._shadeBack.style.opacity = shadeOp;
+      }
+
+      const normAngle = Math.abs(angle) / 180;
+      if (underRightEl && underRightEl._castFront) {
+        underRightEl._castFront.style.opacity = (normAngle < 0.5 ? (1 - normAngle * 2) * 0.54 : 0).toFixed(3);
+      }
+      if (underLeftEl && underLeftEl._castBack) {
+        underLeftEl._castBack.style.opacity = (normAngle > 0.5 ? ((normAngle - 0.5) * 2) * 0.54 : 0).toFixed(3);
       }
 
       updateStacksAndChrome(turn.fromPos + (turn.dir * clamped));
     }
 
-    function settleTurn(commit, playAudio) {
+    function settleTurn(commit, playAudio, isProgrammatic) {
       if (!turn) return;
       if (settleRaf !== null) { cancelAnimationFrame(settleRaf); settleRaf = null; }
       if (wheelRaf !== null) { cancelAnimationFrame(wheelRaf); wheelRaf = null; }
@@ -2581,7 +2643,9 @@
       const startY = turn.curlY;
       const endP = commit ? 1 : 0;
       const dist = Math.abs(endP - startP);
-      const duration = Math.max(195, Math.min(320, Math.round(dist * 245 + 75)));
+      const duration = isProgrammatic
+        ? (isMobile ? 270 : 320)
+        : Math.max(170, Math.min(280, Math.round(dist * 215 + 65)));
       const t0 = performance.now();
 
       if (playAudio !== false) {
@@ -2592,7 +2656,10 @@
       function step(now) {
         if (!turn) return;
         const t = Math.min(1, (now - t0) / duration);
-        const eased = 1 - Math.pow(1 - t, 3);
+        // Programmatic turns use smooth S-curve (gentle start + soft settle); finger release uses momentum ease-out
+        const eased = isProgrammatic
+          ? (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+          : (1 - Math.pow(1 - t, 3));
         renderTurnFrame(startP + (endP - startP) * eased, startY + (0.5 - startY) * eased);
 
         if (t < 1) {
@@ -2615,7 +2682,7 @@
       PaperSound.unlock();
       finalizePendingTurnIfNeeded();
       if (!startTurn(dir)) return;
-      settleTurn(true, true);
+      settleTurn(true, true, true);
     }
 
     function jumpToPhysicalPage(physPageNum) {
@@ -2692,7 +2759,7 @@
     }
 
     function canElementScrollVertically(el) {
-      return Boolean(el && (el.scrollHeight > el.clientHeight + 3));
+      return Boolean(el && el.classList.contains('book-toc-body') && (el.scrollHeight > el.clientHeight + 3));
     }
 
     function beginDrag(clientX, clientY, id, targetEl, isTouch) {
@@ -2998,9 +3065,7 @@
         valBtn.classList.toggle('is-custom', prefs.size !== 'md');
       }
       if (isFlowChapterBook && lastFlowPaginationSig) {
-        scheduleFlowRepagination(40);
-      } else {
-        requestAnimationFrame(autoFitVisibleBookPages);
+        scheduleFlowRepagination(24);
       }
     }
 
