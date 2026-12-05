@@ -504,6 +504,28 @@ export async function ensureSchema(db) {
     )`,
     `CREATE INDEX IF NOT EXISTS idx_series_follows_slug ON series_follows(series_slug)`,
     `CREATE INDEX IF NOT EXISTS idx_series_follows_user ON series_follows(user_id)`,
+    `CREATE TABLE IF NOT EXISTS tutors (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL DEFAULT '',
+      slug TEXT UNIQUE NOT NULL,
+      display_name TEXT NOT NULL,
+      monogram TEXT NOT NULL DEFAULT '',
+      headline TEXT NOT NULL DEFAULT '',
+      bio TEXT NOT NULL DEFAULT '',
+      qualifications TEXT NOT NULL DEFAULT '',
+      subjects TEXT NOT NULL DEFAULT '[]',
+      languages TEXT NOT NULL DEFAULT '[]',
+      telegram_username TEXT NOT NULL DEFAULT '',
+      tuition_services_json TEXT NOT NULL DEFAULT '[]',
+      zoom_link TEXT NOT NULL DEFAULT '',
+      class_notice TEXT NOT NULL DEFAULT '',
+      notice_updated_at TEXT NOT NULL DEFAULT '',
+      is_active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_tutors_user_id ON tutors(user_id)`,
+    `CREATE INDEX IF NOT EXISTS idx_tutors_slug ON tutors(slug)`,
+    `CREATE INDEX IF NOT EXISTS idx_tutors_active ON tutors(is_active)`,
     `CREATE TABLE IF NOT EXISTS site_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL DEFAULT '',
@@ -564,7 +586,7 @@ export async function ensureSchema(db) {
     `ALTER TABLE books ADD COLUMN price_usd TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v126';
+  const SCHEMA_VER = 'v130';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();

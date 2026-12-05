@@ -92,6 +92,16 @@ import {
   handleAiTts
 } from './routes/ai.js';
 
+import {
+  handleAdminDeleteTutor,
+  handleAdminListTutors,
+  handleAdminUpsertTutor,
+  handleGetTutor,
+  handleGetTutorMe,
+  handleListTutors,
+  handleTutorQuickUpdate
+} from './routes/tutors.js';
+
 const BLOCKED_STATIC_PATHS = [
   '/src/',
   '/.git/',
@@ -150,6 +160,31 @@ export default {
       const userRoleMatch = pathname.match(/^\/api\/users\/([^/]+)\/role$/);
       if (userRoleMatch && (request.method === 'PATCH' || request.method === 'PUT')) {
         return await handleSyncUserRole(request, env, userRoleMatch[1]);
+      }
+
+      // --- PERSONAL TUTORS API (PUBLIC PROFILES, TUTOR SELF-SERVICE & ADMIN MANAGEMENT) ---
+      if (pathname === '/api/tutors' && request.method === 'GET') {
+        return await handleListTutors(request, env);
+      }
+      const tutorMatch = pathname.match(/^\/api\/tutors\/([^/]+)$/);
+      if (tutorMatch && request.method === 'GET') {
+        return await handleGetTutor(request, env, decodeURIComponent(tutorMatch[1]));
+      }
+      if (pathname === '/api/tutor/me' && request.method === 'GET') {
+        return await handleGetTutorMe(request, env, url);
+      }
+      if (pathname === '/api/tutor/quick-update' && (request.method === 'POST' || request.method === 'PATCH' || request.method === 'PUT')) {
+        return await handleTutorQuickUpdate(request, env);
+      }
+      if (pathname === '/api/admin/tutors') {
+        if (request.method === 'GET') return await handleAdminListTutors(request, env);
+        if (request.method === 'POST') return await handleAdminUpsertTutor(request, env, null);
+      }
+      const adminTutorMatch = pathname.match(/^\/api\/admin\/tutors\/([^/]+)$/);
+      if (adminTutorMatch) {
+        const tId = decodeURIComponent(adminTutorMatch[1]);
+        if (request.method === 'PUT' || request.method === 'PATCH') return await handleAdminUpsertTutor(request, env, tId);
+        if (request.method === 'DELETE') return await handleAdminDeleteTutor(request, env, tId);
       }
 
       // --- COURSES CRUD & PREMIUM CATALOG API ---

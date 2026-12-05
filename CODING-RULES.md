@@ -8,26 +8,28 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 4. **Keep Bundles Lightweight & Page-Scoped:** Do not load heavy page-specific scripts on unrelated pages, defer non-critical fetches until a tab/modal opens, and avoid `transition: all` or nested `backdrop-filter` layers inside scrolling grids.
 5. **Clean GitHub ZIP:** Always exclude `node_modules` and `.wrangler`, bump the `?v=` asset cache-buster across all HTML files, and verify balanced delimiters and D1 `.bind()` counts before packaging.
 
-## Modular Frontend Architecture (`v127`)
+## Modular Frontend Architecture (`v130`)
 
 ### Stylesheets (`assets/css/`)
-* `duburi-v45.css` — Global variables, typography, header/nav, mobile drawer, notification bell, footer, buttons, forms, and shared utilities (all 14 HTML pages).
+* `duburi-v45.css` — Global variables, typography, header/nav, mobile drawer, notification bell, footer, buttons, forms, and shared utilities (all 15 HTML pages).
 * `duburi-home.css` — Homepage hero, sanctuary arch, ecosystem tabs, featured section shell, and FAQ (`index.html`).
+* `duburi-tutors.css` — Personal Tutors directory, typographic monogram cards, tactile Neumorphic filter pills/tabs, and frosted glassmorphic 3-tab profile modal (`tutors.html`).
 * `duburi-courses.css` — Courses hero, catalog cards, flagship curriculum, and course detail views (`courses.html`, `course.html`, `index.html`).
 * `duburi-writings.css` — Writings hero, series filter/search/follow, quick composer, writing cards, reader, quiz, and comments (`writings.html`, `writing.html`, `index.html`).
 * `duburi-books.css` — 3D book shelf, fullscreen interactive 3D book reader, and morphing inline audio player (`library.html`, `book.html`, `index.html`).
-* `duburi-account.css` — Auth portal, shared dashboard workbench, member dashboard, standalone Messages app, and Notifications page (`account.html`, `messages.html`, `notifications.html`, `admin.html`).
+* `duburi-account.css` — Auth portal, shared dashboard workbench, member dashboard, Personal Tutor Workspace Quick-Update Box, standalone Messages app, and Notifications page (`account.html`, `messages.html`, `notifications.html`, `admin.html`).
 * `duburi-admin.css` — Admin-only panels: user cards, roles/badges, categories, quiz builder, rich editor, and book-admin editor (`admin.html`).
 
 ### Scripts (`assets/js/` — always load `duburi-config.js` → `duburi-v45.js` first)
 * `duburi-config.js` — Runtime site config (`window.DUBURI_CONFIG`).
-* `duburi-v45.js` — Shared UI, navigation, water/motion engine, header account sync, and `window.DuburiCore` helpers (all 14 pages).
-* `duburi-commerce.js` — Access/unread state, checkout/payment helpers, notification bell popover, and contact guest chat (all 14 pages).
+* `duburi-v45.js` — Shared UI, navigation, water/motion engine, header account sync, and `window.DuburiCore` helpers (all 15 pages).
+* `duburi-commerce.js` — Access/unread state, checkout/payment helpers, notification bell popover, and contact guest chat (all 15 pages).
+* `duburi-tutors.js` — Personal Tutors directory, subject/language filtering, 3-tab modal, off-site Telegram CTAs, and `?tutor=<slug>` deep-linking (`tutors.html`).
 * `duburi-courses.js` — Courses catalog, enrollment modal, course detail, and homepage featured courses (`courses.html`, `course.html`, `index.html`).
 * `duburi-writings.js` — Writings data store, series search/follow, feed, reader, and homepage featured writings (`writings.html`, `writing.html`, `index.html`, `account.html`, `admin.html`).
 * `duburi-books.js` — Books D1/R2 data layer, 3D book shelf, and homepage featured books (`library.html`, `book.html`, `index.html`, `admin.html`).
 * `duburi-reader.js` — Fullscreen 3D page-flip book reader, dynamic chapter pagination, PaperSound, and lazy inline audio player (`book.html`, `library.html`, `index.html`).
-* `duburi-account.js` — Unified auth portal, member dashboard, standalone Messages app, and standalone Notifications page (`account.html`, `messages.html`, `notifications.html`).
+* `duburi-account.js` — Unified auth portal, member dashboard, Personal Tutor Workspace Quick-Update Box (`/api/tutor/me`, `/api/tutor/quick-update`), standalone Messages app, and standalone Notifications page (`account.html`, `messages.html`, `notifications.html`).
 * `duburi-admin.js` — All Admin Studio logic (writings, users/roles/password reset, books manager, courses & payments — loaded ONLY on `admin.html`).
 * `duburi-quiz.js` — Interactive article quiz & admin quiz builder (lazy-loaded dynamically on demand).
 ## Modular Backend Architecture (`src/`)
@@ -42,6 +44,7 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `src/routes/writings.js` — `/api/writings*`, `/api/writings/:id/react`, `/api/series/following`, `/api/series/follow`, `/api/categories`, `/api/quiz-submissions*`.
 * `src/routes/comments.js` — `/api/comments`, `/api/comments/:id`.
 * `src/routes/books.js` — `/api/books`, `/api/books/:slug` (chapters, manual pages, preview gating, R2 diff-delete).
+* `src/routes/tutors.js` — `/api/tutors`, `/api/tutors/:slug`, `/api/tutor/me`, `/api/tutor/quick-update`, `/api/admin/tutors`, `/api/admin/tutors/:id` (active tutors directory with auto-matched published books/writings/courses, self-service Zoom link & class notice quick-update, and admin tutor management).
 * `src/routes/courses.js` — `/api/courses*`, `/api/catalog/premium`, `/api/settings/home-featured-courses`, `/api/stats`.
 * `src/routes/messages.js` — `/api/messages*` (threads, guest/member messaging, payment submission/approve/decline), `/api/settings/payment`, `/api/my-access`, `/api/unread-summary`, `/api/notifications*`.
 * `src/routes/media.js` — `/media/*`, `/api/media/upload`, `/api/media/delete`, `/api/media/cleanup`, `/api/media/:key`, `/api/audio`, `/api/audio/*` (unified HTTP Range/HEAD streaming).

@@ -592,6 +592,9 @@
       }
       window.scrollTo({ top: 0, behavior: 'auto' });
       try {
+        window.dispatchEvent(new CustomEvent('duburi:member-booted', { detail: { email: sess.email } }));
+      } catch (_) {}
+      try {
         await refreshMemberData();
       } catch (_) {}
     }
@@ -1473,9 +1476,270 @@
   // 10. SEPARATE HOMEPAGE FEATURED COURSES SECTION (index.html — 0 AUTO-HIDES!)
   // =========================================================================
 
+
+  function initTutorWorkspace() {
+    const section = document.getElementById('member-tutor-workspace');
+    const form = document.getElementById('tutor-ws-form');
+    if (!section || !form) return;
+
+    const navBtn = document.getElementById('member-tutor-nav-btn');
+    const mobBtn = document.getElementById('member-tutor-mob-btn');
+    const monoEl = document.getElementById('tutor-ws-monogram');
+    const titleEl = document.getElementById('tutor-ws-title');
+    const subEl = document.getElementById('tutor-ws-sub');
+    const worksMeta = document.getElementById('tutor-ws-works-meta');
+    const previewLink = document.getElementById('tutor-ws-preview-link');
+    const inlineLink = document.getElementById('tutor-ws-inline-link');
+    const zoomInput = document.getElementById('tutor-ws-zoom');
+    const copyBtn = document.getElementById('tutor-ws-copy-zoom');
+    const copyLabel = document.getElementById('tutor-ws-copy-label');
+    const noticeInput = document.getElementById('tutor-ws-notice');
+    const noticeTime = document.getElementById('tutor-ws-notice-time');
+    const publishChk = document.getElementById('tutor-ws-notice-publish');
+    const toggleText = document.getElementById('tutor-ws-toggle-text');
+    const clearBtn = document.getElementById('tutor-ws-notice-clear');
+    const saveBtn = document.getElementById('tutor-ws-save-btn');
+    const errBox = document.getElementById('tutor-ws-error');
+    const savedBanner = document.getElementById('tutor-ws-saved-banner');
+    const savedTitle = document.getElementById('tutor-ws-saved-title');
+    const savedMsg = document.getElementById('tutor-ws-saved-msg');
+    const savedClose = document.getElementById('tutor-ws-saved-close');
+
+    let currentTutor = null;
+    let controlsBound = false;
+
+    function formatStamp(iso) {
+      if (!iso) return '';
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        return d.toLocaleString('en-US', {
+          month: 'short', day: 'numeric', year: 'numeric',
+          hour: 'numeric', minute: '2-digit'
+        });
+      } catch (_) {
+        return fmtTime ? fmtTime(iso) : '';
+      }
+    }
+
+    function syncPublishUi() {
+      const pubOn = Boolean(publishChk && publishChk.checked);
+      if (noticeInput) noticeInput.classList.toggle('is-unpublished', !pubOn);
+      if (toggleText) {
+        toggleText.textContent = pubOn
+          ? 'Publish notice on /tutors'
+          : 'Notice hidden (will clear on save)';
+      }
+    }
+
+    function renderTutorState(t) {
+      currentTutor = t;
+      const slug = t.slug || '';
+      const liveHref = slug ? ('tutors.html?tutor=' + encodeURIComponent(slug)) : 'tutors.html';
+
+      if (monoEl) monoEl.textContent = t.monogram || (t.display_name || 'DT').slice(0, 2).toUpperCase();
+      if (titleEl) titleEl.textContent = (t.display_name || 'Personal Tutor') + ' — Quick-Update Box';
+      if (subEl && t.headline) subEl.textContent = t.headline;
+      if (worksMeta) {
+        const wCnt = Number(t.writings_count || 0);
+        const bCnt = Number(t.books_count || 0);
+        const parts = [];
+        if (bCnt) parts.push(bCnt + (bCnt === 1 ? ' Book' : ' Books'));
+        if (wCnt) parts.push(wCnt + (wCnt === 1 ? ' Writing' : ' Writings'));
+        worksMeta.textContent = parts.join(' · ');
+      }
+      if (previewLink) previewLink.href = liveHref;
+      if (inlineLink) inlineLink.href = liveHref;
+      if (zoomInput) zoomInput.value = t.zoom_link || '';
+      if (noticeInput) noticeInput.value = t.class_notice || '';
+
+      const hasNotice = Boolean(String(t.class_notice || '').trim());
+      if (publishChk) publishChk.checked = hasNotice || !t.notice_updated_at;
+      if (noticeTime) {
+        if (hasNotice && t.notice_updated_at) {
+          noticeTime.textContent = 'Last updated ' + formatStamp(t.notice_updated_at);
+          noticeTime.classList.add('is-live');
+        } else if (hasNotice) {
+          noticeTime.textContent = 'Active public notice';
+          noticeTime.classList.add('is-live');
+        } else {
+          noticeTime.textContent = 'No active notice published';
+          noticeTime.classList.remove('is-live');
+        }
+      }
+      syncPublishUi();
+    }
+
+    function bindWorkspaceEvents() {
+      if (controlsBound) return;
+      controlsBound = true;
+
+      document.querySelectorAll('[data-tutor-jump]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (typeof window.duburiSwitchMemberView === 'function') {
+            window.duburiSwitchMemberView('overview');
+          } else {
+            const ovBtn = document.querySelector('[data-member-nav="overview"]');
+            if (ovBtn) ovBtn.click();
+          }
+          setTimeout(function () {
+            section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 40);
+        });
+      });
+
+      if (copyBtn && zoomInput) {
+        copyBtn.addEventListener('click', function () {
+          const val = String(zoomInput.value || '').trim();
+          if (!val) {
+            showToast('Enter a Zoom link first to copy.', true);
+            zoomInput.focus();
+            return;
+          }
+          const done = function () {
+            if (copyLabel) copyLabel.textContent = 'Copied!';
+            showToast('Zoom link copied to clipboard.');
+            setTimeout(function () {
+              if (copyLabel) copyLabel.textContent = 'Copy Link';
+            }, 1800);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(val).then(done).catch(function () {
+              zoomInput.select();
+              try { document.execCommand('copy'); done(); } catch (_) {}
+            });
+          } else {
+            zoomInput.select();
+            try { document.execCommand('copy'); done(); } catch (_) {}
+          }
+        });
+      }
+
+      if (publishChk) {
+        publishChk.addEventListener('change', syncPublishUi);
+      }
+
+      if (noticeInput && publishChk) {
+        noticeInput.addEventListener('input', function () {
+          if (noticeInput.value.trim() && !publishChk.checked) {
+            publishChk.checked = true;
+            syncPublishUi();
+          }
+        });
+      }
+
+      if (clearBtn && noticeInput) {
+        clearBtn.addEventListener('click', function () {
+          noticeInput.value = '';
+          if (publishChk) publishChk.checked = false;
+          syncPublishUi();
+          noticeInput.focus();
+        });
+      }
+
+      if (savedClose && savedBanner) {
+        savedClose.addEventListener('click', function () {
+          savedBanner.hidden = true;
+        });
+      }
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        if (errBox) { errBox.hidden = true; errBox.textContent = ''; }
+        if (savedBanner) savedBanner.hidden = true;
+
+        const rawZoom = zoomInput ? String(zoomInput.value || '').trim() : '';
+        if (rawZoom && !/^https?:\/\/[^\s"'<>]+$/i.test(rawZoom)) {
+          if (errBox) {
+            errBox.textContent = 'Meeting link must start with https:// or http://.';
+            errBox.hidden = false;
+          }
+          if (zoomInput) zoomInput.focus();
+          return;
+        }
+
+        const shouldPublish = Boolean(!publishChk || publishChk.checked);
+        const noticeVal = shouldPublish && noticeInput ? String(noticeInput.value || '').trim() : '';
+
+        if (saveBtn) saveBtn.disabled = true;
+        try {
+          await ensureWorkerSession();
+          const res = await fetch('/api/tutor/quick-update', {
+            method: 'POST',
+            credentials: 'include',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+            body: JSON.stringify({
+              zoom_link: rawZoom,
+              class_notice: noticeVal
+            })
+          });
+          const data = await res.json().catch(function () { return null; });
+          if (!res.ok || !data || !data.ok || !data.tutor) {
+            throw new Error((data && data.error) || 'Could not save tutor updates.');
+          }
+          renderTutorState(data.tutor);
+          if (savedBanner) {
+            if (savedTitle) savedTitle.textContent = 'Quick updates published';
+            if (savedMsg) {
+              const parts = [];
+              parts.push(data.tutor.zoom_link ? 'Zoom link saved' : 'Zoom link cleared');
+              parts.push(data.tutor.class_notice
+                ? ('Class notice live (' + formatStamp(data.tutor.notice_updated_at || new Date().toISOString()) + ')')
+                : 'Class notice cleared');
+              savedMsg.textContent = parts.join(' · ');
+            }
+            savedBanner.hidden = false;
+          }
+          showToast('Tutor workspace updated.');
+        } catch (err) {
+          if (errBox) {
+            errBox.textContent = err.message || 'Unable to save tutor updates.';
+            errBox.hidden = false;
+          }
+        } finally {
+          if (saveBtn) saveBtn.disabled = false;
+        }
+      });
+    }
+
+    async function loadTutorWorkspace() {
+      if (!getSession()) {
+        section.hidden = true;
+        if (navBtn) navBtn.hidden = true;
+        if (mobBtn) mobBtn.hidden = true;
+        return;
+      }
+      await ensureWorkerSession();
+      try {
+        const res = await fetch('/api/tutor/me', {
+          credentials: 'include',
+          headers: authHeaders()
+        });
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (!res.ok || !ct.includes('application/json')) return;
+        const data = await res.json();
+        if (data && data.ok && data.is_tutor && data.tutor) {
+          bindWorkspaceEvents();
+          renderTutorState(data.tutor);
+          section.hidden = false;
+          if (navBtn) navBtn.hidden = false;
+          if (mobBtn) mobBtn.hidden = false;
+        } else {
+          section.hidden = true;
+          if (navBtn) navBtn.hidden = true;
+          if (mobBtn) mobBtn.hidden = true;
+        }
+      } catch (_) {}
+    }
+
+    window.addEventListener('duburi:member-booted', loadTutorWorkspace);
+    if (getSession()) loadTutorWorkspace();
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initStandaloneMessagesApp();
     initStandaloneNotificationsPage();
     initUserDashboardCommerce();
+    initTutorWorkspace();
   });
 })();
