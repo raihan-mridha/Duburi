@@ -791,30 +791,6 @@ function escTxt(s){
     .replace(/"/g,'&quot;')
     .replace(/'/g,'&#39;');
 }
-function getRoleLabelSimple(role){
-  if (role === 'admin') return 'Admin';
-  if (role === 'moderator') return 'Moderator';
-  if (role === 'writer') return 'Writer';
-  return 'Student';
-}
-function getUserShortBadgesHtml(email){
-  try {
-    var uRaw = localStorage.getItem('duburi_users_v44');
-    var bRaw = localStorage.getItem('duburi_badges_v49');
-    if (!uRaw) return '';
-    var users = JSON.parse(uRaw);
-    var u = Array.isArray(users) ? users.find(function(x){ return x && x.email && email && x.email.toLowerCase() === email.toLowerCase(); }) : null;
-    if (!u || !Array.isArray(u.badges) || !u.badges.length) return '';
-    var catalog = bRaw ? JSON.parse(bRaw) : [];
-    if (!Array.isArray(catalog) || !catalog.length) return '';
-    var pills = u.badges.slice(0, 3).map(function(bid){
-      var b = catalog.find(function(x){ return x && x.id === bid; });
-      if (!b) return '';
-      return '<span class="duburi-badge duburi-badge--sm duburi-badge--' + escTxt(b.color || 'ocean') + '">' + escTxt(b.short || b.name) + '</span>';
-    }).filter(Boolean);
-    return pills.length ? '<div class="mob-profile-badges">' + pills.join('') + '</div>' : '';
-  } catch (_) { return ''; }
-}
 var DUBURI_MINI_SVG =
   '<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
     '<circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>' +
@@ -1438,4 +1414,101 @@ window.addEventListener('storage', syncHeaderAccountNav);
       }, 15);
     }
   });
+})();
+
+/* ==========================================================================
+   SHARED CORE UTILITIES (window.DuburiCore — Loaded First Across All Pages)
+   ========================================================================== */
+(function () {
+  'use strict';
+  const SESSION_KEY = 'duburi_session_v44';
+  const LEGACY_SESSION_KEY = 'duburi_admin_v36_session';
+  const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function toBnDigits(n) {
+    return String(n == null ? '' : n).replace(/\d/g, function (d) { return BN_DIGITS[Number(d)]; });
+  }
+
+  function makeSlug(str, fallback) {
+    const fb = fallback || 'item';
+    const base = String(str || '').toLowerCase().trim()
+      .replace(/[^a-z0-9\s-]/g, '')
+      .replace(/\s+/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 68);
+    return base || (fb + '-' + Date.now().toString(36));
+  }
+
+  function clampNum(v, min, max, fallback) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return fallback;
+    return Math.min(max, Math.max(min, n));
+  }
+
+  function getSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY) || localStorage.getItem(LEGACY_SESSION_KEY);
+      if (!raw) return null;
+      const s = JSON.parse(raw);
+      if (!s || !s.email) return null;
+      if (s.expiresAt && Date.now() > s.expiresAt) return null;
+      return s;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function showToast(msg, isError) {
+    let el = document.getElementById('duburi-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'duburi-toast';
+      el.className = 'duburi-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = String(msg || '');
+    el.classList.toggle('duburi-toast--err', Boolean(isError));
+    el.classList.add('is-visible');
+    clearTimeout(el._t);
+    el._t = setTimeout(function () { el.classList.remove('is-visible'); }, isError ? 4600 : 3200);
+  }
+
+  function validateAvifWebpFile(file, maxBytes) {
+    const limit = Number(maxBytes) || (5 * 1024 * 1024);
+    if (!file) return { ok: false, error: 'No file selected.' };
+    const name = String(file.name || '').toLowerCase();
+    const mime = String(file.type || '').toLowerCase();
+    const extOk = name.endsWith('.avif') || name.endsWith('.webp');
+    const mimeOk = mime === 'image/avif' || mime === 'image/webp' ||
+      ((mime === '' || mime === 'application/octet-stream') && extOk);
+    if (!extOk || !mimeOk) {
+      return { ok: false, error: 'Only .avif and .webp images are allowed (PNG & JPG are blocked for fast loading).' };
+    }
+    if (file.size > limit) {
+      return { ok: false, error: 'Image must be under ' + Math.round(limit / (1024 * 1024)) + ' MB.' };
+    }
+    return { ok: true };
+  }
+
+  window.DuburiCore = {
+    escHtml: escHtml,
+    toBnDigits: toBnDigits,
+    makeSlug: makeSlug,
+    clampNum: clampNum,
+    getSession: getSession,
+    showToast: showToast,
+    validateAvifWebpFile: validateAvifWebpFile
+  };
 })();
