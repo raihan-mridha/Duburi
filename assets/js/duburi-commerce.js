@@ -369,10 +369,24 @@
 
     let cardHtml = '';
     if (m.message_type === 'access_request') {
+      const isTuitionReq = p.kind === 'tuition_request';
+      const schedObj = (p.selected_schedule && typeof p.selected_schedule === 'object') ? p.selected_schedule : null;
+      const schedDays = schedObj && Array.isArray(schedObj.days) && schedObj.days.length ? schedObj.days.join(', ') : '';
+      const schedTime = schedObj && schedObj.preferred_time ? (' · ' + schedObj.preferred_time) : '';
+      const tuitionMetaHtml = isTuitionReq
+        ? '<div class="chat-item-tags">' +
+            '<span class="chat-item-tag">' +
+              '<code class="chat-item-tag__code">TUITION</code>' +
+              '<span class="chat-item-tag__title">' + escHtml(p.program_title || 'Monthly Tuition') + (p.months ? (' (' + p.months + (Number(p.months) === 1 ? ' mo' : ' mos') + ')') : '') + '</span>' +
+              (p.total_amount ? '<strong class="chat-item-tag__price">' + escHtml(p.total_amount) + '</strong>' : '') +
+            '</span>' +
+            (schedDays ? '<span class="chat-item-tag"><span class="chat-item-tag__title">Schedule: ' + escHtml(schedDays + schedTime) + '</span></span>' : '') +
+          '</div>'
+        : '';
       cardHtml =
         '<div class="mchat-card mchat-card--request">' +
-          '<div class="mchat-card__title">Access request</div>' +
-          itemsTagsHtml +
+          '<div class="mchat-card__title">' + (isTuitionReq ? 'Monthly tuition request' : 'Access request') + '</div>' +
+          (isTuitionReq ? tuitionMetaHtml : itemsTagsHtml) +
           (m.body ? '<p class="mchat-card__body">' + escHtml(m.body).replace(/\n/g, '<br>') + '</p>' : '') +
         '</div>';
     } else if (m.message_type === 'payment_form') {

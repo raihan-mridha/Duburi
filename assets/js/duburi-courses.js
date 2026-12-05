@@ -9,6 +9,55 @@
   } = __C;
 
   let cachedCoursesList = [];
+  let cachedPublicTutors = null;
+  let publicTutorsPromise = null;
+
+  function loadPublicTutorsOnce() {
+    if (Array.isArray(cachedPublicTutors)) return Promise.resolve(cachedPublicTutors);
+    if (publicTutorsPromise) return publicTutorsPromise;
+    publicTutorsPromise = fetch('/api/tutors', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        cachedPublicTutors = (d && d.ok && Array.isArray(d.tutors)) ? d.tutors : [];
+        return cachedPublicTutors;
+      })
+      .catch(function () {
+        cachedPublicTutors = [];
+        return cachedPublicTutors;
+      });
+    return publicTutorsPromise;
+  }
+
+  function resolveCourseTutors(c, tutorsList) {
+    if (!c || !Array.isArray(tutorsList) || !tutorsList.length) return [];
+    const assignedIds = Array.isArray(c.assigned_tutor_ids)
+      ? c.assigned_tutor_ids.map(function (x) { return String(x || '').trim().toLowerCase(); }).filter(Boolean)
+      : [];
+    const instLow = String(c.instructor || '').trim().toLowerCase();
+    const out = [];
+    const seen = new Set();
+    tutorsList.forEach(function (t) {
+      if (!t || !t.slug || seen.has(t.slug)) return;
+      const tid = String(t.id || '').trim().toLowerCase();
+      const tslug = String(t.slug || '').trim().toLowerCase();
+      const tname = String(t.display_name || '').trim().toLowerCase();
+      if (assignedIds.includes(tid) || assignedIds.includes(tslug) || (instLow && tname && instLow === tname)) {
+        seen.add(t.slug);
+        out.push(t);
+      }
+    });
+    return out;
+  }
+
+  function renderCourseInstructorLinksHtml(c, tutorsList, isCard) {
+    const matched = resolveCourseTutors(c, tutorsList);
+    if (matched.length) {
+      return matched.map(function (t) {
+        return '<a href="tutors.html?tutor=' + encodeURIComponent(t.slug) + '" class="' + (isCard ? 'course-card__tutor-link' : 'cd-tutor-link') + '" style="color:inherit;text-decoration:underline;text-underline-offset:3px;">' + escHtml(t.display_name) + '</a>';
+      }).join(', ');
+    }
+    return escHtml((c && c.instructor) || 'Duburi');
+  }
 
   function extractYouTubeId(rawUrl) {
     const s = String(rawUrl || '').trim();
@@ -46,7 +95,10 @@
     const metaStrong = c.video_count > 0
       ? (c.video_count + (c.video_count === 1 ? ' Episode' : ' Episodes'))
       : escHtml(c.episodes_label || 'Video Series');
-    const metaSub = c.duration ? escHtml(c.duration) : escHtml(c.delivery_note || 'Private Telegram');
+    const matchedCardTutors = resolveCourseTutors(c, cachedPublicTutors);
+    const metaSub = matchedCardTutors.length
+      ? ('By ' + renderCourseInstructorLinksHtml(c, cachedPublicTutors, true))
+      : (c.duration ? escHtml(c.duration) : escHtml(c.delivery_note || 'Private Telegram'));
     const unlockedFootHtml = (isPrem && isUnlocked)
       ? '<span class="course-card__unlocked">&#10003; Unlocked</span>'
       : '';
@@ -171,6 +223,10 @@
         : (c.gender_restriction === 'male' ? 'Brothers Only (Male)' : 'Open to All (Male & Female)');
 
       document.title = c.title + ' — Duburi Courses';
+      loadPublicTutorsOnce().then(function (tList) {
+        const slot = document.getElementById('cd-instructor-slot');
+        if (slot) slot.innerHTML = renderCourseInstructorLinksHtml(c, tList, false);
+      });
 
       function buildCtaHtml(unlockedNow) {
         if (isPrem && !unlockedNow) {
@@ -225,7 +281,7 @@
               (c.bn_subtitle ? '<p class="cd-hero__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
               (c.description ? '<p class="lead cd-hero__lead">' + escHtml(c.description) + '</p>' : '') +
               '<div class="cd-meta-strip">' +
-                '<div><span>Instructor</span><strong>' + escHtml(c.instructor || 'Duburi') + '</strong></div>' +
+                '<div><span>Instructor</span><strong id="cd-instructor-slot">' + renderCourseInstructorLinksHtml(c, cachedPublicTutors, false) + '</strong></div>' +
                 '<div><span>Episodes</span><strong>' + escHtml(epLabel) + '</strong></div>' +
                 (c.duration ? '<div><span>Length</span><strong>' + escHtml(c.duration) + '</strong></div>' : '') +
                 '<div><span>Language</span><strong>' + escHtml(c.language || 'Bengali & English') + '</strong></div>' +
@@ -361,6 +417,7 @@
 
     try {
       await window.duburiEnsureAccessLoaded();
+      await loadPublicTutorsOnce();
       const res = await fetch('/api/courses', { credentials: 'include', headers: authHeaders() });
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
       if (!res.ok || !ct.includes('application/json')) return;

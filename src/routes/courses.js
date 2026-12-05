@@ -38,6 +38,7 @@ function hydrateCourseRow(row) {
     duration: row.duration || '',
     language: row.language || 'Bengali & English',
     instructor: row.instructor || 'Duburi',
+    assigned_tutor_ids: parseJsonSafe(row.assigned_tutor_ids_json, []),
     details: row.details || '',
     what_you_learn: parseJsonSafe(row.what_you_learn, []),
     curriculum: parseJsonSafe(row.curriculum, []),

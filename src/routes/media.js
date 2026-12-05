@@ -22,6 +22,14 @@ const ALLOWED_IMAGE_TYPES = {
 
 const MAX_AUDIO_UPLOAD_BYTES = 50 * 1024 * 1024;
 
+const MAX_VIDEO_UPLOAD_BYTES = 50 * 1024 * 1024;
+
+const ALLOWED_VIDEO_TYPES = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov'
+};
+
 const ALLOWED_AUDIO_TYPES = {
   'audio/mpeg': 'mp3',
   'audio/mp3': 'mp3',
@@ -201,7 +209,7 @@ export async function handleMediaUpload(request, env) {
       return errorResponse('Missing "file" field in multipart form upload.', 400, request);
     }
     const reqFolder = String(formData.get('folder') || reqUrl.searchParams.get('folder') || 'covers').trim().toLowerCase();
-    if (['writings', 'covers', 'books', 'courses', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
+    if (['writings', 'covers', 'books', 'courses', 'tuition', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
     reqSlug = String(formData.get('slug') || reqUrl.searchParams.get('slug') || '').trim();
     reqLang = String(formData.get('lang') || reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
     reqPageNum = String(formData.get('page_number') || formData.get('pageNumber') || reqUrl.searchParams.get('page_number') || '').trim();
@@ -220,12 +228,14 @@ export async function handleMediaUpload(request, env) {
       else if (lowerName.endsWith('.wav')) mime = 'audio/wav';
       else if (lowerName.endsWith('.webm')) mime = 'audio/webm';
       else if (lowerName.endsWith('.flac')) mime = 'audio/flac';
+      else if (lowerName.endsWith('.mp4')) mime = 'video/mp4';
+      else if (lowerName.endsWith('.mov')) mime = 'video/quicktime';
     }
     fileBytes = await file.arrayBuffer();
   } else {
     mime = contentTypeHeader.split(';')[0].trim();
     const reqFolder = (reqUrl.searchParams.get('folder') || 'covers').toLowerCase();
-    if (['writings', 'covers', 'books', 'courses', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
+    if (['writings', 'covers', 'books', 'courses', 'tuition', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
     reqSlug = String(reqUrl.searchParams.get('slug') || '').trim();
     reqLang = String(reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
     reqPageNum = String(reqUrl.searchParams.get('page_number') || reqUrl.searchParams.get('pageNumber') || '').trim();
@@ -238,7 +248,8 @@ export async function handleMediaUpload(request, env) {
   }
 
   const isAudioUpload = Boolean(ALLOWED_AUDIO_TYPES[mime]);
-  const ext = ALLOWED_IMAGE_TYPES[mime] || ALLOWED_AUDIO_TYPES[mime];
+  const isVideoUpload = Boolean(ALLOWED_VIDEO_TYPES[mime]);
+  const ext = ALLOWED_IMAGE_TYPES[mime] || ALLOWED_AUDIO_TYPES[mime] || ALLOWED_VIDEO_TYPES[mime];
   if (!ext) {
     return errorResponse(
       'Unsupported file type. Only AVIF (.avif) and WebP (.webp) images and MP3/M4A/AAC/OGG/WAV/WebM/FLAC audio are allowed.',

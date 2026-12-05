@@ -585,7 +585,7 @@
       try { hasPendingInquiry = Boolean(sessionStorage.getItem('duburi_pending_access_v94')); } catch (_) {}
       const reqTab = (urlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '')).toLowerCase();
       if (reqTab === 'messages') { window.location.href = 'messages.html'; return; }
-      if (['overview', 'notifications', 'purchases', 'saved', 'profile'].includes(reqTab)) {
+      if (['overview', 'tuition', 'notifications', 'purchases', 'saved', 'profile'].includes(reqTab)) {
         switchMemberView(reqTab);
       } else if (hasPendingInquiry) {
         switchMemberView('messages');
@@ -1086,6 +1086,15 @@
         }
       } catch (_) {}
       syncAttachedUI();
+      try {
+        const mParams = new URLSearchParams(window.location.search);
+        if (mParams.get('tuition_sent') === '1') {
+          showToast('Monthly tuition request sent! Duburi Admin will reply here with payment details.');
+          mParams.delete('tuition_sent');
+          const cleanQs = mParams.toString();
+          window.history.replaceState({}, '', window.location.pathname + (cleanQs ? ('?' + cleanQs) : ''));
+        }
+      } catch (_) {}
       loadActiveChat('', true);
     }
 
@@ -1477,6 +1486,449 @@
   // =========================================================================
 
 
+  function getIslamicAvatarSvg(gender) {
+    const isMale = String(gender || '').trim().toLowerCase() === 'male';
+    if (isMale) {
+      return (
+        '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Male Islamic scholar icon">' +
+          '<rect width="80" height="80" fill="#E8F6F5"/>' +
+          '<circle cx="40" cy="40" r="34" fill="#D6EFEA" opacity="0.55"/>' +
+          '<path d="M14 78C15.5 61.5 25.5 53 40 53C54.5 53 64.5 61.5 66 78H14Z" fill="#015255"/>' +
+          '<path d="M33.5 53.2L40 58.6L46.5 53.2V58.4C44.8 60.2 42.5 61.2 40 61.2C37.5 61.2 35.2 60.2 33.5 58.4V53.2Z" fill="#29B493"/>' +
+          '<path d="M40 58.6V73.5" stroke="#00D797" stroke-width="2.2" stroke-linecap="round"/>' +
+          '<circle cx="40" cy="63.5" r="1.25" fill="#E8FAF6"/>' +
+          '<circle cx="40" cy="68.2" r="1.25" fill="#E8FAF6"/>' +
+          '<rect x="35.5" y="45.5" width="9" height="9" rx="4" fill="#A9DAD3"/>' +
+          '<path d="M27.5 32.5C27.5 25.5 33.1 20.5 40 20.5C46.9 20.5 52.5 25.5 52.5 32.5V36.2C52.5 43.3 46.9 48.8 40 48.8C33.1 48.8 27.5 43.3 27.5 36.2V32.5Z" fill="#CBEBE7"/>' +
+          '<path d="M28.2 36.5C29.4 43.4 34.1 48.8 40 48.8C45.9 48.8 50.6 43.4 51.8 36.5C49.6 39.2 45.6 40.6 40 40.6C34.4 40.6 30.4 39.2 28.2 36.5Z" fill="#015255"/>' +
+          '<path d="M26.5 29.2C26.5 20.2 31.8 14.5 40 14.5C48.2 14.5 53.5 20.2 53.5 29.2H26.5Z" fill="#015255"/>' +
+          '<path d="M26.8 26.6H53.2" stroke="#00D797" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<path d="M31 22.8H49" stroke="#29B493" stroke-width="1.3" stroke-dasharray="2.5 2.5" stroke-linecap="round"/>' +
+        '</svg>'
+      );
+    }
+    return (
+      '<svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Female Islamic scholar icon">' +
+        '<rect width="80" height="80" fill="#E8F6F5"/>' +
+        '<circle cx="40" cy="40" r="34" fill="#D6EFEA" opacity="0.55"/>' +
+        '<path d="M16 78C17.2 57.5 22.5 44 25.4 33.8C27.4 20.6 32.8 14.2 40 14.2C47.2 14.2 52.6 20.6 54.6 33.8C57.5 44 62.8 57.5 64 78H16Z" fill="#015255"/>' +
+        '<path d="M22.5 57.5C28.2 63 34 65.5 40 65.5C46 65.5 51.8 63 57.5 57.5C59.8 64 61.5 71 62.2 78H17.8C18.5 71 20.2 64 22.5 57.5Z" fill="#29B493"/>' +
+        '<path d="M29.2 32.5C29.2 25.2 33.9 20.8 40 20.8C46.1 20.8 50.8 25.2 50.8 32.5V39.5C50.8 45.2 46 49.4 40 49.4C34 49.4 29.2 45.2 29.2 39.5V32.5Z" fill="#CBEBE7"/>' +
+        '<path d="M28.6 30.8C31.6 27.6 35.6 26.2 40 26.2C44.4 26.2 48.4 27.6 51.4 30.8C51.2 23.2 46.5 18.8 40 18.8C33.5 18.8 28.8 23.2 28.6 30.8Z" fill="#033F46"/>' +
+        '<path d="M27.6 35.6C31.6 33.4 35.8 32.5 40 32.5C44.2 32.5 48.4 33.4 52.4 35.6L54.2 52.2C49.6 56.4 45 58.6 40 58.6C35 58.6 30.4 56.4 25.8 52.2L27.6 35.6Z" fill="#023A40"/>' +
+        '<path d="M28.4 36.2C32.2 34.4 36 33.6 40 33.6C44 33.6 47.8 34.4 51.6 36.2" stroke="#00D797" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<path d="M29.5 55.2C33 57.4 36.4 58.6 40 58.6C43.6 58.6 47 57.4 50.5 55.2" stroke="#00D797" stroke-width="1.5" stroke-linecap="round" opacity="0.72"/>' +
+      '</svg>'
+    );
+  }
+
+  function initStudentLiveTuition() {
+    const listEl = document.getElementById('member-tuition-list');
+    if (!listEl) return;
+
+    const refreshBtn = document.getElementById('member-tuition-refresh');
+    const navBadge = document.getElementById('member-nav-tuition-badge');
+    const mobDot = document.getElementById('member-mob-tuition-dot');
+
+    let cachedSubs = [];
+    let isLoading = false;
+
+    function fmtShortDay(iso) {
+      if (!iso) return '—';
+      try {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '—';
+        return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      } catch (_) {
+        return '—';
+      }
+    }
+
+    function fmtMoney(amount, currency) {
+      const n = Number(amount) || 0;
+      const cur = String(currency || 'BDT').trim().toUpperCase() || 'BDT';
+      const s = Number.isInteger(n) ? n.toLocaleString('en-US') : n.toFixed(2);
+      return cur === 'USD' ? ('$' + s) : (s + ' ' + cur);
+    }
+
+    function fmtAudience(aud) {
+      const a = String(aud || 'all').toLowerCase();
+      if (a === 'sisters' || a === 'female') return 'Sisters Only';
+      if (a === 'brothers' || a === 'male') return 'Brothers Only';
+      return 'All';
+    }
+
+    function summarizeSchedule(sub) {
+      const prog = sub.program || {};
+      const sel = (sub.selected_schedule && typeof sub.selected_schedule === 'object') ? sub.selected_schedule : {};
+      const days = Array.isArray(sel.days) && sel.days.length
+        ? sel.days
+        : (Array.isArray(prog.fixed_days) ? prog.fixed_days : []);
+      const dayStr = days.length
+        ? days.map(function (d) { return String(d).slice(0, 3); }).join(', ')
+        : (prog.schedule_type === 'flexible' ? 'Flexible schedule' : 'Weekly cohort');
+      const timeStr = sel.preferred_time ? (' · ' + sel.preferred_time) : '';
+      const hrs = Number(prog.total_weekly_hours) || 0;
+      const hrsDay = Number(prog.hours_per_day) || 0;
+      const hrsText = hrs
+        ? ((hrsDay ? (hrsDay + ' hr/day · ') : '') + hrs + ' hrs/wk')
+        : '';
+      return { primary: dayStr + timeStr, secondary: hrsText };
+    }
+
+    function renderTeachersHtml(sub) {
+      const list = Array.isArray(sub.assigned_tutors) && sub.assigned_tutors.length
+        ? sub.assigned_tutors
+        : (sub.program && Array.isArray(sub.program.assigned_tutors) ? sub.program.assigned_tutors : []);
+      if (!list.length) return '';
+      return (
+        '<div class="lt-teachers">' +
+          '<span class="lt-teachers__lbl">Assigned Teacher' + (list.length > 1 ? 's' : '') + '</span>' +
+          list.map(function (tr) {
+            return (
+              '<a href="tutors.html?tutor=' + encodeURIComponent(tr.slug || tr.id) + '" class="lt-teacher-chip">' +
+                '<span class="lt-avatar-xs" aria-hidden="true">' + getIslamicAvatarSvg(tr.gender) + '</span>' +
+                '<span>' + escHtml(tr.display_name || 'Duburi Tutor') + '</span>' +
+              '</a>'
+            );
+          }).join('') +
+        '</div>'
+      );
+    }
+
+    function updateTuitionBadges(visibleSubs) {
+      const activeCount = visibleSubs.filter(function (s) { return s.status === 'active' && !s.is_expired; }).length;
+      const alertNeeded = visibleSubs.some(function (s) {
+        return (s.status === 'active' && (s.expiring_soon || Number(s.days_left) <= 3)) || s.status === 'expired' || s.is_expired;
+      });
+      const shownCount = activeCount || visibleSubs.length;
+
+      if (navBadge) {
+        navBadge.textContent = String(shownCount);
+        navBadge.classList.toggle('studio-nav__count--alert', alertNeeded);
+      }
+      if (mobDot) {
+        mobDot.textContent = String(shownCount);
+        mobDot.hidden = shownCount <= 0;
+      }
+    }
+
+    function renderSubCard(sub) {
+      const prog = sub.program || {};
+      const title = prog.title || 'Monthly Tuition Program';
+      const audLabel = fmtAudience(prog.audience);
+      const sched = summarizeSchedule(sub);
+      const priceLabel = prog.monthly_price ? (fmtMoney(prog.monthly_price, prog.currency) + ' / mo') : 'Monthly Tuition';
+      const teachersHtml = renderTeachersHtml(sub);
+
+      const isPending = sub.status === 'pending';
+      const isActive = sub.status === 'active' && !sub.is_expired && !sub.is_locked;
+      const isExpired = !isPending && !isActive;
+      const daysElapsed = Math.max(0, Number(sub.days_elapsed) || 0);
+      const daysLeft = Math.max(0, Number(sub.days_left) || 0);
+      const isExpiringSoon = isActive && (Boolean(sub.expiring_soon) || daysLeft <= 3);
+
+      const cardMod = isExpiringSoon
+        ? ' lt-card--expiring'
+        : (isExpired ? ' lt-card--expired' : (isPending ? ' lt-card--pending' : ''));
+
+      const statusPill = isPending
+        ? '<span class="lt-status-pill lt-status-pill--pending"><span class="lt-status-pill__dot" aria-hidden="true"></span>Pending Admin Verification</span>'
+        : (isExpiringSoon
+            ? '<span class="lt-status-pill lt-status-pill--expiring"><span class="lt-status-pill__dot" aria-hidden="true"></span>Expiring Soon &middot; ' + daysLeft + (daysLeft === 1 ? ' Day Left' : ' Days Left') + '</span>'
+            : (isActive
+                ? '<span class="lt-status-pill lt-status-pill--active"><span class="lt-status-pill__dot" aria-hidden="true"></span>Active Tuition</span>'
+                : '<span class="lt-status-pill lt-status-pill--expired"><span class="lt-status-pill__dot" aria-hidden="true"></span>Access Locked &middot; Ended</span>'));
+
+      let middleHtml = '';
+      let actionsHtml = '';
+
+      if (isActive) {
+        const totalDays = Math.max(1, daysElapsed + daysLeft);
+        const pct = Math.min(100, Math.max(4, Math.round((daysElapsed / totalDays) * 100)));
+
+        const warnHtml = isExpiringSoon
+          ? '<div class="lt-expiring-banner" role="alert">' +
+              '<span class="lt-expiring-banner__ic" aria-hidden="true">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>' +
+              '</span>' +
+              '<div class="lt-expiring-banner__body">' +
+                '<strong>Expiring Soon &mdash; ' + daysLeft + (daysLeft === 1 ? ' day remaining' : ' days remaining') + '</strong>' +
+                '<span>Pay next month early so your Zoom class link and live class notices stay unlocked without interruption.</span>' +
+              '</div>' +
+            '</div>'
+          : '';
+
+        const zoomUrl = String(sub.zoom_link || '').trim();
+        const noticeTxt = String(sub.class_notice || '').trim();
+        const noticeStamp = sub.notice_updated_at ? ('Updated ' + fmtShortDay(sub.notice_updated_at)) : '';
+
+        const classroomHtml =
+          '<div class="lt-classroom-box">' +
+            '<div class="lt-classroom-box__head">' +
+              '<span class="lt-classroom-box__kicker"><span class="tutor-ws-pill__dot" aria-hidden="true"></span>Unlocked Live Classroom Access</span>' +
+              '<span class="lt-notice-box__time">Synced live from your tutor</span>' +
+            '</div>' +
+            (zoomUrl
+              ? '<div class="lt-zoom-row">' +
+                  '<div class="lt-zoom-url" title="' + escHtml(zoomUrl) + '">' + escHtml(zoomUrl) + '</div>' +
+                  '<div class="lt-zoom-btns">' +
+                    '<button type="button" class="tutor-ws-btn tutor-ws-btn--nm" data-lt-copy-zoom="' + escHtml(zoomUrl) + '">Copy Zoom Link</button>' +
+                    '<a href="' + escHtml(zoomUrl) + '" target="_blank" rel="noopener noreferrer" class="tutor-ws-btn tutor-ws-btn--save">Join Zoom Class &#8599;</a>' +
+                  '</div>' +
+                '</div>'
+              : '<p class="lt-muted-note">Your assigned tutor has not posted a Zoom class link yet. It will appear here automatically once saved.</p>') +
+            (noticeTxt
+              ? '<div class="lt-notice-box">' +
+                  '<div class="lt-notice-box__top">' +
+                    '<span class="lt-notice-box__lbl">Latest Class Notice</span>' +
+                    (noticeStamp ? '<span class="lt-notice-box__time">' + escHtml(noticeStamp) + '</span>' : '') +
+                  '</div>' +
+                  '<p class="lt-notice-box__text">' + escHtml(noticeTxt).replace(/\n/g, '<br>') + '</p>' +
+                '</div>'
+              : '<p class="lt-muted-note">No class notice posted yet.</p>') +
+          '</div>';
+
+        middleHtml =
+          warnHtml +
+          '<div class="lt-metrics">' +
+            '<div class="lt-metric">' +
+              '<span class="lt-metric__lbl">Days Elapsed</span>' +
+              '<span class="lt-metric__val">' + daysElapsed + (daysElapsed === 1 ? ' day' : ' days') + '</span>' +
+              '<span class="lt-metric__sub">Started ' + escHtml(fmtShortDay(sub.start_date)) + '</span>' +
+            '</div>' +
+            '<div class="lt-metric">' +
+              '<span class="lt-metric__lbl">Days Left</span>' +
+              '<span class="lt-metric__val ' + (isExpiringSoon ? 'lt-metric__val--warn' : 'lt-metric__val--accent') + '">' + daysLeft + (daysLeft === 1 ? ' day' : ' days') + '</span>' +
+              '<span class="lt-metric__sub">Ends ' + escHtml(fmtShortDay(sub.end_date)) + '</span>' +
+            '</div>' +
+            '<div class="lt-metric">' +
+              '<span class="lt-metric__lbl">Class Schedule</span>' +
+              '<span class="lt-metric__val" style="font-size:.9rem;">' + escHtml(sched.primary) + '</span>' +
+              (sched.secondary ? '<span class="lt-metric__sub">' + escHtml(sched.secondary) + '</span>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="lt-progress-wrap">' +
+            '<div class="lt-progress-dates"><span>' + escHtml(fmtShortDay(sub.start_date)) + '</span><span>' + pct + '% of current term</span><span>' + escHtml(fmtShortDay(sub.end_date)) + '</span></div>' +
+            '<div class="lt-progress-bar" aria-hidden="true"><div class="lt-progress-bar__fill' + (isExpiringSoon ? ' is-warn' : '') + '" style="width:' + pct + '%;"></div></div>' +
+          '</div>' +
+          teachersHtml +
+          classroomHtml;
+
+        actionsHtml =
+          '<div class="lt-actions">' +
+            '<div class="lt-actions__group">' +
+              '<button type="button" class="btn btn--coral btn--sm" data-lt-action="pay_early" data-lt-sub-id="' + escHtml(sub.id) + '">Pay Next Month Early &rarr;</button>' +
+              '<a href="messages.html" class="tutor-ws-btn tutor-ws-btn--ghost" style="height:40px;border-radius:9999px;">Admin Message Box</a>' +
+            '</div>' +
+            '<button type="button" class="lt-btn-danger" data-lt-cancel="' + escHtml(sub.id) + '">Cancel Tuition</button>' +
+          '</div>';
+      } else if (isPending) {
+        const months = Math.max(1, Number(sub.months_granted) || 1);
+        middleHtml =
+          '<div class="lt-pending-box">' +
+            '<span class="lt-pending-box__ic" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>' +
+            '</span>' +
+            '<div class="lt-pending-box__body">' +
+              '<h4 class="lt-pending-box__title">Pending Admin Verification</h4>' +
+              '<p class="lt-pending-box__desc">Your request for <strong>' + months + (months === 1 ? ' month' : ' months') + '</strong> has been sent to Duburi Admin. Complete payment inside the Admin Message Box; your Zoom class link and live notices will unlock here immediately after approval.</p>' +
+            '</div>' +
+          '</div>' +
+          '<div class="lt-metrics">' +
+            '<div class="lt-metric"><span class="lt-metric__lbl">Requested Duration</span><span class="lt-metric__val">' + months + (months === 1 ? ' Month' : ' Months') + '</span></div>' +
+            '<div class="lt-metric"><span class="lt-metric__lbl">Schedule</span><span class="lt-metric__val" style="font-size:.9rem;">' + escHtml(sched.primary) + '</span>' + (sched.secondary ? '<span class="lt-metric__sub">' + escHtml(sched.secondary) + '</span>' : '') + '</div>' +
+            '<div class="lt-metric"><span class="lt-metric__lbl">Requested On</span><span class="lt-metric__val" style="font-size:.9rem;">' + escHtml(fmtShortDay(sub.created_at)) + '</span></div>' +
+          '</div>' +
+          teachersHtml;
+
+        actionsHtml =
+          '<div class="lt-actions">' +
+            '<div class="lt-actions__group">' +
+              '<a href="messages.html" class="btn btn--coral btn--sm">Open Admin Message Box &rarr;</a>' +
+            '</div>' +
+            '<button type="button" class="lt-btn-danger" data-lt-cancel="' + escHtml(sub.id) + '">Cancel Request</button>' +
+          '</div>';
+      } else {
+        /* EXPIRED / LOCKED ACCESS STATE — NEVER RENDER ZOOM LINK OR CLASS NOTICE */
+        middleHtml =
+          '<div class="lt-locked-box" role="alert">' +
+            '<span class="lt-locked-box__ic" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>' +
+            '</span>' +
+            '<div class="lt-locked-box__body">' +
+              '<h4 class="lt-locked-box__title">Access Locked &mdash; Subscription Ended</h4>' +
+              '<p class="lt-locked-box__desc">Your monthly tuition period ended on <strong>' + escHtml(fmtShortDay(sub.end_date)) + '</strong>. The Zoom classroom link and live class notices are locked and hidden until you renew.</p>' +
+            '</div>' +
+          '</div>' +
+          teachersHtml;
+
+        actionsHtml =
+          '<div class="lt-actions">' +
+            '<div class="lt-actions__group">' +
+              '<button type="button" class="btn btn--coral btn--sm" data-lt-action="renew" data-lt-sub-id="' + escHtml(sub.id) + '">Renew / Pay Again &rarr;</button>' +
+            '</div>' +
+            '<button type="button" class="lt-btn-danger" data-lt-cancel="' + escHtml(sub.id) + '">Cancel</button>' +
+          '</div>';
+      }
+
+      return (
+        '<article class="lt-card' + cardMod + '" data-lt-card-id="' + escHtml(sub.id) + '">' +
+          '<header class="lt-head">' +
+            '<div class="lt-head__left">' +
+              '<div class="lt-badges">' + statusPill + '<span class="lt-aud-pill">' + escHtml(audLabel) + '</span></div>' +
+              '<h3 class="lt-title">' + escHtml(title) + '</h3>' +
+            '</div>' +
+            '<div class="lt-price-col">' +
+              '<span class="lt-price-col__amt">' + escHtml(priceLabel) + '</span>' +
+              (sub.program && sub.program.schedule_type ? '<span class="lt-price-col__sub">' + (sub.program.schedule_type === 'flexible' ? 'Flexible Schedule' : 'Fixed Weekly') + '</span>' : '') +
+            '</div>' +
+          '</header>' +
+          middleHtml +
+          actionsHtml +
+        '</article>'
+      );
+    }
+
+    function renderList() {
+      const visible = cachedSubs.filter(function (s) { return s && s.status !== 'cancelled'; });
+      updateTuitionBadges(visible);
+
+      if (!visible.length) {
+        listEl.innerHTML =
+          '<div class="lt-empty">' +
+            '<div class="lt-empty__ic" aria-hidden="true">' +
+              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2.7 3 6 3s6-1 6-3v-5"/></svg>' +
+            '</div>' +
+            '<h3>No active monthly tuition yet</h3>' +
+            '<p>Explore our vetted Duburi personal tutors and structured monthly tuition circles to choose a fixed or flexible live schedule.</p>' +
+            '<a href="tutors.html" class="btn btn--coral btn--sm">Explore Monthly Tuition &amp; Tutors &rarr;</a>' +
+          '</div>';
+        return;
+      }
+
+      listEl.innerHTML = visible.map(renderSubCard).join('');
+    }
+
+    async function loadStudentTuition() {
+      if (!getSession() || isLoading) return;
+      isLoading = true;
+      try {
+        await ensureWorkerSession();
+        const res = await fetch('/api/student/tuition', {
+          credentials: 'include',
+          headers: authHeaders()
+        });
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        if (!res.ok || !ct.includes('application/json')) return;
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.subscriptions)) {
+          cachedSubs = data.subscriptions;
+          renderList();
+        }
+      } catch (_) {
+        listEl.innerHTML = '<div class="lt-empty"><p>Could not load your Live Tuition status right now. Please click Refresh.</p></div>';
+      } finally {
+        isLoading = false;
+      }
+    }
+
+    listEl.addEventListener('click', async function (e) {
+      const copyBtn = e.target.closest('[data-lt-copy-zoom]');
+      if (copyBtn) {
+        const url = copyBtn.getAttribute('data-lt-copy-zoom') || '';
+        if (!url) return;
+        const done = function () {
+          const orig = copyBtn.textContent;
+          copyBtn.textContent = 'Copied!';
+          showToast('Zoom class link copied.');
+          setTimeout(function () { copyBtn.textContent = orig; }, 1600);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(done).catch(function () {});
+        }
+        return;
+      }
+
+      const actBtn = e.target.closest('[data-lt-action]');
+      if (actBtn) {
+        const action = actBtn.getAttribute('data-lt-action');
+        const subId = actBtn.getAttribute('data-lt-sub-id');
+        const sub = cachedSubs.find(function (x) { return x.id === subId; });
+        if (!sub) return;
+
+        const origLabel = actBtn.textContent;
+        actBtn.disabled = true;
+        actBtn.textContent = 'Routing to Admin Message Box...';
+        try {
+          await ensureWorkerSession();
+          const res = await fetch('/api/student/tuition/request', {
+            method: 'POST',
+            credentials: 'include',
+            headers: Object.assign({ 'Content-Type': 'application/json' }, authHeaders()),
+            body: JSON.stringify({
+              program_id: sub.program_id,
+              action: action === 'pay_early' ? 'pay_early' : 'renew',
+              months: 1,
+              selected_schedule: sub.selected_schedule || {},
+              payment_note: action === 'pay_early'
+                ? 'Paying next month early to keep live tuition active without interruption.'
+                : 'Renewing monthly tuition subscription to unlock live classroom access.'
+            })
+          });
+          const data = await res.json().catch(function () { return null; });
+          if (!res.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || 'Could not submit payment request.');
+          }
+          showToast('Payment request sent! Opening Admin Message Box...');
+          window.location.href = 'messages.html?tuition_sent=1';
+        } catch (err) {
+          showToast(err.message || 'Could not submit payment request.', true);
+          actBtn.disabled = false;
+          actBtn.textContent = origLabel;
+        }
+        return;
+      }
+
+      const cancelBtn = e.target.closest('[data-lt-cancel]');
+      if (cancelBtn) {
+        const subId = cancelBtn.getAttribute('data-lt-cancel');
+        if (!subId) return;
+        if (!window.confirm('Cancel this monthly tuition subscription and remove it from your Live Tuition tab?')) return;
+        cancelBtn.disabled = true;
+        cancelBtn.textContent = 'Cancelling...';
+        try {
+          await ensureWorkerSession();
+          const res = await fetch('/api/student/tuition/' + encodeURIComponent(subId) + '/cancel', {
+            method: 'POST',
+            credentials: 'include',
+            headers: authHeaders()
+          });
+          const data = await res.json().catch(function () { return null; });
+          if (!res.ok || !data || !data.ok) {
+            throw new Error((data && data.error) || 'Could not cancel tuition.');
+          }
+          showToast('Tuition subscription cancelled.');
+          await loadStudentTuition();
+        } catch (err) {
+          showToast(err.message || 'Could not cancel tuition.', true);
+          cancelBtn.disabled = false;
+          cancelBtn.textContent = 'Cancel Tuition';
+        }
+      }
+    });
+
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', loadStudentTuition);
+    }
+
+    window.addEventListener('duburi:member-view', function (ev) {
+      if (ev && ev.detail && ev.detail.view === 'tuition') loadStudentTuition();
+    });
+    window.addEventListener('duburi:member-booted', loadStudentTuition);
+    if (getSession()) loadStudentTuition();
+  }
+
   function initTutorWorkspace() {
     const section = document.getElementById('member-tutor-workspace');
     const form = document.getElementById('tutor-ws-form');
@@ -1484,7 +1936,7 @@
 
     const navBtn = document.getElementById('member-tutor-nav-btn');
     const mobBtn = document.getElementById('member-tutor-mob-btn');
-    const monoEl = document.getElementById('tutor-ws-monogram');
+    const avatarEl = document.getElementById('tutor-ws-monogram');
     const titleEl = document.getElementById('tutor-ws-title');
     const subEl = document.getElementById('tutor-ws-sub');
     const worksMeta = document.getElementById('tutor-ws-works-meta');
@@ -1505,7 +1957,6 @@
     const savedMsg = document.getElementById('tutor-ws-saved-msg');
     const savedClose = document.getElementById('tutor-ws-saved-close');
 
-    let currentTutor = null;
     let controlsBound = false;
 
     function formatStamp(iso) {
@@ -1527,24 +1978,27 @@
       if (noticeInput) noticeInput.classList.toggle('is-unpublished', !pubOn);
       if (toggleText) {
         toggleText.textContent = pubOn
-          ? 'Publish notice on /tutors'
+          ? 'Sync notice to Live Tuition & /tutors'
           : 'Notice hidden (will clear on save)';
       }
     }
 
     function renderTutorState(t) {
-      currentTutor = t;
       const slug = t.slug || '';
       const liveHref = slug ? ('tutors.html?tutor=' + encodeURIComponent(slug)) : 'tutors.html';
 
-      if (monoEl) monoEl.textContent = t.monogram || (t.display_name || 'DT').slice(0, 2).toUpperCase();
+      if (avatarEl) avatarEl.innerHTML = getIslamicAvatarSvg(t.gender);
       if (titleEl) titleEl.textContent = (t.display_name || 'Personal Tutor') + ' — Quick-Update Box';
-      if (subEl && t.headline) subEl.textContent = t.headline;
+      if (subEl && t.headline) {
+        subEl.textContent = t.headline + ' · Updates sync automatically to active students’ Live Tuition tabs.';
+      }
       if (worksMeta) {
+        const tpCnt = Number(t.tuition_programs_count || 0);
+        const cCnt = Number(t.courses_count || 0);
         const wCnt = Number(t.writings_count || 0);
-        const bCnt = Number(t.books_count || 0);
         const parts = [];
-        if (bCnt) parts.push(bCnt + (bCnt === 1 ? ' Book' : ' Books'));
+        if (tpCnt) parts.push(tpCnt + (tpCnt === 1 ? ' Tuition' : ' Tuitions'));
+        if (cCnt) parts.push(cCnt + (cCnt === 1 ? ' Course' : ' Courses'));
         if (wCnt) parts.push(wCnt + (wCnt === 1 ? ' Writing' : ' Writings'));
         worksMeta.textContent = parts.join(' · ');
       }
@@ -1560,7 +2014,7 @@
           noticeTime.textContent = 'Last updated ' + formatStamp(t.notice_updated_at);
           noticeTime.classList.add('is-live');
         } else if (hasNotice) {
-          noticeTime.textContent = 'Active public notice';
+          noticeTime.textContent = 'Active notice live';
           noticeTime.classList.add('is-live');
         } else {
           noticeTime.textContent = 'No active notice published';
@@ -1615,9 +2069,7 @@
         });
       }
 
-      if (publishChk) {
-        publishChk.addEventListener('change', syncPublishUi);
-      }
+      if (publishChk) publishChk.addEventListener('change', syncPublishUi);
 
       if (noticeInput && publishChk) {
         noticeInput.addEventListener('input', function () {
@@ -1638,9 +2090,7 @@
       }
 
       if (savedClose && savedBanner) {
-        savedClose.addEventListener('click', function () {
-          savedBanner.hidden = true;
-        });
+        savedClose.addEventListener('click', function () { savedBanner.hidden = true; });
       }
 
       form.addEventListener('submit', async function (e) {
@@ -1679,10 +2129,10 @@
           }
           renderTutorState(data.tutor);
           if (savedBanner) {
-            if (savedTitle) savedTitle.textContent = 'Quick updates published';
+            if (savedTitle) savedTitle.textContent = 'Quick updates synced live';
             if (savedMsg) {
               const parts = [];
-              parts.push(data.tutor.zoom_link ? 'Zoom link saved' : 'Zoom link cleared');
+              parts.push(data.tutor.zoom_link ? 'Zoom link synced to active students' : 'Zoom link cleared');
               parts.push(data.tutor.class_notice
                 ? ('Class notice live (' + formatStamp(data.tutor.notice_updated_at || new Date().toISOString()) + ')')
                 : 'Class notice cleared');
@@ -1690,7 +2140,7 @@
             }
             savedBanner.hidden = false;
           }
-          showToast('Tutor workspace updated.');
+          showToast('Tutor workspace updated & synced.');
         } catch (err) {
           if (errBox) {
             errBox.textContent = err.message || 'Unable to save tutor updates.';
@@ -1740,6 +2190,7 @@
     initStandaloneMessagesApp();
     initStandaloneNotificationsPage();
     initUserDashboardCommerce();
+    initStudentLiveTuition();
     initTutorWorkspace();
   });
 })();
