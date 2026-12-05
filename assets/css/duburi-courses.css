@@ -171,6 +171,10 @@
 @media (min-width:1120px){.tuition-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .tuition-card{background:var(--nm-surface,#F3F7F9);border:var(--nm-rim,1px solid rgba(255,255,255,.75));border-top:3.5px solid #086382;border-radius:18px;padding:1.45rem 1.5rem;box-shadow:var(--nm-shadow-out);display:flex;flex-direction:column;gap:.8rem;transition:transform .24s ease,box-shadow .24s ease}
 .tuition-card:hover{transform:translateY(-3px);box-shadow:-6px -6px 16px rgba(255,255,255,.95),8px 14px 26px rgba(6,59,75,.13)}
+.tuition-card__media{position:relative;display:block;width:100%;aspect-ratio:16 / 9;border-radius:12px;overflow:hidden;background:#04364A;border:1px solid rgba(6,59,75,.08)}
+.tuition-card__media img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s var(--ease-wave)}
+.tuition-card:hover .tuition-card__media img{transform:scale(1.03)}
+.tuition-card__media-tag{position:absolute;bottom:10px;left:10px;display:inline-flex;align-items:center;padding:.26rem .68rem;border-radius:8px;background:rgba(3,34,46,.82);border:1px solid rgba(191,232,240,.28);color:#EAF8FC;font-family:var(--font-sans);font-size:.72rem;font-weight:600;letter-spacing:.04em}
 .tuition-card__top{display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap}
 .tuition-card__badges{display:inline-flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .tuition-card__pill{display:inline-flex;align-items:center;padding:.24rem .7rem;border-radius:6px;background:#E3F3F8;border:1px solid rgba(8,99,130,.24);color:#054A63;font-family:var(--font-sans);font-size:.73rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}

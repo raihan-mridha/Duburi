@@ -226,8 +226,12 @@ export async function handleUpsertCourse(request, env, existingId = null) {
 
   const bnSubtitle = String(p.bn_subtitle != null ? p.bn_subtitle : (existing?.bn_subtitle || '')).trim();
   const description = String(p.description != null ? p.description : (existing?.description || '')).trim();
-  const category = String(p.category != null ? p.category : (existing?.category || 'ready')).trim() || 'ready';
-  const badgeLabel = String(p.badge_label != null ? p.badge_label : (existing?.badge_label || 'Course Series')).trim();
+  const category = itemKind === 'tuition'
+    ? 'ready'
+    : (String(p.category != null ? p.category : (existing?.category || 'ready')).trim() || 'ready');
+  const badgeLabel = itemKind === 'tuition'
+    ? 'Monthly Tuition'
+    : String(p.badge_label != null ? p.badge_label : (existing?.badge_label || 'Course Series')).trim();
   const episodesLabel = String(p.episodes_label != null ? p.episodes_label : (existing?.episodes_label || 'Video Series')).trim();
   const rawVc = p.video_count !== undefined ? parseInt(p.video_count, 10) : parseInt(existing?.video_count, 10);
   const videoCount = Number.isFinite(rawVc) && rawVc >= 0 ? rawVc : 0;
@@ -244,8 +248,12 @@ export async function handleUpsertCourse(request, env, existingId = null) {
     : parseJsonSafe(existing?.curriculum, []);
   const previewYt = String(p.preview_youtube_url != null ? p.preview_youtube_url : (existing?.preview_youtube_url || '')).trim().slice(0, 300);
 
-  const deliveryNote = String(p.delivery_note != null ? p.delivery_note : (existing?.delivery_note || 'Private Telegram Channel')).trim();
-  const accessType = (p.access_type || existing?.access_type) === 'premium' ? 'premium' : 'free';
+  const deliveryNote = itemKind === 'tuition'
+    ? 'Live Online Class (Zoom / Video Call)'
+    : String(p.delivery_note != null ? p.delivery_note : (existing?.delivery_note || 'Private Telegram Channel')).trim();
+  const accessType = itemKind === 'tuition'
+    ? 'premium'
+    : ((p.access_type || existing?.access_type) === 'premium' ? 'premium' : 'free');
   const priceStr = accessType === 'premium'
     ? String(p.price != null ? p.price : (existing?.price || '')).trim().slice(0, 64)
     : '';

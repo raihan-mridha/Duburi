@@ -920,7 +920,7 @@
       }
       const isTuiAtt = pendingInquiryItem.item_kind === 'tuition';
       const attM = isTuiAtt ? Math.max(1, parseInt(pendingInquiryItem.months, 10) || 1) : 0;
-      if (attBadge) attBadge.textContent = isTuiAtt ? ('Monthly Tuition · ' + attM + (attM === 1 ? ' mo' : ' mos')) : (pendingInquiryItem.item_type === 'book' ? 'Premium Book' : 'Premium Course');
+      if (attBadge) attBadge.textContent = isTuiAtt ? ('Monthly Tuition · ' + attM + (attM === 1 ? ' Month' : ' Months')) : (pendingInquiryItem.item_type === 'book' ? 'Premium Book' : 'Premium Course');
       if (attTitle) attTitle.textContent = (pendingInquiryItem.product_code ? (pendingInquiryItem.product_code + ' · ') : '') + (pendingInquiryItem.item_title || 'Item');
       if (attPrice) {
         attPrice.textContent = pendingInquiryItem.price || '';
@@ -1306,14 +1306,14 @@
             const mVal = isTui ? Math.max(1, Math.min(36, parseInt(it.months, 10) || 1)) : 0;
             if (isTui) it.months = mVal;
             const monthsCtrl = isTui
-              ? '<label class="pay-comp-months"><input type="number" min="1" max="36" value="' + mVal + '" data-pay-tag-months="' + idx + '" aria-label="Months"><span>mo</span></label>'
+              ? '<label class="pay-comp-months"><input type="number" min="1" max="36" value="' + mVal + '" data-pay-tag-months="' + idx + '" aria-label="Months"><span>month</span></label>'
               : '';
             return (
               '<div class="pay-comp-tag' + (isTui ? ' is-tuition' : '') + '">' +
                 (it.product_code ? '<code class="pay-comp-tag__code">' + escHtml(it.product_code) + '</code>' : '<span class="pay-comp-tag__code">ITEM</span>') +
                 '<span class="pay-comp-tag__text">' + escHtml(it.item_title) + '</span>' +
                 monthsCtrl +
-                (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + (isTui ? '/mo' : '') + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
+                (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + (isTui ? ' / month' : '') + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
                 '<button type="button" class="pay-comp-tag__rm" data-rm-pay-tag="' + idx + '" aria-label="Remove">&times;</button>' +
               '</div>'
             );

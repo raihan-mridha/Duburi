@@ -87,14 +87,19 @@
     if (hpd) facts.push('<span class="tuition-fact-chip">' + escHtml(hpd) + ' / day</span>');
     if (c.language) facts.push('<span class="tuition-fact-chip">' + escHtml(c.language) + '</span>');
 
+    const coverSrc = c.cover_url || 'assets/img/illus-course-cover.webp';
     return (
       '<article class="tuition-card">' +
+        '<a href="' + detailHref + '" class="tuition-card__media" aria-label="View ' + escHtml(c.title) + '">' +
+          '<img src="' + escHtml(coverSrc) + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(c.title) + '">' +
+          '<span class="tuition-card__media-tag">Live Online Class</span>' +
+        '</a>' +
         '<div class="tuition-card__top">' +
           '<div class="tuition-card__badges">' +
             '<span class="tuition-card__pill">Monthly Tuition</span>' +
             genderBadge +
           '</div>' +
-          '<span class="tuition-card__price">' + (isPrem && c.price ? (escHtml(c.price) + '<small> / month</small>') : 'Free') + '</span>' +
+          '<span class="tuition-card__price">' + (c.price ? (escHtml(c.price) + '<small> / month</small>') : 'Monthly') + '</span>' +
         '</div>' +
         '<h3 class="tuition-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
         (c.bn_subtitle ? '<p class="tuition-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
@@ -198,7 +203,7 @@
             : ((sub && sub.expired) ? '<div class="cd-sub-status is-expired"><strong>Subscription ended</strong> <span>Renew below to continue.</span></div>' : '');
 
           const openClassBtn = (unlockedNow && c.access_url)
-            ? '<a href="' + escHtml(c.access_url) + '" target="_blank" rel="noopener" class="btn btn--ocean cd-cta-btn">Open Class Link &#8599;</a>'
+            ? '<a href="' + escHtml(c.access_url) + '" target="_blank" rel="noopener" class="btn btn--ocean cd-cta-btn">Join Live Class &#8599;</a>'
             : '';
 
           const pickerHtml =
@@ -206,7 +211,7 @@
               '<label class="cd-months-picker__label" for="cd-months-input">How many months?</label>' +
               '<div class="cd-months-picker__row">' +
                 [1, 2, 3, 6].map(function (m) {
-                  return '<button type="button" class="cd-month-chip' + (selectedMonths === m ? ' is-active' : '') + '" data-pick-months="' + m + '">' + m + (m === 1 ? ' mo' : ' mos') + '</button>';
+                  return '<button type="button" class="cd-month-chip' + (selectedMonths === m ? ' is-active' : '') + '" data-pick-months="' + m + '">' + m + (m === 1 ? ' Month' : ' Months') + '</button>';
                 }).join('') +
                 '<input id="cd-months-input" type="number" min="1" max="36" value="' + selectedMonths + '" class="cd-month-num" aria-label="Number of months">' +
               '</div>' +
@@ -376,7 +381,7 @@
                         '<li><strong>Billing:</strong> Monthly (you can pay for 1 or more months at a time)</li>'
                       )
                     : ('<li><strong>Format:</strong> ' + escHtml(epLabel) + (c.duration ? (' (' + escHtml(c.duration) + ')') : '') + '</li>')) +
-                  '<li><strong>Class delivery:</strong> ' + escHtml(c.delivery_note || 'Private Telegram Channel') + '</li>' +
+                  '<li><strong>Class method:</strong> ' + escHtml(isTuition ? 'Live Online Class (Zoom / Video Call)' : (c.delivery_note || 'Private Telegram Channel')) + '</li>' +
                   '<li><strong>Language:</strong> ' + escHtml(c.language || 'Bengali & English') + '</li>' +
                   '<li><strong>Who can join:</strong> ' + escHtml(audienceFullLabel) + '</li>' +
                 '</ul>' +

@@ -379,7 +379,7 @@
           return '<span class="chat-item-tag">' +
             (it.product_code ? '<code class="chat-item-tag__code">' + escHtml(it.product_code) + '</code>' : '') +
             '<span class="chat-item-tag__title">' + escHtml(it.item_title) + escHtml(mLabel) + '</span>' +
-            (it.price ? ('<strong class="chat-item-tag__price">' + escHtml(it.price) + (it.item_kind === 'tuition' ? '/mo' : '') + '</strong>') : '') +
+            (it.price ? ('<strong class="chat-item-tag__price">' + escHtml(it.price) + (it.item_kind === 'tuition' ? ' / month' : '') + '</strong>') : '') +
           '</span>';
         }).join('') + '</div>'
       : '';

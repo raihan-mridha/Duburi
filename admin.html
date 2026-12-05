@@ -1591,8 +1591,28 @@
                         </div>
                       </div>
 
+                      <div class="field">
+                        <label>Cover Image / Thumbnail (AVIF or WebP Only &mdash; Optional)</label>
+                        <div class="admin-cover-uploader">
+                          <div class="admin-cover-uploader__thumb">
+                            <img id="crs-cover-preview" src="assets/img/illus-course-cover.webp" width="240" height="135" loading="lazy" decoding="async" alt="Course or tuition thumbnail preview">
+                          </div>
+                          <div class="admin-cover-uploader__meta">
+                            <p id="crs-cover-status" class="upload-note">Using default Duburi cover &middot; Upload .avif or .webp thumbnail</p>
+                            <div class="upload-pill-row">
+                              <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
+                                <span id="crs-cover-upload-lbl">Upload AVIF / WebP</span>
+                                <input id="crs-cover-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                              </label>
+                              <button type="button" id="crs-cover-reset" class="studio-btn studio-btn--subtle" hidden>Reset to Default</button>
+                            </div>
+                            <input id="crs-cover-url" type="text" placeholder="Or paste .avif / .webp URL (e.g., /media/courses/...)" style="margin-top:0.35rem;">
+                          </div>
+                        </div>
+                      </div>
+
                       <div class="form-grid form-grid--2">
-                        <div class="field">
+                        <div class="field" id="crs-pricing-type-field">
                           <label for="crs-access-type">Pricing</label>
                           <select id="crs-access-type">
                             <option value="free">Free</option>
@@ -1655,14 +1675,14 @@
                           <label for="crs-language">Language</label>
                           <input id="crs-language" type="text" value="Bengali & English" placeholder="e.g., Bengali & English">
                         </div>
-                        <div class="field">
+                        <div class="field" id="crs-delivery-field">
                           <label for="crs-delivery">Delivery Method</label>
                           <input id="crs-delivery" type="text" value="Private Telegram Channel" placeholder="e.g., Private Telegram Channel">
                         </div>
                       </div>
 
                       <div class="form-grid form-grid--2">
-                        <div class="field">
+                        <div class="field" id="crs-category-field">
                           <label for="crs-category">Format / Section</label>
                           <select id="crs-category">
                             <option value="ready">Video Series (Ready Now)</option>
@@ -1681,12 +1701,12 @@
                       </div>
 
                       <div class="form-grid form-grid--2">
-                        <div class="field">
+                        <div class="field" id="crs-badge-field">
                           <label for="crs-badge">Top Badge Label</label>
                           <input id="crs-badge" type="text" value="Course Series" placeholder="e.g., Flagship Series">
                         </div>
                         <div class="field">
-                          <label for="crs-access-url">Private Telegram / Playlist Link (For Unlocked Users)</label>
+                          <label id="crs-access-url-label" for="crs-access-url">Private Telegram / Playlist Link (For Unlocked Users)</label>
                           <input id="crs-access-url" type="text" placeholder="e.g., https://t.me/+...">
                         </div>
                       </div>
@@ -1984,7 +2004,7 @@
 
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=127" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=130" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=131" defer></script>
   <script src="assets/js/duburi-writings.js?v=130" defer></script>
   <script src="assets/js/duburi-books.js?v=127" defer></script>
   <!-- ADMIN TUITION SUBSCRIBERS & MONTHS MANAGER MODAL -->
@@ -2022,7 +2042,7 @@
     </div>
   </div>
 
-  <script src="assets/js/duburi-tuition.js?v=130" defer></script>
-  <script src="assets/js/duburi-admin.js?v=130" defer></script>
+  <script src="assets/js/duburi-tuition.js?v=131" defer></script>
+  <script src="assets/js/duburi-admin.js?v=131" defer></script>
 </body>
 </html>

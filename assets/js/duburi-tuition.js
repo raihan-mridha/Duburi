@@ -201,7 +201,7 @@
             '<div class="tuition-sub-card tuition-sub-card--tutor">' +
               '<div class="tuition-sub-card__top">' +
                 '<span class="tuition-sub-badge tuition-sub-badge--tutor">' + (it.item_kind === 'tuition' ? 'Monthly Tuition' : 'Course') + (it.product_code ? (' · ' + escHtml(it.product_code)) : '') + '</span>' +
-                (it.price ? '<span class="tuition-sub-price">' + escHtml(it.price) + (it.item_kind === 'tuition' ? ' / mo' : '') + '</span>' : '') +
+                (it.price ? '<span class="tuition-sub-price">' + escHtml(it.price) + (it.item_kind === 'tuition' ? ' / month' : '') + '</span>' : '') +
               '</div>' +
               '<h3 class="tuition-sub-card__title">' + escHtml(it.title) + '</h3>' +
               (sched ? '<p class="tuition-sub-card__meta">' + escHtml(sched) + (it.language ? (' · ' + escHtml(it.language)) : '') + '</p>' : '') +

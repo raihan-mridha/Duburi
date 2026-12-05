@@ -4994,10 +4994,43 @@
     let registeredTutors = [];
     let selectedTutorEmails = new Set();
     let customTeachersList = [];
+    let crsCoverUrl = '';
+    let crsUnsavedUploads = new Set();
+    const DEFAULT_CRS_COVER = 'assets/img/illus-course-cover.webp';
+
+    function cleanupUnsavedCourseUploads() {
+      if (!crsUnsavedUploads.size) return;
+      const toDel = Array.from(crsUnsavedUploads);
+      crsUnsavedUploads.clear();
+      if (typeof window.duburiDeleteR2Media === 'function') window.duburiDeleteR2Media(toDel);
+    }
+
+    function updateCourseCoverUI() {
+      const prev = document.getElementById('crs-cover-preview');
+      const st = document.getElementById('crs-cover-status');
+      const resetBtn = document.getElementById('crs-cover-reset');
+      const urlIn = document.getElementById('crs-cover-url');
+      const isCustom = Boolean(crsCoverUrl && crsCoverUrl !== DEFAULT_CRS_COVER);
+      if (prev) prev.src = isCustom ? crsCoverUrl : DEFAULT_CRS_COVER;
+      if (urlIn && urlIn.value.trim() !== crsCoverUrl) urlIn.value = isCustom ? crsCoverUrl : '';
+      if (resetBtn) resetBtn.hidden = !isCustom;
+      if (st) {
+        st.textContent = isCustom
+          ? ('Thumbnail ready: ' + (crsCoverUrl.startsWith('data:') ? 'Local preview image' : crsCoverUrl))
+          : 'Using default Duburi cover · Upload .avif or .webp thumbnail';
+      }
+    }
 
     function syncCoursePriceField() {
+      const kindSel = document.getElementById('crs-item-kind');
+      const isTui = kindSel && kindSel.value === 'tuition';
       const sel = document.getElementById('crs-access-type');
       const fld = document.getElementById('crs-price-field');
+      if (isTui) {
+        if (sel) sel.value = 'premium';
+        if (fld) fld.hidden = false;
+        return;
+      }
       if (sel && fld) fld.hidden = sel.value !== 'premium';
     }
 
@@ -5007,15 +5040,37 @@
       const tuiFields = document.getElementById('crs-tuition-fields');
       const vidRow = document.getElementById('crs-video-fields-row');
       const epRow = document.getElementById('crs-episodes-fields-row');
+      const pricingTypeField = document.getElementById('crs-pricing-type-field');
+      const deliveryField = document.getElementById('crs-delivery-field');
+      const categoryField = document.getElementById('crs-category-field');
+      const badgeField = document.getElementById('crs-badge-field');
+      const accessUrlLbl = document.getElementById('crs-access-url-label');
+      const accessUrlIn = document.getElementById('crs-access-url');
       const priceLbl = document.getElementById('crs-price-label');
       const titleLbl = document.getElementById('crs-title-label');
       const currLbl = document.getElementById('crs-curriculum-label');
+
       if (tuiFields) tuiFields.hidden = !isTui;
       if (vidRow) vidRow.hidden = isTui;
       if (epRow) epRow.hidden = isTui;
+      if (pricingTypeField) pricingTypeField.hidden = isTui;
+      if (deliveryField) deliveryField.hidden = isTui;
+      if (categoryField) categoryField.hidden = isTui;
+      if (badgeField) badgeField.hidden = isTui;
+      if (accessUrlLbl) {
+        accessUrlLbl.textContent = isTui
+          ? 'Zoom / Live Class Link (Recurring link students click to join)'
+          : 'Private Telegram / Playlist Link (For Unlocked Users)';
+      }
+      if (accessUrlIn) {
+        accessUrlIn.placeholder = isTui
+          ? 'e.g., https://zoom.us/j/... or live class link'
+          : 'e.g., https://t.me/+...';
+      }
       if (priceLbl) priceLbl.textContent = isTui ? 'Monthly Price (e.g., 1500 BDT)' : 'Price (e.g., 500 BDT)';
       if (titleLbl) titleLbl.textContent = isTui ? 'Tuition Subject / Program Name' : 'Course Title';
       if (currLbl) currLbl.textContent = isTui ? 'Topics Covered (One per line — Optional)' : 'Episode / Syllabus Outline (One episode per line — titles only, no videos)';
+      syncCoursePriceField();
     }
 
     async function loadRegisteredTutors() {
@@ -5105,6 +5160,7 @@
     }
 
     function openCourseEditor(c) {
+      cleanupUnsavedCourseUploads();
       if (crsListWrap) crsListWrap.hidden = true;
       if (crsEdWrap) { crsEdWrap.hidden = false; if (typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(crsEdWrap); }
       const hd = document.getElementById('crs-editor-heading');
@@ -5116,6 +5172,10 @@
       document.getElementById('crs-slug').value = c ? c.slug : '';
       const kSel = document.getElementById('crs-item-kind');
       if (kSel) kSel.value = kind;
+      crsCoverUrl = (c && c.cover_url && c.cover_url !== DEFAULT_CRS_COVER) ? c.cover_url : '';
+      const crsCovFile = document.getElementById('crs-cover-file');
+      if (crsCovFile) crsCovFile.value = '';
+      updateCourseCoverUI();
       document.getElementById('crs-title').value = c ? c.title : '';
       document.getElementById('crs-bn').value = c ? (c.bn_subtitle || '') : '';
       document.getElementById('crs-access-type').value = (c && c.access_type === 'premium') ? 'premium' : (c ? 'free' : 'premium');
@@ -5159,6 +5219,7 @@
     }
 
     function showCoursesList() {
+      cleanupUnsavedCourseUploads();
       if (crsEdWrap) crsEdWrap.hidden = true;
       if (crsListWrap) { crsListWrap.hidden = false; if (typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(crsListWrap); }
     }
@@ -5195,7 +5256,7 @@
                   '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
                   '<span class="eco-tag ' + (isTui ? 'eco-tag--tuition' : 'eco-tag--info') + '">' + (isTui ? 'Monthly Tuition' : 'Course') + '</span>' +
                   (c.product_code ? '<span class="eco-tag eco-tag--info">' + escHtml(c.product_code) + '</span>' : '') +
-                  (isPrem ? '<span class="eco-tag eco-tag--prem">' + (c.price ? (escHtml(c.price) + (isTui ? ' / mo' : '')) : 'Paid') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
+                  (isPrem ? '<span class="eco-tag eco-tag--prem">' + (c.price ? (escHtml(c.price) + (isTui ? ' / month' : '')) : 'Paid') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
                 '</div>' +
                 '<h3 class="book-admin-card__title">' + escHtml(c.title) + '</h3>' +
                 (schedTxt ? '<p class="book-admin-card__meta">' + escHtml(schedTxt) + '</p>' : (c.bn_subtitle ? '<p class="book-admin-card__sub">' + escHtml(c.bn_subtitle) + '</p>' : '')) +
@@ -5277,6 +5338,73 @@
 
     document.getElementById('admin-new-course-btn')?.addEventListener('click', function () { openCourseEditor(null); });
     document.getElementById('crs-cancel-btn')?.addEventListener('click', showCoursesList);
+
+    const crsCoverFileIn = document.getElementById('crs-cover-file');
+    const crsCoverUrlIn = document.getElementById('crs-cover-url');
+    const crsCoverResetBtn = document.getElementById('crs-cover-reset');
+    if (crsCoverFileIn) {
+      crsCoverFileIn.addEventListener('change', async function () {
+        const file = crsCoverFileIn.files && crsCoverFileIn.files[0];
+        crsCoverFileIn.value = '';
+        if (!file) return;
+        const chk = window.DuburiCore && window.DuburiCore.validateAvifWebpFile
+          ? window.DuburiCore.validateAvifWebpFile(file, 5 * 1024 * 1024)
+          : { ok: /\.(avif|webp)$/i.test(file.name), error: 'Only .avif and .webp images are allowed.' };
+        if (!chk.ok) { showToast(chk.error || 'Only .avif and .webp images are allowed.', true); return; }
+        const lbl = document.getElementById('crs-cover-upload-lbl');
+        if (lbl) lbl.textContent = 'Uploading...';
+        try {
+          await ensureWorkerSession();
+          const slugHint = (document.getElementById('crs-slug')?.value || document.getElementById('crs-title')?.value || file.name.replace(/\.[^.]+$/, '') || 'course').trim();
+          const fd = new FormData();
+          fd.append('file', file);
+          fd.append('folder', 'courses');
+          fd.append('slug', slugHint);
+          const res = await fetch('/api/media/upload', {
+            method: 'POST',
+            credentials: 'include',
+            headers: authHeaders(),
+            body: fd
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok || !data.url) {
+            throw new Error((data && data.error) || 'Could not upload thumbnail to R2.');
+          }
+          const prev = crsCoverUrl;
+          crsCoverUrl = data.url;
+          crsUnsavedUploads.add(data.url);
+          if (prev && prev !== data.url && /^\/media\//i.test(prev)) {
+            crsUnsavedUploads.delete(prev);
+            if (typeof window.duburiDeleteR2Media === 'function') window.duburiDeleteR2Media([prev]);
+          }
+          updateCourseCoverUI();
+          showToast('Thumbnail uploaded!');
+        } catch (err) {
+          showToast(err.message || 'Thumbnail upload failed.', true);
+        } finally {
+          if (lbl) lbl.textContent = 'Upload AVIF / WebP';
+        }
+      });
+    }
+    if (crsCoverUrlIn) {
+      crsCoverUrlIn.addEventListener('input', function () {
+        crsCoverUrl = crsCoverUrlIn.value.trim();
+        updateCourseCoverUI();
+      });
+    }
+    if (crsCoverResetBtn) {
+      crsCoverResetBtn.addEventListener('click', function () {
+        const prev = crsCoverUrl;
+        crsCoverUrl = '';
+        if (crsCoverUrlIn) crsCoverUrlIn.value = '';
+        updateCourseCoverUI();
+        if (prev && crsUnsavedUploads.has(prev)) {
+          crsUnsavedUploads.delete(prev);
+          if (typeof window.duburiDeleteR2Media === 'function') window.duburiDeleteR2Media([prev]);
+        }
+        showToast('Thumbnail reset to default.');
+      });
+    }
     document.getElementById('crs-item-kind')?.addEventListener('change', syncCourseKindUI);
     document.getElementById('crs-access-type')?.addEventListener('change', syncCoursePriceField);
     document.getElementById('crs-gender')?.addEventListener('change', syncCourseAudienceUI);
@@ -5413,29 +5541,33 @@
             gender: t.gender === 'male' ? 'male' : 'female',
             bio: String(t.bio || '').trim()
           }));
+        const isTuiSave = itemKindVal === 'tuition';
+        const isPaidSave = isTuiSave || document.getElementById('crs-access-type').value === 'premium';
+        const finalCoverUrl = (document.getElementById('crs-cover-url')?.value || crsCoverUrl || '').trim() || DEFAULT_CRS_COVER;
         const payload = {
           id: cid || undefined,
           slug: document.getElementById('crs-slug').value.trim() || undefined,
           item_kind: itemKindVal,
           title: document.getElementById('crs-title').value.trim(),
           bn_subtitle: document.getElementById('crs-bn').value.trim(),
-          access_type: document.getElementById('crs-access-type').value === 'premium' ? 'premium' : 'free',
-          price: document.getElementById('crs-access-type').value === 'premium' ? document.getElementById('crs-price').value.trim() : '',
+          cover_url: finalCoverUrl,
+          access_type: isPaidSave ? 'premium' : 'free',
+          price: isPaidSave ? document.getElementById('crs-price').value.trim() : '',
           days_per_week: parseInt(document.getElementById('crs-days-per-week')?.value, 10) || 0,
           days_per_month: parseInt(document.getElementById('crs-days-per-month')?.value, 10) || 0,
           hours_per_day: (document.getElementById('crs-hours-per-day')?.value || '').trim(),
           tutors: taggedTutors.concat(manualTeachers),
-          category: cat,
+          category: isTuiSave ? 'ready' : cat,
           featured: document.getElementById('crs-featured-toggle') ? Boolean(document.getElementById('crs-featured-toggle').checked) : true,
-          is_compact: itemKindVal !== 'tuition' && cat.includes('masterclass'),
+          is_compact: !isTuiSave && cat.includes('masterclass'),
           status: document.getElementById('crs-status').value,
-          badge_label: document.getElementById('crs-badge').value.trim(),
-          episodes_label: document.getElementById('crs-episodes').value.trim(),
-          video_count: parseInt(document.getElementById('crs-video-count').value, 10) || 0,
-          duration: document.getElementById('crs-duration').value.trim(),
+          badge_label: isTuiSave ? 'Monthly Tuition' : document.getElementById('crs-badge').value.trim(),
+          episodes_label: isTuiSave ? 'Live Classes' : document.getElementById('crs-episodes').value.trim(),
+          video_count: isTuiSave ? 0 : (parseInt(document.getElementById('crs-video-count').value, 10) || 0),
+          duration: isTuiSave ? '' : document.getElementById('crs-duration').value.trim(),
           instructor: document.getElementById('crs-instructor').value.trim() || 'Duburi',
           language: document.getElementById('crs-language').value.trim() || 'Bengali & English',
-          delivery_note: document.getElementById('crs-delivery').value.trim(),
+          delivery_note: isTuiSave ? 'Live Online Class (Zoom / Video Call)' : document.getElementById('crs-delivery').value.trim(),
           access_url: document.getElementById('crs-access-url').value.trim(),
           preview_youtube_url: document.getElementById('crs-youtube-url').value.trim(),
           description: document.getElementById('crs-desc').value.trim(),
@@ -5456,8 +5588,9 @@
             body: JSON.stringify(payload)
           });
           const data = await res.json().catch(() => null);
-          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Could not save course.');
-          showToast('Course saved (' + (data.course.product_code || 'OK') + ')!');
+          if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Could not save.');
+          crsUnsavedUploads.clear();
+          showToast((isTuiSave ? 'Tuition saved (' : 'Course saved (') + (data.course.product_code || 'OK') + ')!');
           showCoursesList();
           await loadAdminCourses();
         } catch (err) {
@@ -5735,14 +5868,14 @@
           const mVal = isTui ? Math.max(1, Math.min(36, parseInt(it.months, 10) || 1)) : 0;
           if (isTui) it.months = mVal;
           const monthsCtrl = isTui
-            ? '<label class="pay-comp-months"><input type="number" min="1" max="36" value="' + mVal + '" data-comp-tag-months="' + idx + '" aria-label="Months"><span>mo</span></label>'
+            ? '<label class="pay-comp-months"><input type="number" min="1" max="36" value="' + mVal + '" data-comp-tag-months="' + idx + '" aria-label="Months"><span>month</span></label>'
             : '';
           return (
             '<div class="pay-comp-tag' + (isTui ? ' is-tuition' : '') + '">' +
               (it.product_code ? '<code class="pay-comp-tag__code">' + escHtml(it.product_code) + '</code>' : '<span class="pay-comp-tag__code">ITEM</span>') +
               '<span class="pay-comp-tag__text">' + escHtml(it.item_title) + '</span>' +
               monthsCtrl +
-              (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + (isTui ? '/mo' : '') + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
+              (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + (isTui ? ' / month' : '') + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
               '<button type="button" class="pay-comp-tag__rm" data-remove-comp-tag="' + idx + '" aria-label="Remove item">&times;</button>' +
             '</div>'
           );
