@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notifications — Duburi</title>
+  <meta name="description" content="Your recent notifications on Duburi.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Noto+Serif+Bengali:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=127">
+  <link rel="stylesheet" href="assets/css/duburi-account.css?v=127">
+  <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}}catch(_){}})();</script>
+</head>
+<body class="page-notifications-standalone">
+  <header class="notif-page-topbar">
+    <div class="notif-page-topbar__inner">
+      <button type="button" id="notif-page-back" class="notif-page-back" aria-label="Go back">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+        <span>Back</span>
+      </button>
+      <h1 class="notif-page-title">Notifications</h1>
+      <button type="button" id="notif-page-mark-all" class="notif-page-action" hidden>Mark all read</button>
+    </div>
+  </header>
+
+  <main id="main-content" class="notif-page-main">
+    <div id="notif-page-guest" class="notif-page-empty" hidden>
+      <h2>Sign in to view notifications</h2>
+      <p>Sign in to see your message replies, unlocked courses &amp; books, and comment updates.</p>
+      <a href="account.html?redirect=notifications.html" class="btn btn--coral">Sign In &rarr;</a>
+    </div>
+
+    <div id="notif-page-list" class="notif-page-list" aria-live="polite">
+      <div class="notif-page-empty"><p>Loading notifications...</p></div>
+    </div>
+
+    <p class="notif-page-retention">Notifications are kept for 30 days and automatically cleared afterward.</p>
+  </main>
+
+  <script src="assets/js/duburi-config.js?v=127" defer></script>
+  <script src="assets/js/duburi-v45.js?v=127" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=127" defer></script>
+  <script src="assets/js/duburi-account.js?v=127" defer></script>
+</body>
+</html>

@@ -46,3 +46,10 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `src/routes/messages.js` — `/api/messages*` (threads, guest/member messaging, payment submission/approve/decline), `/api/settings/payment`, `/api/my-access`, `/api/unread-summary`, `/api/notifications*`.
 * `src/routes/media.js` — `/media/*`, `/api/media/upload`, `/api/media/delete`, `/api/media/cleanup`, `/api/media/:key`, `/api/audio`, `/api/audio/*` (unified HTTP Range/HEAD streaming).
 * `src/routes/ai.js` — `/api/ai/tts` (Workers AI + R2 cache), `/api/ai/excerpt`.
+## Export & Delta Zip Protocol
+
+Follow this protocol on every update:
+
+1. **Modular Placement & Zero Bloat:** Put page-specific CSS/JS only in their dedicated split files (`assets/css/duburi-*.css`, `assets/js/duburi-*.js`)—never append page-specific rules to `duburi-v45.css` or `duburi-v45.js`. Put backend endpoints only in `src/routes/*.js` with shared helpers in `src/lib/helpers.js` (and D1 schema changes in `src/lib/schema.js`). Always delete replaced or dead code so files stay slim.
+2. **Cache-Busting & Asset Protection:** Bump `?v=` across every affected `.html` file, keep `CODING-RULES.md` in sync, and leave all 11 `/assets/img/` files untouched unless explicitly asked.
+3. **Python Execution + Delta Zips Only:** Apply all edits directly to the full unpacked project directory in Python, run syntax, ES `import`, D1 `.bind()`, and link checks, and output only a short summary of changed files plus a downloadable `duburi-delta-v[N].zip` containing only the modified/new files (including every `.html` file whose `?v=` changed)—never print long code blocks in chat. When a full backup is requested, export the complete project as `duburi-full-v[N].zip` (excluding `node_modules` and `.wrangler`).

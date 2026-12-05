@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Duburi</title>
+  <meta name="description" content="Sign in or create your Duburi member account to comment on writings, receive replies from Duburi, and keep your personal reading sanctuary.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=127">
+  <link rel="stylesheet" href="assets/css/duburi-account.css?v=127">
+  <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-mark" aria-label="Duburi — From the surface to the depth">
+        <span class="brand-mark__badge">
+          <span class="brand-mark__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+              <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-mark__word">DUBURI</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="index.html">Home</a>
+        <a href="courses.html">Courses</a>
+        <a href="writings.html">Writings</a>
+        <a href="library.html">Books</a>
+        <a href="about.html">Mission</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="account.html" class="nav-account-btn" data-account-nav aria-current="page">Sign In</a>
+        <div class="header-notif-wrap" data-notif-wrap hidden>
+          <button type="button" class="header-notif-bell" data-notif-bell aria-expanded="false" aria-haspopup="true" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="header-notif-bell__badge" data-unread-badge hidden>0</span>
+          </button>
+          <div class="header-notif-popover" data-notif-popover role="region" aria-label="Recent notifications" hidden>
+            <div class="header-notif-popover__head">
+              <strong>Notifications</strong>
+              <span class="header-notif-popover__hint">Last 30 days</span>
+            </div>
+            <div class="header-notif-popover__list" data-notif-popover-list>
+              <div class="header-notif-popover__empty">No notifications yet.</div>
+            </div>
+            <div class="header-notif-popover__foot">
+              <a href="notifications.html" class="header-notif-popover__all">See all &rarr;</a>
+            </div>
+          </div>
+        </div>
+        <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile menu">
+    <div class="mobile-drawer__account" data-mobile-account-box></div>
+    <ul class="mobile-drawer__links">
+      <li><a href="index.html">Home <span class="arrow">&rarr;</span></a></li>
+      <li><a href="courses.html">Courses <span class="arrow">&rarr;</span></a></li>
+      <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
+      <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
+      <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
+      <li><a href="contact.html">Contact Us <span class="arrow">&rarr;</span></a></li>
+    </ul>
+    <div class="mobile-drawer__footer">
+      <p class="mobile-drawer__motto">From the surface to the depth.</p>
+      <a href="contact.html" class="btn btn--coral" style="width: 100%;">Start Your Journey &#8599;</a>
+      <p class="mobile-drawer__email">Direct email: <a href="mailto:contact@duburi.org">contact@duburi.org</a></p>
+    </div>
+  </div>
+
+  <main id="main-content">
+
+    <!-- STATE A: UNIFIED SIGN IN & CREATE ACCOUNT PORTAL (WORKS FOR MEMBERS, WRITERS, MODERATORS & ADMIN) -->
+    <section id="account-auth-gate" class="section--ocean ocean-canvas-wrap admin-gate-section">
+      <canvas class="water-wave-canvas" aria-hidden="true"></canvas>
+      <div class="container">
+        <div class="auth-portal-card">
+          <div class="auth-portal-card__head">
+            <span class="auth-logo-mark" aria-hidden="true">
+              <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h1 id="auth-portal-title" class="auth-portal-card__title">Sign In</h1>
+            <p id="auth-portal-sub" class="auth-portal-card__sub">Sign in to your account to continue.</p>
+          </div>
+
+          <div class="auth-mode-switch" role="tablist" aria-label="Account mode">
+            <button type="button" class="auth-mode-btn is-active" role="tab" aria-selected="true" data-auth-tab="signin">Sign In</button>
+            <button type="button" class="auth-mode-btn" role="tab" aria-selected="false" data-auth-tab="signup">Create Account</button>
+          </div>
+
+          <!-- SIGN IN FORM (Automatically detects Admin, Moderator, Writer, or Member!) -->
+          <form id="unified-signin-form" class="form-grid auth-form" autocomplete="on">
+            <div class="field">
+              <label for="auth-in-email">Email Address</label>
+              <input id="auth-in-email" name="email" type="email" required autocomplete="username" placeholder="you@example.com">
+            </div>
+
+            <div class="field">
+              <label for="auth-in-password">Password</label>
+              <div class="admin-pw-wrap">
+                <input id="auth-in-password" name="password" type="password" required autocomplete="current-password" placeholder="Enter your password">
+                <button type="button" class="admin-pw-toggle js-pw-toggle" data-target="auth-in-password">Show</button>
+              </div>
+            </div>
+
+            <div id="auth-in-error" class="admin-login-error" role="alert" hidden></div>
+
+            <button type="submit" class="btn btn--coral auth-submit-btn">Sign In &rarr;</button>
+          </form>
+
+          <!-- CREATE ACCOUNT FORM -->
+          <form id="unified-signup-form" class="form-grid auth-form" autocomplete="on" hidden>
+            <div class="field">
+              <label for="auth-up-name">Full Name</label>
+              <input id="auth-up-name" name="name" type="text" required autocomplete="name" placeholder="Your full name">
+            </div>
+
+            <div class="field">
+              <label for="auth-up-email">Email Address</label>
+              <input id="auth-up-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+            </div>
+
+            <div class="field">
+              <label for="auth-up-gender">Gender</label>
+              <select id="auth-up-gender" name="gender" required>
+                <option value="">Select your gender</option>
+                <option value="male">Male (Brother)</option>
+                <option value="female">Female (Sister)</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="auth-up-password">Password</label>
+              <div class="admin-pw-wrap">
+                <input id="auth-up-password" name="password" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters">
+                <button type="button" class="admin-pw-toggle js-pw-toggle" data-target="auth-up-password">Show</button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="auth-up-confirm">Confirm Password</label>
+              <input id="auth-up-confirm" name="confirm" type="password" required minlength="6" autocomplete="new-password" placeholder="Re-enter your password">
+            </div>
+
+            <div id="auth-up-error" class="admin-login-error" role="alert" hidden></div>
+
+            <button type="submit" class="btn btn--coral auth-submit-btn">Create Account &rarr;</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- STATE B: HANDCRAFTED MODERN MEMBER DASHBOARD (DESKTOP SIDEBAR + MOBILE WORKBENCH) -->
+    <section id="member-dashboard" class="admin-studio-shell" hidden>
+      <div class="studio-workbench">
+
+        <!-- DESKTOP MEMBER SIDE PANEL -->
+        <aside class="studio-sidebar" aria-label="Member Dashboard Navigation">
+          <div class="studio-sidebar__top">
+            <div class="studio-sidebar__brand">
+              <span class="studio-sidebar__logo" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                  <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <div class="studio-sidebar__brand-text">
+                <span class="studio-sidebar__brand-name">My Account</span>
+                <span class="studio-sidebar__brand-sub">Member Dashboard</span>
+              </div>
+            </div>
+
+            <a href="writings.html" class="studio-compose-cta" style="text-decoration:none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+              </svg>
+              <span>Browse Writings</span>
+            </a>
+          </div>
+
+          <div class="studio-nav-group">
+            <div class="studio-nav-label">My Space</div>
+            <nav class="studio-nav" aria-label="Member sections">
+              <button type="button" class="studio-nav__item is-active" data-member-nav="overview">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                    <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                  </svg>
+                  <span>Overview</span>
+                </span>
+              </button>
+              <a href="messages.html" class="studio-nav__item studio-nav__link">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                  <span>Messages</span>
+                </span>
+                <span id="member-nav-messages-badge" class="studio-nav__count">0</span>
+              </a>
+              <button type="button" class="studio-nav__item" data-member-nav="notifications">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  <span>Notifications</span>
+                </span>
+                <span id="member-nav-notifs-badge" class="studio-nav__count">0</span>
+              </button>
+              <button type="button" class="studio-nav__item" data-member-nav="purchases">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                  <span>My Purchases</span>
+                </span>
+                <span id="member-nav-purchases-count" class="studio-nav__count">0</span>
+              </button>
+
+              <button type="button" class="studio-nav__item" data-member-nav="saved">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>
+                  </svg>
+                  <span>Saved Writings</span>
+                </span>
+                <span id="member-nav-saved-count" class="studio-nav__count">0</span>
+              </button>
+            </nav>
+          </div>
+
+          <div class="studio-nav-group">
+            <div class="studio-nav-label">Account</div>
+            <nav class="studio-nav" aria-label="Account settings">
+              <button type="button" class="studio-nav__item" data-member-nav="profile">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                  <span>Profile &amp; Security</span>
+                </span>
+              </button>
+
+              <a id="member-studio-shortcut" href="admin.html" class="studio-nav__item studio-nav__link" hidden>
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/>
+                    <line x1="16" y1="8" x2="2" y2="22"/>
+                  </svg>
+                  <span>Admin Dashboard</span>
+                </span>
+              </a>
+            </nav>
+          </div>
+
+          <div class="studio-sidebar__foot">
+            <button type="button" class="studio-signout-btn js-member-signout">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- MEMBER WORKSPACE STAGE -->
+        <div class="studio-stage">
+
+          <!-- CALM OCEANIC MEMBER HERO HEADER -->
+          <header class="member-hero-banner" role="banner">
+            <svg class="member-hero-banner__geo" viewBox="0 0 420 420" fill="none" aria-hidden="true">
+              <circle cx="210" cy="210" r="195" stroke="currentColor" stroke-width="1"/>
+              <circle cx="210" cy="210" r="145" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8"/>
+              <circle cx="210" cy="210" r="95" stroke="currentColor" stroke-width="1"/>
+            </svg>
+            <div class="member-hero-banner__inner">
+              <div class="admin-hero-identity">
+                <span id="member-hero-avatar" class="member-avatar-squircle" aria-hidden="true">M</span>
+                <div class="admin-hero-identity__text">
+                  <div class="member-hero-kicker">
+                    <span id="member-role-pill" class="member-role-pill">Member</span>
+                    <span id="member-since-text" class="member-since-text"></span>
+                  </div>
+                  <div class="identity-name-badges-row">
+                    <div id="member-hero-name" class="admin-hero-identity__name">Welcome Back</div>
+                    <div id="member-hero-badges" class="duburi-badge-list duburi-badge-list--on-dark"></div>
+                  </div>
+                  <div id="member-hero-email" class="admin-hero-identity__email">member@duburi.org</div>
+                </div>
+              </div>
+              <a id="member-hero-studio-btn" href="admin.html" class="btn btn--coral btn--sm" hidden>Admin Dashboard &rarr;</a>
+            </div>
+          </header>
+
+          <!-- SLEEK MOBILE / TABLET MEMBER NAVIGATION BAR -->
+          <div class="studio-mobile-bar" role="navigation" aria-label="Mobile member navigation">
+            <div class="studio-mobile-scroll-wrap" data-mob-scroll-wrap>
+              <div class="studio-mobile-tabs studio-mobile-tabs--scroll" data-mob-scroll-track>
+              <button type="button" class="studio-mobile-tab is-active" data-member-nav="overview">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+                <span>Overview</span>
+              </button>
+              <a href="messages.html" class="studio-mobile-tab">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+                <span>Messages</span>
+                <span id="member-mob-messages-dot" class="mob-count-pill" hidden>0</span>
+              </a>
+              <button type="button" class="studio-mobile-tab" data-member-nav="notifications">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                <span>Alerts</span>
+                <span id="member-mob-notifs-dot" class="mob-count-pill" hidden>0</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-member-nav="purchases">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                <span>Unlocked</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-member-nav="saved">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                <span>Saved</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-member-nav="profile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <span>Profile</span>
+              </button>
+              </div>
+              <button type="button" class="studio-mobile-scroll-hint" data-mob-scroll-next aria-label="Scroll more menu tabs">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+              </button>
+            </div>
+            <div class="studio-mobile-utils">
+              <a href="writings.html" class="studio-mobile-util" aria-label="Browse Writings">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                <span>Writings</span>
+              </a>
+              <button type="button" class="studio-mobile-util studio-mobile-util--out js-member-signout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+                <span>Sign Out</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- SPACIOUS MEMBER CANVAS -->
+          <div class="studio-canvas">
+            <div class="studio-canvas__inner">
+
+              <!-- VIEW 1: OVERVIEW -->
+              <div data-member-view="overview">
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">My Account</span>
+                    <h1 class="studio-page-title">Your Reading Space</h1>
+                  </div>
+                  <a href="writings.html" class="btn btn--coral studio-head-cta">Explore Writings &rarr;</a>
+                </div>
+
+                <div class="studio-metrics" aria-label="Member activity overview">
+                  <div class="studio-metric">
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--live" aria-hidden="true"></span>Unread Messages</span>
+                    <div id="mkpi-messages" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label">Notifications</span>
+                    <div id="mkpi-notifs" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--draft" aria-hidden="true"></span>Unlocked Items</span>
+                    <div id="mkpi-unlocked" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label">Saved Writings</span>
+                    <div id="mkpi-saved" class="studio-metric__val">0</div>
+                  </div>
+                </div>
+
+                <!-- MY EARNED BADGES SECTION -->
+                <div id="member-badges-section" class="member-section-block" hidden>
+                  <div class="member-section-head">
+                    <h2 class="member-section-title">My Badges</h2>
+                  </div>
+                  <div id="member-badges-grid" class="member-badges-grid"></div>
+                </div>
+
+                <!-- CONTINUE READING SECTION -->
+                <div id="member-overview-purchases" class="member-section-block" hidden>
+                  <div class="member-section-head">
+                    <h2 class="member-section-title">My Purchases &amp; Unlocked Content</h2>
+                    <button type="button" class="member-section-link" data-member-nav="purchases">View All &rarr;</button>
+                  </div>
+                  <div id="member-overview-purchases-list" class="member-private-grid"></div>
+                </div>
+
+                <div id="member-private-section" class="member-section-block" hidden>
+                  <div class="member-section-head">
+                    <h2 class="member-section-title">&#128274; Private Access Shared With You</h2>
+                  </div>
+                  <div id="member-private-list" class="member-private-grid"></div>
+                </div>
+
+                <div id="member-continue-section" class="member-section-block" hidden>
+                  <div class="member-section-head">
+                    <h2 class="member-section-title">Continue Reading</h2>
+                    <a href="writings.html" class="member-section-link">All Writings &rarr;</a>
+                  </div>
+                  <div id="member-continue-list" class="studio-list"></div>
+                </div>
+              </div>
+
+              <!-- VIEW 2: REPLIES FROM ADMIN (STRICTLY ADMIN REPLIES TO THIS USER + REPLY BACK) -->
+              <div data-member-view="notifications" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Updates</span>
+                    <h2 class="studio-page-title">Notifications</h2>
+                  </div>
+                  <button type="button" id="member-mark-notifs-read" class="studio-ghost-btn">Mark All Read</button>
+                </div>
+                <div id="member-notifications-list" class="thread-stack"></div>
+              </div>
+
+              <div data-member-view="purchases" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Unlocked Library</span>
+                    <h2 class="studio-page-title">My Purchases &amp; Unlocked Content</h2>
+                  </div>
+                  <a href="courses.html" class="studio-ghost-btn">Browse Courses &rarr;</a>
+                </div>
+                <div id="member-purchases-list" class="member-private-grid"></div>
+              </div>
+
+              <!-- VIEW 4: SAVED WRITINGS (BOOKMARKS) -->
+              <div data-member-view="saved" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Reading List</span>
+                    <h2 class="studio-page-title">Saved Writings</h2>
+                  </div>
+                </div>
+                <div id="member-saved-list" class="studio-list"></div>
+              </div>
+
+              <!-- VIEW 5: PROFILE & SECURITY -->
+              <div data-member-view="profile" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Account Settings</span>
+                    <h2 class="studio-page-title">Profile &amp; Security</h2>
+                  </div>
+                </div>
+
+                <div class="studio-settings-stack">
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">Personal Information</h3>
+                    <p class="studio-card-sub">Update how your name appears next to your comments on Duburi Writings.</p>
+                    <form id="member-profile-form" class="form-grid studio-form-grid">
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="mp-name">Full Name</label>
+                          <input id="mp-name" type="text" required placeholder="Your display name">
+                        </div>
+                        <div class="field">
+                          <label for="mp-email">Email Address</label>
+                          <input id="mp-email" type="email" readonly>
+                        </div>
+                      </div>
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="mp-gender">Gender</label>
+                          <select id="mp-gender">
+                            <option value="">Not specified</option>
+                            <option value="male">Male (Brother)</option>
+                            <option value="female">Female (Sister)</option>
+                          </select>
+                        </div>
+                        <div class="field">
+                          <label for="mp-bio">Short Bio or Reflection Note (Optional)</label>
+                          <input id="mp-bio" type="text" maxlength="160" placeholder="Write a short bio about yourself">
+                        </div>
+                      </div>
+                      <div class="studio-form-footer">
+                        <button type="submit" class="btn btn--coral">Save Profile &rarr;</button>
+                      </div>
+                    </form>
+                  </div>
+
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">Change Password</h3>
+                    <p class="studio-card-sub">Keep your account secure with a strong password of at least 6 characters.</p>
+                    <form id="member-password-form" class="form-grid studio-form-grid">
+                      <div class="field">
+                        <label for="mp-cur-pw">Current Password</label>
+                        <input id="mp-cur-pw" type="password" required placeholder="Enter your current password">
+                      </div>
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="mp-new-pw">New Password</label>
+                          <input id="mp-new-pw" type="password" required minlength="6" placeholder="At least 6 characters">
+                        </div>
+                        <div class="field">
+                          <label for="mp-conf-pw">Confirm New Password</label>
+                          <input id="mp-conf-pw" type="password" required minlength="6" placeholder="Re-enter new password">
+                        </div>
+                      </div>
+                      <div class="studio-form-footer">
+                        <button type="submit" class="studio-btn studio-btn--primary">Update Password</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand-wrap">
+          <a href="index.html" class="brand-mark" aria-label="Duburi Home">
+            <span class="brand-mark__badge">
+              <span class="brand-mark__icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                  <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="brand-mark__word">DUBURI</span>
+            </span>
+          </a>
+          <p class="footer-motto">From the surface to the depth.</p>
+        </div>
+
+        <ul class="footer-nav" aria-label="Footer navigation">
+          <li><a href="courses.html">Courses &#8599;</a></li>
+          <li><a href="writings.html">Writings &#8599;</a></li>
+          <li><a href="library.html">Books &#8599;</a></li>
+          <li><a href="about.html">Mission &amp; Ethos</a></li>
+          <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 Duburi (<a href="https://duburi.org" style="text-decoration: underline;">duburi.org</a>). All rights reserved.</p>
+        <p style="display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;">
+          <span>Inquiries: <a href="mailto:contact@duburi.org" style="color: var(--ocean-800); font-weight: 600;">contact@duburi.org</a></span>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/duburi-config.js?v=127" defer></script>
+  <script src="assets/js/duburi-v45.js?v=127" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=127" defer></script>
+  <script src="assets/js/duburi-writings.js?v=127" defer></script>
+  <script src="assets/js/duburi-account.js?v=127" defer></script>
+</body>
+</html>
