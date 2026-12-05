@@ -1824,10 +1824,11 @@
       if (!btn) return;
       btn.setAttribute('aria-pressed', String(desktopSinglePage));
       btn.classList.toggle('is-active', desktopSinglePage);
-      btn.setAttribute('title', desktopSinglePage ? 'Switch back to 2-Page Spread' : 'Fold into Single Page View');
+      btn.setAttribute('aria-label', desktopSinglePage ? '1 Page mode active. Click for 2 Pages' : '2 Pages mode active. Click for 1 Page');
+      btn.setAttribute('title', desktopSinglePage ? '1 Page mode (click for 2 Pages)' : '2 Pages mode (click for 1 Page)');
       btn.innerHTML = desktopSinglePage
-        ? '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg><span class="rf-btn-label">2 Pages</span>'
-        : '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg><span class="rf-btn-label">1 Page</span>';
+        ? '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/></svg><span class="rf-btn-label">1 Page</span>'
+        : '<svg class="rf-mode-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg><span class="rf-btn-label">2 Pages</span>';
     }
 
     // MOUNT PERSISTENT DOM DECK ONCE (NEVER REBUILT ON SWIPE/TURN!)
@@ -2062,20 +2063,36 @@
     function getCurrentVisiblePageBounds(pos) {
       if (isMobile) {
         const pg = allPages[pos];
-        const pNum = (pg && (pg.type === 'interior' || pg.type === 'toc')) ? pg.pageNumber : (pos === 0 ? 0 : totalNumberedPages + 1);
+        if (!pg || (pg.type !== 'interior' && pg.type !== 'toc')) {
+          const isFront = pos <= 0;
+          return {
+            minPage: isFront ? 1 : Math.max(1, totalNumberedPages - 1),
+            maxPage: isFront ? Math.min(totalNumberedPages, 2) : totalNumberedPages,
+            activePage: -1
+          };
+        }
+        const pNum = pg.pageNumber;
         return { minPage: Math.max(1, pNum - 1), maxPage: Math.min(totalNumberedPages, pNum + 2), activePage: pNum };
       }
       if (pos <= 0) {
-        return { minPage: 1, maxPage: Math.min(totalNumberedPages, 2), activePage: 0 };
+        return { minPage: 1, maxPage: Math.min(totalNumberedPages, 2), activePage: -1 };
+      }
+      if (pos >= desktopLeaves.length) {
+        return { minPage: Math.max(1, totalNumberedPages - 1), maxPage: totalNumberedPages, activePage: -1 };
       }
       const leftPg = desktopLeaves[pos - 1] ? desktopLeaves[pos - 1].back : null;
       const rightPg = desktopLeaves[pos] ? desktopLeaves[pos].front : null;
-      const pL = leftPg && leftPg.pageNumber ? leftPg.pageNumber : 1;
-      const pR = rightPg && rightPg.pageNumber ? rightPg.pageNumber : pL;
+      const hasLeftNum = Boolean(leftPg && (leftPg.type === 'interior' || leftPg.type === 'toc') && leftPg.pageNumber);
+      const hasRightNum = Boolean(rightPg && (rightPg.type === 'interior' || rightPg.type === 'toc') && rightPg.pageNumber);
+      if (!hasLeftNum && !hasRightNum) {
+        return { minPage: Math.max(1, totalNumberedPages - 1), maxPage: totalNumberedPages, activePage: -1 };
+      }
+      const pL = hasLeftNum ? leftPg.pageNumber : rightPg.pageNumber;
+      const pR = hasRightNum ? rightPg.pageNumber : pL;
       return {
         minPage: Math.max(1, pL - 1),
         maxPage: Math.min(totalNumberedPages, pR + 2),
-        activePage: (leftPg && leftPg.type === 'toc' && rightPg && rightPg.pageNumber) ? rightPg.pageNumber : pL
+        activePage: (leftPg && leftPg.type === 'toc' && hasRightNum) ? rightPg.pageNumber : pL
       };
     }
 
@@ -2159,7 +2176,8 @@
         const SPEEDS = [1, 1.25, 1.5, 1.75, 2];
         let bSpeedIdx = 0;
         let bExpanded = false;
-        let activeChapterIdx = 0;
+        let activeChapterIdx = -1;
+        let activeSpreadChapters = [];
         let savedChapterId = '';
         let pendingRestoreTime = 0;
         let suppressNextSync = false;
@@ -2260,6 +2278,7 @@
         inlineFrag.innerHTML =
           '<div class="dfa-inline__row1">' +
             '<span id="bdfa-title" class="dfa-inline__title">Chapter Audio</span>' +
+            '<div id="bdfa-ch-switch" class="dfa-ch-switch" role="group" aria-label="Switch chapter audio on this spread" hidden></div>' +
             '<button type="button" id="bdfa-speed" class="dfa-inline__speed" aria-label="Playback speed" title="Cycle playback speed">' + SPEEDS[bSpeedIdx] + 'x</button>' +
             '<button type="button" id="bdfa-close" class="dfa-inline__close" aria-label="Close audio player" title="Close player">&times;</button>' +
           '</div>' +
@@ -2289,9 +2308,10 @@
         const bRange = inlineFrag.querySelector('#bdfa-range');
         const bTime = inlineFrag.querySelector('#bdfa-time');
         const bTitle = inlineFrag.querySelector('#bdfa-title');
+        const bChSwitch = inlineFrag.querySelector('#bdfa-ch-switch');
 
         const saveBookAudioProgress = function () {
-          const ch = audioTimeline[activeChapterIdx];
+          const ch = activeChapterIdx >= 0 ? audioTimeline[activeChapterIdx] : null;
           if (!bAudEl || !ch || !ch.audio_url) return;
           try {
             const allProg = JSON.parse(localStorage.getItem(AUDIO_PROG_KEY) || '{}') || {};
@@ -2306,13 +2326,62 @@
         };
 
         function resolveChapterIndexForPage(pageNum) {
-          if (!audioTimeline.length) return 0;
-          if (!pageNum || pageNum < audioTimeline[0].start_page) return 0;
-          let matchIdx = 0;
+          if (!audioTimeline.length || !pageNum || pageNum < 1) return -1;
+          if (pageNum < audioTimeline[0].start_page) return -1;
+          let matchIdx = -1;
           for (let i = 0; i < audioTimeline.length; i++) {
             if (audioTimeline[i].start_page <= pageNum) matchIdx = i;
           }
           return matchIdx;
+        }
+
+        function resolveChapterIndexForPageObj(pg) {
+          if (!audioTimeline.length || !pg || pg.type !== 'interior') return -1;
+          if (pg.chapter_id) {
+            const byId = audioTimeline.findIndex(function (t) { return t && t.chapter_id === pg.chapter_id; });
+            if (byId >= 0) return byId;
+          }
+          if (typeof pg.chapter_idx === 'number' && pg.chapter_idx >= 0 && pg.chapter_idx < audioTimeline.length) {
+            return pg.chapter_idx;
+          }
+          return resolveChapterIndexForPage(pg.pageNumber);
+        }
+
+        function isCoverPageObj(pg) {
+          return Boolean(!pg || pg.type === 'cover-front' || pg.type === 'cover-back');
+        }
+
+        function getVisibleSpreadChapterInfo(pos) {
+          if (!audioTimeline.length) {
+            return { isCoverOnly: true, primaryIdx: -1, spreadChapters: [] };
+          }
+          if (isMobile) {
+            const pg = allPages[pos];
+            if (!pg || pg.type !== 'interior') {
+              return { isCoverOnly: true, primaryIdx: -1, spreadChapters: [] };
+            }
+            const chIdx = resolveChapterIndexForPageObj(pg);
+            if (chIdx < 0) return { isCoverOnly: true, primaryIdx: -1, spreadChapters: [] };
+            return { isCoverOnly: false, primaryIdx: chIdx, spreadChapters: [chIdx] };
+          }
+          if (pos <= 0 || pos >= desktopLeaves.length) {
+            return { isCoverOnly: true, primaryIdx: -1, spreadChapters: [] };
+          }
+          const leftPg = desktopLeaves[pos - 1] ? desktopLeaves[pos - 1].back : null;
+          const rightPg = desktopLeaves[pos] ? desktopLeaves[pos].front : null;
+          if (isCoverPageObj(leftPg) && isCoverPageObj(rightPg)) {
+            return { isCoverOnly: true, primaryIdx: -1, spreadChapters: [] };
+          }
+          const leftCh = resolveChapterIndexForPageObj(leftPg);
+          const rightCh = resolveChapterIndexForPageObj(rightPg);
+          if (leftCh < 0 && rightCh < 0) {
+            return { isCoverOnly: true, primaryIdx: -1, spreadChapters: [] };
+          }
+          if (leftCh >= 0 && rightCh >= 0 && rightCh !== leftCh && !isCoverPageObj(leftPg) && !isCoverPageObj(rightPg)) {
+            return { isCoverOnly: false, primaryIdx: rightCh, spreadChapters: [leftCh, rightCh] };
+          }
+          const singleCh = rightCh >= 0 ? rightCh : leftCh;
+          return { isCoverOnly: false, primaryIdx: singleCh, spreadChapters: [singleCh] };
         }
 
         function formatCompactAudioTime(curSec, durSec) {
@@ -2321,8 +2390,30 @@
           return c;
         }
 
+        function renderDualChapterSwitchUI() {
+          if (!bChSwitch) return;
+          const showDual = !isMobile && Array.isArray(activeSpreadChapters) && activeSpreadChapters.length === 2;
+          bChSwitch.hidden = !showDual;
+          bDock.classList.toggle('has-dual-ch', showDual);
+          if (!showDual) {
+            bChSwitch.innerHTML = '';
+            return;
+          }
+          bChSwitch.innerHTML = activeSpreadChapters.map(function (chIdx) {
+            const chObj = audioTimeline[chIdx];
+            const isActive = chIdx === activeChapterIdx;
+            const chTitle = (chObj && chObj.title) ? chObj.title : ('Chapter ' + (chIdx + 1));
+            const hasAud = Boolean(chObj && chObj.audio_url);
+            return (
+              '<button type="button" class="dfa-ch-pill' + (isActive ? ' is-active' : '') + (!hasAud ? ' is-muted' : '') + '" data-switch-ch-idx="' + chIdx + '" aria-pressed="' + String(isActive) + '" title="' + escHtml(chTitle + (hasAud ? '' : ' (No audio)')) + '">' +
+                'Ch ' + (chIdx + 1) +
+              '</button>'
+            );
+          }).join('');
+        }
+
         function syncBookAudioUI() {
-          const ch = audioTimeline[activeChapterIdx] || audioTimeline[0];
+          const ch = activeChapterIdx >= 0 ? audioTimeline[activeChapterIdx] : null;
           const hasTrack = Boolean(ch && ch.audio_url);
           const playing = Boolean(hasTrack && bAudEl && !bAudEl.paused && !bAudEl.ended);
           bDock.classList.toggle('is-playing', playing);
@@ -2337,12 +2428,17 @@
             bDock.classList.remove('is-anim-in');
           }
           syncMobileAudioDockPosition();
+          renderDualChapterSwitchUI();
           if (bFab) bFab.setAttribute('aria-expanded', String(bExpanded));
           inlineFrag.setAttribute('aria-hidden', String(!bExpanded));
           if (bTitle) {
-            bTitle.textContent = !hasTrack
-              ? ((ch && ch.title ? (ch.title + ' · ') : '') + 'No audio for this chapter')
-              : (ch.title || ('Chapter ' + (activeChapterIdx + 1)));
+            if (activeChapterIdx < 0) {
+              bTitle.textContent = 'Cover · Audio paused';
+            } else if (!hasTrack) {
+              bTitle.textContent = (ch && ch.title ? (ch.title + ' · ') : '') + 'No audio for this chapter';
+            } else {
+              bTitle.textContent = ch.title || ('Chapter ' + (activeChapterIdx + 1));
+            }
           }
           if (bPlayBtn) {
             bPlayBtn.disabled = !hasTrack;
@@ -2357,16 +2453,39 @@
           if (bSpeedBtn) bSpeedBtn.textContent = SPEEDS[bSpeedIdx] + 'x';
         }
 
+        function stopBookAudioForCover() {
+          activeSpreadChapters = [];
+          activeChapterIdx = -1;
+          if (bAudEl) {
+            try {
+              bAudEl.pause();
+              bAudEl.currentTime = 0;
+            } catch (_) {}
+          }
+          if (bRange) bRange.value = '0';
+          if (bTime) bTime.textContent = '--:--';
+          syncBookAudioUI();
+        }
+
         rebuildLazyAudioTimeline = function (tocList) {
           buildTimeline(tocList);
+          const info = getVisibleSpreadChapterInfo(currentPos);
+          activeSpreadChapters = info.spreadChapters;
+          if (info.isCoverOnly) {
+            stopBookAudioForCover();
+            return;
+          }
           syncBookAudioUI();
         };
 
         function loadBookChapter(idx, autoPlay, restoreSec) {
           if (!audioTimeline.length || !bAudEl) return;
-          const clamped = Math.max(0, Math.min(audioTimeline.length - 1, idx));
-          const ch = audioTimeline[clamped];
-          activeChapterIdx = clamped;
+          if (typeof idx !== 'number' || idx < 0 || idx >= audioTimeline.length) {
+            stopBookAudioForCover();
+            return;
+          }
+          const ch = audioTimeline[idx];
+          activeChapterIdx = idx;
           if (!ch || !ch.audio_url) {
             try { bAudEl.pause(); bAudEl.currentTime = 0; bAudEl.removeAttribute('src'); bAudEl.load(); } catch (_) {}
             if (bRange) bRange.value = '0';
@@ -2396,14 +2515,30 @@
         }
 
         syncBookChapterAudioForPosition = function (pos) {
-          if (suppressNextSync) { suppressNextSync = false; return; }
-          const bounds = getCurrentVisiblePageBounds(pos);
-          const pageNum = bounds.activePage;
-          if (pageNum < 1) return;
-          const nextIdx = resolveChapterIndexForPage(pageNum);
-          if (nextIdx === activeChapterIdx) return;
+          const info = getVisibleSpreadChapterInfo(pos);
+          if (suppressNextSync) {
+            suppressNextSync = false;
+            activeSpreadChapters = info.spreadChapters;
+            syncBookAudioUI();
+            return;
+          }
+          // Back cover, front cover, or any non-chapter page: stop immediately & never fall back to Ch 1
+          if (info.isCoverOnly || info.primaryIdx < 0) {
+            stopBookAudioForCover();
+            return;
+          }
+          activeSpreadChapters = info.spreadChapters;
           const wasPlaying = Boolean(bAudEl && !bAudEl.paused && !bAudEl.ended);
-          loadBookChapter(nextIdx, wasPlaying, 0);
+          // On a 2-page spread spanning two chapters, keep playing if one of the visible chapters is already active
+          if (wasPlaying && info.spreadChapters.includes(activeChapterIdx)) {
+            syncBookAudioUI();
+            return;
+          }
+          if (info.primaryIdx === activeChapterIdx) {
+            syncBookAudioUI();
+            return;
+          }
+          loadBookChapter(info.primaryIdx, wasPlaying, 0);
         };
 
         let closeAnimTimer = null;
@@ -2411,14 +2546,30 @@
         openAndPlayAudioFn = function () {
           clearTimeout(closeAnimTimer);
           bDock.classList.remove('is-closing', 'is-fab-entering');
-          const bounds = getCurrentVisiblePageBounds(currentPos);
-          const targetIdx = bounds.activePage >= 1 ? resolveChapterIndexForPage(bounds.activePage) : 0;
+          const info = getVisibleSpreadChapterInfo(currentPos);
+          bExpanded = true;
+          if (info.isCoverOnly || info.primaryIdx < 0) {
+            stopBookAudioForCover();
+            return;
+          }
+          activeSpreadChapters = info.spreadChapters;
+          const targetIdx = info.primaryIdx;
           const targetCh = audioTimeline[targetIdx];
           const restore = (!restoredOnce && targetCh && targetCh.id === savedChapterId) ? pendingRestoreTime : 0;
           restoredOnce = true;
-          bExpanded = true;
           loadBookChapter(targetIdx, true, restore);
         };
+
+        if (bChSwitch) {
+          bChSwitch.addEventListener('click', function (ev) {
+            const pill = ev.target.closest('[data-switch-ch-idx]');
+            if (!pill) return;
+            const nextIdx = parseInt(pill.getAttribute('data-switch-ch-idx'), 10);
+            if (!Number.isFinite(nextIdx) || nextIdx < 0 || nextIdx >= audioTimeline.length) return;
+            if (nextIdx === activeChapterIdx && bAudEl && !bAudEl.paused) return;
+            loadBookChapter(nextIdx, true, 0);
+          });
+        }
 
         if (bCloseBtn) {
           bCloseBtn.addEventListener('click', function () {
@@ -2442,6 +2593,7 @@
         }
         if (bPlayBtn) {
           bPlayBtn.addEventListener('click', function () {
+            if (activeChapterIdx < 0) return;
             const ch = audioTimeline[activeChapterIdx];
             if (!ch || !ch.audio_url) return;
             if (!bAudEl.getAttribute('src') || bAudEl.getAttribute('src') !== ch.audio_url) {
@@ -2495,6 +2647,10 @@
         bAudEl.addEventListener('play', syncBookAudioUI);
         bAudEl.addEventListener('pause', function () { syncBookAudioUI(); saveBookAudioProgress(); });
         bAudEl.addEventListener('ended', function () {
+          if (activeChapterIdx < 0) {
+            stopBookAudioForCover();
+            return;
+          }
           let nextAudIdx = -1;
           for (let j = activeChapterIdx + 1; j < audioTimeline.length; j++) {
             if (audioTimeline[j] && audioTimeline[j].audio_url) { nextAudIdx = j; break; }
@@ -2507,6 +2663,13 @@
               jumpToPhysicalPage(nextCh.start_page);
             }
           } else {
+            // Final chapter finished: stop cleanly and reset to 0:00 (never loop back to Chapter 1)
+            try {
+              bAudEl.pause();
+              bAudEl.currentTime = 0;
+            } catch (_) {}
+            if (bRange) bRange.value = '0';
+            if (bTime) bTime.textContent = formatCompactAudioTime(0, bAudEl.duration);
             syncBookAudioUI();
             saveBookAudioProgress();
           }
@@ -3232,7 +3395,7 @@
             }).join('') +
           '</div>' +
         '</div>' +
-        '<button type="button" id="book-single-toggle" class="rf-btn rf-btn--desk-only" aria-pressed="false" aria-label="Toggle single page reading mode"></button>' +
+        '<button type="button" id="book-single-toggle" class="rf-btn rf-btn--desk-only' + (desktopSinglePage ? ' is-active' : '') + '" aria-pressed="' + String(desktopSinglePage) + '" aria-label="' + (desktopSinglePage ? '1 Page mode active. Click for 2 Pages' : '2 Pages mode active. Click for 1 Page') + '">' + (desktopSinglePage ? '<span class="rf-btn-label">1 Page</span>' : '<span class="rf-btn-label">2 Pages</span>') + '</button>' +
         '<button type="button" id="book-sound-toggle" class="rf-btn" aria-pressed="false" aria-label="Toggle page-turn sound" title="Toggle page-turn sound"></button>' +
         (hasChapters
           ? '<div class="rf-chapters-wrap">' +
