@@ -19,6 +19,11 @@ import {
   resolveActor,
   setSettingValue
 } from '../lib/helpers.js';
+import {
+  computeDaysLeft,
+  isAccessRowActive,
+  resolveCourseTutors
+} from './tuition.js';
 
 function hydrateCourseRow(row) {
   if (!row) return null;
@@ -53,6 +58,11 @@ function hydrateCourseRow(row) {
     featured: row.featured === undefined ? true : Boolean(row.featured),
     is_compact: Boolean(row.is_compact),
     status: row.status === 'draft' ? 'draft' : 'published',
+    item_kind: row.item_kind === 'tuition' ? 'tuition' : 'course',
+    days_per_week: Number(row.days_per_week) || 0,
+    days_per_month: Number(row.days_per_month) || 0,
+    hours_per_day: row.hours_per_day || '',
+    tutors: parseJsonSafe(row.tutors_json, []),
     sort_order: Number(row.sort_order) || 10,
     created_at: row.created_at || '',
     updated_at: row.updated_at || ''
@@ -109,9 +119,9 @@ export async function handleListCourses(request, env, url) {
     let unlockedSet = new Set();
     if (actor.authenticated && actor.user && actor.user.email) {
       const uaRes = await env.DB.prepare(
-        "SELECT item_id FROM user_access WHERE user_email = ? AND item_type = 'course'"
+        "SELECT item_id, expires_at FROM user_access WHERE user_email = ? AND item_type = 'course'"
       ).bind(String(actor.user.email).trim().toLowerCase()).all();
-      unlockedSet = new Set((uaRes.results || []).map((r) => r.item_id));
+      unlockedSet = new Set((uaRes.results || []).filter(isAccessRowActive).map((r) => r.item_id));
     }
     courses = courses.filter((c) => canActorSeeCourse(c, actor, unlockedSet));
     // Never expose private Telegram access_url to non-unlocked users on premium courses
@@ -137,28 +147,46 @@ export async function handleGetCourse(request, env, slugOrId) {
   if (!row) return errorResponse('Course not found.', 404, request);
 
   const course = hydrateCourseRow(row);
+  course.tutors = await resolveCourseTutors(env.DB, row.tutors_json);
+
   const unlockedSet = new Set();
-  if (!isStaff && actor.authenticated && actor.user && actor.user.email && (course.access_type === 'premium' || course.access_level === 'private' || course.gender_restriction !== 'all')) {
+  let subscription = null;
+  if (actor.authenticated && actor.user && actor.user.email) {
     const uaRow = await env.DB.prepare(
-      "SELECT item_id FROM user_access WHERE user_email = ? AND item_type = 'course' AND item_id = ? LIMIT 1"
+      "SELECT item_id, expires_at, months_total, granted_at FROM user_access WHERE user_email = ? AND item_type = 'course' AND item_id = ? LIMIT 1"
     ).bind(String(actor.user.email).trim().toLowerCase(), course.id).first();
-    if (uaRow && uaRow.item_id) unlockedSet.add(uaRow.item_id);
+    if (uaRow) {
+      const active = isAccessRowActive(uaRow);
+      if (active) unlockedSet.add(uaRow.item_id);
+      if (course.item_kind === 'tuition' || uaRow.expires_at) {
+        const dLeft = computeDaysLeft(uaRow.expires_at);
+        subscription = {
+          active,
+          expired: Boolean(uaRow.expires_at) && !active,
+          expires_at: uaRow.expires_at || '',
+          days_left: dLeft,
+          months_total: Number(uaRow.months_total) || 0,
+          granted_at: uaRow.granted_at || ''
+        };
+      }
+    }
   }
 
   if (!canActorSeeCourse(course, actor, unlockedSet)) {
     const reason = course.access_level === 'private'
       ? 'private_restricted'
       : (!actor.authenticated ? 'login_required_gender' : 'gender_restricted');
+    const itemWord = course.item_kind === 'tuition' ? 'tuition program' : 'course';
     return jsonResponse({
       ok: false,
       restricted: true,
       reason,
       gender_restriction: course.gender_restriction,
       error: reason === 'private_restricted'
-        ? 'This course is restricted to selected members.'
+        ? ('This ' + itemWord + ' is only for selected students.')
         : (reason === 'login_required_gender'
-          ? 'Please sign in to view this gender-specific course.'
-          : ('This course is exclusively available for ' + (course.gender_restriction === 'female' ? 'Sisters (Female)' : 'Brothers (Male)') + '.'))
+          ? ('Please sign in to view this ' + itemWord + '.')
+          : ('This ' + itemWord + ' is only for ' + (course.gender_restriction === 'female' ? 'Sisters (Female)' : 'Brothers (Male)') + '.'))
     }, 403, request, { 'Cache-Control': 'private, no-store' });
   }
 
@@ -168,7 +196,7 @@ export async function handleGetCourse(request, env, slugOrId) {
   const cacheHdr = isPublicCacheable
     ? { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' }
     : { 'Cache-Control': 'private, no-store' };
-  return jsonResponse({ ok: true, course: outCourse, unlocked: isUnlocked }, 200, request, cacheHdr);
+  return jsonResponse({ ok: true, course: outCourse, unlocked: isUnlocked, subscription }, 200, request, cacheHdr);
 }
 
 export async function handleUpsertCourse(request, env, existingId = null) {
@@ -192,8 +220,9 @@ export async function handleUpsertCourse(request, env, existingId = null) {
   const conflict = await env.DB.prepare('SELECT id FROM courses WHERE slug = ? AND id != ? LIMIT 1').bind(slug, id).first();
   if (conflict) slug = baseSlug + '-' + Date.now().toString(36).slice(-4);
 
+  const itemKind = (p.item_kind != null ? p.item_kind : (existing?.item_kind || 'course')) === 'tuition' ? 'tuition' : 'course';
   let productCode = String(p.product_code || existing?.product_code || '').trim();
-  if (!productCode) productCode = await generateNextProductCode(env.DB, 'courses', 'CRS');
+  if (!productCode) productCode = await generateNextProductCode(env.DB, 'courses', itemKind === 'tuition' ? 'TUI' : 'CRS');
 
   const bnSubtitle = String(p.bn_subtitle != null ? p.bn_subtitle : (existing?.bn_subtitle || '')).trim();
   const description = String(p.description != null ? p.description : (existing?.description || '')).trim();
@@ -230,7 +259,39 @@ export async function handleUpsertCourse(request, env, existingId = null) {
     ? Array.from(new Set(p.allowed_users.map((e) => String(e || '').trim().toLowerCase()).filter(Boolean)))
     : parseJsonSafe(existing?.allowed_users, []);
 
-  const featuredFlag = p.featured !== undefined ? (p.featured ? 1 : 0) : (existing ? (existing.featured ? 1 : 0) : 1);
+  const rawDpw = p.days_per_week !== undefined ? parseInt(p.days_per_week, 10) : parseInt(existing?.days_per_week, 10);
+  const daysPerWeek = Number.isFinite(rawDpw) && rawDpw >= 0 && rawDpw <= 7 ? rawDpw : 0;
+  const rawDpm = p.days_per_month !== undefined ? parseInt(p.days_per_month, 10) : parseInt(existing?.days_per_month, 10);
+  const daysPerMonth = Number.isFinite(rawDpm) && rawDpm >= 0 && rawDpm <= 31 ? rawDpm : 0;
+  const hoursPerDay = String(p.hours_per_day != null ? p.hours_per_day : (existing?.hours_per_day || '')).trim().slice(0, 60);
+  const rawTutors = Array.isArray(p.tutors) ? p.tutors : parseJsonSafe(existing?.tutors_json, []);
+  const cleanTutors = (Array.isArray(rawTutors) ? rawTutors : [])
+    .filter((t) => t && typeof t === 'object')
+    .map((t) => {
+      const g = String(t.gender || '').trim().toLowerCase();
+      const gender = (g === 'male' || g === 'female') ? g : 'female';
+      if (t.type === 'user' && t.email) {
+        return {
+          type: 'user',
+          email: String(t.email).trim().toLowerCase(),
+          name: String(t.name || '').trim().slice(0, 100),
+          gender
+        };
+      }
+      const nm = String(t.name || '').trim().slice(0, 100);
+      if (!nm) return null;
+      return {
+        type: 'custom',
+        email: '',
+        name: nm,
+        gender,
+        qualification: String(t.qualification || '').trim().slice(0, 200),
+        bio: String(t.bio || '').trim().slice(0, 500)
+      };
+    })
+    .filter(Boolean);
+
+  const featuredFlag = p.featured !== undefined ? (p.featured ? 1 : 0) : (existing ? (existing.featured ? 1 : 0) : (itemKind === 'tuition' ? 0 : 1));
   const isCompact = p.is_compact !== undefined ? (p.is_compact ? 1 : 0) : (existing?.is_compact ? 1 : 0);
   const status = (p.status || existing?.status) === 'draft' ? 'draft' : 'published';
   const sortOrder = Number.isFinite(Number(p.sort_order)) ? Number(p.sort_order) : (Number(existing?.sort_order) || 10);
@@ -243,6 +304,7 @@ export async function handleUpsertCourse(request, env, existingId = null) {
       details, what_you_learn, curriculum, preview_youtube_url,
       delivery_note, access_type, price, access_url, cover_url,
       gender_restriction, access_level, allowed_users,
+      item_kind, days_per_week, days_per_month, hours_per_day, tutors_json,
       featured, is_compact, status, sort_order, created_at, updated_at
     ) VALUES (
       ?, ?, ?, ?, ?, ?, ?,
@@ -250,6 +312,7 @@ export async function handleUpsertCourse(request, env, existingId = null) {
       ?, ?, ?, ?,
       ?, ?, ?, ?, ?,
       ?, ?, ?,
+      ?, ?, ?, ?, ?,
       ?, ?, ?, ?, ?, ?
     )
     ON CONFLICT(id) DO UPDATE SET
@@ -277,6 +340,11 @@ export async function handleUpsertCourse(request, env, existingId = null) {
       gender_restriction = excluded.gender_restriction,
       access_level = excluded.access_level,
       allowed_users = excluded.allowed_users,
+      item_kind = excluded.item_kind,
+      days_per_week = excluded.days_per_week,
+      days_per_month = excluded.days_per_month,
+      hours_per_day = excluded.hours_per_day,
+      tutors_json = excluded.tutors_json,
       featured = excluded.featured,
       is_compact = excluded.is_compact,
       status = excluded.status,
@@ -288,6 +356,7 @@ export async function handleUpsertCourse(request, env, existingId = null) {
     details, JSON.stringify(learnArr), JSON.stringify(currArr), previewYt,
     deliveryNote, accessType, priceStr, accessUrl, coverUrl,
     genderRestriction, accessLevel, JSON.stringify(allowedList),
+    itemKind, daysPerWeek, daysPerMonth, hoursPerDay, JSON.stringify(cleanTutors),
     featuredFlag, isCompact, status, sortOrder, createdAt, now
   ).run();
 
@@ -328,7 +397,7 @@ export async function handlePremiumCatalog(request, env) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
   const [cRes, bRes] = await Promise.all([
-    env.DB.prepare("SELECT id, slug, product_code, title, price, access_type FROM courses WHERE status = 'published' ORDER BY sort_order ASC, title ASC").all(),
+    env.DB.prepare("SELECT id, slug, product_code, title, price, access_type, item_kind FROM courses WHERE status = 'published' ORDER BY sort_order ASC, title ASC").all(),
     env.DB.prepare("SELECT id, slug, product_code, title_en, title_bn, price, price_usd, access_type FROM books WHERE status = 'published' ORDER BY created_at DESC").all()
   ]);
 
@@ -337,10 +406,12 @@ export async function handlePremiumCatalog(request, env) {
     if (c.access_type !== 'premium') continue;
     items.push({
       item_type: 'course',
+      item_kind: c.item_kind === 'tuition' ? 'tuition' : 'course',
       item_id: c.id,
       product_code: c.product_code || '',
       item_title: c.title || 'Course',
       price: c.price || '',
+      months: c.item_kind === 'tuition' ? 1 : 0,
       slug: c.slug || '',
       open_url: 'course.html?slug=' + encodeURIComponent(c.slug || c.id)
     });

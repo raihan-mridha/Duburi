@@ -146,8 +146,9 @@
     let foundAny = false;
     items.forEach(function (it) {
       const n = parseNumericPrice(it.price);
+      const mult = (it.item_kind === 'tuition' && Number(it.months) > 1) ? Number(it.months) : 1;
       if (n > 0) {
-        sum += n;
+        sum += n * mult;
         foundAny = true;
       }
     });
@@ -292,14 +293,27 @@
     const btn = e.target.closest('[data-get-access]');
     if (!btn) return;
     e.preventDefault();
-    openGetAccessFlow({
+    const kindAttr = btn.getAttribute('data-item-kind') || '';
+    const monthsRaw = parseInt(btn.getAttribute('data-item-months') || '0', 10);
+    const monthsVal = (kindAttr === 'tuition' && Number.isFinite(monthsRaw) && monthsRaw >= 1) ? Math.min(36, monthsRaw) : (kindAttr === 'tuition' ? 1 : 0);
+    const item = {
       item_type: btn.getAttribute('data-item-type') === 'book' ? 'book' : 'course',
+      item_kind: kindAttr === 'tuition' ? 'tuition' : (btn.getAttribute('data-item-type') === 'book' ? 'book' : 'course'),
       item_id: btn.getAttribute('data-item-id') || '',
       item_title: btn.getAttribute('data-item-title') || 'Premium Item',
       price: btn.getAttribute('data-item-price') || '',
+      months: monthsVal,
       product_code: btn.getAttribute('data-item-code') || '',
       open_url: btn.getAttribute('data-open-url') || ''
-    });
+    };
+    if (btn.getAttribute('data-allow-renew') === '1') {
+      try { sessionStorage.setItem(PENDING_ACCESS_KEY, JSON.stringify(item)); } catch (_) {}
+      const s = getSession();
+      if (!s) { window.location.href = 'account.html?redirect=' + encodeURIComponent('messages.html'); return; }
+      window.location.href = 'messages.html';
+      return;
+    }
+    openGetAccessFlow(item);
   });
 
   function renderPinnedRequestsHtml(pinnedList) {
@@ -359,10 +373,13 @@
     // Structured cards (Access Request, 3-Field Payment Form, Payment Submitted, Access Granted, Access Declined)
     const itemsTagsHtml = items.length
       ? '<div class="chat-item-tags">' + items.map(function (it) {
+          const mLabel = (it.item_kind === 'tuition' && Number(it.months) >= 1)
+            ? (' · ' + Number(it.months) + (Number(it.months) === 1 ? ' month' : ' months'))
+            : '';
           return '<span class="chat-item-tag">' +
             (it.product_code ? '<code class="chat-item-tag__code">' + escHtml(it.product_code) + '</code>' : '') +
-            '<span class="chat-item-tag__title">' + escHtml(it.item_title) + '</span>' +
-            (it.price ? ('<strong class="chat-item-tag__price">' + escHtml(it.price) + '</strong>') : '') +
+            '<span class="chat-item-tag__title">' + escHtml(it.item_title) + escHtml(mLabel) + '</span>' +
+            (it.price ? ('<strong class="chat-item-tag__price">' + escHtml(it.price) + (it.item_kind === 'tuition' ? '/mo' : '') + '</strong>') : '') +
           '</span>';
         }).join('') + '</div>'
       : '';

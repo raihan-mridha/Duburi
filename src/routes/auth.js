@@ -342,19 +342,22 @@ export async function handleSyncUserRole(request, env, rawEmail) {
   const roleSlug = makeSlug(p.role || 'user', 'user').slice(0, 40);
   const name = String(p.name || email.split('@')[0]).trim().slice(0, 100);
   const id = String(p.id || ('u-' + email)).trim().slice(0, 80);
+  const rawG = String(p.gender || '').trim().toLowerCase();
+  const gender = (rawG === 'male' || rawG === 'female') ? rawG : '';
   const blocked = p.is_blocked ? 1 : 0;
   const now = new Date().toISOString();
 
   await env.DB.batch([
     env.DB.prepare(`
-      INSERT INTO users (email, id, name, role_slug, is_blocked, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO users (email, id, name, gender, role_slug, is_blocked, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(email) DO UPDATE SET
         name = excluded.name,
+        gender = CASE WHEN excluded.gender != '' THEN excluded.gender ELSE users.gender END,
         role_slug = excluded.role_slug,
         is_blocked = excluded.is_blocked,
         updated_at = excluded.updated_at
-    `).bind(email, id, name, roleSlug, blocked, now),
+    `).bind(email, id, name, gender, roleSlug, blocked, now),
     env.DB.prepare('UPDATE user_sessions SET role_slug = ? WHERE email = ?').bind(roleSlug, email)
   ]);
 

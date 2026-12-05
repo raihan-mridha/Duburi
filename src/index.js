@@ -92,6 +92,16 @@ import {
   handleAiTts
 } from './routes/ai.js';
 
+import {
+  handleAdminGrantTuitionMonths,
+  handleAdminRevokeTuitionAccess,
+  handleGetTutorProfile,
+  handleListTutorAssigned,
+  handleListTutors,
+  handleListTuitionSubscribers,
+  handleSaveTutorProfile
+} from './routes/tuition.js';
+
 const BLOCKED_STATIC_PATHS = [
   '/src/',
   '/.git/',
@@ -166,6 +176,26 @@ export default {
       }
       if (pathname === '/api/catalog/premium' && request.method === 'GET') {
         return await handlePremiumCatalog(request, env);
+      }
+
+      // --- TUITION SUBSCRIPTIONS & TUTOR PROFILE API ---
+      if (pathname === '/api/tutors' && request.method === 'GET') {
+        return await handleListTutors(request, env);
+      }
+      if (pathname === '/api/tutor/profile') {
+        if (request.method === 'GET') return await handleGetTutorProfile(request, env);
+        if (request.method === 'PUT' || request.method === 'POST') return await handleSaveTutorProfile(request, env);
+      }
+      if (pathname === '/api/tutor/assigned' && request.method === 'GET') {
+        return await handleListTutorAssigned(request, env);
+      }
+      if (pathname === '/api/admin/tuition-access') {
+        if (request.method === 'GET') return await handleListTuitionSubscribers(request, env, url);
+        if (request.method === 'POST') return await handleAdminGrantTuitionMonths(request, env);
+      }
+      const tuitionAccessDelMatch = pathname.match(/^\/api\/admin\/tuition-access\/([^/]+)$/);
+      if (tuitionAccessDelMatch && request.method === 'DELETE') {
+        return await handleAdminRevokeTuitionAccess(request, env, decodeURIComponent(tuitionAccessDelMatch[1]));
       }
 
       // --- PAYMENT SETTINGS, UNLOCKED ACCESS, UNREAD SUMMARY & NOTIFICATIONS ---

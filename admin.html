@@ -11,8 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=127">
-  <link rel="stylesheet" href="assets/css/duburi-account.css?v=127">
-  <link rel="stylesheet" href="assets/css/duburi-admin.css?v=127">
+  <link rel="stylesheet" href="assets/css/duburi-account.css?v=130">
+  <link rel="stylesheet" href="assets/css/duburi-admin.css?v=130">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -35,7 +35,7 @@
 
       <nav class="main-nav" aria-label="Primary navigation">
         <a href="index.html">Home</a>
-        <a href="courses.html">Courses</a>
+        <a href="courses.html">Courses &amp; Tuition</a>
         <a href="writings.html">Writings</a>
         <a href="library.html">Books</a>
         <a href="about.html">Mission</a>
@@ -73,7 +73,7 @@
     <div class="mobile-drawer__account" data-mobile-account-box></div>
     <ul class="mobile-drawer__links">
       <li><a href="index.html">Home <span class="arrow">&rarr;</span></a></li>
-      <li><a href="courses.html">Courses <span class="arrow">&rarr;</span></a></li>
+      <li><a href="courses.html">Courses &amp; Tuition <span class="arrow">&rarr;</span></a></li>
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
       <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
@@ -220,7 +220,7 @@
               <button type="button" class="studio-nav__item" data-admin-nav="courses" data-requires-perm="write">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-                  <span>Courses</span>
+                  <span>Courses &amp; Tuition</span>
                 </span>
                 <span id="nav-count-courses" class="studio-nav__count">0</span>
               </button>
@@ -371,7 +371,7 @@
               </button>
               <button type="button" class="studio-mobile-tab" data-admin-nav="courses" data-requires-perm="write">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
-                <span>Courses</span>
+                <span>Courses &amp; Tuition</span>
               </button>
               <button type="button" class="studio-mobile-tab" data-admin-nav="categories" data-requires-perm="settings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
@@ -1509,17 +1509,24 @@
                 </div>
               </div>
 
-              <!-- VIEW: COURSES MANAGER (FREE vs PREMIUM + AUTO PRODUCT CODE) -->
+              <!-- VIEW: COURSES & TUITION MANAGER -->
               <div data-admin-view="courses" hidden>
                 <div class="studio-page-head">
                   <div>
-                    <span class="studio-kicker">Courses Catalog</span>
-                    <h2 class="studio-page-title">Courses</h2>
+                    <span class="studio-kicker">Catalog &amp; Monthly Classes</span>
+                    <h2 class="studio-page-title">Courses &amp; Tuition</h2>
                   </div>
-                  <button type="button" id="admin-new-course-btn" class="btn btn--coral studio-head-cta">+ New Course</button>
+                  <button type="button" id="admin-new-course-btn" class="btn btn--coral">+ New Course / Tuition</button>
                 </div>
 
                 <div id="admin-courses-list-wrap">
+                  <div class="studio-controls" style="margin-bottom:1.25rem;">
+                    <div id="admin-courses-kind-filter" class="studio-segmented" role="group" aria-label="Filter Courses or Tuition">
+                      <button type="button" class="studio-seg-btn is-active" data-admin-crs-kind="all">All</button>
+                      <button type="button" class="studio-seg-btn" data-admin-crs-kind="course">Courses</button>
+                      <button type="button" class="studio-seg-btn" data-admin-crs-kind="tuition">Monthly Tuition</button>
+                    </div>
+                  </div>
                   <div id="home-featured-courses-bar" class="studio-featured-bar" data-requires-perm="settings">
                     <div class="studio-featured-bar__info">
                       <span class="studio-featured-bar__star" aria-hidden="true">&#9733;</span>
@@ -1565,10 +1572,18 @@
                       <input id="crs-id" type="hidden">
                       <input id="crs-slug" type="hidden">
 
+                      <div class="field">
+                        <label for="crs-item-kind">Program Type</label>
+                        <select id="crs-item-kind">
+                          <option value="course">One-Time Course (Buy once)</option>
+                          <option value="tuition">Monthly Tuition (Monthly subscription)</option>
+                        </select>
+                      </div>
+
                       <div class="form-grid form-grid--2">
                         <div class="field">
-                          <label for="crs-title">Course Title</label>
-                          <input id="crs-title" type="text" required placeholder="e.g., Law of Change">
+                          <label id="crs-title-label" for="crs-title">Course Title</label>
+                          <input id="crs-title" type="text" required placeholder="e.g., Law of Change or Quran &amp; Tajweed">
                         </div>
                         <div class="field">
                           <label for="crs-bn">Bangla Subtitle (Optional)</label>
@@ -1578,19 +1593,42 @@
 
                       <div class="form-grid form-grid--2">
                         <div class="field">
-                          <label for="crs-access-type">Course Pricing</label>
+                          <label for="crs-access-type">Pricing</label>
                           <select id="crs-access-type">
                             <option value="free">Free</option>
-                            <option value="premium">Premium (Paid Access)</option>
+                            <option value="premium">Paid</option>
                           </select>
                         </div>
                         <div class="field" id="crs-price-field" hidden>
-                          <label for="crs-price">Price (e.g., 500 BDT)</label>
-                          <input id="crs-price" type="text" placeholder="e.g., 500 BDT">
+                          <label id="crs-price-label" for="crs-price">Price (e.g., 500 BDT)</label>
+                          <input id="crs-price" type="text" placeholder="e.g., 1500 BDT">
                         </div>
                       </div>
 
-                      <div class="form-grid form-grid--2">
+                      <div id="crs-tuition-fields" class="studio-subpanel" hidden>
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Monthly Tuition Schedule</div>
+                            <p class="studio-subpanel__desc">Set how often classes run each week and month. Students can subscribe for 1 or more months at a time.</p>
+                          </div>
+                        </div>
+                        <div class="form-grid form-grid--2" style="margin-top:0.75rem;">
+                          <div class="field">
+                            <label for="crs-days-per-week">Days per Week</label>
+                            <input id="crs-days-per-week" type="number" min="0" max="7" placeholder="e.g., 3">
+                          </div>
+                          <div class="field">
+                            <label for="crs-days-per-month">Total Days per Month</label>
+                            <input id="crs-days-per-month" type="number" min="0" max="31" placeholder="e.g., 12">
+                          </div>
+                        </div>
+                        <div class="field" style="margin-top:0.75rem;">
+                          <label for="crs-hours-per-day">Time / Hours per Day</label>
+                          <input id="crs-hours-per-day" type="text" placeholder="e.g., 1 hour or 45 mins">
+                        </div>
+                      </div>
+
+                      <div id="crs-video-fields-row" class="form-grid form-grid--2">
                         <div class="field">
                           <label for="crs-video-count">Number of Videos / Episodes</label>
                           <input id="crs-video-count" type="number" min="0" value="6" placeholder="e.g., 6">
@@ -1601,7 +1639,7 @@
                         </div>
                       </div>
 
-                      <div class="form-grid form-grid--2">
+                      <div id="crs-episodes-fields-row" class="form-grid form-grid--2">
                         <div class="field">
                           <label for="crs-episodes">Episodes Summary Label</label>
                           <input id="crs-episodes" type="text" value="6 Episodes" placeholder="e.g., 6 Episodes">
@@ -1682,8 +1720,28 @@
                           <textarea id="crs-learn" rows="4" placeholder="Build daily spiritual consistency&#10;Understand prophetic psychology&#10;Practical reflection exercises"></textarea>
                         </div>
                         <div class="field">
-                          <label for="crs-curriculum">Episode / Syllabus Outline (One episode per line — titles only, no videos)</label>
+                          <label id="crs-curriculum-label" for="crs-curriculum">Episode / Syllabus Outline (One episode per line — titles only, no videos)</label>
                           <textarea id="crs-curriculum" rows="4" placeholder="Episode 1: Recognizing the Surface&#10;Episode 2: Guarding the Heart&#10;Episode 3: Building Quiet Habits"></textarea>
+                        </div>
+                      </div>
+
+                      <div class="studio-subpanel">
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Tutors / Teachers <span class="studio-subpanel__opt">(Optional)</span></div>
+                            <p class="studio-subpanel__desc">Tag registered Tutors or add teachers manually. Leave empty if you do not want a Tutors section on the page.</p>
+                          </div>
+                        </div>
+                        <div class="field" style="margin-top:0.75rem;">
+                          <label>Tag Registered Tutors (Users with the Tutor role)</label>
+                          <div id="crs-tutors-checklist" class="access-users-checklist"></div>
+                        </div>
+                        <div class="field" style="margin-top:0.85rem;">
+                          <div style="display:flex;align-items:center;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;">
+                            <label style="margin:0;">Manual Teachers</label>
+                            <button type="button" id="crs-add-custom-teacher-btn" class="admin-act-btn admin-act-btn--primary">+ Add Teacher</button>
+                          </div>
+                          <div id="crs-custom-teachers-list" style="display:flex;flex-direction:column;gap:0.75rem;margin-top:0.5rem;"></div>
                         </div>
                       </div>
 
@@ -1772,7 +1830,7 @@
         </div>
 
         <ul class="footer-nav" aria-label="Footer navigation">
-          <li><a href="courses.html">Courses &#8599;</a></li>
+          <li><a href="courses.html">Courses &amp; Tuition &#8599;</a></li>
           <li><a href="writings.html">Writings &#8599;</a></li>
           <li><a href="library.html">Books &#8599;</a></li>
           <li><a href="about.html">Mission &amp; Ethos</a></li>
@@ -1926,9 +1984,45 @@
 
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=127" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=127" defer></script>
-  <script src="assets/js/duburi-writings.js?v=127" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=130" defer></script>
+  <script src="assets/js/duburi-writings.js?v=130" defer></script>
   <script src="assets/js/duburi-books.js?v=127" defer></script>
-  <script src="assets/js/duburi-admin.js?v=127" defer></script>
+  <!-- ADMIN TUITION SUBSCRIBERS & MONTHS MANAGER MODAL -->
+  <div id="admin-tuition-subs-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="tsub-modal-title" hidden>
+    <div class="admin-modal__box admin-modal__box--payment">
+      <div class="pay-modal__head">
+        <div>
+          <h3 id="tsub-modal-title" class="pay-modal__title">Tuition Students</h3>
+          <p id="tsub-modal-sub" class="pay-modal__sub">Add students or add extra months to active subscriptions.</p>
+        </div>
+        <button type="button" id="tsub-close-x" class="pay-modal__close" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="pay-modal__body">
+        <form id="tsub-add-form" class="pay-modal__row2" style="align-items:end;">
+          <div class="pay-modal__group">
+            <label class="pay-modal__label" for="tsub-email">Student Email</label>
+            <input id="tsub-email" type="email" required placeholder="student@example.com">
+          </div>
+          <div style="display:flex;gap:0.65rem;align-items:end;">
+            <div class="pay-modal__group" style="width:92px;">
+              <label class="pay-modal__label" for="tsub-months">Months</label>
+              <input id="tsub-months" type="number" min="1" max="36" value="1" required>
+            </div>
+            <button type="submit" class="btn btn--coral" style="height:48px;flex:1;">+ Grant / Add</button>
+          </div>
+        </form>
+        <div class="pay-modal__group">
+          <label class="pay-modal__label">Subscribed Students</label>
+          <div id="tsub-list" class="tsub-list"></div>
+        </div>
+      </div>
+      <div class="pay-modal__foot">
+        <button type="button" id="tsub-close-btn" class="pay-modal__btn-cancel">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/js/duburi-tuition.js?v=130" defer></script>
+  <script src="assets/js/duburi-admin.js?v=130" defer></script>
 </body>
 </html>

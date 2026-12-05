@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Courses & Curriculums — Duburi</title>
+  <title>Courses &amp; Tuition — Duburi</title>
   <meta name="description" content="Explore Duburi's completed Islamic video series, standalone masterclasses, upcoming Qaanitah & Surah Mulk programs, and personal Quran Hifz & Tajweed tuition.">
   <link rel="canonical" href="https://duburi.org/courses.html">
   <meta property="og:title" content="Courses & Curriculums — Duburi">
@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=127">
-  <link rel="stylesheet" href="assets/css/duburi-courses.css?v=129">
+  <link rel="stylesheet" href="assets/css/duburi-courses.css?v=130">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body class="page-editorial page-courses">
@@ -40,7 +40,7 @@
 
       <nav class="main-nav" aria-label="Primary navigation">
         <a href="index.html">Home</a>
-        <a href="courses.html" aria-current="page">Courses</a>
+        <a href="courses.html" aria-current="page">Courses &amp; Tuition</a>
         <a href="writings.html">Writings</a>
         <a href="library.html">Books</a>
         <a href="about.html">Mission</a>
@@ -78,7 +78,7 @@
     <div class="mobile-drawer__account" data-mobile-account-box></div>
     <ul class="mobile-drawer__links">
       <li><a href="index.html">Home <span class="arrow">&rarr;</span></a></li>
-      <li><a href="courses.html" aria-current="page">Courses <span class="arrow">&rarr;</span></a></li>
+      <li><a href="courses.html" aria-current="page">Courses &amp; Tuition <span class="arrow">&rarr;</span></a></li>
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
       <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
@@ -127,265 +127,56 @@
 
     <section class="section section--pearl">
       <svg class="ocean-contour ocean-contour--bottom-left" viewBox="0 0 420 420" fill="none" aria-hidden="true">
-      <circle cx="210" cy="210" r="195" stroke="currentColor" stroke-width="1"/>
-      <circle cx="210" cy="210" r="152" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8"/>
-      <circle cx="210" cy="210" r="108" stroke="currentColor" stroke-width="1"/>
-      <circle cx="210" cy="210" r="64" stroke="currentColor" stroke-width="1.2"/>
-      <path d="M15 210h390M210 15v390" stroke="currentColor" stroke-width="0.7" opacity="0.45"/>
-    </svg>
+        <circle cx="210" cy="210" r="195" stroke="currentColor" stroke-width="1"/>
+        <circle cx="210" cy="210" r="152" stroke="currentColor" stroke-width="1" stroke-dasharray="6 8"/>
+        <circle cx="210" cy="210" r="108" stroke="currentColor" stroke-width="1"/>
+        <circle cx="210" cy="210" r="64" stroke="currentColor" stroke-width="1.2"/>
+        <path d="M15 210h390M210 15v390" stroke="currentColor" stroke-width="0.7" opacity="0.45"/>
+      </svg>
       <div class="container">
-        <div class="section-intro">
-          <span class="eyebrow reveal">Course catalog</span>
-          <h2 class="h2" data-water-heading>Browse by format.</h2>
-          <p class="lead reveal">Filter video series, standalone masterclasses, and upcoming programs by format or availability.</p>
-          <div class="filter-pills reveal" data-filter-group=".course-item" role="group" aria-label="Filter courses">
-            <button class="filter-pill is-active" type="button" data-filter="all">All Programs</button>
-            <button class="filter-pill" type="button" data-filter="ready">Ready Day One</button>
-            <button class="filter-pill" type="button" data-filter="masterclass">Masterclasses</button>
-            <button class="filter-pill" type="button" data-filter="upcoming">Upcoming</button>
-          </div>
+        <div id="catalog-kind-tabs" class="catalog-kind-tabs" role="tablist" aria-label="Choose Courses or Tuition">
+          <button type="button" class="catalog-kind-tab is-active" role="tab" aria-selected="true" data-catalog-tab="courses">Courses</button>
+          <button type="button" class="catalog-kind-tab" role="tab" aria-selected="false" data-catalog-tab="tuition">Tuition</button>
         </div>
 
-        <!-- VIDEO SERIES GRID (2-Column Flagship Cards) -->
-        <div id="courses-main-grid" class="courses-grid courses-grid--2">
-          <!-- 1. Law of Change -->
-          <article class="course-card course-item reveal" data-category="ready">
-            <div class="course-card__media">
-              <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial academic illustration of a graduation cap with coral tassel, stacked scholarly volumes, an open structured course syllabus, and a glowing study lantern on a deep ocean backdrop">
-              <div class="course-card__overlay">
-                <span class="course-pill course-pill--cat">Flagship Series</span>
-                <span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>Ready Now</span>
-              </div>
-            </div>
-            <div class="course-card__body">
-              <h3 class="course-card__title">Law of Change</h3>
-              <p class="course-card__bn">৬ পর্বের ভিডিও সিরিজ</p>
-              <p class="course-card__desc" data-water-prose>
-                Six foundational episodes on inner transformation and lasting spiritual growth through an Islamic lens.
-              </p>
-              <div class="course-card__footer">
-                <div class="course-card__meta">
-                  <strong>6 Episodes</strong>
-                  <span>Immediate access</span>
-                </div>
-                <a href="contact.html?program=Law+of+Change" class="btn btn--coral btn--sm">Enroll Now &rarr;</a>
-              </div>
-            </div>
-          </article>
-
-          <!-- 2. Ramadan Preparation -->
-          <article class="course-card course-item reveal reveal-delay-1" data-category="ready">
-            <div class="course-card__media">
-              <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial academic illustration of a graduation cap with coral tassel, stacked scholarly volumes, an open structured course syllabus, and a glowing study lantern on a deep ocean backdrop">
-              <div class="course-card__overlay">
-                <span class="course-pill course-pill--cat">Universal Reset</span>
-                <span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>Ready Now</span>
-              </div>
-            </div>
-            <div class="course-card__body">
-              <h3 class="course-card__title">Ramadan Preparation</h3>
-              <p class="course-card__bn">৬ পর্বের সিরিজ</p>
-              <p class="course-card__desc" data-water-prose>
-                Loved year-round. Six timeless episodes on spiritual resets, steadying the heart, and overcoming inertia in any month.
-              </p>
-              <div class="course-card__footer">
-                <div class="course-card__meta">
-                  <strong>6 Episodes</strong>
-                  <span>Year-round access</span>
-                </div>
-                <a href="contact.html?program=Ramadan+Preparation+Series" class="btn btn--coral btn--sm">Enroll Now &rarr;</a>
-              </div>
-            </div>
-          </article>
-
-          <!-- 3. Dua Series -->
-          <article class="course-card course-item reveal" data-category="ready ongoing">
-            <div class="course-card__media">
-              <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial academic illustration of a graduation cap with coral tassel, stacked scholarly volumes, an open structured course syllabus, and a glowing study lantern on a deep ocean backdrop">
-              <div class="course-card__overlay">
-                <span class="course-pill course-pill--cat">Active Flagship</span>
-                <span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>Open &middot; Part 1</span>
-              </div>
-            </div>
-            <div class="course-card__body">
-              <h3 class="course-card__title">Dua Series</h3>
-              <p class="course-card__bn">দুআ সিরিজ</p>
-              <p class="course-card__desc" data-water-prose>
-                Sixteen deep episodes ready now &mdash; a complete foundation in speaking with and asking from Allah, expanding toward 30.
-              </p>
-              <div class="course-card__footer">
-                <div class="course-card__meta">
-                  <strong>16 Episodes Ready</strong>
-                  <span>Growing to ~30</span>
-                </div>
-                <a href="contact.html?program=Dua+Series" class="btn btn--coral btn--sm">Join Part 1 &rarr;</a>
-              </div>
-            </div>
-          </article>
-
-          <!-- 4. Qaanitah Series -->
-          <article class="course-card course-card--upcoming course-item reveal reveal-delay-1" data-category="upcoming">
-            <div class="course-card__media">
-              <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial academic illustration of a graduation cap with coral tassel, stacked scholarly volumes, an open structured course syllabus, and a glowing study lantern on a deep ocean backdrop">
-              <div class="course-card__overlay">
-                <span class="course-pill course-pill--cat">Near-Term</span>
-                <span class="course-pill course-pill--soon"><span class="course-pill__dot" aria-hidden="true"></span>1&ndash;2 Months</span>
-              </div>
-            </div>
-            <div class="course-card__body">
-              <h3 class="course-card__title">Qaanitah Series</h3>
-              <p class="course-card__bn">ক্বানিতা সিরিজ</p>
-              <p class="course-card__desc" data-water-prose>
-                Centered on <em>qunoot</em> &mdash; training the soul toward sincere, steady, and deeply devoted obedience to Allah.
-              </p>
-              <div class="course-card__footer">
-                <div class="course-card__meta">
-                  <strong>In Production</strong>
-                  <span>Launching soon</span>
-                </div>
-                <a href="contact.html?program=Qaanitah+Series+Waitlist" class="course-card__action">Join Waitlist &rarr;</a>
-              </div>
-            </div>
-          </article>
-        </div>
-
-        <!-- MASTERCLASSES SUB-BAND (Same Unified Course Illustration & Clean Hierarchy!) -->
-        <div class="catalog-subband">
+        <!-- COURSES SECTION (One-time courses, 6 on desktop / 4 on mobile + See More) -->
+        <div id="catalog-courses-section">
           <div class="section-intro">
-            <span class="eyebrow eyebrow--coral reveal">Masterclasses</span>
-            <h2 class="h2" data-water-heading>Focused single sessions.</h2>
-            <p class="lead" data-water-prose>Concise recordings to anchor daily discipline &mdash; ready immediately.</p>
+            <span class="eyebrow reveal">One-Time Courses</span>
+            <h2 class="h2" data-water-heading>Courses</h2>
+            <p class="lead reveal">Pay once and learn at your own pace through recorded video lessons.</p>
+            <div id="courses-format-filters" class="filter-pills reveal" role="group" aria-label="Filter courses">
+              <button class="filter-pill is-active" type="button" data-course-filter="all" aria-pressed="true">All Courses</button>
+              <button class="filter-pill" type="button" data-course-filter="ready" aria-pressed="false">Ready Now</button>
+              <button class="filter-pill" type="button" data-course-filter="masterclass" aria-pressed="false">Short Sessions</button>
+              <button class="filter-pill" type="button" data-course-filter="upcoming" aria-pressed="false">Coming Soon</button>
+            </div>
           </div>
 
-          <div id="courses-compact-grid" class="courses-grid courses-grid--3">
-            <!-- Masterclass 1: Consistency in Dhikr -->
-            <article class="course-card course-card--compact course-item reveal" data-category="ready masterclass">
-              <div class="course-card__media">
-                <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial academic illustration of a graduation cap with coral tassel, stacked scholarly volumes, an open structured course syllabus, and a glowing study lantern on a deep ocean backdrop">
-                <div class="course-card__overlay">
-                  <span class="course-pill course-pill--cat">Masterclass</span>
-                  <span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>Ready</span>
-                </div>
-              </div>
-              <div class="course-card__body">
-                <h3 class="course-card__title">Consistency in Dhikr</h3>
-                <p class="course-card__bn">দৈনন্দিন জিকিরে ধারাবাহিকতার প্রয়োজনীয়তা</p>
-                <p class="course-card__desc">
-                  Why quiet, unbroken daily remembrance reshapes the heart deeper than sporadic effort.
-                </p>
-                <div class="course-card__footer">
-                  <div class="course-card__meta">
-                    <strong>1 Session</strong>
-                    <span>Recorded</span>
-                  </div>
-                  <a href="contact.html?program=Consistency+in+Dhikr" class="course-card__action">Request Access &rarr;</a>
-                </div>
-              </div>
-            </article>
+          <div id="courses-main-grid" class="courses-grid courses-grid--2" aria-live="polite">
+            <div class="empty-sanctuary" style="grid-column:1/-1;"><p>Loading courses...</p></div>
+          </div>
 
-            <!-- Masterclass 2: Istiqamah -->
-            <article class="course-card course-card--compact course-item reveal reveal-delay-1" data-category="ready masterclass">
-              <div class="course-card__media">
-                <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial academic illustration of a graduation cap with coral tassel, stacked scholarly volumes, an open structured course syllabus, and a glowing study lantern on a deep ocean backdrop">
-                <div class="course-card__overlay">
-                  <span class="course-pill course-pill--cat">Masterclass</span>
-                  <span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>Ready</span>
-                </div>
-              </div>
-              <div class="course-card__body">
-                <h3 class="course-card__title">Istiqamah</h3>
-                <p class="course-card__bn">সার্বিক জীবনে অবিচলতা ও ধারাবাহিকতার মূলনীতি</p>
-                <p class="course-card__desc">
-                  Core principles of steadfastness across worship, habits, and trials when motivation fades.
-                </p>
-                <div class="course-card__footer">
-                  <div class="course-card__meta">
-                    <strong>1 Session</strong>
-                    <span>Recorded</span>
-                  </div>
-                  <a href="contact.html?program=Istiqamah+Masterclass" class="course-card__action">Request Access &rarr;</a>
-                </div>
-              </div>
-            </article>
-
-            <!-- Masterclass 3: Virtues of Durood -->
-            <article class="course-card course-card--compact course-item reveal reveal-delay-2" data-category="ready masterclass">
-              <div class="course-card__media">
-                <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial academic illustration of a graduation cap with coral tassel, stacked scholarly volumes, an open structured course syllabus, and a glowing study lantern on a deep ocean backdrop">
-                <div class="course-card__overlay">
-                  <span class="course-pill course-pill--cat">Masterclass</span>
-                  <span class="course-pill course-pill--live"><span class="course-pill__dot" aria-hidden="true"></span>Ready</span>
-                </div>
-              </div>
-              <div class="course-card__body">
-                <h3 class="course-card__title">Virtues of Durood</h3>
-                <p class="course-card__bn">দুরুদের আত্মিক ও বাস্তবিক বারাকাহ</p>
-                <p class="course-card__desc">
-                  The spiritual and tangible barakah of sending abundant salutations upon the Prophet &#65018;.
-                </p>
-                <div class="course-card__footer">
-                  <div class="course-card__meta">
-                    <strong>1 Session</strong>
-                    <span>Recorded</span>
-                  </div>
-                  <a href="contact.html?program=Virtues+of+Durood" class="course-card__action">Request Access &rarr;</a>
-                </div>
-              </div>
-            </article>
+          <div id="courses-see-more-wrap" class="catalog-see-more" hidden>
+            <button type="button" id="courses-see-more-btn" class="btn btn--ocean">See More Courses</button>
           </div>
         </div>
 
-        <!-- SURAH MULK FLAGSHIP LONG-TERM PROGRAM (Unified Split Architecture + Same Course Cover) -->
-        <div class="course-flagship course-item catalog-subband reveal" data-category="upcoming">
-          <div class="course-flagship__main">
-            <div class="course-card__media course-flagship__media">
-              <img src="assets/img/illus-course-cover.webp" width="1280" height="680" loading="lazy" decoding="async" alt="Minimalist editorial academic illustration of a graduation cap with coral tassel, stacked scholarly volumes, an open structured course syllabus, and a glowing study lantern on a deep ocean backdrop">
-              <div class="course-card__overlay">
-                <span class="course-pill course-pill--cat">Long-Term Program</span>
-                <span class="course-pill course-pill--soon"><span class="course-pill__dot" aria-hidden="true"></span>44 Episodes</span>
-              </div>
-            </div>
-            <div class="course-flagship__intro">
-              <h2 class="course-flagship__title" data-water-heading>Surah Mulk Series</h2>
-              <p class="course-card__bn">৪৪ পর্বের দ্বি-সেমিস্টার প্রোগ্রাম</p>
-              <p class="course-card__desc" data-water-prose>
-                Anchored in nightly Surah Al-Mulk &mdash; a two-semester path of cognitive clarity and spiritual renewal.
-              </p>
-              <div class="course-flagship__actions">
-                <a href="contact.html?program=Surah+Mulk+Series+Updates" class="btn btn--coral">Notify Me on Release &rarr;</a>
-              </div>
-            </div>
+        <!-- MONTHLY TUITION SECTION -->
+        <div id="catalog-tuition-section" class="tuition-section-band">
+          <div class="section-intro">
+            <span class="eyebrow reveal">Monthly Classes</span>
+            <h2 class="h2" data-water-heading>Monthly Tuition</h2>
+            <p class="lead reveal">Join regular weekly classes with monthly billing. Subscribe for one or more months anytime.</p>
           </div>
 
-          <aside class="course-flagship__syllabus" aria-label="Surah Mulk two-semester structure">
-            <div class="eco-spot__top">
-              <span class="eco-spot__badge"><span class="eco-spot__dot" aria-hidden="true"></span>Two-Semester Plan</span>
-              <span class="eco-spot__count">44 Episodes</span>
-            </div>
+          <div id="tuition-cards-grid" class="tuition-grid" aria-live="polite">
+            <div class="empty-sanctuary" style="grid-column:1/-1;"><p>Loading tuition programs...</p></div>
+          </div>
 
-            <ol class="flagship-semesters">
-              <li class="flagship-semester">
-                <div class="flagship-semester__head">
-                  <span class="flagship-semester__num">01</span>
-                  <h3 class="flagship-semester__title">Semester 1</h3>
-                  <span class="flagship-semester__ep">30 Episodes</span>
-                </div>
-                <p class="flagship-semester__desc">
-                  <strong>The Subconscious Mind:</strong> Dismantling negative conditioning and expanding <em>husn adh-dhann</em> about Allah.
-                </p>
-              </li>
-              <li class="flagship-semester">
-                <div class="flagship-semester__head">
-                  <span class="flagship-semester__num">02</span>
-                  <h3 class="flagship-semester__title">Semester 2</h3>
-                  <span class="flagship-semester__ep">14 Episodes</span>
-                </div>
-                <p class="flagship-semester__desc">
-                  <strong>Conscious States:</strong> How stillness and devotional focus rewire perception, emotions, and daily habits.
-                </p>
-              </li>
-            </ol>
-          </aside>
+          <div id="tuition-see-more-wrap" class="catalog-see-more" hidden>
+            <button type="button" id="tuition-see-more-btn" class="btn btn--ocean">See More Tuition</button>
+          </div>
         </div>
       </div>
     </section>
@@ -471,7 +262,7 @@
         </div>
 
         <ul class="footer-nav" aria-label="Footer navigation">
-          <li><a href="courses.html">Courses &#8599;</a></li>
+          <li><a href="courses.html">Courses &amp; Tuition &#8599;</a></li>
           <li><a href="writings.html">Writings &#8599;</a></li>
           <li><a href="library.html">Books &#8599;</a></li>
           <li><a href="about.html">Mission &amp; Ethos</a></li>
@@ -490,7 +281,8 @@
 
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=127" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=127" defer></script>
-  <script src="assets/js/duburi-courses.js?v=127" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=130" defer></script>
+  <script src="assets/js/duburi-tuition.js?v=130" defer></script>
+  <script src="assets/js/duburi-courses.js?v=130" defer></script>
 </body>
 </html>

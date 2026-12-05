@@ -1506,6 +1506,7 @@ function getAllSeriesSummaries(writings) {
     { slug: 'writer',    name: 'Writer',           can_write: true,  can_publish_books: true,  can_upload_media: true,  can_manage_comments: false, can_manage_users: false, can_access_dashboard: true,  is_system: true },
     { slug: 'author',    name: 'Author',           can_write: true,  can_publish_books: true,  can_upload_media: true,  can_manage_comments: false, can_manage_users: false, can_access_dashboard: true,  is_system: false },
     { slug: 'moderator', name: 'Moderator',        can_write: false, can_publish_books: false, can_upload_media: true,  can_manage_comments: true,  can_manage_users: false, can_access_dashboard: true,  is_system: true },
+    { slug: 'tutor',     name: 'Tutor',            can_write: false, can_publish_books: false, can_upload_media: false, can_manage_comments: false, can_manage_users: false, can_access_dashboard: true,  is_system: true },
     { slug: 'student',   name: 'Student',          can_write: false, can_publish_books: false, can_upload_media: true,  can_manage_comments: false, can_manage_users: false, can_access_dashboard: true,  is_system: false },
     { slug: 'user',      name: 'Member / Student', can_write: false, can_publish_books: false, can_upload_media: true,  can_manage_comments: false, can_manage_users: false, can_access_dashboard: true,  is_system: true }
   ];

@@ -23,7 +23,8 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `duburi-config.js` — Runtime site config (`window.DUBURI_CONFIG`).
 * `duburi-v45.js` — Shared UI, navigation, water/motion engine, header account sync, and `window.DuburiCore` helpers (all 14 pages).
 * `duburi-commerce.js` — Access/unread state, checkout/payment helpers, notification bell popover, and contact guest chat (all 14 pages).
-* `duburi-courses.js` — Courses catalog, enrollment modal, course detail, and homepage featured courses (`courses.html`, `course.html`, `index.html`).
+* `duburi-tuition.js` — Monthly tuition schedule/price helpers, minimal Muslim man/woman SVG icons, Tutor profile & teaching dashboard, and Admin tuition student/months manager (`courses.html`, `course.html`, `account.html`, `admin.html`).
+* `duburi-courses.js` — Courses & Monthly Tuition tabbed catalog with `See More` pagination, course/tuition detail pages with month picker & tutors section, and homepage featured courses (`courses.html`, `course.html`, `index.html`).
 * `duburi-writings.js` — Writings data store, series search/follow, feed, reader, and homepage featured writings (`writings.html`, `writing.html`, `index.html`, `account.html`, `admin.html`).
 * `duburi-books.js` — Books D1/R2 data layer, 3D book shelf, and homepage featured books (`library.html`, `book.html`, `index.html`, `admin.html`).
 * `duburi-reader.js` — Fullscreen 3D page-flip book reader, dynamic chapter pagination, PaperSound, and lazy inline audio player (`book.html`, `library.html`, `index.html`).
@@ -42,7 +43,8 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `src/routes/writings.js` — `/api/writings*`, `/api/writings/:id/react`, `/api/series/following`, `/api/series/follow`, `/api/categories`, `/api/quiz-submissions*`.
 * `src/routes/comments.js` — `/api/comments`, `/api/comments/:id`.
 * `src/routes/books.js` — `/api/books`, `/api/books/:slug` (chapters, manual pages, preview gating, R2 diff-delete).
-* `src/routes/courses.js` — `/api/courses*`, `/api/catalog/premium`, `/api/settings/home-featured-courses`, `/api/stats`.
+* `src/routes/courses.js` — `/api/courses*` (one-time courses & monthly tuition), `/api/catalog/premium`, `/api/settings/home-featured-courses`, `/api/stats`.
+* `src/routes/tuition.js` — `/api/tutors`, `/api/tutor/profile`, `/api/tutor/assigned`, `/api/admin/tuition-access*`, plus shared multi-month stacking (`grantOrExtendTuitionAccess`) and 3-day expiry warning (`checkAndNotifyExpiringTuition`) helpers.
 * `src/routes/messages.js` — `/api/messages*` (threads, guest/member messaging, payment submission/approve/decline), `/api/settings/payment`, `/api/my-access`, `/api/unread-summary`, `/api/notifications*`.
 * `src/routes/media.js` — `/media/*`, `/api/media/upload`, `/api/media/delete`, `/api/media/cleanup`, `/api/media/:key`, `/api/audio`, `/api/audio/*` (unified HTTP Range/HEAD streaming).
 * `src/routes/ai.js` — `/api/ai/tts` (Workers AI + R2 cache), `/api/ai/excerpt`.

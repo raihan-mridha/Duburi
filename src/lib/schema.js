@@ -9,6 +9,7 @@ export const DEFAULT_ROLE_DEFINITIONS = [
   { slug: 'writer',    name: 'Writer',           can_write: 1, can_publish_books: 1, can_upload_media: 1, can_manage_comments: 0, can_manage_users: 0, can_access_dashboard: 1, is_system: 1 },
   { slug: 'author',    name: 'Author',           can_write: 1, can_publish_books: 1, can_upload_media: 1, can_manage_comments: 0, can_manage_users: 0, can_access_dashboard: 1, is_system: 0 },
   { slug: 'moderator', name: 'Moderator',        can_write: 0, can_publish_books: 0, can_upload_media: 1, can_manage_comments: 1, can_manage_users: 0, can_access_dashboard: 1, is_system: 1 },
+  { slug: 'tutor',     name: 'Tutor',            can_write: 0, can_publish_books: 0, can_upload_media: 0, can_manage_comments: 0, can_manage_users: 0, can_access_dashboard: 1, is_system: 1 },
   { slug: 'student',   name: 'Student',          can_write: 0, can_publish_books: 0, can_upload_media: 1, can_manage_comments: 0, can_manage_users: 0, can_access_dashboard: 1, is_system: 0 },
   { slug: 'user',      name: 'Member / Student', can_write: 0, can_publish_books: 0, can_upload_media: 1, can_manage_comments: 0, can_manage_users: 0, can_access_dashboard: 1, is_system: 1 }
 ];
@@ -405,6 +406,10 @@ export async function ensureSchema(db) {
       role_slug TEXT NOT NULL DEFAULT 'user',
       is_blocked INTEGER NOT NULL DEFAULT 0,
       password_hash TEXT NOT NULL DEFAULT '',
+      qualification TEXT NOT NULL DEFAULT '',
+      subjects TEXT NOT NULL DEFAULT '',
+      tutor_bio TEXT NOT NULL DEFAULT '',
+      experience TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL
     )`,
     `CREATE TABLE IF NOT EXISTS user_sessions (
@@ -447,6 +452,11 @@ export async function ensureSchema(db) {
       featured INTEGER NOT NULL DEFAULT 1,
       is_compact INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'published',
+      item_kind TEXT NOT NULL DEFAULT 'course',
+      days_per_week INTEGER NOT NULL DEFAULT 0,
+      days_per_month INTEGER NOT NULL DEFAULT 0,
+      hours_per_day TEXT NOT NULL DEFAULT '',
+      tutors_json TEXT NOT NULL DEFAULT '[]',
       sort_order INTEGER NOT NULL DEFAULT 10,
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
@@ -479,6 +489,9 @@ export async function ensureSchema(db) {
       product_code TEXT NOT NULL DEFAULT '',
       granted_by TEXT NOT NULL DEFAULT '',
       granted_at TEXT NOT NULL,
+      expires_at TEXT NOT NULL DEFAULT '',
+      months_total INTEGER NOT NULL DEFAULT 0,
+      expiry_notified_at TEXT NOT NULL DEFAULT '',
       UNIQUE(user_email, item_type, item_id)
     )`,
     `CREATE INDEX IF NOT EXISTS idx_user_access_email ON user_access(user_email, item_type)`,
@@ -562,9 +575,21 @@ export async function ensureSchema(db) {
     `ALTER TABLE books ADD COLUMN preview_pages INTEGER NOT NULL DEFAULT 2`,
     `ALTER TABLE books ADD COLUMN language_mode TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN price_usd TEXT NOT NULL DEFAULT ''`,
-    `ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''`
+    `ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE users ADD COLUMN qualification TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE users ADD COLUMN subjects TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE users ADD COLUMN tutor_bio TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE users ADD COLUMN experience TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE courses ADD COLUMN item_kind TEXT NOT NULL DEFAULT 'course'`,
+    `ALTER TABLE courses ADD COLUMN days_per_week INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE courses ADD COLUMN days_per_month INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE courses ADD COLUMN hours_per_day TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE courses ADD COLUMN tutors_json TEXT NOT NULL DEFAULT '[]'`,
+    `ALTER TABLE user_access ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE user_access ADD COLUMN months_total INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE user_access ADD COLUMN expiry_notified_at TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v126';
+  const SCHEMA_VER = 'v130';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=127">
-  <link rel="stylesheet" href="assets/css/duburi-account.css?v=127">
+  <link rel="stylesheet" href="assets/css/duburi-account.css?v=130">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -34,7 +34,7 @@
 
       <nav class="main-nav" aria-label="Primary navigation">
         <a href="index.html">Home</a>
-        <a href="courses.html">Courses</a>
+        <a href="courses.html">Courses &amp; Tuition</a>
         <a href="writings.html">Writings</a>
         <a href="library.html">Books</a>
         <a href="about.html">Mission</a>
@@ -72,7 +72,7 @@
     <div class="mobile-drawer__account" data-mobile-account-box></div>
     <ul class="mobile-drawer__links">
       <li><a href="index.html">Home <span class="arrow">&rarr;</span></a></li>
-      <li><a href="courses.html">Courses <span class="arrow">&rarr;</span></a></li>
+      <li><a href="courses.html">Courses &amp; Tuition <span class="arrow">&rarr;</span></a></li>
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
       <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
@@ -231,9 +231,24 @@
               <button type="button" class="studio-nav__item" data-member-nav="purchases">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-                  <span>My Purchases</span>
+                  <span>Courses &amp; Tuition</span>
                 </span>
                 <span id="member-nav-purchases-count" class="studio-nav__count">0</span>
+              </button>
+
+              <button type="button" class="studio-nav__item" data-member-nav="tutor-classes" data-tutor-only hidden>
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                  <span>My Teaching</span>
+                </span>
+                <span id="tutor-nav-classes-count" class="studio-nav__count">0</span>
+              </button>
+
+              <button type="button" class="studio-nav__item" data-member-nav="tutor-profile" data-tutor-only hidden>
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                  <span>Tutor Profile</span>
+                </span>
               </button>
 
               <button type="button" class="studio-nav__item" data-member-nav="saved">
@@ -334,7 +349,15 @@
               </button>
               <button type="button" class="studio-mobile-tab" data-member-nav="purchases">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-                <span>Unlocked</span>
+                <span>Tuition</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-member-nav="tutor-classes" data-tutor-only hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                <span>Teaching</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-member-nav="tutor-profile" data-tutor-only hidden>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                <span>Tutor Info</span>
               </button>
               <button type="button" class="studio-mobile-tab" data-member-nav="saved">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
@@ -402,6 +425,24 @@
                   <div id="member-badges-grid" class="member-badges-grid"></div>
                 </div>
 
+                <!-- TUTOR ASSIGNED CLASSES OVERVIEW (TUTORS ONLY) -->
+                <div id="tutor-overview-classes" class="member-section-block" data-tutor-only hidden>
+                  <div class="member-section-head">
+                    <h2 class="member-section-title">Classes You Teach</h2>
+                    <button type="button" class="member-section-link" data-member-nav="tutor-profile">Edit Tutor Profile &rarr;</button>
+                  </div>
+                  <div id="tutor-overview-classes-list" class="tuition-sub-grid"></div>
+                </div>
+
+                <!-- STUDENT ACTIVE TUITION OVERVIEW (DAYS LEFT) -->
+                <div id="member-tuition-section" class="member-section-block" hidden>
+                  <div class="member-section-head">
+                    <h2 class="member-section-title">My Tuition</h2>
+                    <button type="button" class="member-section-link" data-member-nav="purchases">View All &rarr;</button>
+                  </div>
+                  <div id="member-tuition-list" class="tuition-sub-grid"></div>
+                </div>
+
                 <!-- CONTINUE READING SECTION -->
                 <div id="member-overview-purchases" class="member-section-block" hidden>
                   <div class="member-section-head">
@@ -442,12 +483,77 @@
               <div data-member-view="purchases" hidden>
                 <div class="studio-page-head">
                   <div>
-                    <span class="studio-kicker">Unlocked Library</span>
-                    <h2 class="studio-page-title">My Purchases &amp; Unlocked Content</h2>
+                    <span class="studio-kicker">My Subscriptions &amp; Library</span>
+                    <h2 class="studio-page-title">My Courses &amp; Tuition</h2>
                   </div>
-                  <a href="courses.html" class="studio-ghost-btn">Browse Courses &rarr;</a>
+                  <a href="courses.html" class="studio-ghost-btn">Browse Courses &amp; Tuition &rarr;</a>
                 </div>
-                <div id="member-purchases-list" class="member-private-grid"></div>
+                <div id="member-purchases-list" class="tuition-sub-grid"></div>
+              </div>
+
+              <!-- TUTOR VIEW: ASSIGNED CLASSES -->
+              <div data-member-view="tutor-classes" data-tutor-only hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Tutor Space</span>
+                    <h2 class="studio-page-title">Classes You Teach</h2>
+                  </div>
+                  <button type="button" class="studio-ghost-btn" data-member-nav="tutor-profile">Edit Tutor Profile &rarr;</button>
+                </div>
+                <div id="tutor-assigned-list" class="tuition-sub-grid"></div>
+              </div>
+
+              <!-- TUTOR VIEW: QUALIFICATIONS & PROFILE -->
+              <div data-member-view="tutor-profile" data-tutor-only hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Tutor Profile</span>
+                    <h2 class="studio-page-title">Your Teaching Details</h2>
+                  </div>
+                </div>
+                <div class="studio-settings-stack">
+                  <div class="studio-surface-card">
+                    <h3 class="studio-card-heading">How Students See You</h3>
+                    <p class="studio-card-sub">Your profile uses a clean male or female icon based on your gender (no photo upload needed) and appears on the tuition pages you are added to.</p>
+                    <div id="tutor-profile-preview" style="margin-bottom:1.5rem;"></div>
+                    <form id="tutor-profile-form" class="form-grid studio-form-grid">
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="tp-name">Display Name</label>
+                          <input id="tp-name" type="text" required maxlength="100" placeholder="Your name">
+                        </div>
+                        <div class="field">
+                          <label for="tp-gender">Gender (sets profile icon)</label>
+                          <select id="tp-gender" required>
+                            <option value="female">Female (Sister)</option>
+                            <option value="male">Male (Brother)</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="tp-qualification">Qualifications</label>
+                          <input id="tp-qualification" type="text" maxlength="300" placeholder="e.g., Hafiza, Ijazah in Tajweed">
+                        </div>
+                        <div class="field">
+                          <label for="tp-subjects">Subjects You Teach</label>
+                          <input id="tp-subjects" type="text" maxlength="300" placeholder="e.g., Quran Hifz, Tajweed, Basic Arabic">
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label for="tp-experience">Teaching Experience (Optional)</label>
+                        <input id="tp-experience" type="text" maxlength="120" placeholder="e.g., 4 years teaching online">
+                      </div>
+                      <div class="field">
+                        <label for="tp-bio">Short Bio (Optional)</label>
+                        <textarea id="tp-bio" rows="3" maxlength="1000" placeholder="A short note about how you teach and who you work with..."></textarea>
+                      </div>
+                      <div class="studio-form-footer">
+                        <button type="submit" class="btn btn--coral">Save Tutor Profile &rarr;</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
               </div>
 
               <!-- VIEW 4: SAVED WRITINGS (BOOKMARKS) -->
@@ -560,7 +666,7 @@
         </div>
 
         <ul class="footer-nav" aria-label="Footer navigation">
-          <li><a href="courses.html">Courses &#8599;</a></li>
+          <li><a href="courses.html">Courses &amp; Tuition &#8599;</a></li>
           <li><a href="writings.html">Writings &#8599;</a></li>
           <li><a href="library.html">Books &#8599;</a></li>
           <li><a href="about.html">Mission &amp; Ethos</a></li>
@@ -579,8 +685,9 @@
 
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=127" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=127" defer></script>
-  <script src="assets/js/duburi-writings.js?v=127" defer></script>
-  <script src="assets/js/duburi-account.js?v=127" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=130" defer></script>
+  <script src="assets/js/duburi-writings.js?v=130" defer></script>
+  <script src="assets/js/duburi-tuition.js?v=130" defer></script>
+  <script src="assets/js/duburi-account.js?v=130" defer></script>
 </body>
 </html>

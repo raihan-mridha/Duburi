@@ -14,6 +14,12 @@ import {
   resolveActor,
   setSettingValue
 } from '../lib/helpers.js';
+import {
+  checkAndNotifyExpiringTuition,
+  computeDaysLeft,
+  grantOrExtendTuitionAccess,
+  isAccessRowActive
+} from './tuition.js';
 
 function hydrateMessageRow(row) {
   if (!row) return null;
@@ -104,12 +110,13 @@ export async function handleGetMyAccess(request, env) {
   await ensureSchema(env.DB);
 
   const email = String(actor.user.email || '').trim().toLowerCase();
+  await checkAndNotifyExpiringTuition(env.DB, email);
   const res = await env.DB.prepare('SELECT * FROM user_access WHERE user_email = ? ORDER BY granted_at DESC').bind(email).all();
   const rows = res.results || [];
 
-  // Enrich with live slug / open URLs
+  // Enrich with live slug / open URLs / tuition schedule
   const [cRes, bRes] = await Promise.all([
-    env.DB.prepare('SELECT id, slug, title, product_code, cover_url, access_url, episodes_label FROM courses').all(),
+    env.DB.prepare('SELECT id, slug, title, product_code, cover_url, access_url, episodes_label, item_kind, price, days_per_week, days_per_month, hours_per_day FROM courses').all(),
     env.DB.prepare('SELECT id, slug, title_en, title_bn, product_code, cover_url FROM books').all()
   ]);
   const courseMap = {};
@@ -122,22 +129,38 @@ export async function handleGetMyAccess(request, env) {
     const meta = isCourse ? courseMap[r.item_id] : bookMap[r.item_id];
     const title = meta ? (isCourse ? meta.title : (meta.title_en || meta.title_bn)) : r.item_title;
     const slug = meta ? meta.slug : r.item_id;
+    const itemKind = (isCourse && ((meta && meta.item_kind === 'tuition') || Boolean(r.expires_at))) ? 'tuition' : r.item_type;
+    const active = isAccessRowActive(r);
+    const daysLeft = computeDaysLeft(r.expires_at);
+    const detailUrl = isCourse ? ('course.html?slug=' + encodeURIComponent(slug)) : ('book.html?slug=' + encodeURIComponent(slug));
     const openUrl = isCourse
-      ? ((meta && meta.access_url) ? meta.access_url : ('course.html?slug=' + encodeURIComponent(slug)))
-      : ('book.html?slug=' + encodeURIComponent(slug));
+      ? ((active && meta && meta.access_url) ? meta.access_url : detailUrl)
+      : detailUrl;
     return {
       id: r.id,
       item_type: r.item_type,
+      item_kind: itemKind,
       item_id: r.item_id,
+      slug,
       item_title: title || r.item_title,
       product_code: (meta && meta.product_code) || r.product_code || '',
+      price: (meta && meta.price) || '',
+      days_per_week: (meta && Number(meta.days_per_week)) || 0,
+      days_per_month: (meta && Number(meta.days_per_month)) || 0,
+      hours_per_day: (meta && meta.hours_per_day) || '',
       cover_url: (meta && meta.cover_url) || (isCourse ? 'assets/img/illus-course-cover.webp' : 'assets/img/illus-writing-cover.webp'),
       open_url: openUrl,
-      granted_at: r.granted_at
+      detail_url: detailUrl,
+      granted_at: r.granted_at,
+      expires_at: r.expires_at || '',
+      months_total: Number(r.months_total) || 0,
+      days_left: daysLeft,
+      is_active: active,
+      is_expired: Boolean(r.expires_at) && !active
     };
   });
 
-  const keys = items.map((it) => it.item_type + ':' + it.item_id);
+  const keys = items.filter((it) => it.is_active).map((it) => it.item_type + ':' + it.item_id);
   return jsonResponse({ ok: true, authenticated: true, items, keys }, 200, request);
 }
 
@@ -189,6 +212,7 @@ export async function handleUnreadSummary(request, env) {
       unreadMessages = Number(mRow && mRow.cnt) || 0;
 
       await cleanupExpiredNotifications(env.DB);
+      await checkAndNotifyExpiringTuition(env.DB, email);
       const nRow = await env.DB.prepare(
         'SELECT COUNT(*) AS cnt FROM notifications WHERE user_email = ? AND is_read = 0'
       ).bind(email).first();
@@ -204,8 +228,8 @@ export async function handleUnreadSummary(request, env) {
       unreadReplies = Number(cRow && cRow.cnt) || 0;
     }
 
-    const uaRes = await env.DB.prepare('SELECT item_type, item_id FROM user_access WHERE user_email = ?').bind(email).all();
-    unlockedKeys = (uaRes.results || []).map((r) => r.item_type + ':' + r.item_id);
+    const uaRes = await env.DB.prepare('SELECT item_type, item_id, expires_at FROM user_access WHERE user_email = ?').bind(email).all();
+    unlockedKeys = (uaRes.results || []).filter(isAccessRowActive).map((r) => r.item_type + ':' + r.item_id);
   } catch (_) {}
 
   const totalUnread = isStaffAdmin ? (unreadMessages + unreadNotifications) : (unreadMessages + unreadNotifications);
@@ -229,6 +253,7 @@ export async function handleListNotifications(request, env, url) {
   await cleanupExpiredNotifications(env.DB);
 
   const email = String(actor.user.email || '').trim().toLowerCase();
+  await checkAndNotifyExpiringTuition(env.DB, email);
   const rawLim = parseInt(url.searchParams.get('limit'), 10);
   const limit = (Number.isFinite(rawLim) && rawLim > 0 && rawLim <= 200) ? rawLim : 120;
 
@@ -485,14 +510,19 @@ export async function handleCreateMessage(request, env) {
   const cleanItems = Array.isArray(rawPayload.items)
     ? rawPayload.items
         .filter((it) => it && it.item_id)
-        .map((it) => ({
-          item_type: it.item_type === 'book' ? 'book' : 'course',
-          item_id: String(it.item_id).trim(),
-          product_code: String(it.product_code || '').trim().slice(0, 24),
-          item_title: String(it.item_title || 'Item').trim().slice(0, 140),
-          price: String(it.price || '').trim().slice(0, 48),
-          open_url: String(it.open_url || '').trim().slice(0, 220)
-        }))
+        .map((it) => {
+          const m = parseInt(it.months, 10);
+          return {
+            item_type: it.item_type === 'book' ? 'book' : 'course',
+            item_kind: it.item_kind === 'tuition' ? 'tuition' : (it.item_type === 'book' ? 'book' : 'course'),
+            item_id: String(it.item_id).trim(),
+            product_code: String(it.product_code || '').trim().slice(0, 24),
+            item_title: String(it.item_title || 'Item').trim().slice(0, 140),
+            price: String(it.price || '').trim().slice(0, 48),
+            months: Number.isFinite(m) && m >= 1 && m <= 36 ? m : 0,
+            open_url: String(it.open_url || '').trim().slice(0, 220)
+          };
+        })
     : [];
 
   if (msgType === 'text' && !body) {
@@ -704,9 +734,9 @@ export async function handleApprovePayment(request, env, msgId) {
   const targetEmail = String(row.user_email || row.user_id).trim().toLowerCase();
   const granter = (auth.actor && auth.actor.user && auth.actor.user.email) || 'admin@duburi.org';
 
-  // Fetch live slugs so Open Now links are 100% accurate
+  // Fetch live slugs & item_kind so Open Now links and monthly tuition durations are 100% accurate
   const [cRes, bRes] = await Promise.all([
-    env.DB.prepare('SELECT id, slug, title, access_url FROM courses').all(),
+    env.DB.prepare('SELECT id, slug, title, access_url, item_kind FROM courses').all(),
     env.DB.prepare('SELECT id, slug, title_en, title_bn FROM books').all()
   ]);
   const cMap = {};
@@ -717,10 +747,13 @@ export async function handleApprovePayment(request, env, msgId) {
   const enrichedItems = items.map((it) => {
     const isCourse = it.item_type === 'course';
     const meta = isCourse ? cMap[it.item_id] : bMap[it.item_id];
+    const isTuition = Boolean(isCourse && ((meta && meta.item_kind === 'tuition') || it.item_kind === 'tuition'));
     const openUrl = isCourse
       ? ((meta && meta.access_url) ? meta.access_url : ('course.html?slug=' + encodeURIComponent((meta && meta.slug) || it.item_id)))
       : ('book.html?slug=' + encodeURIComponent((meta && meta.slug) || it.item_id));
     return Object.assign({}, it, {
+      item_kind: isTuition ? 'tuition' : (isCourse ? 'course' : 'book'),
+      months: isTuition ? Math.max(1, Math.min(36, parseInt(it.months, 10) || 1)) : 0,
       item_title: (meta ? (isCourse ? meta.title : (meta.title_en || meta.title_bn)) : it.item_title) || it.item_title,
       open_url: openUrl
     });
@@ -728,20 +761,33 @@ export async function handleApprovePayment(request, env, msgId) {
 
   const stmts = [];
 
-  // 1. Unlock every attached Premium Course / Book in one batch
+  // 1. Unlock every attached Course / Book / Monthly Tuition (stacking months for tuition!)
   for (const it of enrichedItems) {
-    const uaId = 'ua-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-    stmts.push(
-      env.DB.prepare(`
-        INSERT INTO user_access (id, user_id, user_email, item_type, item_id, item_title, product_code, granted_by, granted_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        ON CONFLICT(user_email, item_type, item_id) DO UPDATE SET
-          item_title = excluded.item_title,
-          product_code = excluded.product_code,
-          granted_by = excluded.granted_by,
-          granted_at = excluded.granted_at
-      `).bind(uaId, targetEmail, targetEmail, it.item_type, it.item_id, it.item_title, it.product_code || '', granter, now)
-    );
+    if (it.item_kind === 'tuition') {
+      const subRes = await grantOrExtendTuitionAccess(env.DB, {
+        userEmail: targetEmail,
+        courseId: it.item_id,
+        courseTitle: it.item_title,
+        productCode: it.product_code || '',
+        months: it.months || 1,
+        grantedBy: granter
+      });
+      it.expires_at = subRes.expires_at;
+      it.days_left = subRes.days_left;
+    } else {
+      const uaId = 'ua-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      stmts.push(
+        env.DB.prepare(`
+          INSERT INTO user_access (id, user_id, user_email, item_type, item_id, item_title, product_code, granted_by, granted_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT(user_email, item_type, item_id) DO UPDATE SET
+            item_title = excluded.item_title,
+            product_code = excluded.product_code,
+            granted_by = excluded.granted_by,
+            granted_at = excluded.granted_at
+        `).bind(uaId, targetEmail, targetEmail, it.item_type, it.item_id, it.item_title, it.product_code || '', granter, now)
+      );
+    }
   }
 
   // 2. Mark payment submission & source payment form as approved
@@ -756,10 +802,10 @@ export async function handleApprovePayment(request, env, msgId) {
     }
   }
 
-  // 3. Post congratulations chat message with direct Open Now links
-  const namesList = enrichedItems.map((i) => i.item_title).join(', ');
+  // 3. Post confirmation chat message with direct Open Now links
+  const namesList = enrichedItems.map((i) => i.item_kind === 'tuition' ? (i.item_title + ' (' + (i.months || 1) + (i.months === 1 ? ' month' : ' months') + ')') : i.item_title).join(', ');
   const grantMsgId = 'msg-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-  const congratsText = 'Congratulations, you now have access to ' + namesList + '!';
+  const congratsText = 'You now have access to ' + namesList + '!';
   stmts.push(
     env.DB.prepare(`
       INSERT INTO messages (

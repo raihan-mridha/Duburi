@@ -585,7 +585,7 @@
       try { hasPendingInquiry = Boolean(sessionStorage.getItem('duburi_pending_access_v94')); } catch (_) {}
       const reqTab = (urlParams.get('tab') || (window.location.hash ? window.location.hash.slice(1) : '')).toLowerCase();
       if (reqTab === 'messages') { window.location.href = 'messages.html'; return; }
-      if (['overview', 'notifications', 'purchases', 'saved', 'profile'].includes(reqTab)) {
+      if (['overview', 'notifications', 'purchases', 'saved', 'profile', 'tutor-profile', 'tutor-classes'].includes(reqTab)) {
         switchMemberView(reqTab);
       } else if (hasPendingInquiry) {
         switchMemberView('messages');
@@ -689,7 +689,49 @@
         const kpiUnl = document.getElementById('mkpi-unlocked');
         if (kpiUnl) kpiUnl.textContent = String(items.length);
 
-        const cardsHtml = items.map(function (it) {
+        const tuitionItems = items.filter(it => it.item_kind === 'tuition');
+        const regularItems = items.filter(it => it.item_kind !== 'tuition');
+
+        const renderTuitionSubCard = function (it) {
+          const dLeft = it.days_left;
+          const isExp = Boolean(it.is_expired);
+          const isSoon = !isExp && dLeft !== null && dLeft <= 3;
+          const stCls = isExp ? 'is-expired' : (isSoon ? 'is-expiring' : 'is-active');
+          const daysTxt = isExp
+            ? 'Ended — please renew'
+            : (dLeft !== null ? (dLeft + (dLeft === 1 ? ' day left' : ' days left')) : 'Active');
+          const expDate = (it.expires_at && window.DuburiTuition) ? window.DuburiTuition.formatExpiryDate(it.expires_at) : '';
+          const sched = window.DuburiTuition ? window.DuburiTuition.formatTuitionScheduleParts(it).join(' · ') : '';
+          const isExt = /^https?:\/\//i.test(it.open_url || '');
+          return (
+            '<div class="tuition-sub-card ' + stCls + '">' +
+              '<div class="tuition-sub-card__top">' +
+                '<span class="tuition-sub-badge">Monthly Tuition</span>' +
+                '<span class="tsub-days-pill ' + stCls + '">' + escHtml(daysTxt) + '</span>' +
+              '</div>' +
+              '<h3 class="tuition-sub-card__title">' + escHtml(it.item_title) + '</h3>' +
+              '<p class="tuition-sub-card__meta">' +
+                (expDate ? ((isExp ? 'Ended on ' : 'Active until ') + escHtml(expDate)) : 'Monthly plan') +
+                (sched ? (' · ' + escHtml(sched)) : '') +
+              '</p>' +
+              '<div class="tuition-sub-card__actions">' +
+                (!isExp && it.open_url
+                  ? '<a href="' + escHtml(it.open_url) + '"' + (isExt ? ' target="_blank" rel="noopener"' : '') + ' class="btn btn--ocean btn--sm">Open Class &rarr;</a>'
+                  : '') +
+                '<a href="' + escHtml(it.detail_url || ('course.html?slug=' + encodeURIComponent(it.slug || it.item_id))) + '" class="btn btn--coral btn--sm">' + (isExp ? 'Renew Now' : 'Add Months') + '</a>' +
+              '</div>' +
+            '</div>'
+          );
+        };
+
+        const tuiOvSec = document.getElementById('member-tuition-section');
+        const tuiOvList = document.getElementById('member-tuition-list');
+        if (tuiOvSec && tuiOvList) {
+          tuiOvSec.hidden = !tuitionItems.length;
+          tuiOvList.innerHTML = tuitionItems.map(renderTuitionSubCard).join('');
+        }
+
+        const regularHtml = regularItems.map(function (it) {
           const isExternal = /^https?:\/\//i.test(it.open_url || '');
           return (
             '<a href="' + escHtml(it.open_url || '#') + '"' + (isExternal ? ' target="_blank" rel="noopener"' : '') + ' class="member-private-card">' +
@@ -700,14 +742,15 @@
           );
         }).join('');
 
+        const allPurchHtml = tuitionItems.map(renderTuitionSubCard).join('') + regularHtml;
         if (purchList) {
           purchList.innerHTML = items.length
-            ? cardsHtml
-            : '<div class="admin-empty" style="grid-column:1/-1;"><p>No unlocked premium courses or books yet. Explore <a href="courses.html" style="text-decoration:underline;">Courses</a> or <a href="library.html" style="text-decoration:underline;">Books</a> to get started.</p></div>';
+            ? allPurchHtml
+            : '<div class="admin-empty" style="grid-column:1/-1;"><p>No active tuition or unlocked courses yet. Browse <a href="courses.html" style="text-decoration:underline;">Courses &amp; Tuition</a> or <a href="library.html" style="text-decoration:underline;">Books</a>.</p></div>';
         }
         if (purchOvSec && purchOvList) {
-          purchOvSec.hidden = !items.length;
-          purchOvList.innerHTML = cardsHtml;
+          purchOvSec.hidden = !regularItems.length;
+          purchOvList.innerHTML = regularHtml;
         }
       } catch (_) {}
     }
@@ -875,7 +918,9 @@
         if (composerInput) composerInput.placeholder = 'Type your message here...';
         return;
       }
-      if (attBadge) attBadge.textContent = pendingInquiryItem.item_type === 'book' ? 'Premium Book' : 'Premium Course';
+      const isTuiAtt = pendingInquiryItem.item_kind === 'tuition';
+      const attM = isTuiAtt ? Math.max(1, parseInt(pendingInquiryItem.months, 10) || 1) : 0;
+      if (attBadge) attBadge.textContent = isTuiAtt ? ('Monthly Tuition · ' + attM + (attM === 1 ? ' mo' : ' mos')) : (pendingInquiryItem.item_type === 'book' ? 'Premium Book' : 'Premium Course');
       if (attTitle) attTitle.textContent = (pendingInquiryItem.product_code ? (pendingInquiryItem.product_code + ' · ') : '') + (pendingInquiryItem.item_title || 'Item');
       if (attPrice) {
         attPrice.textContent = pendingInquiryItem.price || '';
@@ -1257,11 +1302,18 @@
           payTagsEl.innerHTML = '<span class="upload-note" style="margin:0;">Search below by course or book name / code (CRS-01, BK-01).</span>';
         } else {
           payTagsEl.innerHTML = composerItems.map(function (it, idx) {
+            const isTui = it.item_kind === 'tuition';
+            const mVal = isTui ? Math.max(1, Math.min(36, parseInt(it.months, 10) || 1)) : 0;
+            if (isTui) it.months = mVal;
+            const monthsCtrl = isTui
+              ? '<label class="pay-comp-months"><input type="number" min="1" max="36" value="' + mVal + '" data-pay-tag-months="' + idx + '" aria-label="Months"><span>mo</span></label>'
+              : '';
             return (
-              '<div class="pay-comp-tag">' +
+              '<div class="pay-comp-tag' + (isTui ? ' is-tuition' : '') + '">' +
                 (it.product_code ? '<code class="pay-comp-tag__code">' + escHtml(it.product_code) + '</code>' : '<span class="pay-comp-tag__code">ITEM</span>') +
                 '<span class="pay-comp-tag__text">' + escHtml(it.item_title) + '</span>' +
-                (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
+                monthsCtrl +
+                (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + (isTui ? '/mo' : '') + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
                 '<button type="button" class="pay-comp-tag__rm" data-rm-pay-tag="' + idx + '" aria-label="Remove">&times;</button>' +
               '</div>'
             );
@@ -1321,6 +1373,15 @@
         if (!b) return;
         composerItems.splice(parseInt(b.getAttribute('data-rm-pay-tag'), 10), 1);
         renderPayTags();
+      });
+      payTagsEl?.addEventListener('input', function (e) {
+        const mIn = e.target.closest('[data-pay-tag-months]');
+        if (!mIn) return;
+        const idx = parseInt(mIn.getAttribute('data-pay-tag-months'), 10);
+        if (composerItems[idx]) {
+          composerItems[idx].months = Math.max(1, Math.min(36, parseInt(mIn.value, 10) || 1));
+          if (payTotalEl) payTotalEl.value = computeAutoTotal(composerItems);
+        }
       });
 
       paySearchEl?.addEventListener('focus', function () { renderPaySearch(paySearchEl.value); });

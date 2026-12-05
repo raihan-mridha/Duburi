@@ -4990,11 +4990,104 @@
     const crsForm = document.getElementById('admin-course-form');
     const crsCountNav = document.getElementById('nav-count-courses');
     let adminCourses = [];
+    let adminCourseKindFilter = 'all';
+    let registeredTutors = [];
+    let selectedTutorEmails = new Set();
+    let customTeachersList = [];
 
     function syncCoursePriceField() {
       const sel = document.getElementById('crs-access-type');
       const fld = document.getElementById('crs-price-field');
       if (sel && fld) fld.hidden = sel.value !== 'premium';
+    }
+
+    function syncCourseKindUI() {
+      const kindSel = document.getElementById('crs-item-kind');
+      const isTui = kindSel && kindSel.value === 'tuition';
+      const tuiFields = document.getElementById('crs-tuition-fields');
+      const vidRow = document.getElementById('crs-video-fields-row');
+      const epRow = document.getElementById('crs-episodes-fields-row');
+      const priceLbl = document.getElementById('crs-price-label');
+      const titleLbl = document.getElementById('crs-title-label');
+      const currLbl = document.getElementById('crs-curriculum-label');
+      if (tuiFields) tuiFields.hidden = !isTui;
+      if (vidRow) vidRow.hidden = isTui;
+      if (epRow) epRow.hidden = isTui;
+      if (priceLbl) priceLbl.textContent = isTui ? 'Monthly Price (e.g., 1500 BDT)' : 'Price (e.g., 500 BDT)';
+      if (titleLbl) titleLbl.textContent = isTui ? 'Tuition Subject / Program Name' : 'Course Title';
+      if (currLbl) currLbl.textContent = isTui ? 'Topics Covered (One per line — Optional)' : 'Episode / Syllabus Outline (One episode per line — titles only, no videos)';
+    }
+
+    async function loadRegisteredTutors() {
+      const byEmail = {};
+      // Pull local users with role tutor first as fallback
+      try {
+        const localU = JSON.parse(localStorage.getItem('duburi_users_v44') || '[]');
+        if (Array.isArray(localU)) {
+          localU.forEach(function (u) {
+            if (u && u.role === 'tutor' && u.email && !u.is_blocked) {
+              const em = String(u.email).trim().toLowerCase();
+              byEmail[em] = { email: em, name: u.name || em, gender: u.gender || 'female', qualification: '' };
+            }
+          });
+        }
+      } catch (_) {}
+      try {
+        await ensureWorkerSession();
+        const res = await fetch('/api/tutors', { credentials: 'include', headers: authHeaders() });
+        const data = await res.json().catch(() => null);
+        if (res.ok && data && data.ok && Array.isArray(data.tutors)) {
+          data.tutors.forEach(function (t) {
+            if (t && t.email) byEmail[String(t.email).trim().toLowerCase()] = t;
+          });
+        }
+      } catch (_) {}
+      registeredTutors = Object.values(byEmail).sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+      renderRegisteredTutorsPicker();
+    }
+
+    function renderRegisteredTutorsPicker() {
+      const host = document.getElementById('crs-tutors-checklist');
+      if (!host) return;
+      if (!registeredTutors.length) {
+        host.innerHTML = '<div class="access-users-empty">No users have the Tutor role yet. Assign the <strong>Tutor</strong> role in Users &amp; Roles, or add teachers manually below.</div>';
+        return;
+      }
+      host.innerHTML = registeredTutors.map(function (t) {
+        const em = String(t.email).trim().toLowerCase();
+        const checked = selectedTutorEmails.has(em);
+        return (
+          '<label class="access-user-row' + (checked ? ' is-selected' : '') + '">' +
+            '<input type="checkbox" data-pick-tutor-email="' + escHtml(em) + '"' + (checked ? ' checked' : '') + '>' +
+            '<span class="access-user-row__info">' +
+              '<strong>' + escHtml(t.name || em) + '</strong>' +
+              '<span>' + escHtml(em) + (t.qualification ? (' · ' + escHtml(t.qualification)) : '') + '</span>' +
+            '</span>' +
+            '<span class="access-user-row__role">' + (t.gender === 'male' ? 'Male' : 'Female') + '</span>' +
+          '</label>'
+        );
+      }).join('');
+    }
+
+    function renderCustomTeachersEditor() {
+      const host = document.getElementById('crs-custom-teachers-list');
+      if (!host) return;
+      if (!customTeachersList.length) {
+        host.innerHTML = '<p class="upload-note" style="margin:0;">Leave empty if you do not want a tutor/teacher section on the page.</p>';
+        return;
+      }
+      host.innerHTML = customTeachersList.map(function (t, idx) {
+        return (
+          '<div class="crs-teacher-row" data-ct-idx="' + idx + '">' +
+            '<div class="form-grid form-grid--2">' +
+              '<div class="field"><label>Teacher Name</label><input type="text" data-ct-field="name" value="' + escHtml(t.name || '') + '" placeholder="e.g., Ustadhah Maryam"></div>' +
+              '<div class="field"><label>Gender (for profile icon)</label><select data-ct-field="gender"><option value="female"' + (t.gender !== 'male' ? ' selected' : '') + '>Female (Muslim Woman icon)</option><option value="male"' + (t.gender === 'male' ? ' selected' : '') + '>Male (Muslim Man icon)</option></select></div>' +
+            '</div>' +
+            '<div class="field"><label>Qualification / Short Description</label><input type="text" data-ct-field="bio" value="' + escHtml(t.bio || t.qualification || '') + '" placeholder="e.g., Hafiza with 5 years teaching Tajweed"></div>' +
+            '<div style="display:flex;justify-content:flex-end;"><button type="button" class="admin-act-btn admin-act-btn--danger" data-ct-remove="' + idx + '">Remove Teacher</button></div>' +
+          '</div>'
+        );
+      }).join('');
     }
 
     function syncCourseAudienceUI() {
@@ -5016,13 +5109,29 @@
       if (crsEdWrap) { crsEdWrap.hidden = false; if (typeof window.duburiAnimateIn === 'function') window.duburiAnimateIn(crsEdWrap); }
       const hd = document.getElementById('crs-editor-heading');
       const codePill = document.getElementById('crs-code-pill');
-      if (hd) hd.textContent = c ? 'Edit Course' : 'Create New Course';
+      const kind = (c && c.item_kind === 'tuition') ? 'tuition' : 'course';
+      if (hd) hd.textContent = c ? (kind === 'tuition' ? 'Edit Tuition Program' : 'Edit Course') : 'Create Course or Tuition';
       if (codePill) codePill.textContent = (c && c.product_code) ? c.product_code : 'Auto Code';
       document.getElementById('crs-id').value = c ? c.id : '';
       document.getElementById('crs-slug').value = c ? c.slug : '';
+      const kSel = document.getElementById('crs-item-kind');
+      if (kSel) kSel.value = kind;
       document.getElementById('crs-title').value = c ? c.title : '';
       document.getElementById('crs-bn').value = c ? (c.bn_subtitle || '') : '';
-      document.getElementById('crs-access-type').value = (c && c.access_type === 'premium') ? 'premium' : 'free';
+      document.getElementById('crs-access-type').value = (c && c.access_type === 'premium') ? 'premium' : (c ? 'free' : 'premium');
+      const dpwIn = document.getElementById('crs-days-per-week');
+      const dpmIn = document.getElementById('crs-days-per-month');
+      const hpdIn = document.getElementById('crs-hours-per-day');
+      if (dpwIn) dpwIn.value = c && c.days_per_week ? String(c.days_per_week) : '';
+      if (dpmIn) dpmIn.value = c && c.days_per_month ? String(c.days_per_month) : '';
+      if (hpdIn) hpdIn.value = c ? (c.hours_per_day || '') : '';
+      const rawT = (c && Array.isArray(c.tutors)) ? c.tutors : [];
+      selectedTutorEmails = new Set(rawT.filter(t => t && t.type === 'user' && t.email).map(t => String(t.email).trim().toLowerCase()));
+      customTeachersList = rawT.filter(t => t && t.type !== 'user' && t.name).map(t => ({
+        type: 'custom', name: t.name || '', gender: t.gender === 'male' ? 'male' : 'female', bio: t.bio || t.qualification || ''
+      }));
+      loadRegisteredTutors();
+      renderCustomTeachersEditor();
       document.getElementById('crs-price').value = c ? (c.price || '') : '';
       document.getElementById('crs-category').value = c ? (c.category || 'ready') : 'ready';
       document.getElementById('crs-status').value = (c && c.status === 'draft') ? 'draft' : 'published';
@@ -5044,6 +5153,7 @@
       document.getElementById('crs-allowed-emails').value = (c && Array.isArray(c.allowed_users)) ? c.allowed_users.join(', ') : '';
       const cFeatTog = document.getElementById('crs-featured-toggle');
       if (cFeatTog) cFeatTog.checked = c ? (c.featured !== false) : true;
+      syncCourseKindUI();
       syncCoursePriceField();
       syncCourseAudienceUI();
     }
@@ -5063,27 +5173,36 @@
         adminCourses = data.courses || [];
         if (crsCountNav) crsCountNav.textContent = String(adminCourses.length);
         updateHomeCoursesSummary();
-        if (!adminCourses.length) {
-          crsListEl.innerHTML = '<div class="admin-empty"><p>No courses yet. Click <strong>+ New Course</strong> to create one.</p></div>';
+        const visibleList = adminCourses.filter(function (c) {
+          if (adminCourseKindFilter === 'tuition') return c.item_kind === 'tuition';
+          if (adminCourseKindFilter === 'course') return c.item_kind !== 'tuition';
+          return true;
+        });
+        if (!visibleList.length) {
+          crsListEl.innerHTML = '<div class="admin-empty"><p>No items in this view yet. Click <strong>+ New Course / Tuition</strong> to add one.</p></div>';
           return;
         }
-        crsListEl.innerHTML = adminCourses.map(function (c) {
+        crsListEl.innerHTML = visibleList.map(function (c) {
           const isPrem = c.access_type === 'premium';
+          const isTui = c.item_kind === 'tuition';
           const isPub = c.status !== 'draft';
+          const schedTxt = isTui && window.DuburiTuition ? window.DuburiTuition.formatTuitionScheduleParts(c).join(' · ') : '';
           return (
             '<article class="book-admin-card">' +
               '<div class="book-admin-card__thumb"><img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" loading="lazy" decoding="async" alt=""></div>' +
               '<div class="book-admin-card__body">' +
                 '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">' +
                   '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
+                  '<span class="eco-tag ' + (isTui ? 'eco-tag--tuition' : 'eco-tag--info') + '">' + (isTui ? 'Monthly Tuition' : 'Course') + '</span>' +
                   (c.product_code ? '<span class="eco-tag eco-tag--info">' + escHtml(c.product_code) + '</span>' : '') +
-                  (isPrem ? '<span class="eco-tag eco-tag--prem">Premium' + (c.price ? (' &middot; ' + escHtml(c.price)) : '') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
+                  (isPrem ? '<span class="eco-tag eco-tag--prem">' + (c.price ? (escHtml(c.price) + (isTui ? ' / mo' : '')) : 'Paid') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
                 '</div>' +
                 '<h3 class="book-admin-card__title">' + escHtml(c.title) + '</h3>' +
-                (c.bn_subtitle ? '<p class="book-admin-card__sub">' + escHtml(c.bn_subtitle) + '</p>' : '') +
+                (schedTxt ? '<p class="book-admin-card__meta">' + escHtml(schedTxt) + '</p>' : (c.bn_subtitle ? '<p class="book-admin-card__sub">' + escHtml(c.bn_subtitle) + '</p>' : '')) +
                 '<div class="book-admin-card__actions">' +
                   '<button type="button" class="studio-wcard__feat-btn studio-wcard__feat-btn--sm' + (c.featured !== false ? ' is-featured' : '') + '" data-toggle-course-feat="' + escHtml(c.id) + '" title="' + (c.featured !== false ? 'Featured on Homepage (click to unfeature)' : 'Feature on Homepage') + '" aria-pressed="' + (c.featured !== false) + '">' + (c.featured !== false ? '&#9733;' : '&#9734;') + '</button>' +
                   '<button type="button" class="admin-act-btn admin-act-btn--primary" data-edit-course="' + escHtml(c.id) + '">Edit</button>' +
+                  (isTui ? '<button type="button" class="admin-act-btn" data-manage-tuition-subs="' + escHtml(c.id) + '">Students</button>' : '') +
                   '<button type="button" class="admin-act-btn admin-act-btn--danger" data-del-course="' + escHtml(c.id) + '">Delete</button>' +
                 '</div>' +
               '</div>' +
@@ -5158,9 +5277,57 @@
 
     document.getElementById('admin-new-course-btn')?.addEventListener('click', function () { openCourseEditor(null); });
     document.getElementById('crs-cancel-btn')?.addEventListener('click', showCoursesList);
+    document.getElementById('crs-item-kind')?.addEventListener('change', syncCourseKindUI);
     document.getElementById('crs-access-type')?.addEventListener('change', syncCoursePriceField);
     document.getElementById('crs-gender')?.addEventListener('change', syncCourseAudienceUI);
     document.getElementById('crs-access-level')?.addEventListener('change', syncCourseAudienceUI);
+
+    document.getElementById('admin-courses-kind-filter')?.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-admin-crs-kind]');
+      if (!btn) return;
+      adminCourseKindFilter = btn.getAttribute('data-admin-crs-kind') || 'all';
+      document.querySelectorAll('[data-admin-crs-kind]').forEach(b => b.classList.toggle('is-active', b === btn));
+      loadAdminCourses();
+    });
+
+    document.getElementById('crs-tutors-checklist')?.addEventListener('change', function (e) {
+      const cb = e.target.closest('[data-pick-tutor-email]');
+      if (!cb) return;
+      const em = String(cb.getAttribute('data-pick-tutor-email') || '').trim().toLowerCase();
+      if (cb.checked) selectedTutorEmails.add(em);
+      else selectedTutorEmails.delete(em);
+      renderRegisteredTutorsPicker();
+    });
+
+    document.getElementById('crs-add-custom-teacher-btn')?.addEventListener('click', function () {
+      customTeachersList.push({ type: 'custom', name: '', gender: 'female', bio: '' });
+      renderCustomTeachersEditor();
+    });
+
+    const ctHost = document.getElementById('crs-custom-teachers-list');
+    ctHost?.addEventListener('input', function (e) {
+      const row = e.target.closest('[data-ct-idx]');
+      const field = e.target.getAttribute('data-ct-field');
+      if (!row || !field) return;
+      const idx = parseInt(row.getAttribute('data-ct-idx'), 10);
+      if (customTeachersList[idx]) customTeachersList[idx][field] = e.target.value;
+    });
+    ctHost?.addEventListener('change', function (e) {
+      const row = e.target.closest('[data-ct-idx]');
+      const field = e.target.getAttribute('data-ct-field');
+      if (!row || !field) return;
+      const idx = parseInt(row.getAttribute('data-ct-idx'), 10);
+      if (customTeachersList[idx]) customTeachersList[idx][field] = e.target.value;
+    });
+    ctHost?.addEventListener('click', function (e) {
+      const rm = e.target.closest('[data-ct-remove]');
+      if (!rm) return;
+      const idx = parseInt(rm.getAttribute('data-ct-remove'), 10);
+      if (Number.isFinite(idx)) {
+        customTeachersList.splice(idx, 1);
+        renderCustomTeachersEditor();
+      }
+    });
 
     if (crsListEl) {
       crsListEl.addEventListener('click', async function (e) {
@@ -5186,6 +5353,12 @@
           } catch (err) {
             showToast(err.message || 'Could not update featured state.', true);
           }
+          return;
+        }
+        const subsBtn = e.target.closest('[data-manage-tuition-subs]');
+        if (subsBtn) {
+          const c = adminCourses.find(x => x.id === subsBtn.getAttribute('data-manage-tuition-subs'));
+          if (c && typeof window.duburiOpenTuitionSubsModal === 'function') window.duburiOpenTuitionSubsModal(c);
           return;
         }
         const edBtn = e.target.closest('[data-edit-course]');
@@ -5221,16 +5394,40 @@
         e.preventDefault();
         const cid = document.getElementById('crs-id').value.trim();
         const cat = document.getElementById('crs-category').value;
+        const itemKindVal = document.getElementById('crs-item-kind')?.value === 'tuition' ? 'tuition' : 'course';
+        const taggedTutors = Array.from(selectedTutorEmails).map(function (em) {
+          const found = registeredTutors.find(t => String(t.email).toLowerCase() === em);
+          return {
+            type: 'user',
+            email: em,
+            name: (found && found.name) || em,
+            gender: (found && found.gender) || 'female'
+          };
+        });
+        const manualTeachers = customTeachersList
+          .filter(t => t && String(t.name || '').trim())
+          .map(t => ({
+            type: 'custom',
+            email: '',
+            name: String(t.name).trim(),
+            gender: t.gender === 'male' ? 'male' : 'female',
+            bio: String(t.bio || '').trim()
+          }));
         const payload = {
           id: cid || undefined,
           slug: document.getElementById('crs-slug').value.trim() || undefined,
+          item_kind: itemKindVal,
           title: document.getElementById('crs-title').value.trim(),
           bn_subtitle: document.getElementById('crs-bn').value.trim(),
           access_type: document.getElementById('crs-access-type').value === 'premium' ? 'premium' : 'free',
           price: document.getElementById('crs-access-type').value === 'premium' ? document.getElementById('crs-price').value.trim() : '',
+          days_per_week: parseInt(document.getElementById('crs-days-per-week')?.value, 10) || 0,
+          days_per_month: parseInt(document.getElementById('crs-days-per-month')?.value, 10) || 0,
+          hours_per_day: (document.getElementById('crs-hours-per-day')?.value || '').trim(),
+          tutors: taggedTutors.concat(manualTeachers),
           category: cat,
           featured: document.getElementById('crs-featured-toggle') ? Boolean(document.getElementById('crs-featured-toggle').checked) : true,
-          is_compact: cat.includes('masterclass'),
+          is_compact: itemKindVal !== 'tuition' && cat.includes('masterclass'),
           status: document.getElementById('crs-status').value,
           badge_label: document.getElementById('crs-badge').value.trim(),
           episodes_label: document.getElementById('crs-episodes').value.trim(),
@@ -5534,11 +5731,18 @@
         payTagsEl.innerHTML = '<span class="upload-note" style="margin:0;">No items attached yet. Search below by name or product code (e.g., CRS-01, BK-01).</span>';
       } else {
         payTagsEl.innerHTML = composerItems.map(function (it, idx) {
+          const isTui = it.item_kind === 'tuition';
+          const mVal = isTui ? Math.max(1, Math.min(36, parseInt(it.months, 10) || 1)) : 0;
+          if (isTui) it.months = mVal;
+          const monthsCtrl = isTui
+            ? '<label class="pay-comp-months"><input type="number" min="1" max="36" value="' + mVal + '" data-comp-tag-months="' + idx + '" aria-label="Months"><span>mo</span></label>'
+            : '';
           return (
-            '<div class="pay-comp-tag">' +
+            '<div class="pay-comp-tag' + (isTui ? ' is-tuition' : '') + '">' +
               (it.product_code ? '<code class="pay-comp-tag__code">' + escHtml(it.product_code) + '</code>' : '<span class="pay-comp-tag__code">ITEM</span>') +
               '<span class="pay-comp-tag__text">' + escHtml(it.item_title) + '</span>' +
-              (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
+              monthsCtrl +
+              (it.price ? '<strong class="pay-comp-tag__price">' + escHtml(it.price) + (isTui ? '/mo' : '') + '</strong>' : '<span class="pay-comp-tag__price"></span>') +
               '<button type="button" class="pay-comp-tag__rm" data-remove-comp-tag="' + idx + '" aria-label="Remove item">&times;</button>' +
             '</div>'
           );
@@ -5601,6 +5805,15 @@
       if (Number.isFinite(idx)) {
         composerItems.splice(idx, 1);
         renderComposerTags();
+      }
+    });
+    payTagsEl?.addEventListener('input', function (e) {
+      const mIn = e.target.closest('[data-comp-tag-months]');
+      if (!mIn) return;
+      const idx = parseInt(mIn.getAttribute('data-comp-tag-months'), 10);
+      if (composerItems[idx]) {
+        composerItems[idx].months = Math.max(1, Math.min(36, parseInt(mIn.value, 10) || 1));
+        if (payTotalEl) payTotalEl.value = computeAutoTotal(composerItems);
       }
     });
 
