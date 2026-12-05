@@ -156,10 +156,49 @@
     }
   }
 
+  const ICON_FS_ENTER_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/>' +
+      '<line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/>' +
+    '</svg>';
+  const ICON_FS_EXIT_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>' +
+      '<line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>' +
+    '</svg>';
+
+  function syncFullscreenToggleBtn() {
+    const btn = document.getElementById('book-fs-toggle-btn');
+    if (!btn) return;
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    btn.setAttribute('aria-pressed', String(isFs));
+    btn.setAttribute('aria-label', isFs ? 'Exit fullscreen' : 'Enter fullscreen');
+    btn.setAttribute('title', isFs ? 'Exit fullscreen' : 'Enter fullscreen');
+    btn.classList.toggle('is-fs-active', isFs);
+    btn.innerHTML = isFs ? ICON_FS_EXIT_SVG : ICON_FS_ENTER_SVG;
+  }
+
+  function toggleBookFullscreen(targetEl) {
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    if (isFs) {
+      try {
+        if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+          document.exitFullscreen().catch(function () {});
+        } else if (document.webkitFullscreenElement && typeof document.webkitExitFullscreen === 'function') {
+          document.webkitExitFullscreen();
+        }
+      } catch (_) {}
+    } else {
+      requestBookFullscreenSync(targetEl || document.getElementById('duburi-book-fs-overlay') || document.documentElement);
+    }
+  }
+
   function handleBookFullscreenChange() {
     resolveFullscreenSettleNow();
+    syncFullscreenToggleBtn();
     const overlayEl = document.getElementById('duburi-book-fs-overlay');
-    if (!overlayEl || overlayEl.hidden) return;
+    const isStandalone = document.body.classList.contains('page-book-reader') && !document.body.classList.contains('is-book-overlay-mode');
+    if (!isStandalone && (!overlayEl || overlayEl.hidden)) return;
     clearTimeout(fsChangeDebounceTimer);
     fsChangeDebounceTimer = setTimeout(function () {
       if (typeof activeReaderRefreshLayout === 'function') activeReaderRefreshLayout();
@@ -478,6 +517,7 @@
       document.getElementById('book-chapters-popover')?.remove();
       document.getElementById('book-dogear-popover')?.remove();
       document.getElementById('book-preview-unlock-bar')?.remove();
+      document.getElementById('book-fs-toggle-btn')?.remove();
       document.querySelectorAll('.duburi-audio-dock--book').forEach(function (el) { el.remove(); });
       stageEl.innerHTML = '';
       stageEl.style.width = '';
@@ -1775,7 +1815,7 @@
       PaperSound.playTurn(true);
       if (nextSingle) {
         shellEl.classList.add('is-folding-to-single');
-        setTimeout(commitMode, 340);
+        setTimeout(commitMode, 260);
       } else {
         commitMode();
       }
@@ -1880,7 +1920,7 @@
       const clamped = Math.min(maxPos, Math.max(0, floatPos));
       const ratio = clamped / maxPos;
 
-      const leftScale = clamped <= 0.015 ? 0 : Math.min(1, Math.max(0.18, ratio));
+      const leftScale = isMobile ? 0 : (clamped <= 0.015 ? 0 : Math.min(1, Math.max(0.18, ratio)));
       const rightScale = clamped >= maxPos - 0.015 ? 0 : Math.min(1, Math.max(0.18, 1 - ratio));
       const lRnd = Math.round(leftScale * 100) / 100;
       const rRnd = Math.round(rightScale * 100) / 100;
@@ -1966,21 +2006,21 @@
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '20';
-            el.style.transform = 'translate3d(0,0,2px) rotateY(0deg)';
+            el.style.transform = 'none';
             el.style.pointerEvents = 'auto';
             if (el._shadowEl) el._shadowEl.style.opacity = '0';
           } else if (idx === currentPos + 1) {
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '10';
-            el.style.transform = 'translate3d(0,0,0) rotateY(0deg)';
+            el.style.transform = 'none';
             el.style.pointerEvents = 'none';
-            if (el._shadowEl) el._shadowEl.style.opacity = '0.28';
+            if (el._shadowEl) el._shadowEl.style.opacity = '0.24';
           } else if (idx === currentPos - 1) {
             el.classList.add('is-visible');
             el.style.opacity = '0';
             el.style.zIndex = '30';
-            el.style.transform = 'translate3d(0,0,4px) rotateY(-96deg)';
+            el.style.transform = 'rotateY(-96deg)';
             el.style.pointerEvents = 'none';
             if (el._shadowEl) el._shadowEl.style.opacity = '0';
           } else {
@@ -2566,20 +2606,20 @@
         if (turn.dir === 1) {
           if (prvEl) {
             prvEl.style.opacity = '0';
-            prvEl.style.transform = 'translate3d(0,0,4px) rotateY(-96deg)';
+            prvEl.style.transform = 'rotateY(-96deg)';
           }
           if (curEl) {
             const angle = -clamped * 96;
             const edgeFade = clamped > 0.84 ? Math.max(0, 1 - (clamped - 0.84) / 0.16) : 1;
             curEl.style.opacity = edgeFade.toFixed(3);
             curEl.style.transform =
-              'translate3d(0,0,2px) rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
+              'rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
             if (curEl._shadeFront) curEl._shadeFront.style.opacity = shadeOp;
             if (curEl._shadowEl) curEl._shadowEl.style.opacity = '0';
           }
           if (nxtEl) {
             nxtEl.style.opacity = '1';
-            nxtEl.style.transform = 'translate3d(0,0,0) rotateY(0deg)';
+            nxtEl.style.transform = 'none';
             if (nxtEl._shadeFront) nxtEl._shadeFront.style.opacity = '0';
             if (nxtEl._shadowEl) nxtEl._shadowEl.style.opacity = ((1 - clamped) * 0.34).toFixed(3);
           }
@@ -2590,15 +2630,27 @@
             const edgeFade = clamped < 0.16 ? Math.min(1, clamped / 0.16) : 1;
             prvEl.style.opacity = edgeFade.toFixed(3);
             prvEl.style.transform =
-              'translate3d(0,0,4px) rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
+              'rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltDeg.toFixed(2) + 'deg)';
             if (prvEl._shadeFront) prvEl._shadeFront.style.opacity = shadeOp;
             if (prvEl._shadowEl) prvEl._shadowEl.style.opacity = '0';
           }
           if (curEl) {
             curEl.style.opacity = '1';
-            curEl.style.transform = 'translate3d(0,0,2px) rotateY(0deg)';
+            curEl.style.transform = 'none';
             if (curEl._shadeFront) curEl._shadeFront.style.opacity = '0';
             if (curEl._shadowEl) curEl._shadowEl.style.opacity = (clamped * 0.34).toFixed(3);
+          }
+        }
+        // Smoothly thin out the right page stack on the final turn into/out of Back Cover
+        const maxPosSingle = Math.max(1, allPages.length - 1);
+        if (stackRightEl && (turn.toPos >= maxPosSingle || turn.fromPos >= maxPosSingle)) {
+          const rProg = Math.min(maxPosSingle, Math.max(0, turn.fromPos + (turn.dir * clamped)));
+          const rScale = rProg >= maxPosSingle - 0.015 ? 0 : Math.min(1, Math.max(0.18, 1 - (rProg / maxPosSingle)));
+          const rRnd = Math.round(rScale * 100) / 100;
+          if (rRnd !== lastRightScale) {
+            lastRightScale = rRnd;
+            stackRightEl.style.transform = 'scaleX(' + rRnd + ')';
+            stackRightEl.classList.toggle('is-empty', rRnd === 0);
           }
         }
         return;
@@ -3452,6 +3504,23 @@
 
     document.title = getBookTitle() + ' — Duburi Books';
     buildFloatingBar();
+
+    // Desktop-only glassmorphism Fullscreen / Non-Fullscreen toggle button (bottom-left corner)
+    let fsBtn = document.getElementById('book-fs-toggle-btn');
+    if (!fsBtn) {
+      fsBtn = document.createElement('button');
+      fsBtn.type = 'button';
+      fsBtn.id = 'book-fs-toggle-btn';
+      fsBtn.className = 'book-fs-toggle-btn';
+      readerHost.appendChild(fsBtn);
+    }
+    syncFullscreenToggleBtn();
+    onR(fsBtn, 'click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      toggleBookFullscreen(overlayEl || document.documentElement);
+    });
+
     applyPrefsLive();
 
     // Wait for fullscreen sizing to settle (if entering fullscreen) so pagination & deck mount run ONLY ONCE!
