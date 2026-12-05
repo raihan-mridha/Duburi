@@ -127,7 +127,7 @@
 @media (min-width:900px){.ecosystem-intro-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:clamp(2.5rem,4.5vw,4.5rem);align-items:center}.illus-frameless--streams{justify-self:end;max-width:460px}}
 .illus-frameless--trust{width:100%;max-width:500px;margin-inline:auto}
 @media (min-width:900px){.illus-frameless--trust{margin-bottom:-.35rem}}
-.page-home .section:not(.hero){padding-block:clamp(6rem,10.5vw,9.75rem)}
+.page-home .section:not(.hero){padding-block:clamp(4rem,7vw,6.5rem)}
 .page-home .section:not(.hero) .eyebrow,.page-home .section:not(.hero) .depth-marker{font-size:.9375rem;font-weight:500;letter-spacing:.03em;text-transform:none;line-height:1.4;margin-bottom:1.25rem}
 .page-home .section--white .eyebrow,.page-home .section--pearl .eyebrow,.page-home .section--mist .eyebrow,.page-home .section--white .depth-marker,.page-home .section--pearl .depth-marker,.page-home .section--mist .depth-marker{color:#9E3405}
 .page-home .section:not(.hero) .depth-marker__line{width:24px;opacity:.55}

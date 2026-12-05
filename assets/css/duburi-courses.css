@@ -165,7 +165,7 @@
 .catalog-kind-tab.is-active{background:linear-gradient(145deg,#074456,#053240);color:#fff;box-shadow:0 6px 16px rgba(6,59,75,.24)}
 .catalog-see-more{display:flex;justify-content:center;margin-top:2rem}
 .tuition-section-band{margin-top:clamp(3.5rem,6vw,5.25rem);padding-top:clamp(2.75rem,5vw,4rem);border-top:1px solid rgba(5,74,99,.12)}
-.catalog-kind-tuition-only .tuition-section-band{margin-top:0;padding-top:0;border-top:0}
+#catalog-courses-section[hidden]+.tuition-section-band{margin-top:0;padding-top:0;border-top:0}
 .tuition-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.5rem;margin-top:2rem}
 @media (min-width:780px){.tuition-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:1120px){.tuition-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

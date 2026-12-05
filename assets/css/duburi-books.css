@@ -69,7 +69,9 @@ body.reader-theme-dark .book-stack--left{background:linear-gradient(to bottom,rg
 body.reader-theme-dark .book-stack--right{background:linear-gradient(to bottom,rgba(0,0,0,.30) 0%,rgba(0,0,0,0) 5%,rgba(0,0,0,0) 95%,rgba(0,0,0,.35) 100%),repeating-linear-gradient(90deg,#353D44 0,#353D44 1.5px,#252B30 1.5px,#252B30 2.5px);border-right-color:#0E1418}
 .book-mobile-nav{display:flex;align-items:center;justify-content:space-between;gap:.75rem;width:100%;max-width:440px;padding-inline:4px;flex-shrink:0;z-index:25}
 @media (min-width:768px){.book-mobile-nav{display:none}}
-.book-mob-nav-btn{display:inline-flex;align-items:center;justify-content:center;gap:.42rem;height:36px;min-width:92px;padding:0 .95rem;border-radius:var(--radius-pill);font-family:var(--font-sans);font-size:.85rem;font-weight:600;cursor:pointer;touch-action:manipulation;transition:background-color .18s,transform .18s,opacity .18s}
+.book-mob-nav-btn{display:inline-flex;align-items:center;justify-content:center;gap:.42rem;height:36px;min-width:92px;padding:0 .95rem;border-radius:var(--radius-pill);font-family:var(--font-sans);font-size:.85rem;font-weight:600;line-height:1;cursor:pointer;touch-action:manipulation;transition:background-color .18s,transform .18s,opacity .18s}
+.book-mob-nav-arrow{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;line-height:0}
+.book-mob-nav-arrow svg{width:15px;height:15px;display:block}
 .book-mob-nav-btn:active:not(:disabled){transform:scale(.96);background:#EAF4F8}
 .book-mob-nav-btn:disabled{opacity:.32;cursor:default}
 .book-mob-page-pill{font-family:var(--font-sans);font-size:.78rem;font-weight:600;color:#655E53;letter-spacing:.03em;font-variant-numeric:tabular-nums}
@@ -384,7 +386,6 @@ body.reader-theme-dark .rf-chapter-item.is-active strong{color:#FFE4D6}
 .book-neo-flip-btn__ic svg{width:15px;height:15px;transition:transform .45s var(--ease-wave)}
 .book-neo-flip-btn:hover{background:#EFF6F9;border-color:rgba(5,74,99,.28);transform:translateY(-1px)}
 .book-3d-item.is-flipped .book-neo-flip-btn__ic svg{transform:rotate(-180deg)}
-.book-back-inner__btn--float{position:absolute;left:50%;bottom:1.5rem;transform:translateX(-50%);z-index:6;background:rgba(2,26,38,.82)!important;border:1px solid rgba(191,232,240,.34)!important;color:#fff!important;white-space:nowrap}
 .book-3d-caption__title{border:0;padding:0;margin:0;background:transparent;cursor:pointer;text-align:center;font-family:var(--font-serif);font-weight:600;transition:color .18s ease}
 .book-3d-caption__title:hover{color:#CC470A}
 .book-3d-caption__bn{font-family:var(--font-bn);color:#546F7D}

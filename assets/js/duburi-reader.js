@@ -70,8 +70,8 @@
           '<div id="book-stack-right" class="book-stack book-stack--right" aria-hidden="true"></div>' +
         '</div>' +
         '<div class="book-mobile-nav" role="group" aria-label="Turn book pages">' +
-          '<button type="button" id="book-mob-prev" class="book-mob-nav-btn" aria-label="Previous page"><span aria-hidden="true">&larr;</span><span>Prev</span></button>' +
-          '<button type="button" id="book-mob-next" class="book-mob-nav-btn" aria-label="Next page"><span>Next</span><span aria-hidden="true">&rarr;</span></button>' +
+          '<button type="button" id="book-mob-prev" class="book-mob-nav-btn" aria-label="Previous page"><span class="book-mob-nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span><span>Prev</span></button>' +
+          '<button type="button" id="book-mob-next" class="book-mob-nav-btn" aria-label="Next page"><span>Next</span><span class="book-mob-nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span></button>' +
         '</div>' +
       '</div>' +
       '<div id="book-float-bar" class="reader-float-bar" role="toolbar" aria-label="Book reading controls"></div>';
@@ -1557,7 +1557,6 @@
               '<div class="book-cover-inner book-cover-inner--clean">' +
                 '<img class="book-cover-inner__bg" src="' + escHtml(customBackSrc) + '" alt="' + escHtml(bTitle) + ' — Back Cover" draggable="false">' +
                 '<span class="book-cover-inner__sheen" aria-hidden="true"></span>' +
-                '<a href="library.html" class="book-back-inner__btn book-back-inner__btn--float">&larr; Return to Books</a>' +
               '</div>' +
             '</div>'
           );
@@ -1568,7 +1567,6 @@
               '<span class="book-back-inner__emblem" aria-hidden="true">' + DUBURI_EMBLEM_SVG + '</span>' +
               '<p class="book-back-inner__motto">From the surface to the depth.</p>' +
               '<p class="book-back-inner__note" data-back-note>' + escHtml(bTitle) + ' &mdash; ' + escHtml(bAuthor) + '. Published by Duburi (duburi.org).</p>' +
-              '<a href="library.html" class="book-back-inner__btn">&larr; Return to Books</a>' +
             '</div>' +
           '</div>'
         );
