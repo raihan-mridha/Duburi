@@ -510,16 +510,6 @@ export async function collectAllActiveD1MediaKeys(db, opts = {}) {
     }
   } catch (_) {}
 
-  const exTp = String(opts.excludeTuitionProgramId || '').trim();
-  try {
-    const tpRes = await db.prepare('SELECT id, preview_video_url FROM tuition_programs').all();
-    for (const row of (tpRes.results || [])) {
-      if (exTp && row.id === exTp) continue;
-      const k = normalizeValidMediaKey(row.preview_video_url);
-      if (k) active.add(k);
-    }
-  } catch (_) {}
-
   return active;
 }
 

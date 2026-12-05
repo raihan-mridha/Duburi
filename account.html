@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=131">
-  <link rel="stylesheet" href="assets/css/duburi-account.css?v=131">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=127">
+  <link rel="stylesheet" href="assets/css/duburi-account.css?v=127">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -214,27 +214,6 @@
                   <span>Overview</span>
                 </span>
               </button>
-              <button type="button" class="studio-nav__item" data-member-nav="tuition">
-                <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="2" y="4" width="20" height="14" rx="2"/>
-                    <path d="M8 21h8M12 18v3"/>
-                    <polygon points="10 8 15 11 10 14 10 8" fill="currentColor" stroke="none"/>
-                  </svg>
-                  <span>Live Tuition</span>
-                </span>
-                <span id="member-nav-tuition-badge" class="studio-nav__count">0</span>
-              </button>
-              <button type="button" id="member-tutor-nav-btn" class="studio-nav__item studio-nav__item--tutor" data-tutor-jump hidden>
-                <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
-                    <path d="M6 12v5c0 2 2.7 3 6 3s6-1 6-3v-5"/>
-                  </svg>
-                  <span>Tutor Workspace</span>
-                </span>
-                <span class="studio-nav__count studio-nav__count--tutor">Live</span>
-              </button>
               <a href="messages.html" class="studio-nav__item studio-nav__link">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
@@ -343,15 +322,6 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                 <span>Overview</span>
               </button>
-              <button type="button" class="studio-mobile-tab" data-member-nav="tuition">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
-                <span>Live Tuition</span>
-                <span id="member-mob-tuition-dot" class="mob-count-pill" hidden>0</span>
-              </button>
-              <button type="button" id="member-tutor-mob-btn" class="studio-mobile-tab" data-tutor-jump hidden>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c0 2 2.7 3 6 3s6-1 6-3v-5"/></svg>
-                <span>Tutor</span>
-              </button>
               <a href="messages.html" class="studio-mobile-tab">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
                 <span>Messages</span>
@@ -424,86 +394,6 @@
                   </div>
                 </div>
 
-                <!-- PERSONAL TUTOR WORKSPACE (ONLY SHOWN FOR ACTIVE TUTORS VIA GET /api/tutor/me) -->
-                <section id="member-tutor-workspace" class="member-section-block tutor-ws-section" aria-labelledby="tutor-ws-title" hidden>
-                  <div class="tutor-ws-card">
-                    <header class="tutor-ws-head">
-                      <div class="tutor-ws-ident">
-                        <div id="tutor-ws-monogram" class="tutor-ws-monogram tutor-ws-avatar" aria-hidden="true"></div>
-                        <div class="tutor-ws-ident__text">
-                          <div class="tutor-ws-kicker-row">
-                            <span class="tutor-ws-pill"><span class="tutor-ws-pill__dot" aria-hidden="true"></span>Personal Tutor Workspace</span>
-                            <span id="tutor-ws-works-meta" class="tutor-ws-meta-tag"></span>
-                          </div>
-                          <h2 id="tutor-ws-title" class="tutor-ws-title">Quick-Update Box</h2>
-                          <p id="tutor-ws-sub" class="tutor-ws-sub">Update your recurring Zoom classroom link and class notice &mdash; synced automatically to active students&rsquo; Live Tuition tabs.</p>
-                        </div>
-                      </div>
-                      <a id="tutor-ws-preview-link" href="tutors.html" class="tutor-ws-btn tutor-ws-btn--ghost" target="_blank" rel="noopener noreferrer">
-                        <span>Preview Live Profile</span>
-                        <span aria-hidden="true">&#8599;</span>
-                      </a>
-                    </header>
-
-                    <!-- FROSTED GLASSMORPHIC CONFIRMATION BANNER -->
-                    <div id="tutor-ws-saved-banner" class="tutor-ws-saved-banner" role="status" aria-live="polite" hidden>
-                      <span class="tutor-ws-saved-banner__ic" aria-hidden="true">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                      </span>
-                      <div class="tutor-ws-saved-banner__copy">
-                        <strong id="tutor-ws-saved-title">Tutor updates saved</strong>
-                        <span id="tutor-ws-saved-msg">Your Zoom link and class notice are now synced to active students.</span>
-                      </div>
-                      <button type="button" id="tutor-ws-saved-close" class="tutor-ws-saved-banner__close" aria-label="Dismiss confirmation">&times;</button>
-                    </div>
-
-                    <form id="tutor-ws-form" class="tutor-ws-form" novalidate>
-                      <!-- Recurring Zoom Class Link -->
-                      <div class="tutor-ws-field">
-                        <div class="tutor-ws-label-row">
-                          <label for="tutor-ws-zoom" class="tutor-ws-label">Recurring Zoom Class Link</label>
-                          <span class="tutor-ws-hint">Unlocked automatically only inside active enrolled students&rsquo; Live Tuition tabs</span>
-                        </div>
-                        <div class="tutor-ws-zoom-row">
-                          <input id="tutor-ws-zoom" name="zoom_link" type="url" class="tutor-ws-input" placeholder="https://zoom.us/j/1234567890" autocomplete="off" spellcheck="false">
-                          <button type="button" id="tutor-ws-copy-zoom" class="tutor-ws-btn tutor-ws-btn--nm">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                            <span id="tutor-ws-copy-label">Copy Link</span>
-                          </button>
-                        </div>
-                      </div>
-
-                      <!-- Class Notice / Schedule Update -->
-                      <div class="tutor-ws-field">
-                        <div class="tutor-ws-label-row">
-                          <label for="tutor-ws-notice" class="tutor-ws-label">Class Notice / Schedule Update</label>
-                          <span id="tutor-ws-notice-time" class="tutor-ws-timestamp">No active notice published</span>
-                        </div>
-                        <textarea id="tutor-ws-notice" name="class_notice" rows="3" maxlength="1000" class="tutor-ws-textarea" placeholder="Example: Saturday Tajweed revision starts 15 minutes early this week. Please review Surah Al-Mulk verses 1–15."></textarea>
-
-                        <div class="tutor-ws-notice-bar">
-                          <label class="tutor-ws-toggle" for="tutor-ws-notice-publish">
-                            <input id="tutor-ws-notice-publish" type="checkbox" checked>
-                            <span class="tutor-ws-toggle__track" aria-hidden="true"><span class="tutor-ws-toggle__thumb"></span></span>
-                            <span id="tutor-ws-toggle-text" class="tutor-ws-toggle__label">Sync notice to Live Tuition &amp; /tutors</span>
-                          </label>
-                          <button type="button" id="tutor-ws-notice-clear" class="tutor-ws-btn tutor-ws-btn--subtle">Clear Notice</button>
-                        </div>
-                      </div>
-
-                      <div id="tutor-ws-error" class="admin-login-error" role="alert" hidden></div>
-
-                      <div class="tutor-ws-foot">
-                        <span class="tutor-ws-foot-note">Updates sync live to enrolled students&rsquo; Live Tuition tabs &amp; your public <a id="tutor-ws-inline-link" href="tutors.html" target="_blank" rel="noopener noreferrer">/tutors</a> profile.</span>
-                        <button type="submit" id="tutor-ws-save-btn" class="tutor-ws-btn tutor-ws-btn--save">
-                          <span>Save Quick Updates</span>
-                          <span aria-hidden="true">&rarr;</span>
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                </section>
-
                 <!-- MY EARNED BADGES SECTION -->
                 <div id="member-badges-section" class="member-section-block" hidden>
                   <div class="member-section-head">
@@ -534,25 +424,6 @@
                     <a href="writings.html" class="member-section-link">All Writings &rarr;</a>
                   </div>
                   <div id="member-continue-list" class="studio-list"></div>
-                </div>
-              </div>
-
-              <!-- VIEW: STUDENT LIVE TUITION TAB (ALWAYS VISIBLE FOR ALL LOGGED-IN USERS) -->
-              <div data-member-view="tuition" hidden>
-                <div class="studio-page-head">
-                  <div>
-                    <span class="studio-kicker">Monthly Mentorship</span>
-                    <h2 class="studio-page-title">Live Tuition</h2>
-                  </div>
-                  <div class="lt-head-actions">
-                    <button type="button" id="member-tuition-refresh" class="studio-ghost-btn">Refresh</button>
-                    <a href="tutors.html" class="studio-ghost-btn">Explore Tuition &amp; Tutors &rarr;</a>
-                  </div>
-                </div>
-                <div id="member-tuition-list" class="student-tuition-stack" aria-live="polite">
-                  <div class="lt-empty">
-                    <p>Loading your live monthly tuition status&hellip;</p>
-                  </div>
                 </div>
               </div>
 
@@ -706,10 +577,10 @@
     </div>
   </footer>
 
-  <script src="assets/js/duburi-config.js?v=131" defer></script>
-  <script src="assets/js/duburi-v45.js?v=131" defer></script>
-  <script src="assets/js/duburi-commerce.js?v=131" defer></script>
-  <script src="assets/js/duburi-writings.js?v=131" defer></script>
-  <script src="assets/js/duburi-account.js?v=131" defer></script>
+  <script src="assets/js/duburi-config.js?v=127" defer></script>
+  <script src="assets/js/duburi-v45.js?v=127" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=127" defer></script>
+  <script src="assets/js/duburi-writings.js?v=127" defer></script>
+  <script src="assets/js/duburi-account.js?v=127" defer></script>
 </body>
 </html>

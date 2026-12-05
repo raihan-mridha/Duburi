@@ -92,32 +92,6 @@ import {
   handleAiTts
 } from './routes/ai.js';
 
-import {
-  handleCancelStudentTuition,
-  handleGetStudentTuition,
-  handleGetTuitionProgram,
-  handleGetTutor,
-  handleGetTutorMe,
-  handleListTuitionPrograms,
-  handleListTutors,
-  handleRequestStudentTuition,
-  handleTutorQuickUpdate
-} from './routes/tutors.js';
-
-import {
-  handleAdminApproveTuitionSubscription,
-  handleAdminAssignCourseTutors,
-  handleAdminCancelTuitionSubscription,
-  handleAdminDeleteTuitionProgram,
-  handleAdminDeleteTutor,
-  handleAdminListTuitionPrograms,
-  handleAdminListTuitionSubscriptions,
-  handleAdminListTutors,
-  handleAdminToggleTutorRole,
-  handleAdminUpsertTuitionProgram,
-  handleAdminUpsertTutor
-} from './routes/admin.js';
-
 const BLOCKED_STATIC_PATHS = [
   '/src/',
   '/.git/',
@@ -176,76 +150,6 @@ export default {
       const userRoleMatch = pathname.match(/^\/api\/users\/([^/]+)\/role$/);
       if (userRoleMatch && (request.method === 'PATCH' || request.method === 'PUT')) {
         return await handleSyncUserRole(request, env, userRoleMatch[1]);
-      }
-
-      // --- PERSONAL TUTORS, TUITION PROGRAMS & STUDENT SUBSCRIPTIONS API (v131) ---
-      if (pathname === '/api/tutors' && request.method === 'GET') {
-        return await handleListTutors(request, env);
-      }
-      const tutorMatch = pathname.match(/^\/api\/tutors\/([^/]+)$/);
-      if (tutorMatch && request.method === 'GET') {
-        return await handleGetTutor(request, env, decodeURIComponent(tutorMatch[1]));
-      }
-      if (pathname === '/api/tuition-programs' && request.method === 'GET') {
-        return await handleListTuitionPrograms(request, env);
-      }
-      const tpMatch = pathname.match(/^\/api\/tuition-programs\/([^/]+)$/);
-      if (tpMatch && request.method === 'GET') {
-        return await handleGetTuitionProgram(request, env, decodeURIComponent(tpMatch[1]));
-      }
-      if (pathname === '/api/tutor/me' && request.method === 'GET') {
-        return await handleGetTutorMe(request, env, url);
-      }
-      if (pathname === '/api/tutor/quick-update' && (request.method === 'POST' || request.method === 'PATCH' || request.method === 'PUT')) {
-        return await handleTutorQuickUpdate(request, env);
-      }
-      if (pathname === '/api/student/tuition' && request.method === 'GET') {
-        return await handleGetStudentTuition(request, env);
-      }
-      if (pathname === '/api/student/tuition/request' && request.method === 'POST') {
-        return await handleRequestStudentTuition(request, env);
-      }
-      const studentCancelMatch = pathname.match(/^\/api\/student\/tuition\/([^/]+)\/cancel$/);
-      if (studentCancelMatch && request.method === 'POST') {
-        return await handleCancelStudentTuition(request, env, decodeURIComponent(studentCancelMatch[1]));
-      }
-      if (pathname === '/api/admin/tutors/toggle-role' && request.method === 'POST') {
-        return await handleAdminToggleTutorRole(request, env);
-      }
-      if (pathname === '/api/admin/tutors') {
-        if (request.method === 'GET') return await handleAdminListTutors(request, env);
-        if (request.method === 'POST') return await handleAdminUpsertTutor(request, env, null);
-      }
-      const adminTutorMatch = pathname.match(/^\/api\/admin\/tutors\/([^/]+)$/);
-      if (adminTutorMatch) {
-        const tId = decodeURIComponent(adminTutorMatch[1]);
-        if (request.method === 'PUT' || request.method === 'PATCH') return await handleAdminUpsertTutor(request, env, tId);
-        if (request.method === 'DELETE') return await handleAdminDeleteTutor(request, env, tId);
-      }
-      if (pathname === '/api/admin/tuition-programs') {
-        if (request.method === 'GET') return await handleAdminListTuitionPrograms(request, env);
-        if (request.method === 'POST') return await handleAdminUpsertTuitionProgram(request, env, null);
-      }
-      const adminTpMatch = pathname.match(/^\/api\/admin\/tuition-programs\/([^/]+)$/);
-      if (adminTpMatch) {
-        const tpId = decodeURIComponent(adminTpMatch[1]);
-        if (request.method === 'PUT' || request.method === 'PATCH') return await handleAdminUpsertTuitionProgram(request, env, tpId);
-        if (request.method === 'DELETE') return await handleAdminDeleteTuitionProgram(request, env, tpId);
-      }
-      const adminCourseTutorsMatch = pathname.match(/^\/api\/admin\/courses\/([^/]+)\/assign-tutors$/);
-      if (adminCourseTutorsMatch && request.method === 'POST') {
-        return await handleAdminAssignCourseTutors(request, env, decodeURIComponent(adminCourseTutorsMatch[1]));
-      }
-      if (pathname === '/api/admin/tuition-subscriptions' && request.method === 'GET') {
-        return await handleAdminListTuitionSubscriptions(request, env);
-      }
-      const adminSubApproveMatch = pathname.match(/^\/api\/admin\/tuition-subscriptions\/([^/]+)\/approve$/);
-      if (adminSubApproveMatch && request.method === 'POST') {
-        return await handleAdminApproveTuitionSubscription(request, env, decodeURIComponent(adminSubApproveMatch[1]));
-      }
-      const adminSubCancelMatch = pathname.match(/^\/api\/admin\/tuition-subscriptions\/([^/]+)\/cancel$/);
-      if (adminSubCancelMatch && request.method === 'POST') {
-        return await handleAdminCancelTuitionSubscription(request, env, decodeURIComponent(adminSubCancelMatch[1]));
       }
 
       // --- COURSES CRUD & PREMIUM CATALOG API ---

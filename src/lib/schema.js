@@ -244,140 +244,6 @@ async function backfillMissingProductCodes(db) {
   } catch (_) {}
 }
 
-
-const DUMMY_TUTORS_SEED = [
-  {
-    id: 'tutor-dummy-male',
-    user_id: 'ustadh.tariq@duburi.org',
-    slug: 'ustadh-tariq-hasan',
-    display_name: 'Ustadh Tariq Hasan',
-    monogram: 'TH',
-    gender: 'male',
-    is_dummy: 1,
-    headline: 'Qur’an Tajweed, Classical Arabic & Prophetic Foundations',
-    bio: 'Teaching brothers structured Qur’an recitation, Makharij accuracy, and foundational Qur’anic Arabic with calm weekly accountability.\n\nEvery session balances classical precision with realistic daily revision habits.',
-    qualifications: 'Ijazah in Hafs ‘an ‘Asim\nB.A. in Arabic & Islamic Studies\n7+ years mentoring adult and youth learners online',
-    subjects: ['Quran & Tajweed', 'Quranic Arabic', 'Fiqh Basics'],
-    languages: ['Bengali', 'English'],
-    tuition_services: [
-      {
-        title: 'Brothers Qur’an & Arabic Mentorship',
-        mode: 'Small Circle & One-on-One · Brothers',
-        schedule: '3 hrs / week · Flexible or Fixed',
-        fee: '1800 BDT / month',
-        description: 'Step-by-step recitation refinement alongside foundational Arabic grammar for direct Qur’an comprehension.'
-      }
-    ],
-    zoom_link: 'https://zoom.us/j/9988776655',
-    class_notice: 'New brothers cohort seats are open this month. Live revision checks run Saturday and Wednesday evenings.'
-  },
-  {
-    id: 'tutor-dummy-female',
-    user_id: 'ustadha.amina@duburi.org',
-    slug: 'ustadha-amina-rahman',
-    display_name: 'Ustadha Amina Rahman',
-    monogram: 'AR',
-    gender: 'female',
-    is_dummy: 1,
-    headline: 'Sisters Qur’an Tajweed, Hifz Rhythm & Tazkiyah',
-    bio: 'Guiding sincere sisters through unhurried Qur’an recitation, steady Hifz memorization, and spiritual consistency rooted in the Qur’an and Sunnah.\n\nDesigned for busy students and homemakers seeking sustainable daily connection with Allah’s Book.',
-    qualifications: 'Ijazah in Hafs ‘an ‘Asim\n8+ years teaching sisters Tajweed and Hifz accountability\nDuburi Editorial Mentor & Curriculum Advisor',
-    subjects: ['Quran & Tajweed', 'Hifz Mentorship', 'Tazkiyah'],
-    languages: ['Bengali', 'English'],
-    tuition_services: [
-      {
-        title: 'Sisters Tajweed & Hifz Circle',
-        mode: 'Guided Circle · Sisters Only',
-        schedule: 'Sat, Mon, Wed · 1 hr / day',
-        fee: '1500 BDT / month',
-        description: 'Makharij correction, melodic tilawah, and gentle weekly muraja’ah milestones in a supportive sisters sanctuary.'
-      }
-    ],
-    zoom_link: 'https://zoom.us/j/5566778899',
-    class_notice: 'Weekend Tajweed assessment slots are open. Enrolled sisters can join via the active Zoom classroom link.'
-  }
-];
-
-const DUMMY_TUITION_PROGRAMS_SEED = [
-  {
-    id: 'tp-sisters-tajweed-hifz',
-    slug: 'sisters-tajweed-hifz-circle',
-    title: 'Sisters Tajweed & Hifz Mentorship',
-    description: 'A calm, structured monthly tuition circle for sisters focusing on Makharij mastery, fluent tilawah, and sustainable weekly Hifz revision with direct teacher feedback.',
-    monthly_price: 1500,
-    currency: 'BDT',
-    preview_video_url: '',
-    preview_video_type: 'youtube',
-    schedule_type: 'fixed',
-    fixed_days_json: JSON.stringify(['Saturday', 'Monday', 'Wednesday']),
-    hours_per_day: 1,
-    total_weekly_hours: 3,
-    seat_limit: 8,
-    audience: 'sisters',
-    assigned_tutor_ids_json: JSON.stringify(['tutor-dummy-female']),
-    is_active: 1
-  },
-  {
-    id: 'tp-brothers-quran-arabic',
-    slug: 'brothers-quran-arabic-mentorship',
-    title: 'Brothers Qur’an & Arabic Tuition',
-    description: 'Personalized monthly tuition for brothers combining live Tajweed correction with practical Qur’anic Arabic foundations on a flexible weekly schedule.',
-    monthly_price: 1800,
-    currency: 'BDT',
-    preview_video_url: '',
-    preview_video_type: 'youtube',
-    schedule_type: 'flexible',
-    fixed_days_json: '[]',
-    hours_per_day: 1,
-    total_weekly_hours: 3,
-    seat_limit: 6,
-    audience: 'brothers',
-    assigned_tutor_ids_json: JSON.stringify(['tutor-dummy-male']),
-    is_active: 1
-  }
-];
-
-async function seedDummyTutorsAndTuitionIfEmpty(db) {
-  if (!db) return;
-  try {
-    const now = new Date().toISOString();
-    const stmts = [];
-    for (const t of DUMMY_TUTORS_SEED) {
-      stmts.push(
-        db.prepare(`
-          INSERT OR IGNORE INTO tutors (
-            id, user_id, slug, display_name, monogram, headline, bio, qualifications,
-            subjects, languages, telegram_username, tuition_services_json,
-            zoom_link, class_notice, notice_updated_at, gender, is_dummy, is_active, created_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, 1, ?)
-        `).bind(
-          t.id, t.user_id, t.slug, t.display_name, t.monogram, t.headline, t.bio, t.qualifications,
-          JSON.stringify(t.subjects), JSON.stringify(t.languages), JSON.stringify(t.tuition_services),
-          t.zoom_link, t.class_notice, now, t.gender, t.is_dummy, now
-        )
-      );
-    }
-    for (const tp of DUMMY_TUITION_PROGRAMS_SEED) {
-      stmts.push(
-        db.prepare(`
-          INSERT OR IGNORE INTO tuition_programs (
-            id, slug, title, description, monthly_price, currency,
-            preview_video_url, preview_video_type, schedule_type, fixed_days_json,
-            hours_per_day, total_weekly_hours, seat_limit, audience,
-            assigned_tutor_ids_json, is_active, created_at, updated_at
-          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).bind(
-          tp.id, tp.slug, tp.title, tp.description, tp.monthly_price, tp.currency,
-          tp.preview_video_url, tp.preview_video_type, tp.schedule_type, tp.fixed_days_json,
-          tp.hours_per_day, tp.total_weekly_hours, tp.seat_limit, tp.audience,
-          tp.assigned_tutor_ids_json, tp.is_active, now, now
-        )
-      );
-    }
-    await db.batch(stmts);
-  } catch (_) {}
-}
-
 export async function ensureSchema(db) {
   if (!db || schemaInitialized) return;
 
@@ -566,7 +432,6 @@ export async function ensureSchema(db) {
       duration TEXT NOT NULL DEFAULT '',
       language TEXT NOT NULL DEFAULT 'Bengali & English',
       instructor TEXT NOT NULL DEFAULT 'Duburi',
-      assigned_tutor_ids_json TEXT NOT NULL DEFAULT '[]',
       details TEXT NOT NULL DEFAULT '',
       what_you_learn TEXT NOT NULL DEFAULT '[]',
       curriculum TEXT NOT NULL DEFAULT '[]',
@@ -639,69 +504,6 @@ export async function ensureSchema(db) {
     )`,
     `CREATE INDEX IF NOT EXISTS idx_series_follows_slug ON series_follows(series_slug)`,
     `CREATE INDEX IF NOT EXISTS idx_series_follows_user ON series_follows(user_id)`,
-    `CREATE TABLE IF NOT EXISTS tutors (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL DEFAULT '',
-      slug TEXT UNIQUE NOT NULL,
-      display_name TEXT NOT NULL,
-      monogram TEXT NOT NULL DEFAULT '',
-      headline TEXT NOT NULL DEFAULT '',
-      bio TEXT NOT NULL DEFAULT '',
-      qualifications TEXT NOT NULL DEFAULT '',
-      subjects TEXT NOT NULL DEFAULT '[]',
-      languages TEXT NOT NULL DEFAULT '[]',
-      telegram_username TEXT NOT NULL DEFAULT '',
-      tuition_services_json TEXT NOT NULL DEFAULT '[]',
-      zoom_link TEXT NOT NULL DEFAULT '',
-      class_notice TEXT NOT NULL DEFAULT '',
-      notice_updated_at TEXT NOT NULL DEFAULT '',
-      gender TEXT NOT NULL DEFAULT 'female',
-      is_dummy INTEGER NOT NULL DEFAULT 0,
-      is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL
-    )`,
-    `CREATE INDEX IF NOT EXISTS idx_tutors_user_id ON tutors(user_id)`,
-    `CREATE INDEX IF NOT EXISTS idx_tutors_slug ON tutors(slug)`,
-    `CREATE INDEX IF NOT EXISTS idx_tutors_active ON tutors(is_active)`,
-    `CREATE TABLE IF NOT EXISTS tuition_programs (
-      id TEXT PRIMARY KEY,
-      slug TEXT UNIQUE NOT NULL,
-      title TEXT NOT NULL,
-      description TEXT NOT NULL DEFAULT '',
-      monthly_price REAL NOT NULL DEFAULT 0,
-      currency TEXT NOT NULL DEFAULT 'BDT',
-      preview_video_url TEXT NOT NULL DEFAULT '',
-      preview_video_type TEXT NOT NULL DEFAULT 'youtube',
-      schedule_type TEXT NOT NULL DEFAULT 'fixed',
-      fixed_days_json TEXT NOT NULL DEFAULT '[]',
-      hours_per_day REAL NOT NULL DEFAULT 1,
-      total_weekly_hours REAL NOT NULL DEFAULT 3,
-      seat_limit INTEGER NOT NULL DEFAULT 10,
-      audience TEXT NOT NULL DEFAULT 'all',
-      assigned_tutor_ids_json TEXT NOT NULL DEFAULT '[]',
-      is_active INTEGER NOT NULL DEFAULT 1,
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )`,
-    `CREATE INDEX IF NOT EXISTS idx_tuition_programs_slug ON tuition_programs(slug)`,
-    `CREATE INDEX IF NOT EXISTS idx_tuition_programs_active ON tuition_programs(is_active, created_at DESC)`,
-    `CREATE TABLE IF NOT EXISTS tuition_subscriptions (
-      id TEXT PRIMARY KEY,
-      user_id TEXT NOT NULL,
-      program_id TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pending',
-      months_granted INTEGER NOT NULL DEFAULT 1,
-      start_date TEXT NOT NULL DEFAULT '',
-      end_date TEXT NOT NULL DEFAULT '',
-      selected_schedule_json TEXT NOT NULL DEFAULT '{}',
-      payment_note TEXT NOT NULL DEFAULT '',
-      admin_message_thread_id TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL,
-      updated_at TEXT NOT NULL
-    )`,
-    `CREATE INDEX IF NOT EXISTS idx_tuition_subs_user ON tuition_subscriptions(user_id, created_at DESC)`,
-    `CREATE INDEX IF NOT EXISTS idx_tuition_subs_program ON tuition_subscriptions(program_id, status)`,
-    `CREATE INDEX IF NOT EXISTS idx_tuition_subs_status ON tuition_subscriptions(status, end_date)`,
     `CREATE TABLE IF NOT EXISTS site_settings (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL DEFAULT '',
@@ -760,12 +562,9 @@ export async function ensureSchema(db) {
     `ALTER TABLE books ADD COLUMN preview_pages INTEGER NOT NULL DEFAULT 2`,
     `ALTER TABLE books ADD COLUMN language_mode TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE books ADD COLUMN price_usd TEXT NOT NULL DEFAULT ''`,
-    `ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''`,
-    `ALTER TABLE tutors ADD COLUMN gender TEXT NOT NULL DEFAULT 'female'`,
-    `ALTER TABLE tutors ADD COLUMN is_dummy INTEGER NOT NULL DEFAULT 0`,
-    `ALTER TABLE courses ADD COLUMN assigned_tutor_ids_json TEXT NOT NULL DEFAULT '[]'`
+    `ALTER TABLE users ADD COLUMN password_hash TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v131';
+  const SCHEMA_VER = 'v126';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
@@ -780,7 +579,6 @@ export async function ensureSchema(db) {
     await seedDummyBookIfEmpty(db);
     await seedDefaultCoursesIfEmpty(db);
     await backfillMissingProductCodes(db);
-    await seedDummyTutorsAndTuitionIfEmpty(db);
     try {
       await db.prepare(
         "INSERT INTO site_settings (key, value, updated_at) VALUES ('schema_version', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
