@@ -31,7 +31,7 @@
       featured: true,
       author_id: 'u-admin-primary',
       slug: 'from-the-surface-to-the-depth-why-the-heart-tires',
-      title: 'From the Surface to the Depth: Why the Heart Tires Before the Body',
+      title: 'From the Surface to the Depths: Why the Heart Tires Before the Body',
       bn_subtitle: 'অগভীরতা থেকে গভীরতায় — হৃদয়ের ক্লান্তি ও প্রশান্তির পথ',
       category: 'Reflections',
       primary_lang: 'en',
@@ -82,7 +82,7 @@ Yet the heart does not transform through volume; it transforms through depth. On
 
 > The ocean is noisy only at the surface. Descend a few fathoms beneath the restless waves, and you enter a vast, unhurried stillness where the storm above loses its power.
 
-That is the spiritual geometry behind Duburi’s motto: **from the surface to the depth.** It is an invitation to step beneath the constant urgency of modern life and relearn the lost art of unhurried presence with your Lord.
+That is the spiritual geometry behind Duburi’s motto: **from the surface to the depths.** It is an invitation to step beneath the constant urgency of modern life and relearn the lost art of unhurried presence with your Lord.
 
 ## Three Anchors to Reclaim Your Inner Stillness
 
@@ -2058,7 +2058,7 @@ function getAllSeriesSummaries(writings) {
         id: 'c-seed-root-1',
         writing_id: 'w-surface-to-depth-01',
         writing_slug: 'from-the-surface-to-the-depth-why-the-heart-tires',
-        writing_title: 'From the Surface to the Depth: Why the Heart Tires Before the Body',
+        writing_title: 'From the Surface to the Depths: Why the Heart Tires Before the Body',
         parent_id: null,
         root_id: 'c-seed-root-1',
         user_id: 'u-member-tariq',
@@ -2074,7 +2074,7 @@ function getAllSeriesSummaries(writings) {
         id: 'c-seed-rep-1',
         writing_id: 'w-surface-to-depth-01',
         writing_slug: 'from-the-surface-to-the-depth-why-the-heart-tires',
-        writing_title: 'From the Surface to the Depth: Why the Heart Tires Before the Body',
+        writing_title: 'From the Surface to the Depths: Why the Heart Tires Before the Body',
         parent_id: 'c-seed-root-1',
         root_id: 'c-seed-root-1',
         user_id: 'u-admin-primary',

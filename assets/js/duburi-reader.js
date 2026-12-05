@@ -1565,7 +1565,7 @@
           '<div class="book-page book-page--cover' + sideClass + '">' +
             '<div class="book-back-inner">' +
               '<span class="book-back-inner__emblem" aria-hidden="true">' + DUBURI_EMBLEM_SVG + '</span>' +
-              '<p class="book-back-inner__motto">From the surface to the depth.</p>' +
+              '<p class="book-back-inner__motto">From the surface to the depths.</p>' +
               '<p class="book-back-inner__note" data-back-note>' + escHtml(bTitle) + ' &mdash; ' + escHtml(bAuthor) + '. Published by Duburi (duburi.org).</p>' +
             '</div>' +
           '</div>'
