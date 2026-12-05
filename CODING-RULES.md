@@ -3,7 +3,7 @@
 Always read and follow these rules before modifying any file in the Duburi codebase:
 
 1. **Replace, Never Append:** Modify or replace existing CSS/JS rules in place—never append duplicate override blocks at the bottom of files.
-2. **Zero Manual SQL & No Legacy Services:** Never create `.sql` files or reference Supabase. Gate any D1 schema change behind `site_settings.schema_version` inside `ensureSchema(db)` in `src/index.js`.
+2. **Zero Manual SQL & No Legacy Services:** Never create `.sql` files or reference Supabase. Gate any D1 schema change behind `site_settings.schema_version` inside `ensureSchema(db)` in `src/lib/schema.js`.
 3. **Media Always Uses R2 (`/media/*`):** Never store Base64 `data:image` or audio strings in D1 on live domains, and always wire image/audio fields into R2 diff-delete on update/delete and `collectAllActiveD1MediaKeys()`.
 4. **Keep Bundles Lightweight & Page-Scoped:** Do not load heavy page-specific scripts on unrelated pages, defer non-critical fetches until a tab/modal opens, and avoid `transition: all` or nested `backdrop-filter` layers inside scrolling grids.
 5. **Clean GitHub ZIP:** Always exclude `node_modules` and `.wrangler`, bump the `?v=` asset cache-buster across all HTML files, and verify balanced delimiters and D1 `.bind()` counts before packaging.
@@ -30,3 +30,19 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `duburi-account.js` — Unified auth portal, member dashboard, standalone Messages app, and standalone Notifications page (`account.html`, `messages.html`, `notifications.html`).
 * `duburi-admin.js` — All Admin Studio logic (writings, users/roles/password reset, books manager, courses & payments — loaded ONLY on `admin.html`).
 * `duburi-quiz.js` — Interactive article quiz & admin quiz builder (lazy-loaded dynamically on demand).
+## Modular Backend Architecture (`src/`)
+
+### Core Router & Shared Libraries
+* `src/index.js` — Clean Cloudflare Worker router entry point (`/api/health`, `/books/:slug` rewrite, `BLOCKED_STATIC_PATHS`, CORS preflight, and `env.ASSETS` fallback).
+* `src/lib/schema.js` — D1 `ensureSchema(db)` gated behind `site_settings.schema_version`, default role/book/course seeders, and product-code backfill.
+* `src/lib/helpers.js` — Shared CORS/JSON/error responses, cookie/session/RBAC auth (`resolveActor`, `requirePermission`, `isAdminRequest`), text/slug/hex utilities, D1 setting helpers, and R2 active-key diff-delete cleanup helpers.
+
+### Domain Route Modules (`src/routes/`)
+* `src/routes/auth.js` — `/api/auth/login`, `/api/auth/session`, `/api/admin/users/:id/password`, `/api/roles*`, `/api/users/:email/role`.
+* `src/routes/writings.js` — `/api/writings*`, `/api/writings/:id/react`, `/api/series/following`, `/api/series/follow`, `/api/categories`, `/api/quiz-submissions*`.
+* `src/routes/comments.js` — `/api/comments`, `/api/comments/:id`.
+* `src/routes/books.js` — `/api/books`, `/api/books/:slug` (chapters, manual pages, preview gating, R2 diff-delete).
+* `src/routes/courses.js` — `/api/courses*`, `/api/catalog/premium`, `/api/settings/home-featured-courses`, `/api/stats`.
+* `src/routes/messages.js` — `/api/messages*` (threads, guest/member messaging, payment submission/approve/decline), `/api/settings/payment`, `/api/my-access`, `/api/unread-summary`, `/api/notifications*`.
+* `src/routes/media.js` — `/media/*`, `/api/media/upload`, `/api/media/delete`, `/api/media/cleanup`, `/api/media/:key`, `/api/audio`, `/api/audio/*` (unified HTTP Range/HEAD streaming).
+* `src/routes/ai.js` — `/api/ai/tts` (Workers AI + R2 cache), `/api/ai/excerpt`.
