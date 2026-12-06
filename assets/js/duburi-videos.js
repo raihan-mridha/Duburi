@@ -17,9 +17,15 @@
     return String(window.location.hostname || '').toLowerCase() === 'studio.duburi.org';
   }
 
+  function isDuburiMainHost() {
+    const h = String(window.location.hostname || '').toLowerCase();
+    return h === 'beta.duburi.org' || h === 'duburi.org' || h === 'www.duburi.org';
+  }
+
   function buildStudioVideoUrl(key) {
     const q = '?v=' + encodeURIComponent(key);
     if (isStudioSubdomainHost()) return '/' + q;
+    if (isDuburiMainHost()) return 'https://studio.duburi.org/' + q;
     return 'studio.html' + q;
   }
 
@@ -757,7 +763,7 @@
       if (!sess) {
         const onSub = isStudioSubdomainHost();
         const ret = encodeURIComponent(onSub ? window.location.href : ('studio.html' + window.location.search));
-        const accHref = (onSub ? 'https://duburi.org/account.html' : 'account.html') + '?redirect=' + ret;
+        const accHref = (onSub ? 'https://beta.duburi.org/account.html' : 'account.html') + '?redirect=' + ret;
         cmtFormHost.innerHTML =
           '<div class="studio-cmt-signin">' +
             '<span>Sign in to share a comment on this video.</span>' +

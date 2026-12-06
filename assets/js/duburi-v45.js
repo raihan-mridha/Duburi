@@ -874,7 +874,7 @@ function syncHeaderAccountNav(){
   var msgBadgeText = unreadMessages > 99 ? '99+' : String(unreadMessages);
 
   var onStudioSub = String(window.location.hostname || '').toLowerCase() === 'studio.duburi.org';
-  var mainBase = onStudioSub ? 'https://duburi.org/' : '';
+  var mainBase = onStudioSub ? 'https://beta.duburi.org/' : '';
   var signInHref = onStudioSub
     ? (mainBase + 'account.html?redirect=' + encodeURIComponent(window.location.href))
     : 'account.html';

@@ -199,8 +199,9 @@ export default {
         return new Response('Static assets binding (ASSETS) not configured.', { status: 500 });
       }
 
-      // Any non-Studio page on studio.duburi.org redirects cleanly to https://duburi.org
-      return Response.redirect('https://duburi.org' + pathname + url.search, 302);
+      // Any non-Studio page on studio.duburi.org redirects cleanly to the active main site (SITE_URL)
+      const mainSiteOrigin = String(env.SITE_URL || 'https://beta.duburi.org').replace(/\/+$/, '');
+      return Response.redirect(mainSiteOrigin + pathname + url.search, 302);
     }
 
     try {
