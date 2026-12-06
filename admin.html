@@ -1903,6 +1903,7 @@
                         <div class="field">
                           <label for="vid-type">Type</label>
                           <select id="vid-type">
+                            <option value="video">Video</option>
                             <option value="short_film">Short Film</option>
                             <option value="series">Series</option>
                           </select>
@@ -1922,18 +1923,32 @@
                         <label for="vid-url">Video Link (YouTube URL or R2 / Direct MP4 Link)</label>
                         <input id="vid-url" type="url" required placeholder="https://www.youtube.com/watch?v=... or https://.../video.mp4">
                       </div>
-                      <div class="form-grid form-grid--2">
-                        <div class="field">
-                          <label for="vid-thumb">Thumbnail Image URL (Optional — Auto-filled for YouTube)</label>
-                          <input id="vid-thumb" type="text" placeholder="https://.../thumb.webp or /media/...">
+                      <div class="field">
+                        <label>Video Thumbnail (Upload AVIF or WebP to Cloudflare R2 &mdash; Optional for YouTube)</label>
+                        <div class="admin-cover-uploader">
+                          <div class="admin-cover-uploader__thumb">
+                            <img id="vid-thumb-preview" src="assets/img/illus-course-cover.webp" width="240" height="135" loading="lazy" decoding="async" alt="Video thumbnail preview">
+                          </div>
+                          <div class="admin-cover-uploader__meta">
+                            <p id="vid-thumb-status" class="upload-note">Upload .avif or .webp thumbnail directly to Cloudflare R2 (YouTube links auto-fetch a thumbnail if left empty).</p>
+                            <div class="upload-pill-row">
+                              <label class="studio-btn studio-btn--primary" style="cursor:pointer;">
+                                <span id="vid-thumb-upload-lbl">Upload Thumbnail (R2)</span>
+                                <input id="vid-thumb-file" type="file" accept=".avif,.webp,image/avif,image/webp" hidden>
+                              </label>
+                              <button type="button" id="vid-thumb-reset" class="studio-btn studio-btn--subtle" hidden>Remove Thumbnail</button>
+                            </div>
+                            <input id="vid-thumb-url" type="hidden">
+                          </div>
                         </div>
-                        <div class="field">
-                          <label for="vid-status">Visibility</label>
-                          <select id="vid-status">
-                            <option value="published">Published (Live)</option>
-                            <option value="draft">Draft (Hidden)</option>
-                          </select>
-                        </div>
+                      </div>
+
+                      <div class="field">
+                        <label for="vid-status">Visibility</label>
+                        <select id="vid-status">
+                          <option value="published">Published (Live)</option>
+                          <option value="draft">Draft (Hidden)</option>
+                        </select>
                       </div>
                       <div class="field">
                         <label for="vid-desc">Description</label>
@@ -2182,7 +2197,7 @@
   </div>
 
   <script src="assets/js/duburi-tuition.js?v=136" defer></script>
-  <script src="assets/js/duburi-videos.js?v=139" defer></script>
+  <script src="assets/js/duburi-videos.js?v=140" defer></script>
   <script src="assets/js/duburi-admin.js?v=136" defer></script>
 </body>
 </html>

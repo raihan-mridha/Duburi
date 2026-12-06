@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=139">
-  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=139">
+  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=140">
 </head>
 <body class="page-studio">
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -93,6 +93,7 @@
       <div class="studio-desk-bar">
         <div class="studio-desk-pill" role="tablist" aria-label="Filter Duburi Studio by type">
           <button type="button" class="studio-type-btn is-active" data-studio-type="all" aria-pressed="true">All</button>
+          <button type="button" class="studio-type-btn" data-studio-type="video" aria-pressed="false">Videos</button>
           <button type="button" class="studio-type-btn" data-studio-type="short_film" aria-pressed="false">Short Films</button>
           <button type="button" class="studio-type-btn" data-studio-type="series" aria-pressed="false">Series</button>
           <label class="studio-desk-search" aria-label="Search videos">
@@ -124,10 +125,8 @@
         </div>
       </section>
 
-      <!-- WATCH VIEW: CUSTOM GLOSSY GLASSMORPHIC PLAYER + DESCRIPTION + COMMENTS + MORE VIDEOS -->
+      <!-- WATCH VIEW: LARGER ROUNDED GLOSSY GLASSMORPHIC PLAYER + DESCRIPTION + COMMENTS + MORE VIDEOS -->
       <section id="studio-watch-view" class="studio-watch-view" aria-label="Video player" hidden>
-        <button type="button" id="studio-watch-back" class="studio-watch-back">&larr; Back to Studio</button>
-
         <div id="studio-player-shell" class="studio-player-shell">
           <div id="studio-player-stage" class="studio-player-stage"></div>
         </div>
@@ -145,7 +144,7 @@
           <div id="studio-cmt-form-host"></div>
           <div id="studio-cmt-list" class="studio-cmt-list" aria-live="polite"></div>
           <div id="studio-cmt-more-wrap" class="studio-load-more" hidden>
-            <button type="button" id="studio-cmt-more-btn" class="studio-watch-back">Load More Comments</button>
+            <button type="button" id="studio-cmt-more-btn" class="studio-soft-btn">Load More Comments</button>
           </div>
         </section>
 
@@ -155,35 +154,10 @@
           </div>
           <div id="studio-more-grid" class="studio-video-grid" aria-live="polite"></div>
           <div id="studio-more-load-wrap" class="studio-load-more" hidden>
-            <button type="button" id="studio-more-load-btn" class="studio-watch-back">Load More Videos</button>
+            <button type="button" id="studio-more-load-btn" class="studio-soft-btn">Load More Videos</button>
           </div>
         </div>
       </section>
-
-      <!-- MOBILE-ONLY SEARCH SHEET & BOTTOM NAVBAR (Video Menus Only) -->
-      <div id="studio-mob-search" class="studio-mob-search" hidden>
-        <input id="studio-mob-search-input" type="search" placeholder="Search Duburi Studio...">
-        <button type="button" id="studio-mob-search-close" aria-label="Close search">&times;</button>
-      </div>
-
-      <nav class="studio-mob-bar" aria-label="Studio video navigation">
-        <button type="button" class="studio-mob-tab is-active" data-studio-type="all" aria-pressed="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span>All</span>
-        </button>
-        <button type="button" class="studio-mob-tab" data-studio-type="short_film" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
-          <span>Short Films</span>
-        </button>
-        <button type="button" class="studio-mob-tab" data-studio-type="series" aria-pressed="false">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="15" rx="2.5"/><path d="M8 21h8"/></svg>
-          <span>Series</span>
-        </button>
-        <button type="button" class="studio-mob-tab" data-studio-mob-search="1">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <span>Search</span>
-        </button>
-      </nav>
 
     </div>
   </main>
@@ -226,9 +200,38 @@
     </div>
   </footer>
 
+  <!-- MOBILE-ONLY SEARCH SHEET & SLIM GLOSSY BOTTOM NAVBAR (Direct child of body: always above footer, below mobile drawer) -->
+  <div id="studio-mob-search" class="studio-mob-search" hidden>
+    <input id="studio-mob-search-input" type="search" placeholder="Search Duburi Studio...">
+    <button type="button" id="studio-mob-search-close" aria-label="Close search">&times;</button>
+  </div>
+
+  <nav class="studio-mob-bar" aria-label="Studio video navigation">
+    <button type="button" class="studio-mob-tab is-active" data-studio-type="all" aria-pressed="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>All</span>
+    </button>
+    <button type="button" class="studio-mob-tab" data-studio-type="video" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><polygon points="10,9 15.5,12 10,15" fill="currentColor" stroke="none"/></svg>
+      <span>Videos</span>
+    </button>
+    <button type="button" class="studio-mob-tab" data-studio-type="short_film" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/></svg>
+      <span>Short Films</span>
+    </button>
+    <button type="button" class="studio-mob-tab" data-studio-type="series" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="13" rx="2.5"/><path d="M8 21h8"/></svg>
+      <span>Series</span>
+    </button>
+    <button type="button" class="studio-mob-tab" data-studio-mob-search="1">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Search</span>
+    </button>
+  </nav>
+
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=139" defer></script>
   <script src="assets/js/duburi-commerce.js?v=139" defer></script>
-  <script src="assets/js/duburi-videos.js?v=139" defer></script>
+  <script src="assets/js/duburi-videos.js?v=140" defer></script>
 </body>
 </html>

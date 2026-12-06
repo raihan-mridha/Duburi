@@ -5,11 +5,14 @@
 
 import {
   actorHasPermission,
+  collectAllActiveD1MediaKeys,
+  deleteR2KeysSafely,
   ensureSchema,
   errorResponse,
   getSettingValue,
   jsonResponse,
   makeSlug,
+  normalizeValidMediaKey,
   requirePermission,
   resolveActor,
   setSettingValue
@@ -71,7 +74,7 @@ function hydrateVideoRow(row) {
     thumbnail_url: thumb,
     youtube_id: ytId,
     source_kind: ytId ? 'youtube' : 'direct',
-    video_type: row.video_type === 'series' ? 'series' : 'short_film',
+    video_type: row.video_type === 'series' ? 'series' : (row.video_type === 'video' ? 'video' : 'short_film'),
     category: row.category || 'Reflections',
     duration: row.duration || '',
     featured: Boolean(row.featured),
@@ -124,7 +127,7 @@ export async function handleListVideos(request, env, url) {
   if (!includeDrafts) {
     where.push("status = 'published'");
   }
-  if (typeParam === 'short_film' || typeParam === 'series') {
+  if (typeParam === 'video' || typeParam === 'short_film' || typeParam === 'series') {
     where.push('video_type = ?');
     binds.push(typeParam);
   }
@@ -207,8 +210,8 @@ export async function handleUpsertVideo(request, env, existingId = null) {
   const rawThumb = String(p.thumbnail_url != null ? p.thumbnail_url : (existing?.thumbnail_url || '')).trim().slice(0, 800);
   const thumbUrl = (rawThumb && isSafeVideoLink(rawThumb)) ? rawThumb : '';
 
-  const rawType = String(p.video_type != null ? p.video_type : (existing?.video_type || 'short_film')).trim().toLowerCase();
-  const videoType = rawType === 'series' ? 'series' : 'short_film';
+  const rawType = String(p.video_type != null ? p.video_type : (existing?.video_type || 'video')).trim().toLowerCase();
+  const videoType = rawType === 'series' ? 'series' : (rawType === 'short_film' ? 'short_film' : 'video');
 
   const category = String(p.category != null ? p.category : (existing?.category || 'Reflections')).trim().slice(0, 60) || 'Reflections';
   const duration = String(p.duration != null ? p.duration : (existing?.duration || '')).trim().slice(0, 24);
@@ -247,6 +250,16 @@ export async function handleUpsertVideo(request, env, existingId = null) {
   ]);
 
   const saved = await env.DB.prepare('SELECT * FROM videos WHERE id = ? LIMIT 1').bind(id).first();
+  if (existing && env.MEDIA_BUCKET) {
+    try {
+      const oldKey = normalizeValidMediaKey(existing.thumbnail_url || '');
+      const newKey = normalizeValidMediaKey((saved && saved.thumbnail_url) || '');
+      if (oldKey && oldKey !== newKey) {
+        const activeOther = await collectAllActiveD1MediaKeys(env.DB);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, [oldKey], activeOther);
+      }
+    } catch (_) {}
+  }
   return jsonResponse({ ok: true, video: hydrateVideoRow(saved) }, existing ? 200 : 201, request);
 }
 
@@ -256,10 +269,20 @@ export async function handleDeleteVideo(request, env, id) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
+  const existing = await env.DB.prepare('SELECT thumbnail_url FROM videos WHERE id = ? LIMIT 1').bind(id).first();
   await env.DB.batch([
     env.DB.prepare('DELETE FROM video_comments WHERE video_id = ?').bind(id),
     env.DB.prepare('DELETE FROM videos WHERE id = ?').bind(id)
   ]);
+  if (existing && existing.thumbnail_url && env.MEDIA_BUCKET) {
+    try {
+      const oldKey = normalizeValidMediaKey(existing.thumbnail_url);
+      if (oldKey) {
+        const activeOther = await collectAllActiveD1MediaKeys(env.DB);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, [oldKey], activeOther);
+      }
+    } catch (_) {}
+  }
   return jsonResponse({ ok: true, deleted: id }, 200, request);
 }
 

@@ -361,7 +361,7 @@ export async function setSettingValue(db, key, value) {
   `).bind(key, String(value || ''), now).run();
 }
 
-const VALID_MEDIA_DELETE_FOLDERS = ['audio/', 'writings/', 'covers/', 'books/', 'courses/', 'avatars/'];
+const VALID_MEDIA_DELETE_FOLDERS = ['audio/', 'writings/', 'covers/', 'books/', 'courses/', 'videos/', 'avatars/'];
 
 export function normalizeValidMediaKey(raw) {
   if (!raw || typeof raw !== 'string') return '';
@@ -506,6 +506,15 @@ export async function collectAllActiveD1MediaKeys(db, opts = {}) {
     for (const row of cRows) {
       if (exC && row.id === exC) continue;
       const k = normalizeValidMediaKey(row && row.cover_url);
+      if (k) active.add(k);
+    }
+  } catch (_) {}
+
+  try {
+    const vRes = await db.prepare('SELECT id, thumbnail_url FROM videos').all();
+    const vRows = vRes.results || [];
+    for (const row of vRows) {
+      const k = normalizeValidMediaKey(row && row.thumbnail_url);
       if (k) active.add(k);
     }
   } catch (_) {}

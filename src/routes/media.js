@@ -201,7 +201,7 @@ export async function handleMediaUpload(request, env) {
       return errorResponse('Missing "file" field in multipart form upload.', 400, request);
     }
     const reqFolder = String(formData.get('folder') || reqUrl.searchParams.get('folder') || 'covers').trim().toLowerCase();
-    if (['writings', 'covers', 'books', 'courses', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
+    if (['writings', 'covers', 'books', 'courses', 'videos', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
     reqSlug = String(formData.get('slug') || reqUrl.searchParams.get('slug') || '').trim();
     reqLang = String(formData.get('lang') || reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
     reqPageNum = String(formData.get('page_number') || formData.get('pageNumber') || reqUrl.searchParams.get('page_number') || '').trim();
@@ -225,7 +225,7 @@ export async function handleMediaUpload(request, env) {
   } else {
     mime = contentTypeHeader.split(';')[0].trim();
     const reqFolder = (reqUrl.searchParams.get('folder') || 'covers').toLowerCase();
-    if (['writings', 'covers', 'books', 'courses', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
+    if (['writings', 'covers', 'books', 'courses', 'videos', 'avatars', 'inline', 'audio', 'podcasts'].includes(reqFolder)) folder = reqFolder;
     reqSlug = String(reqUrl.searchParams.get('slug') || '').trim();
     reqLang = String(reqUrl.searchParams.get('lang') || '').trim().toLowerCase();
     reqPageNum = String(reqUrl.searchParams.get('page_number') || reqUrl.searchParams.get('pageNumber') || '').trim();
@@ -277,6 +277,8 @@ export async function handleMediaUpload(request, env) {
     key = `covers/${cleanSlug}-${ts}.${ext}`;
   } else if (folder === 'courses') {
     key = `courses/${cleanSlug}-${ts}.${ext}`;
+  } else if (folder === 'videos') {
+    key = `videos/${cleanSlug}-${ts}.${ext}`;
   } else if (folder === 'avatars') {
     const actorUid = (auth && auth.actor && auth.actor.user && auth.actor.user.id) ? auth.actor.user.id : 'user';
     const cleanUid = makeSlug(reqSlug || actorUid, 'user').slice(0, 48);
@@ -465,7 +467,7 @@ export async function handleAudioList(request, env, url) {
   const episodes = [];
   for (const obj of listed.objects || []) {
     const key = obj.key || '';
-    if (/^(writings|covers|inline|books|courses|avatars)\//i.test(key)) continue;
+    if (/^(writings|covers|inline|books|courses|videos|avatars)\//i.test(key)) continue;
     const contentType = inferContentType(key, obj.httpMetadata && obj.httpMetadata.contentType, true);
     if (!contentType) continue;
     episodes.push({

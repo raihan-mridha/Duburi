@@ -56,7 +56,32 @@
   }
 
   function typeLabel(t) {
-    return t === 'series' ? 'Series' : 'Short Film';
+    if (t === 'series') return 'Series';
+    if (t === 'short_film') return 'Short Film';
+    return 'Video';
+  }
+
+  function getCategoryIconSvg(cat) {
+    const k = String(cat || '').trim().toLowerCase();
+    if (k === 'all') {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+    }
+    if (k.includes('reflect')) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>';
+    }
+    if (k.includes('remind')) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+    }
+    if (k.includes('stor')) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 1 2 14.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5.5a2.5 2.5 0 0 0 2.5-2.5z"/></svg>';
+    }
+    if (k.includes('doc')) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/></svg>';
+    }
+    if (k.includes('q&a') || k.includes('question')) {
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+    }
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>';
   }
 
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>';
@@ -115,7 +140,6 @@
     const mobSearchClose = document.getElementById('studio-mob-search-close');
 
     // Watch view elements
-    const watchBackBtn = document.getElementById('studio-watch-back');
     const playerShell = document.getElementById('studio-player-shell');
     const playerStage = document.getElementById('studio-player-stage');
     const watchTitleEl = document.getElementById('studio-watch-title');
@@ -226,7 +250,7 @@
     }
 
     function syncTypeNavButtons() {
-      root.querySelectorAll('[data-studio-type]').forEach(function (btn) {
+      document.querySelectorAll('[data-studio-type]').forEach(function (btn) {
         const on = btn.getAttribute('data-studio-type') === state.type;
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-pressed', String(on));
@@ -249,9 +273,9 @@
         const data = await res.json().catch(() => null);
         const cats = (data && data.ok && Array.isArray(data.categories)) ? data.categories : ['Reflections', 'Reminders', 'Stories', 'Documentary'];
         catStrip.innerHTML =
-          '<button type="button" class="studio-cat-pill is-active" data-studio-cat="all" aria-pressed="true">All</button>' +
+          '<button type="button" class="studio-cat-pill is-active" data-studio-cat="all" aria-pressed="true"><span class="studio-cat-pill__ic">' + getCategoryIconSvg('all') + '</span><span>All</span></button>' +
           cats.map(function (c) {
-            return '<button type="button" class="studio-cat-pill" data-studio-cat="' + escHtml(c) + '" aria-pressed="false">' + escHtml(c) + '</button>';
+            return '<button type="button" class="studio-cat-pill" data-studio-cat="' + escHtml(c) + '" aria-pressed="false"><span class="studio-cat-pill__ic">' + getCategoryIconSvg(c) + '</span><span>' + escHtml(c) + '</span></button>';
           }).join('');
         syncCategoryButtons();
       } catch (_) {}
@@ -297,6 +321,7 @@
         if (secTitleEl) {
           if (state.q) secTitleEl.textContent = 'Results for "' + state.q + '"';
           else if (state.category !== 'all') secTitleEl.textContent = state.category;
+          else if (state.type === 'video') secTitleEl.textContent = 'Videos';
           else if (state.type === 'short_film') secTitleEl.textContent = 'Short Films';
           else if (state.type === 'series') secTitleEl.textContent = 'Series';
           else secTitleEl.textContent = 'All Videos';
@@ -636,6 +661,7 @@
 
         if (browseView) browseView.hidden = true;
         if (watchView) watchView.hidden = false;
+        document.body.classList.add('is-studio-watching');
         if (pushUrl) {
           try {
             const u = new URL(window.location.href);
@@ -684,6 +710,7 @@
       state.activeVideo = null;
       if (watchView) watchView.hidden = true;
       if (browseView) browseView.hidden = false;
+      document.body.classList.remove('is-studio-watching');
       document.title = 'Duburi Studio — Videos, Short Films & Series';
       if (pushUrl) {
         try {
@@ -695,8 +722,8 @@
       startSliderAuto();
     }
 
-    // ---- SINGLE EVENT DELEGATION LISTENERS ----
-    root.addEventListener('click', function (e) {
+    // ---- SINGLE EVENT DELEGATION LISTENERS (Covers main app + fixed mobile navbar) ----
+    document.body.addEventListener('click', function (e) {
       const openBtn = e.target.closest('[data-open-video]');
       if (openBtn) {
         const key = openBtn.getAttribute('data-open-video');
@@ -849,7 +876,6 @@
       if (mobSearchIn && mobSearchIn.value) { mobSearchIn.value = ''; onSearchChange(''); }
     });
 
-    watchBackBtn?.addEventListener('click', function () { showBrowseView(true); });
     loadMoreBtn?.addEventListener('click', function () { loadVideosGrid(true); });
     cmtMoreBtn?.addEventListener('click', function () { if (state.activeVideo) loadVideoComments(state.activeVideo.id, true); });
     moreLoadBtn?.addEventListener('click', function () { if (state.activeVideo) loadMoreUpNext(state.activeVideo.id, true); });
@@ -940,6 +966,32 @@
     let hfvCfg = { desktop: 3, mobile: 2 };
     let adminVideos = [];
     let videoCats = [];
+    let vidThumbUrl = '';
+    let vidUnsavedUploads = new Set();
+    const DEFAULT_VID_THUMB = 'assets/img/illus-course-cover.webp';
+
+    function cleanupUnsavedVidUploads() {
+      if (!vidUnsavedUploads.size) return;
+      const toDel = Array.from(vidUnsavedUploads);
+      vidUnsavedUploads.clear();
+      if (typeof window.duburiDeleteR2Media === 'function') window.duburiDeleteR2Media(toDel);
+    }
+
+    function updateVidThumbUI() {
+      const prev = document.getElementById('vid-thumb-preview');
+      const st = document.getElementById('vid-thumb-status');
+      const rst = document.getElementById('vid-thumb-reset');
+      const hid = document.getElementById('vid-thumb-url');
+      const hasCustom = Boolean(vidThumbUrl);
+      if (prev) prev.src = hasCustom ? vidThumbUrl : DEFAULT_VID_THUMB;
+      if (hid) hid.value = vidThumbUrl || '';
+      if (rst) rst.hidden = !hasCustom;
+      if (st) {
+        st.textContent = hasCustom
+          ? ('Thumbnail uploaded to R2: ' + vidThumbUrl)
+          : 'Upload .avif or .webp thumbnail directly to Cloudflare R2 (YouTube links auto-fetch a thumbnail if left empty).';
+      }
+    }
 
     function renderHfvUI() {
       if (hfvDeskVal) hfvDeskVal.textContent = String(hfvCfg.desktop);
@@ -1058,14 +1110,19 @@
     }
 
     function openVideoEditor(v) {
+      cleanupUnsavedVidUploads();
       if (listWrap) listWrap.hidden = true;
       if (edWrap) edWrap.hidden = false;
       document.getElementById('vid-editor-heading').textContent = v ? 'Edit Video' : 'Add New Video (Link Only)';
       document.getElementById('vid-id').value = v ? v.id : '';
       document.getElementById('vid-title').value = v ? v.title : '';
-      document.getElementById('vid-type').value = (v && v.video_type === 'series') ? 'series' : 'short_film';
+      document.getElementById('vid-type').value = (v && v.video_type === 'series') ? 'series' : ((v && v.video_type === 'short_film') ? 'short_film' : 'video');
       document.getElementById('vid-url').value = v ? (v.video_url || '') : '';
-      document.getElementById('vid-thumb').value = v ? (v.thumbnail_url || '') : '';
+      const isAutoYtThumb = Boolean(v && v.thumbnail_url && /^https:\/\/i\.ytimg\.com\//i.test(v.thumbnail_url));
+      vidThumbUrl = (v && v.thumbnail_url && !isAutoYtThumb) ? v.thumbnail_url : '';
+      const fIn = document.getElementById('vid-thumb-file');
+      if (fIn) fIn.value = '';
+      updateVidThumbUI();
       document.getElementById('vid-duration').value = v ? (v.duration || '') : '';
       document.getElementById('vid-status').value = (v && v.status === 'draft') ? 'draft' : 'published';
       document.getElementById('vid-desc').value = v ? (v.description || '') : '';
@@ -1075,12 +1132,67 @@
     }
 
     function showVideosList() {
+      cleanupUnsavedVidUploads();
       if (edWrap) edWrap.hidden = true;
       if (listWrap) listWrap.hidden = false;
     }
 
     newBtn?.addEventListener('click', function () { openVideoEditor(null); });
     cancelBtn?.addEventListener('click', showVideosList);
+
+    const vidThumbFileIn = document.getElementById('vid-thumb-file');
+    const vidThumbResetBtn = document.getElementById('vid-thumb-reset');
+    vidThumbFileIn?.addEventListener('change', async function () {
+      const file = vidThumbFileIn.files && vidThumbFileIn.files[0];
+      vidThumbFileIn.value = '';
+      if (!file) return;
+      const chk = (window.DuburiCore && window.DuburiCore.validateAvifWebpFile)
+        ? window.DuburiCore.validateAvifWebpFile(file, 5 * 1024 * 1024)
+        : { ok: /\.(avif|webp)$/i.test(file.name), error: 'Only .avif and .webp images are allowed.' };
+      if (!chk.ok) { showToast(chk.error || 'Only .avif and .webp images are allowed.', true); return; }
+      const lbl = document.getElementById('vid-thumb-upload-lbl');
+      if (lbl) lbl.textContent = 'Uploading...';
+      try {
+        await ensureWorkerSession();
+        const slugHint = (document.getElementById('vid-title')?.value || file.name.replace(/\.[^.]+$/, '') || 'video').trim();
+        const fd = new FormData();
+        fd.append('file', file);
+        fd.append('folder', 'videos');
+        fd.append('slug', slugHint);
+        const res = await fetch('/api/media/upload', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders(),
+          body: fd
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok || !data.url) throw new Error((data && data.error) || 'Upload failed.');
+        const prev = vidThumbUrl;
+        vidThumbUrl = data.url;
+        vidUnsavedUploads.add(data.url);
+        if (prev && prev !== data.url && vidUnsavedUploads.has(prev)) {
+          vidUnsavedUploads.delete(prev);
+          if (typeof window.duburiDeleteR2Media === 'function') window.duburiDeleteR2Media([prev]);
+        }
+        updateVidThumbUI();
+        showToast('Thumbnail uploaded to R2!');
+      } catch (err) {
+        showToast(err.message || 'Thumbnail upload failed.', true);
+      } finally {
+        if (lbl) lbl.textContent = 'Upload Thumbnail (R2)';
+      }
+    });
+
+    vidThumbResetBtn?.addEventListener('click', function () {
+      const prev = vidThumbUrl;
+      vidThumbUrl = '';
+      updateVidThumbUI();
+      if (prev && vidUnsavedUploads.has(prev)) {
+        vidUnsavedUploads.delete(prev);
+        if (typeof window.duburiDeleteR2Media === 'function') window.duburiDeleteR2Media([prev]);
+      }
+      showToast('Thumbnail removed.');
+    });
 
     catAddForm?.addEventListener('submit', async function (e) {
       e.preventDefault();
@@ -1175,13 +1287,14 @@
     form?.addEventListener('submit', async function (e) {
       e.preventDefault();
       const id = document.getElementById('vid-id').value.trim();
+      const rawTypeVal = document.getElementById('vid-type').value;
       const payload = {
         id: id || undefined,
         title: document.getElementById('vid-title').value.trim(),
-        video_type: document.getElementById('vid-type').value === 'series' ? 'series' : 'short_film',
+        video_type: rawTypeVal === 'series' ? 'series' : (rawTypeVal === 'short_film' ? 'short_film' : 'video'),
         category: document.getElementById('vid-category').value || 'Reflections',
         video_url: document.getElementById('vid-url').value.trim(),
-        thumbnail_url: document.getElementById('vid-thumb').value.trim(),
+        thumbnail_url: (document.getElementById('vid-thumb-url')?.value || vidThumbUrl || '').trim(),
         duration: document.getElementById('vid-duration').value.trim(),
         status: document.getElementById('vid-status').value === 'draft' ? 'draft' : 'published',
         description: document.getElementById('vid-desc').value.trim(),
@@ -1200,6 +1313,7 @@
         });
         const d = await res.json().catch(() => null);
         if (!res.ok || !d || !d.ok) throw new Error((d && d.error) || 'Could not save video.');
+        vidUnsavedUploads.clear();
         showToast('Video saved!');
         showVideosList();
         await loadAdminVideos();
