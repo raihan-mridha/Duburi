@@ -2016,8 +2016,9 @@
     // Pure CSS resting sync (ZERO DOM mutations!)
     function syncRestingDeck() {
       if (isMobile) {
+        const lastIdx = mobileSheetEls.length - 1;
         mobileSheetEls.forEach(function (el, idx) {
-          el.classList.remove('is-turning', 'is-center-flip');
+          el.classList.remove('is-turning', 'is-right-hinge', 'is-back-under');
           if (el._shadeFront) el._shadeFront.style.opacity = '0';
           if (idx === currentPos) {
             el.classList.add('is-visible');
@@ -2028,18 +2029,36 @@
             if (el._shadowEl) el._shadowEl.style.opacity = '0';
           } else if (idx === currentPos + 1) {
             el.classList.add('is-visible');
-            el.style.opacity = '1';
-            el.style.zIndex = '10';
-            el.style.transform = 'none';
-            el.style.pointerEvents = 'none';
-            if (el._shadowEl) el._shadowEl.style.opacity = '0.24';
+            if (idx === lastIdx) {
+              // Pre-stage Back Cover on the right hinge so it swings in from the right like Front Cover mirrors from left
+              el.classList.add('is-right-hinge');
+              el.style.opacity = '0';
+              el.style.zIndex = '30';
+              el.style.transform = 'rotateY(96deg)';
+              el.style.pointerEvents = 'none';
+              if (el._shadowEl) el._shadowEl.style.opacity = '0';
+            } else {
+              el.style.opacity = '1';
+              el.style.zIndex = '10';
+              el.style.transform = 'none';
+              el.style.pointerEvents = 'none';
+              if (el._shadowEl) el._shadowEl.style.opacity = '0.24';
+            }
           } else if (idx === currentPos - 1) {
             el.classList.add('is-visible');
-            el.style.opacity = '0';
-            el.style.zIndex = '30';
-            el.style.transform = 'rotateY(-96deg)';
-            el.style.pointerEvents = 'none';
-            if (el._shadowEl) el._shadowEl.style.opacity = '0';
+            if (currentPos === lastIdx) {
+              el.style.opacity = '0';
+              el.style.zIndex = '10';
+              el.style.transform = 'none';
+              el.style.pointerEvents = 'none';
+              if (el._shadowEl) el._shadowEl.style.opacity = '0';
+            } else {
+              el.style.opacity = '0';
+              el.style.zIndex = '30';
+              el.style.transform = 'rotateY(-96deg)';
+              el.style.pointerEvents = 'none';
+              if (el._shadowEl) el._shadowEl.style.opacity = '0';
+            }
           } else {
             el.classList.remove('is-visible');
             el.style.opacity = '0';
@@ -2737,8 +2756,8 @@
       if (hoverPeelLeft) hoverPeelLeft.style.opacity = '0';
       if (hoverPeelRight) hoverPeelRight.style.opacity = '0';
 
-      const isDesktopLastFlip = Boolean(
-        isMobile && desktopSinglePage && !isNarrowViewport && maxPos >= 1 &&
+      const isBackCoverTurn = Boolean(
+        isMobile && maxPos >= 1 &&
         ((dir === 1 && targetPos === maxPos) || (dir === -1 && currentPos === maxPos))
       );
 
@@ -2749,22 +2768,22 @@
         progress: 0,
         curlY: 0.5,
         settlingCommit: false,
-        isCenterFlip: isDesktopLastFlip
+        isBackCoverTurn: isBackCoverTurn
       };
 
       if (isMobile) {
-        if (isDesktopLastFlip) {
-          const frontSheet = mobileSheetEls[maxPos - 1];
+        if (isBackCoverTurn) {
+          const underSheet = mobileSheetEls[maxPos - 1];
           const backSheet = mobileSheetEls[maxPos];
-          if (frontSheet) {
-            frontSheet.classList.add('is-visible', 'is-turning', 'is-center-flip');
-            frontSheet.style.opacity = '1';
-            frontSheet.style.zIndex = '25';
+          if (underSheet) {
+            underSheet.classList.add('is-visible', 'is-turning', 'is-back-under');
+            underSheet.style.opacity = '1';
+            underSheet.style.zIndex = '20';
+            underSheet.style.transform = 'none';
           }
           if (backSheet) {
-            backSheet.classList.add('is-visible', 'is-turning', 'is-center-flip');
-            backSheet.style.opacity = '1';
-            backSheet.style.zIndex = '24';
+            backSheet.classList.add('is-visible', 'is-turning', 'is-right-hinge');
+            backSheet.style.zIndex = '30';
           }
           const prevSheet = mobileSheetEls[maxPos - 2];
           if (prevSheet) prevSheet.style.opacity = '0';
@@ -2800,30 +2819,51 @@
 
       if (isMobile) {
         const maxPosSingle = Math.max(1, allPages.length - 1);
-        if (turn.isCenterFlip) {
-          const frontEl = mobileSheetEls[maxPosSingle - 1];
+        if (turn.isBackCoverTurn) {
+          // Exact mirror of the Front Cover left-hinge turn, coming smoothly from the right hinge into the 3D Back Cover
+          const underEl = mobileSheetEls[maxPosSingle - 1];
           const backEl = mobileSheetEls[maxPosSingle];
-          const deg = turn.dir === 1 ? (-clamped * 180) : (-180 + clamped * 180);
-          const liftScale = (1 - sinP * 0.035).toFixed(4);
-          const shadeOpF = (sinP * 0.42).toFixed(3);
-          const frontOnTop = Math.abs(deg) <= 90;
+          const tiltBack = (turn.curlY - 0.5) * 2.2 * sinP;
+          const shadeOpB = (sinP * 0.54).toFixed(3);
 
-          if (frontEl) {
-            frontEl.style.opacity = '1';
-            frontEl.style.zIndex = frontOnTop ? '26' : '22';
-            frontEl.style.transform = 'scale(' + liftScale + ') rotateY(' + deg.toFixed(2) + 'deg)';
-            if (frontEl._shadeFront) frontEl._shadeFront.style.opacity = shadeOpF;
-            if (frontEl._shadowEl) frontEl._shadowEl.style.opacity = '0';
+          if (turn.dir === 1) {
+            // Closing Back Cover in from the right (+96deg -> 0deg)
+            const angle = (1 - clamped) * 96;
+            const edgeFade = clamped < 0.16 ? Math.min(1, clamped / 0.16) : 1;
+            if (backEl) {
+              backEl.style.opacity = edgeFade.toFixed(3);
+              backEl.style.transform =
+                'rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltBack.toFixed(2) + 'deg)';
+              if (backEl._shadeFront) backEl._shadeFront.style.opacity = shadeOpB;
+              if (backEl._shadowEl) backEl._shadowEl.style.opacity = '0';
+            }
+            if (underEl) {
+              underEl.style.opacity = '1';
+              underEl.style.transform = 'none';
+              if (underEl._shadeFront) underEl._shadeFront.style.opacity = '0';
+              if (underEl._shadowEl) underEl._shadowEl.style.opacity = (clamped * 0.34).toFixed(3);
+            }
+          } else {
+            // Reopening Back Cover out to the right (0deg -> +96deg)
+            const angle = clamped * 96;
+            const edgeFade = clamped > 0.84 ? Math.max(0, 1 - (clamped - 0.84) / 0.16) : 1;
+            if (backEl) {
+              backEl.style.opacity = edgeFade.toFixed(3);
+              backEl.style.transform =
+                'rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltBack.toFixed(2) + 'deg)';
+              if (backEl._shadeFront) backEl._shadeFront.style.opacity = shadeOpB;
+              if (backEl._shadowEl) backEl._shadowEl.style.opacity = '0';
+            }
+            if (underEl) {
+              underEl.style.opacity = '1';
+              underEl.style.transform = 'none';
+              if (underEl._shadeFront) underEl._shadeFront.style.opacity = '0';
+              if (underEl._shadowEl) underEl._shadowEl.style.opacity = ((1 - clamped) * 0.34).toFixed(3);
+            }
           }
-          if (backEl) {
-            backEl.style.opacity = '1';
-            backEl.style.zIndex = frontOnTop ? '22' : '26';
-            backEl.style.transform = 'scale(' + liftScale + ') rotateY(' + (deg + 180).toFixed(2) + 'deg)';
-            if (backEl._shadeFront) backEl._shadeFront.style.opacity = shadeOpF;
-            if (backEl._shadowEl) backEl._shadowEl.style.opacity = '0';
-          }
+
           if (stackRightEl) {
-            const rProg = turn.dir === 1 ? Math.max(0, 1 - clamped * 2.2) : Math.max(0, (clamped - 0.45) * 2.2);
+            const rProg = turn.dir === 1 ? Math.max(0, 1 - clamped * 2.1) : Math.max(0, (clamped - 0.45) / 0.55);
             const rRnd = Math.round(Math.min(1, rProg) * 18) / 100;
             if (rRnd !== lastRightScale) {
               lastRightScale = rRnd;
@@ -2832,7 +2872,7 @@
             }
           }
           if (stackLeftEl) {
-            const lProg = turn.dir === 1 ? Math.max(0, (clamped - 0.52) / 0.48) : Math.max(0, 1 - clamped * 2.1);
+            const lProg = turn.dir === 1 ? Math.max(0, (clamped - 0.45) / 0.55) : Math.max(0, 1 - clamped * 2.1);
             const lRnd = Math.round(Math.min(1, lProg) * 100) / 100;
             if (lRnd !== lastLeftScale) {
               lastLeftScale = lRnd;
@@ -2941,8 +2981,8 @@
       const endP = commit ? 1 : 0;
       const dist = Math.abs(endP - startP);
       const duration = isProgrammatic
-        ? (turn.isCenterFlip ? 460 : (isMobile ? 270 : 320))
-        : Math.max(170, Math.min(turn.isCenterFlip ? 380 : 280, Math.round(dist * (turn.isCenterFlip ? 300 : 215) + 65)));
+        ? (isMobile ? 270 : 320)
+        : Math.max(170, Math.min(280, Math.round(dist * 215 + 65)));
       const t0 = performance.now();
 
       if (playAudio !== false) {

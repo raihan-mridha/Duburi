@@ -86,8 +86,9 @@ body.page-book-reader.reader-theme-white .book-mob-page-pill{color:#555}
 .book-sheet{position:absolute;inset:0;display:none;transform-origin:left center;transform-style:preserve-3d}
 .book-sheet.is-turning{will-change:transform,opacity}
 .book-sheet.is-visible{display:block}
-.book-sheet.is-center-flip{transform-origin:center center!important}
-.book-sheet.is-center-flip .book-sheet__face--back{display:none!important}
+.book-sheet.is-right-hinge{transform-origin:right center!important}
+.book-sheet.is-right-hinge .book-sheet__face--back{display:none!important}
+.book-sheet.is-back-under .book-sheet__shadow{background:linear-gradient(to left,rgba(16,12,6,.56) 0%,rgba(16,12,6,.28) 32%,rgba(16,12,6,.06) 68%,rgba(16,12,6,0) 100%)}
 .book-sheet__face{position:absolute;inset:0;border-radius:4px 10px 10px 4px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .book-sheet__face--front{transform:rotateY(0deg)}
 .book-sheet__face--back{transform:rotateY(180deg);background:linear-gradient(90deg,rgba(82,68,48,.14) 0%,#F7F2E8 16%,#EFE7D8 100%);border:1px solid rgba(82,68,48,.16)}
