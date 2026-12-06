@@ -61,27 +61,18 @@
     return 'Video';
   }
 
-  function getCategoryIconSvg(cat) {
-    const k = String(cat || '').trim().toLowerCase();
-    if (k === 'all') {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"/></svg>';
+  function getVisitorToken() {
+    const K = 'duburi_studio_visitor_v1';
+    try {
+      let tok = localStorage.getItem(K) || '';
+      if (!tok || tok.length < 10) {
+        tok = 'dv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem(K, tok);
+      }
+      return tok;
+    } catch (_) {
+      return 'dv_anon_session';
     }
-    if (k.includes('reflect')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.4 6.4 0 0 0 10.5 10.5z"/><path d="M17.5 4.5v3M16 6h3"/></svg>';
-    }
-    if (k.includes('remind')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3"/><path d="M7.5 9.5a4.5 4.5 0 0 1 9 0c0 2.5-1.5 3.8-1.5 5.5H9c0-1.7-1.5-3-1.5-5.5z"/><path d="M9.5 18h5"/><path d="M10.5 21h3"/></svg>';
-    }
-    if (k.includes('stor')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C3 4.4 4.1 3.5 5.4 3.5H10a2.5 2.5 0 0 1 2 2.5v14.5c-.7-1-1.9-1.5-3.2-1.5H4.5A1.5 1.5 0 0 1 3 17.5z"/><path d="M21 5.5C21 4.4 19.9 3.5 18.6 3.5H14a2.5 2.5 0 0 0-2 2.5v14.5c.7-1 1.9-1.5 3.2-1.5h4.3a1.5 1.5 0 0 0 1.5-1.5z"/></svg>';
-    }
-    if (k.includes('doc')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2.5"/><path d="M16 10.5l5-2.8v8.6l-5-2.8"/></svg>';
-    }
-    if (k.includes('q&a') || k.includes('question')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h8A2.5 2.5 0 0 1 17 6.5v5a2.5 2.5 0 0 1-2.5 2.5H9l-3.5 3v-3H6.5A2.5 2.5 0 0 1 4 11.5z"/><path d="M17 9h1.5A2.5 2.5 0 0 1 21 11.5v4A2.5 2.5 0 0 1 18.5 18H18v2.5L15 18h-3.5"/></svg>';
-    }
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>';
   }
 
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>';
@@ -144,7 +135,13 @@
     const playerStage = document.getElementById('studio-player-stage');
     const watchTitleEl = document.getElementById('studio-watch-title');
     const watchMetaEl = document.getElementById('studio-watch-meta');
+    const watchDescWrap = document.getElementById('studio-watch-desc-wrap');
     const watchDescEl = document.getElementById('studio-watch-desc');
+    const watchDescToggle = document.getElementById('studio-desc-toggle');
+    const likeBtnEl = document.getElementById('studio-like-btn');
+    const dislikeBtnEl = document.getElementById('studio-dislike-btn');
+    const likeCntEl = document.getElementById('studio-like-count');
+    const dislikeCntEl = document.getElementById('studio-dislike-count');
     const cmtCountEl = document.getElementById('studio-cmt-count');
     const cmtFormHost = document.getElementById('studio-cmt-form-host');
     const cmtListEl = document.getElementById('studio-cmt-list');
@@ -273,9 +270,9 @@
         const data = await res.json().catch(() => null);
         const cats = (data && data.ok && Array.isArray(data.categories)) ? data.categories : ['Reflections', 'Reminders', 'Stories', 'Documentary'];
         catStrip.innerHTML =
-          '<button type="button" class="studio-cat-pill is-active" data-studio-cat="all" aria-pressed="true"><span class="studio-cat-pill__ic">' + getCategoryIconSvg('all') + '</span><span>All</span></button>' +
+          '<button type="button" class="studio-cat-pill is-active" data-studio-cat="all" aria-pressed="true">All</button>' +
           cats.map(function (c) {
-            return '<button type="button" class="studio-cat-pill" data-studio-cat="' + escHtml(c) + '" aria-pressed="false"><span class="studio-cat-pill__ic">' + getCategoryIconSvg(c) + '</span><span>' + escHtml(c) + '</span></button>';
+            return '<button type="button" class="studio-cat-pill" data-studio-cat="' + escHtml(c) + '" aria-pressed="false">' + escHtml(c) + '</button>';
           }).join('');
         syncCategoryButtons();
       } catch (_) {}
@@ -283,15 +280,15 @@
 
     async function loadFeaturedSlider() {
       try {
-        const res = await fetch('/api/videos?featured=1&limit=6', { headers: { 'Accept': 'application/json' } });
+        const res = await fetch('/api/videos?featured=1&limit=5', { headers: { 'Accept': 'application/json' } });
         const data = await res.json().catch(() => null);
         let list = (data && data.ok && Array.isArray(data.videos)) ? data.videos : [];
         if (!list.length) {
-          const fbRes = await fetch('/api/videos?limit=4', { headers: { 'Accept': 'application/json' } });
+          const fbRes = await fetch('/api/videos?limit=5', { headers: { 'Accept': 'application/json' } });
           const fbData = await fbRes.json().catch(() => null);
           list = (fbData && fbData.ok && Array.isArray(fbData.videos)) ? fbData.videos : [];
         }
-        state.featured = list;
+        state.featured = list.slice(0, 5);
         state.slideIdx = 0;
         renderSlider();
       } catch (_) {}
@@ -644,11 +641,26 @@
       } catch (_) {}
     }
 
+    function syncVideoReactionUI(v) {
+      if (!v) return;
+      const r = v.user_reaction || '';
+      if (likeCntEl) likeCntEl.textContent = String(Number(v.like_count) || 0);
+      if (dislikeCntEl) dislikeCntEl.textContent = String(Number(v.dislike_count) || 0);
+      if (likeBtnEl) {
+        likeBtnEl.classList.toggle('is-active', r === 'like');
+        likeBtnEl.setAttribute('aria-pressed', String(r === 'like'));
+      }
+      if (dislikeBtnEl) {
+        dislikeBtnEl.classList.toggle('is-active', r === 'dislike');
+        dislikeBtnEl.setAttribute('aria-pressed', String(r === 'dislike'));
+      }
+    }
+
     async function openVideoByKey(slugOrId, pushUrl) {
       try {
         const res = await fetch('/api/videos/' + encodeURIComponent(slugOrId), {
           credentials: 'include',
-          headers: authHeaders()
+          headers: authHeaders({ 'X-Duburi-Visitor': getVisitorToken() })
         });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data || !data.ok || !data.video) {
@@ -670,21 +682,34 @@
           } catch (_) {}
         }
         document.title = v.title + ' — Duburi Studio';
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior: 'instant' });
 
         mountVideoPlayer(v);
         if (watchTitleEl) watchTitleEl.textContent = v.title;
         if (watchMetaEl) {
+          const uploadedTxt = v.created_at ? formatRelativeUpload(v.created_at) : '';
           watchMetaEl.innerHTML =
-            '<span class="studio-glass-badge studio-glass-badge--accent">' + escHtml(typeLabel(v.video_type)) + '</span>' +
-            '<span class="studio-glass-badge">' + escHtml(v.category || 'Reflections') + '</span>' +
-            (v.duration ? '<span>' + escHtml(v.duration) + '</span><span>&middot;</span>' : '') +
             '<span id="studio-watch-views">' + escHtml(formatViews(v.view_count)) + '</span>' +
-            (v.created_at ? ('<span>&middot;</span><span>' + escHtml(formatRelativeUpload(v.created_at)) + '</span>') : '');
+            (uploadedTxt ? ('<span>&middot;</span><span>' + escHtml(uploadedTxt) + '</span>') : '');
         }
-        if (watchDescEl) {
-          watchDescEl.hidden = !v.description;
-          watchDescEl.textContent = v.description || '';
+        syncVideoReactionUI(v);
+
+        if (watchDescWrap && watchDescEl) {
+          const descStr = String(v.description || '').trim();
+          watchDescWrap.hidden = !descStr;
+          watchDescWrap.classList.remove('is-expanded');
+          watchDescEl.textContent = descStr;
+          if (watchDescToggle) {
+            watchDescToggle.textContent = 'more';
+            watchDescToggle.setAttribute('aria-expanded', 'false');
+            watchDescToggle.hidden = true;
+            if (descStr) {
+              requestAnimationFrame(function () {
+                const overflows = (watchDescEl.scrollWidth > watchDescEl.clientWidth + 2) || descStr.includes('\n');
+                watchDescToggle.hidden = !overflows;
+              });
+            }
+          }
         }
 
         renderCommentForm();
@@ -767,6 +792,39 @@
         state.category = catBtn.getAttribute('data-studio-cat') || 'all';
         syncCategoryButtons();
         loadVideosGrid(false);
+        return;
+      }
+
+      const descTog = e.target.closest('#studio-desc-toggle');
+      if (descTog && watchDescWrap) {
+        const exp = !watchDescWrap.classList.contains('is-expanded');
+        watchDescWrap.classList.toggle('is-expanded', exp);
+        descTog.textContent = exp ? 'Show less' : 'more';
+        descTog.setAttribute('aria-expanded', String(exp));
+        return;
+      }
+
+      const reactBtn = e.target.closest('[data-video-react]');
+      if (reactBtn && state.activeVideo) {
+        const kind = reactBtn.getAttribute('data-video-react');
+        reactBtn.disabled = true;
+        fetch('/api/videos/' + encodeURIComponent(state.activeVideo.slug || state.activeVideo.id) + '/react', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders({ 'Content-Type': 'application/json', 'X-Duburi-Visitor': getVisitorToken() }),
+          body: JSON.stringify({ reaction: kind })
+        })
+          .then(r => r.ok ? r.json() : null)
+          .then(d => {
+            if (d && d.ok && state.activeVideo) {
+              state.activeVideo.like_count = d.like_count;
+              state.activeVideo.dislike_count = d.dislike_count;
+              state.activeVideo.user_reaction = d.user_reaction;
+              syncVideoReactionUI(state.activeVideo);
+            }
+          })
+          .catch(() => {})
+          .finally(() => { reactBtn.disabled = false; });
         return;
       }
 

@@ -541,6 +541,8 @@ export async function ensureSchema(db) {
       duration TEXT NOT NULL DEFAULT '',
       featured INTEGER NOT NULL DEFAULT 0,
       view_count INTEGER NOT NULL DEFAULT 0,
+      like_count INTEGER NOT NULL DEFAULT 0,
+      dislike_count INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'published',
       sort_order INTEGER NOT NULL DEFAULT 10,
       created_at TEXT NOT NULL,
@@ -565,7 +567,15 @@ export async function ensureSchema(db) {
       loved_by TEXT NOT NULL DEFAULT '',
       created_at TEXT NOT NULL
     )`,
-    `CREATE INDEX IF NOT EXISTS idx_video_comments_vid ON video_comments(video_id, created_at DESC)`
+    `CREATE INDEX IF NOT EXISTS idx_video_comments_vid ON video_comments(video_id, created_at DESC)`,
+    `CREATE TABLE IF NOT EXISTS video_reactions (
+      video_id TEXT NOT NULL,
+      actor_key TEXT NOT NULL,
+      reaction TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      PRIMARY KEY (video_id, actor_key)
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_video_reactions_vid ON video_reactions(video_id, reaction)`
   ];
 
   await db.batch(statements.map((sql) => db.prepare(sql)));
@@ -631,9 +641,11 @@ export async function ensureSchema(db) {
     `ALTER TABLE courses ADD COLUMN tutors_json TEXT NOT NULL DEFAULT '[]'`,
     `ALTER TABLE user_access ADD COLUMN expires_at TEXT NOT NULL DEFAULT ''`,
     `ALTER TABLE user_access ADD COLUMN months_total INTEGER NOT NULL DEFAULT 0`,
-    `ALTER TABLE user_access ADD COLUMN expiry_notified_at TEXT NOT NULL DEFAULT ''`
+    `ALTER TABLE user_access ADD COLUMN expiry_notified_at TEXT NOT NULL DEFAULT ''`,
+    `ALTER TABLE videos ADD COLUMN like_count INTEGER NOT NULL DEFAULT 0`,
+    `ALTER TABLE videos ADD COLUMN dislike_count INTEGER NOT NULL DEFAULT 0`
   ];
-  const SCHEMA_VER = 'v139';
+  const SCHEMA_VER = 'v142';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();

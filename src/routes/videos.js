@@ -79,6 +79,8 @@ function hydrateVideoRow(row) {
     duration: row.duration || '',
     featured: Boolean(row.featured),
     view_count: Number(row.view_count) || 0,
+    like_count: Number(row.like_count) || 0,
+    dislike_count: Number(row.dislike_count) || 0,
     status: row.status === 'draft' ? 'draft' : 'published',
     sort_order: Number(row.sort_order) || 10,
     created_at: row.created_at || '',
@@ -164,6 +166,16 @@ export async function handleListVideos(request, env, url) {
   return jsonResponse({ ok: true, videos, total, has_more: hasMore, limit, offset }, 200, request, cacheHdr);
 }
 
+function resolveReactionActorKey(request, actor) {
+  if (actor && actor.authenticated && actor.user && actor.user.email) {
+    return 'u:' + String(actor.user.email).trim().toLowerCase();
+  }
+  const vis = String(request.headers.get('X-Duburi-Visitor') || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64);
+  if (vis && vis.length >= 8) return 'v:' + vis;
+  const ip = String(request.headers.get('CF-Connecting-IP') || 'anon').trim().slice(0, 64);
+  return 'ip:' + ip;
+}
+
 export async function handleGetVideo(request, env, slugOrId) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -175,9 +187,70 @@ export async function handleGetVideo(request, env, slugOrId) {
   ).bind(slugOrId, slugOrId).first();
 
   if (!row) return errorResponse('Video not found.', 404, request);
-  return jsonResponse({ ok: true, video: hydrateVideoRow(row) }, 200, request, {
-    'Cache-Control': isStaff ? 'private, no-store' : 'public, max-age=20, stale-while-revalidate=90'
-  });
+  let userReaction = '';
+  try {
+    const aKey = resolveReactionActorKey(request, actor);
+    const rRow = await env.DB.prepare(
+      'SELECT reaction FROM video_reactions WHERE video_id = ? AND actor_key = ? LIMIT 1'
+    ).bind(row.id, aKey).first();
+    if (rRow && (rRow.reaction === 'like' || rRow.reaction === 'dislike')) {
+      userReaction = rRow.reaction;
+    }
+  } catch (_) {}
+
+  const video = Object.assign({}, hydrateVideoRow(row), { user_reaction: userReaction });
+  return jsonResponse({ ok: true, video }, 200, request, { 'Cache-Control': 'private, no-store' });
+}
+
+export async function handleReactVideo(request, env, slugOrId) {
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const p = await request.json().catch(() => null);
+  const want = String((p && p.reaction) || '').trim().toLowerCase();
+  if (want !== 'like' && want !== 'dislike') {
+    return errorResponse('Reaction must be like or dislike.', 400, request);
+  }
+
+  const row = await env.DB.prepare('SELECT id, slug FROM videos WHERE slug = ? OR id = ? LIMIT 1').bind(slugOrId, slugOrId).first();
+  if (!row) return errorResponse('Video not found.', 404, request);
+
+  const actor = await resolveActor(request, env);
+  const aKey = resolveReactionActorKey(request, actor);
+  const prev = await env.DB.prepare(
+    'SELECT reaction FROM video_reactions WHERE video_id = ? AND actor_key = ? LIMIT 1'
+  ).bind(row.id, aKey).first();
+
+  let finalReaction = want;
+  if (prev && prev.reaction === want) {
+    finalReaction = '';
+    await env.DB.prepare('DELETE FROM video_reactions WHERE video_id = ? AND actor_key = ?').bind(row.id, aKey).run();
+  } else {
+    await env.DB.prepare(`
+      INSERT INTO video_reactions (video_id, actor_key, reaction, updated_at)
+      VALUES (?, ?, ?, ?)
+      ON CONFLICT(video_id, actor_key) DO UPDATE SET
+        reaction = excluded.reaction,
+        updated_at = excluded.updated_at
+    `).bind(row.id, aKey, want, new Date().toISOString()).run();
+  }
+
+  const [likesRow, dislikesRow] = await Promise.all([
+    env.DB.prepare("SELECT COUNT(*) AS cnt FROM video_reactions WHERE video_id = ? AND reaction = 'like'").bind(row.id).first(),
+    env.DB.prepare("SELECT COUNT(*) AS cnt FROM video_reactions WHERE video_id = ? AND reaction = 'dislike'").bind(row.id).first()
+  ]);
+  const likeCount = Number(likesRow && likesRow.cnt) || 0;
+  const dislikeCount = Number(dislikesRow && dislikesRow.cnt) || 0;
+
+  await env.DB.prepare('UPDATE videos SET like_count = ?, dislike_count = ? WHERE id = ?').bind(likeCount, dislikeCount, row.id).run();
+  return jsonResponse({
+    ok: true,
+    id: row.id,
+    slug: row.slug,
+    like_count: likeCount,
+    dislike_count: dislikeCount,
+    user_reaction: finalReaction
+  }, 200, request, { 'Cache-Control': 'private, no-store' });
 }
 
 export async function handleUpsertVideo(request, env, existingId = null) {
@@ -271,6 +344,7 @@ export async function handleDeleteVideo(request, env, id) {
 
   const existing = await env.DB.prepare('SELECT thumbnail_url FROM videos WHERE id = ? LIMIT 1').bind(id).first();
   await env.DB.batch([
+    env.DB.prepare('DELETE FROM video_reactions WHERE video_id = ?').bind(id),
     env.DB.prepare('DELETE FROM video_comments WHERE video_id = ?').bind(id),
     env.DB.prepare('DELETE FROM videos WHERE id = ?').bind(id)
   ]);

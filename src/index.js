@@ -104,6 +104,7 @@ import {
   handleListVideoCategories,
   handleListVideoComments,
   handleListVideos,
+  handleReactVideo,
   handleRecordVideoView,
   handleSaveHomeFeaturedVideosSettings,
   handleToggleVideoCommentLove,
@@ -238,6 +239,10 @@ export default {
       const vidViewMatch = pathname.match(/^\/api\/videos\/([^/]+)\/view$/);
       if (vidViewMatch && request.method === 'POST') {
         return await handleRecordVideoView(request, env, decodeURIComponent(vidViewMatch[1]));
+      }
+      const vidReactMatch = pathname.match(/^\/api\/videos\/([^/]+)\/react$/);
+      if (vidReactMatch && request.method === 'POST') {
+        return await handleReactVideo(request, env, decodeURIComponent(vidReactMatch[1]));
       }
       const vidCmtMatch = pathname.match(/^\/api\/videos\/([^/]+)\/comments$/);
       if (vidCmtMatch) {
