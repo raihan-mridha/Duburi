@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Duburi Studio — Short Films &amp; Series</title>
+  <meta name="description" content="Watch Duburi Studio short films, series, and visual reflections in a calm, distraction-free player.">
+  <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=139">
+  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=139">
+</head>
+<body class="page-studio">
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+  <div class="scroll-progress" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-mark" aria-label="Duburi — From the surface to the depths">
+        <span class="brand-mark__badge">
+          <span class="brand-mark__icon" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+              <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="brand-mark__word">DUBURI</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <a href="index.html">Home</a>
+        <a href="courses.html">Courses</a>
+        <a href="writings.html">Writings</a>
+        <a href="library.html">Books</a>
+        <a href="studio.html" aria-current="page">Duburi Studio</a>
+        <a href="about.html">Mission</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="account.html" class="nav-account-btn" data-account-nav>Sign In</a>
+        <div class="header-notif-wrap" data-notif-wrap hidden>
+          <button type="button" class="header-notif-bell" data-notif-bell aria-expanded="false" aria-haspopup="true" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="header-notif-bell__badge" data-unread-badge hidden>0</span>
+          </button>
+          <div class="header-notif-popover" data-notif-popover role="region" aria-label="Recent notifications" hidden>
+            <div class="header-notif-popover__head">
+              <strong>Notifications</strong>
+              <span class="header-notif-popover__hint">Last 30 days</span>
+            </div>
+            <div class="header-notif-popover__list" data-notif-popover-list>
+              <div class="header-notif-popover__empty">No notifications yet.</div>
+            </div>
+            <div class="header-notif-popover__foot">
+              <a href="notifications.html" class="header-notif-popover__all">See all &rarr;</a>
+            </div>
+          </div>
+        </div>
+        <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile menu">
+    <div class="mobile-drawer__account" data-mobile-account-box></div>
+    <ul class="mobile-drawer__links">
+      <li><a href="courses.html">Courses <span class="arrow">&rarr;</span></a></li>
+      <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
+      <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
+      <li><a href="studio.html" aria-current="page">Duburi Studio <span class="arrow">&rarr;</span></a></li>
+      <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
+      <li><a href="contact.html">Contact Us <span class="arrow">&rarr;</span></a></li>
+    </ul>
+    <div class="mobile-drawer__footer">
+      <p class="mobile-drawer__motto">From the surface to the depths.</p>
+      <a href="contact.html" class="btn btn--coral" style="width: 100%;">Start Your Journey &#8599;</a>
+      <p class="mobile-drawer__email">Direct email: <a href="mailto:contact@duburi.org">contact@duburi.org</a></p>
+    </div>
+  </div>
+
+  <main id="main-content" class="studio-main">
+    <div id="duburi-studio-app" class="container">
+
+      <!-- DESKTOP TOP PILL BAR (Short Films, Series, Search — No extra profile icon) -->
+      <div class="studio-desk-bar">
+        <div class="studio-desk-pill" role="tablist" aria-label="Filter Duburi Studio by type">
+          <button type="button" class="studio-type-btn is-active" data-studio-type="all" aria-pressed="true">All</button>
+          <button type="button" class="studio-type-btn" data-studio-type="short_film" aria-pressed="false">Short Films</button>
+          <button type="button" class="studio-type-btn" data-studio-type="series" aria-pressed="false">Series</button>
+          <label class="studio-desk-search" aria-label="Search videos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="studio-desk-search-input" type="search" placeholder="Search videos...">
+          </label>
+        </div>
+      </div>
+
+      <!-- BROWSE VIEW: AUTO-SCROLLING FEATURED SLIDER + CATEGORY PILLS + VIDEO GRID -->
+      <section id="studio-browse-view" aria-label="Browse Duburi Studio videos">
+        <div id="studio-hero-slider" class="studio-hero-slider" aria-live="polite" hidden></div>
+
+        <div id="studio-cat-strip" class="studio-cat-strip" role="group" aria-label="Filter by video category">
+          <button type="button" class="studio-cat-pill is-active" data-studio-cat="all" aria-pressed="true">All</button>
+        </div>
+
+        <div class="studio-sec-head">
+          <h1 id="studio-sec-title" class="studio-sec-title">All Videos</h1>
+          <span id="studio-sec-count" class="studio-sec-count"></span>
+        </div>
+
+        <div id="studio-video-grid" class="studio-video-grid" aria-live="polite">
+          <div class="studio-empty"><p>Loading Duburi Studio...</p></div>
+        </div>
+
+        <div id="studio-load-more-wrap" class="studio-load-more" hidden>
+          <button type="button" id="studio-load-more-btn" class="studio-play-cta">Load More Videos</button>
+        </div>
+      </section>
+
+      <!-- WATCH VIEW: CUSTOM GLOSSY GLASSMORPHIC PLAYER + DESCRIPTION + COMMENTS + MORE VIDEOS -->
+      <section id="studio-watch-view" class="studio-watch-view" aria-label="Video player" hidden>
+        <button type="button" id="studio-watch-back" class="studio-watch-back">&larr; Back to Studio</button>
+
+        <div id="studio-player-shell" class="studio-player-shell">
+          <div id="studio-player-stage" class="studio-player-stage"></div>
+        </div>
+
+        <article class="studio-info-card">
+          <h1 id="studio-watch-title" class="studio-info-card__title"></h1>
+          <div id="studio-watch-meta" class="studio-info-card__meta"></div>
+          <div id="studio-watch-desc" class="studio-info-card__desc" hidden></div>
+        </article>
+
+        <section class="studio-comments-card" aria-label="Video comments">
+          <div class="studio-comments-head">
+            <h2 class="studio-comments-title">Comments (<span id="studio-cmt-count">0</span>)</h2>
+          </div>
+          <div id="studio-cmt-form-host"></div>
+          <div id="studio-cmt-list" class="studio-cmt-list" aria-live="polite"></div>
+          <div id="studio-cmt-more-wrap" class="studio-load-more" hidden>
+            <button type="button" id="studio-cmt-more-btn" class="studio-watch-back">Load More Comments</button>
+          </div>
+        </section>
+
+        <div>
+          <div class="studio-sec-head">
+            <h2 class="studio-sec-title">More from Duburi Studio</h2>
+          </div>
+          <div id="studio-more-grid" class="studio-video-grid" aria-live="polite"></div>
+          <div id="studio-more-load-wrap" class="studio-load-more" hidden>
+            <button type="button" id="studio-more-load-btn" class="studio-watch-back">Load More Videos</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MOBILE-ONLY SEARCH SHEET & BOTTOM NAVBAR (Video Menus Only) -->
+      <div id="studio-mob-search" class="studio-mob-search" hidden>
+        <input id="studio-mob-search-input" type="search" placeholder="Search Duburi Studio...">
+        <button type="button" id="studio-mob-search-close" aria-label="Close search">&times;</button>
+      </div>
+
+      <nav class="studio-mob-bar" aria-label="Studio video navigation">
+        <button type="button" class="studio-mob-tab is-active" data-studio-type="all" aria-pressed="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>All</span>
+        </button>
+        <button type="button" class="studio-mob-tab" data-studio-type="short_film" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+          <span>Short Films</span>
+        </button>
+        <button type="button" class="studio-mob-tab" data-studio-type="series" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="15" rx="2.5"/><path d="M8 21h8"/></svg>
+          <span>Series</span>
+        </button>
+        <button type="button" class="studio-mob-tab" data-studio-mob-search="1">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <span>Search</span>
+        </button>
+      </nav>
+
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand-wrap">
+          <a href="index.html" class="brand-mark" aria-label="Duburi Home">
+            <span class="brand-mark__badge">
+              <span class="brand-mark__icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <circle cx="16" cy="10.2" r="4.2" fill="#CC470A"/>
+                  <path d="M5 20.4C9 17.4 12.5 17.4 16 20.4C19.5 23.4 23 23.4 27 20.4" stroke="#8CE2EC" stroke-width="2.4" stroke-linecap="round"/>
+                  <path d="M8 25.4C10.8 23.4 13.4 23.4 16 25.4C18.6 27.4 21.2 27.4 24 25.4" stroke="#42B2C8" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+              </span>
+              <span class="brand-mark__word">DUBURI</span>
+            </span>
+          </a>
+          <p class="footer-motto">From the surface to the depths.</p>
+        </div>
+
+        <ul class="footer-nav" aria-label="Footer navigation">
+          <li><a href="courses.html">Courses &#8599;</a></li>
+          <li><a href="writings.html">Writings &#8599;</a></li>
+          <li><a href="library.html">Books &#8599;</a></li>
+          <li><a href="studio.html">Duburi Studio &#8599;</a></li>
+          <li><a href="about.html">Mission &amp; Vision</a></li>
+          <li><a href="contact.html">Contact Us</a></li>
+        </ul>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; 2026 Duburi (<a href="https://duburi.org" style="text-decoration: underline;">duburi.org</a>). All rights reserved.</p>
+        <p style="display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;">
+          <span>Inquiries: <a href="mailto:contact@duburi.org" style="color: var(--ocean-800); font-weight: 600;">contact@duburi.org</a></span>
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/js/duburi-config.js?v=127" defer></script>
+  <script src="assets/js/duburi-v45.js?v=139" defer></script>
+  <script src="assets/js/duburi-commerce.js?v=139" defer></script>
+  <script src="assets/js/duburi-videos.js?v=139" defer></script>
+</body>
+</html>

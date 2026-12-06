@@ -528,7 +528,44 @@ export async function ensureSchema(db) {
       read_at TEXT NOT NULL,
       PRIMARY KEY (book_id, user_email)
     )`,
-    `CREATE INDEX IF NOT EXISTS idx_book_reads_book ON book_reads(book_id)`
+    `CREATE INDEX IF NOT EXISTS idx_book_reads_book ON book_reads(book_id)`,
+    `CREATE TABLE IF NOT EXISTS videos (
+      id TEXT PRIMARY KEY,
+      slug TEXT UNIQUE NOT NULL,
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      video_url TEXT NOT NULL,
+      thumbnail_url TEXT NOT NULL DEFAULT '',
+      video_type TEXT NOT NULL DEFAULT 'short_film',
+      category TEXT NOT NULL DEFAULT 'Reflections',
+      duration TEXT NOT NULL DEFAULT '',
+      featured INTEGER NOT NULL DEFAULT 0,
+      view_count INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'published',
+      sort_order INTEGER NOT NULL DEFAULT 10,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_videos_status_order ON videos(status, sort_order ASC, created_at DESC)`,
+    `CREATE INDEX IF NOT EXISTS idx_videos_type_cat ON videos(video_type, category)`,
+    `CREATE TABLE IF NOT EXISTS video_categories (
+      name TEXT PRIMARY KEY,
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE TABLE IF NOT EXISTS video_comments (
+      id TEXT PRIMARY KEY,
+      video_id TEXT NOT NULL,
+      parent_id TEXT,
+      author_id TEXT NOT NULL DEFAULT '',
+      author_name TEXT NOT NULL,
+      author_email TEXT NOT NULL DEFAULT '',
+      author_role TEXT NOT NULL DEFAULT 'user',
+      body TEXT NOT NULL,
+      is_loved INTEGER NOT NULL DEFAULT 0,
+      loved_by TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_video_comments_vid ON video_comments(video_id, created_at DESC)`
   ];
 
   await db.batch(statements.map((sql) => db.prepare(sql)));
@@ -596,7 +633,7 @@ export async function ensureSchema(db) {
     `ALTER TABLE user_access ADD COLUMN months_total INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE user_access ADD COLUMN expiry_notified_at TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v136';
+  const SCHEMA_VER = 'v139';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();

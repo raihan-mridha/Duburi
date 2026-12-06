@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="assets/css/duburi-courses.css?v=136">
   <link rel="stylesheet" href="assets/css/duburi-writings.css?v=138">
   <link rel="stylesheet" href="assets/css/duburi-books.css?v=136">
+  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=139">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body class="page-home">
@@ -521,6 +522,32 @@
       </div>
     </section>
 
+    <hr id="featured-videos-divider" class="section-divider" hidden>
+
+    <!-- HOMEPAGE FEATURED VIDEOS SECTION (Duburi Studio — Admin-Curated & 0-Count Auto-Hide) -->
+    <section id="featured-videos" class="section section--white home-featured-videos-section" hidden>
+      <div class="container">
+        <div class="home-featured-head">
+          <div>
+            <div class="depth-marker reveal">
+              <span>Duburi Studio</span>
+              <span class="depth-marker__line" aria-hidden="true"></span>
+              <span>Short Films &amp; Series</span>
+            </div>
+            <h2 class="h2" data-water-heading>Watch &amp; reflect.</h2>
+            <p class="lead" data-water-prose>
+              Selected short films and visual series from Duburi Studio.
+            </p>
+          </div>
+          <div class="home-featured-head__cta reveal">
+            <a href="studio.html" class="btn btn--coral">Open Duburi Studio &#8599;</a>
+          </div>
+        </div>
+
+        <div id="home-featured-videos" class="home-featured-videos-grid" aria-live="polite"></div>
+      </div>
+    </section>
+
     <hr id="featured-section-divider" class="section-divider">
 
     <!-- FEATURED SHOWCASE: WRITINGS & BOOKS TABS (Admin-Curated Selection & 0-Count Auto-Hide) -->
@@ -865,5 +892,6 @@
   <script src="assets/js/duburi-writings.js?v=137" defer></script>
   <script src="assets/js/duburi-books.js?v=136" defer></script>
   <script src="assets/js/duburi-reader.js?v=136" defer></script>
+  <script src="assets/js/duburi-videos.js?v=139" defer></script>
 </body>
 </html>

@@ -38,6 +38,7 @@
         <a href="courses.html">Courses</a>
         <a href="writings.html">Writings</a>
         <a href="library.html">Books</a>
+        <a href="studio.html">Duburi Studio</a>
         <a href="about.html">Mission</a>
       </nav>
 
@@ -75,6 +76,7 @@
       <li><a href="courses.html">Courses <span class="arrow">&rarr;</span></a></li>
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
+      <li><a href="studio.html">Duburi Studio <span class="arrow">&rarr;</span></a></li>
       <li><a href="about.html">Mission &amp; Vision <span class="arrow">&rarr;</span></a></li>
       <li><a href="contact.html">Contact Us <span class="arrow">&rarr;</span></a></li>
     </ul>
@@ -224,6 +226,14 @@
                 <span id="nav-count-courses" class="studio-nav__count">0</span>
               </button>
 
+              <button type="button" class="studio-nav__item" data-admin-nav="videos" data-requires-perm="comments">
+                <span class="studio-nav__left">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+                  <span>Duburi Studio</span>
+                </span>
+                <span id="nav-count-videos" class="studio-nav__count">0</span>
+              </button>
+
               <button type="button" class="studio-nav__item" data-admin-nav="categories" data-requires-perm="settings">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -371,6 +381,10 @@
               <button type="button" class="studio-mobile-tab" data-admin-nav="courses" data-requires-perm="write">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                 <span>Courses &amp; Tuition</span>
+              </button>
+              <button type="button" class="studio-mobile-tab" data-admin-nav="videos" data-requires-perm="comments">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+                <span>Studio</span>
               </button>
               <button type="button" class="studio-mobile-tab" data-admin-nav="categories" data-requires-perm="settings">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
@@ -1820,6 +1834,131 @@
                 </div>
               </div>
 
+              <!-- VIEW: DUBURI STUDIO VIDEOS MANAGER (Admin & Moderator — Link Only) -->
+              <div data-admin-view="videos" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Duburi Studio</span>
+                    <h2 class="studio-page-title">Videos &amp; Categories</h2>
+                  </div>
+                  <button type="button" id="admin-new-video-btn" class="btn btn--coral">+ Add Video Link</button>
+                </div>
+
+                <div class="studio-featured-bar" data-requires-perm="comments">
+                  <div class="studio-featured-bar__info">
+                    <span class="studio-featured-bar__star" aria-hidden="true">&#9733;</span>
+                    <div>
+                      <div class="studio-featured-bar__title">Homepage Featured Videos</div>
+                      <div id="home-featured-videos-summary" class="studio-featured-bar__sub">Showing up to 3 on Desktop &amp; 2 on Mobile (set 0 to hide).</div>
+                    </div>
+                  </div>
+                  <div class="studio-featured-bar__ctrls">
+                    <div class="studio-featured-bar__ctrl">
+                      <span class="studio-featured-bar__label">Desktop</span>
+                      <div class="studio-stepper">
+                        <button type="button" class="studio-stepper__btn" data-hfv-target="desktop" data-hfv-step="-1" aria-label="Decrease desktop featured videos">&minus;</button>
+                        <span id="hfv-desk-val" class="studio-stepper__val">3</span>
+                        <button type="button" class="studio-stepper__btn" data-hfv-target="desktop" data-hfv-step="1" aria-label="Increase desktop featured videos">+</button>
+                      </div>
+                    </div>
+                    <div class="studio-featured-bar__ctrl">
+                      <span class="studio-featured-bar__label">Mobile</span>
+                      <div class="studio-stepper">
+                        <button type="button" class="studio-stepper__btn" data-hfv-target="mobile" data-hfv-step="-1" aria-label="Decrease mobile featured videos">&minus;</button>
+                        <span id="hfv-mob-val" class="studio-stepper__val">2</span>
+                        <button type="button" class="studio-stepper__btn" data-hfv-target="mobile" data-hfv-step="1" aria-label="Increase mobile featured videos">+</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div id="admin-videos-list-wrap">
+                  <div class="studio-surface-card" style="margin-bottom:1.25rem;padding:1.1rem 1.25rem;">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0.75rem;margin-bottom:0.75rem;">
+                      <strong style="font-size:0.95rem;">Video Categories</strong>
+                      <form id="admin-vid-cat-form" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                        <input id="admin-vid-cat-input" type="text" maxlength="60" placeholder="New category name..." style="height:36px;padding:0 0.75rem;border-radius:10px;">
+                        <button type="submit" class="admin-act-btn admin-act-btn--primary">+ Add</button>
+                      </form>
+                    </div>
+                    <div id="admin-vid-cats-list" style="display:flex;flex-wrap:wrap;gap:0.45rem;"></div>
+                  </div>
+
+                  <div id="admin-videos-list" class="books-admin-grid"></div>
+                </div>
+
+                <div id="admin-video-editor-wrap" hidden>
+                  <div class="studio-surface-card">
+                    <div class="studio-editor-head" style="margin-bottom:1.25rem;">
+                      <h3 id="vid-editor-heading" class="studio-card-heading" style="margin:0;">Add New Video (Link Only)</h3>
+                      <button type="button" id="vid-cancel-btn" class="studio-ghost-btn">&larr; Back to Videos</button>
+                    </div>
+                    <form id="admin-video-form" class="form-grid studio-form-grid">
+                      <input id="vid-id" type="hidden">
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="vid-title">Video Title</label>
+                          <input id="vid-title" type="text" required maxlength="180" placeholder="e.g., Beneath the Noise">
+                        </div>
+                        <div class="field">
+                          <label for="vid-type">Type</label>
+                          <select id="vid-type">
+                            <option value="short_film">Short Film</option>
+                            <option value="series">Series</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="vid-category">Category</label>
+                          <select id="vid-category"></select>
+                        </div>
+                        <div class="field">
+                          <label for="vid-duration">Video Length (e.g., 12:45)</label>
+                          <input id="vid-duration" type="text" maxlength="24" placeholder="e.g., 08:30">
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label for="vid-url">Video Link (YouTube URL or R2 / Direct MP4 Link)</label>
+                        <input id="vid-url" type="url" required placeholder="https://www.youtube.com/watch?v=... or https://.../video.mp4">
+                      </div>
+                      <div class="form-grid form-grid--2">
+                        <div class="field">
+                          <label for="vid-thumb">Thumbnail Image URL (Optional — Auto-filled for YouTube)</label>
+                          <input id="vid-thumb" type="text" placeholder="https://.../thumb.webp or /media/...">
+                        </div>
+                        <div class="field">
+                          <label for="vid-status">Visibility</label>
+                          <select id="vid-status">
+                            <option value="published">Published (Live)</option>
+                            <option value="draft">Draft (Hidden)</option>
+                          </select>
+                        </div>
+                      </div>
+                      <div class="field">
+                        <label for="vid-desc">Description</label>
+                        <textarea id="vid-desc" rows="4" maxlength="5000" placeholder="Write a short description about this video..."></textarea>
+                      </div>
+                      <div class="studio-subpanel studio-subpanel--featured">
+                        <div class="studio-subpanel__head">
+                          <div>
+                            <div class="studio-subpanel__title">Feature on Studio Slider &amp; Homepage</div>
+                            <p class="studio-subpanel__desc">Show this video in the auto-scrolling Duburi Studio slider and Homepage Featured Videos section.</p>
+                          </div>
+                          <label class="studio-switch" aria-label="Feature this video">
+                            <input id="vid-featured-toggle" type="checkbox" checked>
+                            <span class="studio-switch__track"><span class="studio-switch__thumb"></span></span>
+                          </label>
+                        </div>
+                      </div>
+                      <div class="studio-form-footer">
+                        <button type="submit" class="btn btn--coral">Save Video</button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              </div>
+
             </div>
           </div>
         </div>
@@ -1852,6 +1991,7 @@
           <li><a href="courses.html">Courses &#8599;</a></li>
           <li><a href="writings.html">Writings &#8599;</a></li>
           <li><a href="library.html">Books &#8599;</a></li>
+          <li><a href="studio.html">Duburi Studio &#8599;</a></li>
           <li><a href="about.html">Mission &amp; Vision</a></li>
           <li><a href="contact.html">Contact Us</a></li>
         </ul>
@@ -2042,6 +2182,7 @@
   </div>
 
   <script src="assets/js/duburi-tuition.js?v=136" defer></script>
+  <script src="assets/js/duburi-videos.js?v=139" defer></script>
   <script src="assets/js/duburi-admin.js?v=136" defer></script>
 </body>
 </html>

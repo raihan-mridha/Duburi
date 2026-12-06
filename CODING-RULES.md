@@ -14,6 +14,7 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `duburi-v45.css` — Global variables, typography, header/nav, mobile drawer, notification bell, footer, buttons, forms, and shared utilities (all 14 HTML pages).
 * `duburi-home.css` — Homepage hero, sanctuary arch, ecosystem tabs, featured section shell, and FAQ (`index.html`).
 * `duburi-courses.css` — Courses hero, catalog cards, flagship curriculum, and course detail views (`courses.html`, `course.html`, `index.html`).
+* `duburi-videos.css` — Duburi Studio glossy glassmorphic video player, auto-scrolling slider, category pills, video grid, role-controlled comments, and homepage featured videos (`studio.html`, `index.html`).
 * `duburi-writings.css` — Writings hero, series filter/search/follow, quick composer, writing cards, reader, quiz, and comments (`writings.html`, `writing.html`, `index.html`).
 * `duburi-books.css` — 3D book shelf, fullscreen interactive 3D book reader, and morphing inline audio player (`library.html`, `book.html`, `index.html`).
 * `duburi-account.css` — Auth portal, shared dashboard workbench, member dashboard, standalone Messages app, and Notifications page (`account.html`, `messages.html`, `notifications.html`, `admin.html`).
@@ -25,6 +26,7 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `duburi-commerce.js` — Access/unread state, checkout/payment helpers, notification bell popover, and contact guest chat (all 14 pages).
 * `duburi-tuition.js` — Monthly tuition schedule/price helpers, minimal Muslim man/woman SVG icons, Tutor profile & teaching dashboard, and Admin tuition student/months manager (`courses.html`, `course.html`, `account.html`, `admin.html`).
 * `duburi-courses.js` — Courses & Monthly Tuition tabbed catalog with `See More` pagination, course/tuition detail pages with month picker & tutors section, and homepage featured courses (`courses.html`, `course.html`, `index.html`).
+* `duburi-videos.js` — Duburi Studio custom glossy HTML5 `<video>` & YouTube player, auto-scrolling slider, category filter, role-controlled comments, homepage featured videos, and Admin/Moderator video manager (`studio.html`, `index.html`, `admin.html`).
 * `duburi-writings.js` — Writings data store, series search/follow, feed, reader, and homepage featured writings (`writings.html`, `writing.html`, `index.html`, `account.html`, `admin.html`).
 * `duburi-books.js` — Books D1/R2 data layer, 3D book shelf, and homepage featured books (`library.html`, `book.html`, `index.html`, `admin.html`).
 * `duburi-reader.js` — Fullscreen 3D page-flip book reader, dynamic chapter pagination, PaperSound, and lazy inline audio player (`book.html`, `library.html`, `index.html`).
@@ -44,6 +46,7 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `src/routes/comments.js` — `/api/comments`, `/api/comments/:id`.
 * `src/routes/books.js` — `/api/books`, `/api/books/:slug` (chapters, manual pages, preview gating, R2 diff-delete).
 * `src/routes/courses.js` — `/api/courses*` (one-time courses & monthly tuition), `/api/catalog/premium`, `/api/settings/home-featured-courses`, `/api/stats`.
+* `src/routes/videos.js` — `/api/videos*`, `/api/videos/:slug/view`, `/api/videos/:id/comments`, `/api/video-comments/:id*`, `/api/video-categories`, `/api/settings/home-featured-videos`.
 * `src/routes/tuition.js` — `/api/tutors`, `/api/tutor/profile`, `/api/tutor/assigned`, `/api/admin/tuition-access*`, plus shared multi-month stacking (`grantOrExtendTuitionAccess`) and 3-day expiry warning (`checkAndNotifyExpiringTuition`) helpers.
 * `src/routes/messages.js` — `/api/messages*` (threads, guest/member messaging, payment submission/approve/decline), `/api/settings/payment`, `/api/my-access`, `/api/unread-summary`, `/api/notifications*`.
 * `src/routes/media.js` — `/media/*`, `/api/media/upload`, `/api/media/delete`, `/api/media/cleanup`, `/api/media/:key`, `/api/audio`, `/api/audio/*` (unified HTTP Range/HEAD streaming).

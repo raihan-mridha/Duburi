@@ -94,6 +94,23 @@ import {
 } from './routes/ai.js';
 
 import {
+  handleAddVideoCategory,
+  handleCreateVideoComment,
+  handleDeleteVideo,
+  handleDeleteVideoCategory,
+  handleDeleteVideoComment,
+  handleGetHomeFeaturedVideosSettings,
+  handleGetVideo,
+  handleListVideoCategories,
+  handleListVideoComments,
+  handleListVideos,
+  handleRecordVideoView,
+  handleSaveHomeFeaturedVideosSettings,
+  handleToggleVideoCommentLove,
+  handleUpsertVideo
+} from './routes/videos.js';
+
+import {
   handleAdminGrantTuitionMonths,
   handleAdminRevokeTuitionAccess,
   handleGetTutorProfile,
@@ -207,6 +224,46 @@ export default {
       if (pathname === '/api/settings/home-featured-courses') {
         if (request.method === 'GET') return await handleGetHomeFeaturedCoursesSettings(request, env);
         if (request.method === 'PUT' || request.method === 'POST') return await handleSaveHomeFeaturedCoursesSettings(request, env);
+      }
+      if (pathname === '/api/settings/home-featured-videos') {
+        if (request.method === 'GET') return await handleGetHomeFeaturedVideosSettings(request, env);
+        if (request.method === 'PUT' || request.method === 'POST') return await handleSaveHomeFeaturedVideosSettings(request, env);
+      }
+
+      // --- DUBURI STUDIO VIDEOS, CATEGORIES & ROLE-CONTROLLED COMMENTS API ---
+      if (pathname === '/api/videos') {
+        if (request.method === 'GET') return await handleListVideos(request, env, url);
+        if (request.method === 'POST') return await handleUpsertVideo(request, env, null);
+      }
+      const vidViewMatch = pathname.match(/^\/api\/videos\/([^/]+)\/view$/);
+      if (vidViewMatch && request.method === 'POST') {
+        return await handleRecordVideoView(request, env, decodeURIComponent(vidViewMatch[1]));
+      }
+      const vidCmtMatch = pathname.match(/^\/api\/videos\/([^/]+)\/comments$/);
+      if (vidCmtMatch) {
+        const vKey = decodeURIComponent(vidCmtMatch[1]);
+        if (request.method === 'GET') return await handleListVideoComments(request, env, vKey, url);
+        if (request.method === 'POST') return await handleCreateVideoComment(request, env, vKey);
+      }
+      const vidMatch = pathname.match(/^\/api\/videos\/([^/]+)$/);
+      if (vidMatch) {
+        const vKey = decodeURIComponent(vidMatch[1]);
+        if (request.method === 'GET') return await handleGetVideo(request, env, vKey);
+        if (request.method === 'PUT' || request.method === 'PATCH') return await handleUpsertVideo(request, env, vKey);
+        if (request.method === 'DELETE') return await handleDeleteVideo(request, env, vKey);
+      }
+      if (pathname === '/api/video-categories') {
+        if (request.method === 'GET') return await handleListVideoCategories(request, env);
+        if (request.method === 'POST') return await handleAddVideoCategory(request, env);
+        if (request.method === 'DELETE') return await handleDeleteVideoCategory(request, env, url);
+      }
+      const vCmtLoveMatch = pathname.match(/^\/api\/video-comments\/([^/]+)\/love$/);
+      if (vCmtLoveMatch && request.method === 'POST') {
+        return await handleToggleVideoCommentLove(request, env, decodeURIComponent(vCmtLoveMatch[1]));
+      }
+      const vCmtDelMatch = pathname.match(/^\/api\/video-comments\/([^/]+)$/);
+      if (vCmtDelMatch && request.method === 'DELETE') {
+        return await handleDeleteVideoComment(request, env, decodeURIComponent(vCmtDelMatch[1]));
       }
       if (pathname === '/api/my-access' && request.method === 'GET') {
         return await handleGetMyAccess(request, env);

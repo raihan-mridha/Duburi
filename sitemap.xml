@@ -8,4 +8,5 @@
   <url><loc>https://duburi.org/contact</loc><priority>0.8</priority></url>
   <url><loc>https://duburi.org/messages</loc><priority>0.7</priority></url>
   <url><loc>https://duburi.org/account</loc><priority>0.7</priority></url>
+  <url><loc>https://duburi.org/studio.html</loc></url>
 </urlset>
