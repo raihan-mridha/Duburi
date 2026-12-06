@@ -30,8 +30,32 @@ body.page-studio.is-mobile-drawer-open .mobile-drawer{inset:0;padding-top:4.75re
 .studio-main{padding:12px 0 6rem;min-height:100dvh}
 @media (min-width:860px){.studio-main{padding-bottom:clamp(2.5rem,4vw,3.5rem)}}
 @media (min-width:992px){.studio-main{padding-top:14px}}
-/* Watch Mode: Hide Mobile Chrome Only; Keep Full Studio Header (Logo + Centered Pill + Bell + Menu) on Desktop (>= 960px) */
+/* Watch Mode: Hide Mobile Chrome Only; Keep Full Studio Header on Desktop (>= 960px) */
 body.page-studio.is-studio-watching .scroll-progress{display:none!important}
+body.page-studio.is-studio-watch-init #studio-browse-view{display:none!important}
+
+/* Lightweight Matched-Proportion Studio Loading Skeletons (Zero Layout Jump, Zero Giant "All" Flash) */
+.studio-skel-box{background:linear-gradient(110deg,rgba(14,104,124,.34) 24%,rgba(130,224,238,.18) 48%,rgba(14,104,124,.34) 72%);background-size:220% 100%;animation:studioSkelWave 1.35s ease-in-out infinite}
+@keyframes studioSkelWave{0%{background-position:120% 0}100%{background-position:-100% 0}}
+.studio-hero-slider.is-skeleton{display:block;min-height:0;height:clamp(198px,26vw,318px);background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.studio-skel-hero{display:grid;grid-template-columns:1fr;gap:16px;width:100%;height:100%}
+.studio-skel-hero__left{border-radius:22px;border:1px solid rgba(186,240,248,.16)}
+.studio-skel-hero__right{display:none;border-radius:20px;border:1px solid rgba(186,240,248,.16)}
+@media (min-width:860px){
+  .studio-hero-slider.is-skeleton{height:clamp(188px,17.3vw,238px);margin-bottom:1.25rem}
+  .studio-skel-hero{grid-template-columns:41fr 59fr}
+  .studio-skel-hero__left{border-radius:20px}
+  .studio-skel-hero__right{display:block}
+}
+.studio-skel-pill{display:block;flex-shrink:0;width:96px;height:38px;border-radius:var(--radius-pill);border:1px solid rgba(186,240,248,.16)}
+@media (min-width:860px){.studio-skel-pill{width:100%;height:46px;border-radius:14px}}
+.studio-skel-card{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:linear-gradient(165deg,rgba(13,110,132,.56) 0%,rgba(9,92,113,.56) 100%);border:1px solid rgba(186,240,248,.14)}
+.studio-skel-card__media{width:100%;aspect-ratio:16/9}
+.studio-skel-card__body{padding:.92rem 1.05rem 1.08rem;display:flex;flex-direction:column;gap:.5rem}
+.studio-skel-line{display:block;border-radius:999px;height:12px}
+.studio-skel-line--tag{width:76px;height:18px}
+.studio-skel-line--title{width:78%;height:16px}
+.studio-skel-line--meta{width:46%;height:11px;margin-top:.15rem}
 @media (max-width:959px){body.page-studio.is-studio-watching .site-header,body.page-studio.is-studio-watching .studio-top-bar{display:none!important}body.page-studio.is-studio-watching .studio-main{padding-top:0;min-height:calc(100lvh + 120px)}}
 
 /* Top Brand Bar: Logo Left, Right-Aligned Pill Navbar Directly Before Home + Hamburger Icons */
@@ -327,5 +351,5 @@ body.page-studio:not(.is-studio-watching) .studio-brand-text-reveal{animation:ds
 @media (min-width:1080px){.home-featured-videos-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 @media (prefers-reduced-motion:reduce){
-  .studio-slide,.studio-video-grid,.studio-watch-view,.studio-controls,.sv-card,.sv-card__media img,.sv-card__play-orb,.studio-play-cta,.studio-cat-pill,.studio-type-btn,.studio-mob-tab,.studio-ctrl-btn,.studio-mob-search,.studio-soft-btn,.studio-brand-lockup,.studio-desc-tray,.studio-player-bar__title,.studio-react-group,.studio-brand-text-reveal{transition:none!important;animation:none!important}
+  .studio-slide,.studio-video-grid,.studio-watch-view,.studio-controls,.sv-card,.sv-card__media img,.sv-card__play-orb,.studio-play-cta,.studio-cat-pill,.studio-type-btn,.studio-mob-tab,.studio-ctrl-btn,.studio-mob-search,.studio-soft-btn,.studio-brand-lockup,.studio-desc-tray,.studio-player-bar__title,.studio-react-group,.studio-brand-text-reveal,.studio-skel-box{transition:none!important;animation:none!important}
 }

@@ -2043,6 +2043,9 @@
             return;
           }
 
+          if (el._frontFace) el._frontFace.style.visibility = '';
+          if (el._backFace) el._backFace.style.visibility = '';
+
           if (onBackCover && idx === lastIdx - 1) {
             // Same final white sheet resting flipped at -180deg showing its 3D Back Cover face
             el.classList.add('is-visible');
@@ -2050,16 +2053,16 @@
             el.style.zIndex = '20';
             el.style.transform = 'rotateY(-180deg)';
             el.style.pointerEvents = 'auto';
-            if (el._frontFace) el._frontFace.style.pointerEvents = 'none';
-            if (el._backFace) el._backFace.style.pointerEvents = 'auto';
+            if (el._frontFace) { el._frontFace.style.pointerEvents = 'none'; el._frontFace.style.visibility = 'hidden'; }
+            if (el._backFace) { el._backFace.style.pointerEvents = 'auto'; el._backFace.style.visibility = 'visible'; }
           } else if (!onBackCover && idx === currentPos) {
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '20';
             el.style.transform = 'rotateY(0deg)';
             el.style.pointerEvents = 'auto';
-            if (el._frontFace) el._frontFace.style.pointerEvents = 'auto';
-            if (el._backFace) el._backFace.style.pointerEvents = 'none';
+            if (el._frontFace) { el._frontFace.style.pointerEvents = 'auto'; el._frontFace.style.visibility = 'visible'; }
+            if (el._backFace) { el._backFace.style.pointerEvents = 'none'; el._backFace.style.visibility = 'hidden'; }
           } else if (!onBackCover && idx === currentPos + 1) {
             el.classList.add('is-visible');
             el.style.opacity = '1';
@@ -2836,21 +2839,27 @@
       if (isMobile) {
         const maxPosSingle = Math.max(1, allPages.length - 1);
         if (turn.isLastPageFlip) {
-          // Single physical 2-sided sheet flip: left edge recedes backward, right edge rotates forward
-          // revealing the 3D Back Cover printed on the reverse face of this exact last white page!
+          // Real-book closing flip of the double-sided final sheet:
+          // Front face = ending message, Back face = 3D Back Cover attached to its reverse side.
+          // Natural closing arc: gentle lateral pull + Z-lift + smooth 0deg <-> -180deg rotation.
           const flipEl = mobileSheetEls[maxPosSingle - 1];
           const deg = turn.dir === 1 ? (-clamped * 180) : (-180 + clamped * 180);
           const absDeg = Math.abs(deg);
-          const liftScale = (1 - sinP * 0.042).toFixed(4);
-          const tiltX = ((turn.curlY - 0.5) * -3.5 * sinP).toFixed(2);
-          const frontShade = absDeg <= 90 ? ((absDeg / 90) * 0.42).toFixed(3) : '0.420';
-          const backShade = absDeg >= 90 ? (((180 - absDeg) / 90) * 0.44).toFixed(3) : '0.440';
+          const showBack = absDeg >= 90;
+          const arcX = (-sinP * 24).toFixed(2);
+          const arcZ = (sinP * 32).toFixed(2);
+          const liftScale = (1 - sinP * 0.025).toFixed(4);
+          const curlZ = ((turn.curlY - 0.5) * -2.2 * sinP).toFixed(2);
+          const frontShade = !showBack ? ((absDeg / 90) * 0.46).toFixed(3) : '0';
+          const backShade = showBack ? (((180 - absDeg) / 90) * 0.46).toFixed(3) : '0';
 
           if (flipEl) {
             flipEl.style.opacity = '1';
             flipEl.style.zIndex = '30';
             flipEl.style.transform =
-              'scale(' + liftScale + ') rotateY(' + deg.toFixed(2) + 'deg) rotateX(' + tiltX + 'deg)';
+              'translate3d(' + arcX + 'px, 0, ' + arcZ + 'px) scale(' + liftScale + ') rotateY(' + deg.toFixed(2) + 'deg) rotateZ(' + curlZ + 'deg)';
+            if (flipEl._frontFace) flipEl._frontFace.style.visibility = showBack ? 'hidden' : 'visible';
+            if (flipEl._backFace) flipEl._backFace.style.visibility = showBack ? 'visible' : 'hidden';
             if (flipEl._shadeFront) flipEl._shadeFront.style.opacity = frontShade;
             if (flipEl._shadeBack) flipEl._shadeBack.style.opacity = backShade;
             if (flipEl._shadowEl) flipEl._shadowEl.style.opacity = '0';

@@ -12,9 +12,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=139">
-  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=155">
+  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=157">
 </head>
-<body class="page-studio">
+<body class="page-studio"><script>if(new URLSearchParams(location.search).get("v"))document.body.classList.add("is-studio-watching","is-studio-watch-init");</script>
   <a href="#main-content" class="skip-link">Skip to main content</a>
   <div class="scroll-progress" aria-hidden="true"></div>
 
@@ -125,19 +125,31 @@
 
       <!-- BROWSE VIEW: AUTO-SCROLLING FEATURED SLIDER + CATEGORY PILLS + VIDEO GRID -->
       <section id="studio-browse-view" aria-label="Browse Duburi Studio videos">
-        <div id="studio-hero-slider" class="studio-hero-slider" aria-live="polite" hidden></div>
+        <div id="studio-hero-slider" class="studio-hero-slider is-skeleton" aria-live="polite">
+          <div class="studio-skel-hero" aria-hidden="true">
+            <div class="studio-skel-box studio-skel-hero__left"></div>
+            <div class="studio-skel-box studio-skel-hero__right"></div>
+          </div>
+        </div>
 
-        <div id="studio-cat-strip" class="studio-cat-strip" role="group" aria-label="Filter by video category">
-          <button type="button" class="studio-cat-pill is-active" data-studio-cat="all" aria-pressed="true">All</button>
+        <div id="studio-cat-strip" class="studio-cat-strip is-skeleton" role="group" aria-label="Filter by video category">
+          <span class="studio-skel-box studio-skel-pill" aria-hidden="true"></span>
+          <span class="studio-skel-box studio-skel-pill" aria-hidden="true"></span>
+          <span class="studio-skel-box studio-skel-pill" aria-hidden="true"></span>
+          <span class="studio-skel-box studio-skel-pill" aria-hidden="true"></span>
+          <span class="studio-skel-box studio-skel-pill" aria-hidden="true"></span>
         </div>
 
         <div class="studio-sec-head">
           <h1 id="studio-sec-title" class="studio-sec-title">All Videos</h1>
-          <span id="studio-sec-count" class="studio-sec-count"></span>
+          <span id="studio-sec-count" class="studio-sec-count" hidden></span>
         </div>
 
         <div id="studio-video-grid" class="studio-video-grid" aria-live="polite">
-          <div class="studio-empty"><p>Loading Duburi Studio...</p></div>
+          <div class="studio-skel-card" aria-hidden="true"><div class="studio-skel-box studio-skel-card__media"></div><div class="studio-skel-card__body"><span class="studio-skel-box studio-skel-line studio-skel-line--tag"></span><span class="studio-skel-box studio-skel-line studio-skel-line--title"></span><span class="studio-skel-box studio-skel-line studio-skel-line--meta"></span></div></div>
+          <div class="studio-skel-card" aria-hidden="true"><div class="studio-skel-box studio-skel-card__media"></div><div class="studio-skel-card__body"><span class="studio-skel-box studio-skel-line studio-skel-line--tag"></span><span class="studio-skel-box studio-skel-line studio-skel-line--title"></span><span class="studio-skel-box studio-skel-line studio-skel-line--meta"></span></div></div>
+          <div class="studio-skel-card" aria-hidden="true"><div class="studio-skel-box studio-skel-card__media"></div><div class="studio-skel-card__body"><span class="studio-skel-box studio-skel-line studio-skel-line--tag"></span><span class="studio-skel-box studio-skel-line studio-skel-line--title"></span><span class="studio-skel-box studio-skel-line studio-skel-line--meta"></span></div></div>
+          <div class="studio-skel-card" aria-hidden="true"><div class="studio-skel-box studio-skel-card__media"></div><div class="studio-skel-card__body"><span class="studio-skel-box studio-skel-line studio-skel-line--tag"></span><span class="studio-skel-box studio-skel-line studio-skel-line--title"></span><span class="studio-skel-box studio-skel-line studio-skel-line--meta"></span></div></div>
         </div>
 
         <div id="studio-load-more-wrap" class="studio-load-more" hidden>
@@ -241,6 +253,6 @@
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=139" defer></script>
   <script src="assets/js/duburi-commerce.js?v=139" defer></script>
-  <script src="assets/js/duburi-videos.js?v=154" defer></script>
+  <script src="assets/js/duburi-videos.js?v=157" defer></script>
 </body>
 </html>

@@ -382,6 +382,7 @@
 
     function renderSlider() {
       if (!sliderEl) return;
+      sliderEl.classList.remove('is-skeleton');
       if (!state.featured.length) {
         sliderEl.hidden = true;
         stopSliderAuto();
@@ -451,19 +452,46 @@
       });
     }
 
+    const STUDIO_CACHE_KEY = 'duburi_studio_browse_v1';
+    function readStudioCache() {
+      try {
+        const raw = sessionStorage.getItem(STUDIO_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || (Date.now() - (Number(parsed.ts) || 0)) > 180000) return null;
+        return parsed;
+      } catch (_) { return null; }
+    }
+    function writeStudioCache(patch) {
+      try {
+        const cur = readStudioCache() || {};
+        sessionStorage.setItem(STUDIO_CACHE_KEY, JSON.stringify(Object.assign({}, cur, patch, { ts: Date.now() })));
+      } catch (_) {}
+    }
+
+    function renderCategories(cats) {
+      if (!catStrip) return;
+      catStrip.classList.remove('is-skeleton');
+      const list = Array.isArray(cats) && cats.length ? cats : ['Reflections', 'Reminders', 'Stories', 'Documentary'];
+      catStrip.innerHTML =
+        '<button type="button" class="studio-cat-pill is-active" data-studio-cat="all" aria-pressed="true">All</button>' +
+        list.map(function (c) {
+          return '<button type="button" class="studio-cat-pill" data-studio-cat="' + escHtml(c) + '" aria-pressed="false">' + escHtml(c) + '</button>';
+        }).join('');
+      syncCategoryButtons();
+    }
+
     async function loadCategories() {
       if (!catStrip) return;
       try {
         const res = await fetch('/api/video-categories', { headers: { 'Accept': 'application/json' } });
         const data = await res.json().catch(() => null);
         const cats = (data && data.ok && Array.isArray(data.categories)) ? data.categories : ['Reflections', 'Reminders', 'Stories', 'Documentary'];
-        catStrip.innerHTML =
-          '<button type="button" class="studio-cat-pill is-active" data-studio-cat="all" aria-pressed="true">All</button>' +
-          cats.map(function (c) {
-            return '<button type="button" class="studio-cat-pill" data-studio-cat="' + escHtml(c) + '" aria-pressed="false">' + escHtml(c) + '</button>';
-          }).join('');
-        syncCategoryButtons();
-      } catch (_) {}
+        renderCategories(cats);
+        writeStudioCache({ categories: cats });
+      } catch (_) {
+        renderCategories(['Reflections', 'Reminders', 'Stories', 'Documentary']);
+      }
     }
 
     async function loadFeaturedSlider() {
@@ -479,7 +507,13 @@
         state.featured = list.slice(0, 5);
         state.slideIdx = 0;
         renderSlider();
-      } catch (_) {}
+        writeStudioCache({ featured: state.featured });
+      } catch (_) {
+        if (sliderEl && sliderEl.classList.contains('is-skeleton')) {
+          sliderEl.classList.remove('is-skeleton');
+          sliderEl.hidden = true;
+        }
+      }
     }
 
     async function loadVideosGrid(append) {
@@ -511,8 +545,9 @@
           else if (state.type === 'series') secTitleEl.textContent = 'Series';
           else secTitleEl.textContent = 'All Videos';
         }
+        const tot = Number(data && data.total) || state.videos.length;
         if (secCountEl) {
-          const tot = Number(data && data.total) || state.videos.length;
+          secCountEl.hidden = false;
           secCountEl.textContent = tot + (tot === 1 ? ' video' : ' videos');
         }
 
@@ -522,6 +557,9 @@
           gridEl.innerHTML = state.videos.map(v => renderVideoCardHtml(v, false)).join('');
         }
         if (loadMoreWrap) loadMoreWrap.hidden = !state.hasMore;
+        if (!append && state.type === 'all' && state.category === 'all' && !state.q) {
+          writeStudioCache({ videos: state.videos, total: tot, hasMore: state.hasMore });
+        }
       } catch (_) {
         if (!append) gridEl.innerHTML = '<div class="studio-empty"><p>Could not load videos right now.</p></div>';
       } finally {
@@ -896,6 +934,7 @@
           watchView.classList.remove('is-watch-scrolled');
         }
         document.body.classList.add('is-studio-watching');
+        document.body.classList.remove('is-studio-watch-init');
         if (pushUrl) {
           try {
             const u = new URL(window.location.href);
@@ -960,7 +999,7 @@
         watchView.classList.remove('is-watch-scrolled');
       }
       if (browseView) browseView.hidden = false;
-      document.body.classList.remove('is-studio-watching');
+      document.body.classList.remove('is-studio-watching', 'is-studio-watch-init');
       document.title = 'Duburi Studio — Videos, Short Films & Series';
       if (pushUrl) {
         try {
@@ -1244,10 +1283,37 @@
       else showBrowseView(false);
     });
 
-    await Promise.all([loadCategories(), loadFeaturedSlider(), loadVideosGrid(false)]);
-
     const initV = (new URLSearchParams(window.location.search).get('v') || '').trim();
-    if (initV) openVideoByKey(initV, false);
+    if (initV) {
+      openVideoByKey(initV, false);
+      Promise.all([loadCategories(), loadFeaturedSlider(), loadVideosGrid(false)]);
+      return;
+    }
+
+    // Instant warm hydration from sessionStorage (zero skeleton flash on repeat navigation)
+    const warm = readStudioCache();
+    if (warm) {
+      if (Array.isArray(warm.categories)) renderCategories(warm.categories);
+      if (Array.isArray(warm.featured) && warm.featured.length) {
+        state.featured = warm.featured.slice(0, 5);
+        state.slideIdx = 0;
+        renderSlider();
+      }
+      if (Array.isArray(warm.videos) && warm.videos.length && gridEl) {
+        state.videos = warm.videos;
+        state.offset = warm.videos.length;
+        state.hasMore = Boolean(warm.hasMore);
+        if (secCountEl) {
+          const wt = Number(warm.total) || warm.videos.length;
+          secCountEl.hidden = false;
+          secCountEl.textContent = wt + (wt === 1 ? ' video' : ' videos');
+        }
+        gridEl.innerHTML = warm.videos.map(v => renderVideoCardHtml(v, false)).join('');
+        if (loadMoreWrap) loadMoreWrap.hidden = !state.hasMore;
+      }
+    }
+
+    await Promise.all([loadCategories(), loadFeaturedSlider(), loadVideosGrid(false)]);
   }
 
   // =========================================================================
