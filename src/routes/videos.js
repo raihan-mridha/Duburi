@@ -332,7 +332,7 @@ export async function handleUpsertVideo(request, env, existingId = null) {
       type: 'new_video',
       title: 'New video on Duburi Studio',
       body: title,
-      href: 'https://studio.duburi.org/?v=' + encodeURIComponent(slug)
+      href: 'studio.html?v=' + encodeURIComponent(slug)
     });
   }
 

@@ -11,19 +11,18 @@
   },
 
   // Serves static website files from repository root (.assetsignore excludes .git/, .wrangler/, *.sql, src/, README-DEPLOY.txt)
-  // while routing /api/* (including /api/audio/* podcast streaming), /media/*, and /books/* through src/index.js first.
+  // Invokes src/index.js first for all page/API/media routes (required so studio.duburi.org/* serves studio.html via Worker)
+  // while letting static /assets/*, /robots.txt, and /sitemap.xml serve directly from Cloudflare edge cache.
+  // Custom Domains (duburi.org, studio.duburi.org, beta.duburi.org) stay managed in Cloudflare Dashboard -> Domains & Routes.
   "assets": {
     "directory": ".",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
     "run_worker_first": [
-      "/api/*",
-      "/media/*",
-      "/books/*",
-      "/src/*",
-      "/wrangler.jsonc",
-      "/.assetsignore",
-      "/.gitignore"
+      "/*",
+      "!/assets/*",
+      "!/robots.txt",
+      "!/sitemap.xml"
     ]
   },
 

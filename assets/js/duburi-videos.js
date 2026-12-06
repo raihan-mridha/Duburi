@@ -17,15 +17,9 @@
     return String(window.location.hostname || '').toLowerCase() === 'studio.duburi.org';
   }
 
-  function isMainProdHost() {
-    const h = String(window.location.hostname || '').toLowerCase();
-    return h === 'duburi.org' || h === 'www.duburi.org';
-  }
-
   function buildStudioVideoUrl(key) {
     const q = '?v=' + encodeURIComponent(key);
     if (isStudioSubdomainHost()) return '/' + q;
-    if (isMainProdHost()) return 'https://studio.duburi.org/' + q;
     return 'studio.html' + q;
   }
 

@@ -148,15 +148,6 @@ export default {
       return new Response('Not Found', { status: 404 });
     }
 
-    // Canonical Studio redirect on main production domain (keeps beta.duburi.org & localhost intact)
-    if (
-      (host === 'duburi.org' || host === 'www.duburi.org') &&
-      (request.method === 'GET' || request.method === 'HEAD') &&
-      (lowerPath === '/studio' || lowerPath === '/studio/' || lowerPath === '/studio.html')
-    ) {
-      return Response.redirect('https://studio.duburi.org/' + url.search, 302);
-    }
-
     // Handle CORS preflight cleanly for API routes
     if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
@@ -196,7 +187,14 @@ export default {
       if (isStudioRoute) {
         if (env.ASSETS) {
           const studioAssetUrl = new URL('/studio.html', url.origin);
-          return await env.ASSETS.fetch(new Request(studioAssetUrl.toString(), request));
+          let studioResp = await env.ASSETS.fetch(new Request(studioAssetUrl.toString(), request));
+          if (studioResp.status >= 300 && studioResp.status < 400) {
+            const loc = studioResp.headers.get('Location');
+            if (loc) {
+              studioResp = await env.ASSETS.fetch(new Request(new URL(loc, url.origin).toString(), request));
+            }
+          }
+          return studioResp;
         }
         return new Response('Static assets binding (ASSETS) not configured.', { status: 500 });
       }
