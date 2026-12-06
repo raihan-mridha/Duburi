@@ -166,7 +166,7 @@
 @media (min-width:1024px){.admin-studio-shell .admin-hero-cover{aspect-ratio:2.86 / 1;min-height:0;max-height:492px;background-size:cover;background-position:center 39%}.admin-studio-shell .admin-hero-cover__inner{padding:1.25rem clamp(1.75rem,3.6vw,3.25rem) 1.05rem}}
 .admin-studio-shell .studio-featured-bar,.admin-studio-shell .book-token-bar,.admin-studio-shell .studio-info-banner{background:var(--ui-card);border:1px solid var(--ui-border);border-radius:22px;box-shadow:var(--ui-shadow-md);color:var(--ui-ink)}
 .admin-studio-shell .studio-featured-bar{padding:clamp(1.25rem,2.4vw,1.75rem) clamp(1.25rem,2.6vw,2rem);margin-bottom:clamp(1.5rem,2.6vw,2.2rem);gap:1.2rem 1.75rem}
-.admin-studio-shell .studio-featured-bar__star{width:46px;height:46px;border-radius:14px;background:#FFF1E8;border:1px solid rgba(204,71,10,.18);color:var(--ui-coral);font-size:1.28rem;box-shadow:none}
+.admin-studio-shell .studio-featured-bar__star{width:46px;height:46px;border-radius:14px;background:#E3F3F2;border:1px solid rgba(1,82,85,.22);color:#015255;font-size:1.28rem;box-shadow:none}
 .admin-studio-shell .studio-featured-bar__title{color:var(--ui-ink);font-size:clamp(1.06rem,1.25vw,1.2rem);font-weight:700;margin-bottom:.2rem}
 .admin-studio-shell .studio-featured-bar__sub{color:var(--ui-ink-soft);font-size:clamp(.92rem,1.02vw,.98rem);line-height:1.55}
 .admin-studio-shell .studio-featured-bar__label{color:var(--ui-ink);font-size:.94rem;font-weight:600}

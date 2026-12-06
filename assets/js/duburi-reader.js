@@ -1747,6 +1747,7 @@
 
       stageEl.style.setProperty('--bp-scale', isMobileChrome ? (singlePageW / CANON_PAGE_W).toFixed(4) : '1');
       const mobNavRow = viewport.querySelector('.book-mobile-nav');
+      const closeBtnEl = document.getElementById('book-overlay-close-btn');
       if (isMobileChrome) {
         const edgeX = Math.max(9, Math.round((vw - singlePageW) / 2));
         readerHost.style.setProperty('--book-mob-edge-x', edgeX + 'px');
@@ -1756,6 +1757,12 @@
         readerHost.style.removeProperty('--book-mob-edge-x');
         readerHost.style.removeProperty('--book-mob-stage-w');
         if (mobNavRow) mobNavRow.style.width = '';
+      }
+      if (closeBtnEl && vw < 860) {
+        const cw = Math.round(closeBtnEl.getBoundingClientRect().width || 0);
+        if (cw > 40) readerHost.style.setProperty('--book-close-w', cw + 'px');
+      } else {
+        readerHost.style.removeProperty('--book-close-w');
       }
       syncMobileAudioDockPosition();
     }
