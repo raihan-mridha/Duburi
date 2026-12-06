@@ -173,6 +173,21 @@
     let sliderTimer = null;
     let controlsHideTimer = null;
     let activeVideoEl = null;
+    let watchScrollRaf = null;
+
+    function syncWatchScrollState() {
+      watchScrollRaf = null;
+      if (!watchView || watchView.hidden) return;
+      const y = window.scrollY || window.pageYOffset || 0;
+      const isScrolled = watchView.classList.contains('is-watch-scrolled');
+      if (!isScrolled && y > 24) watchView.classList.add('is-watch-scrolled');
+      else if (isScrolled && y < 10) watchView.classList.remove('is-watch-scrolled');
+    }
+
+    window.addEventListener('scroll', function () {
+      if (!watchView || watchView.hidden || watchScrollRaf !== null) return;
+      watchScrollRaf = requestAnimationFrame(syncWatchScrollState);
+    }, { passive: true });
 
     function stopSliderAuto() {
       if (sliderTimer) { clearInterval(sliderTimer); sliderTimer = null; }
@@ -672,7 +687,10 @@
         stopSliderAuto();
 
         if (browseView) browseView.hidden = true;
-        if (watchView) watchView.hidden = false;
+        if (watchView) {
+          watchView.hidden = false;
+          watchView.classList.remove('is-watch-scrolled');
+        }
         document.body.classList.add('is-studio-watching');
         if (pushUrl) {
           try {
@@ -733,7 +751,10 @@
     function showBrowseView(pushUrl) {
       destroyActivePlayer();
       state.activeVideo = null;
-      if (watchView) watchView.hidden = true;
+      if (watchView) {
+        watchView.hidden = true;
+        watchView.classList.remove('is-watch-scrolled');
+      }
       if (browseView) browseView.hidden = false;
       document.body.classList.remove('is-studio-watching');
       document.title = 'Duburi Studio — Videos, Short Films & Series';
