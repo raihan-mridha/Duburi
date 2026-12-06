@@ -1855,25 +1855,36 @@
       hoverPeelLeft = null;
 
       if (isMobile) {
+        const lastSingleIdx = allPages.length - 1;
         stageEl.innerHTML =
           '<div class="book-mobile-deck">' +
             allPages.map(function (pg, idx) {
+              if (lastSingleIdx >= 1 && idx === lastSingleIdx) {
+                return '<div class="book-sheet book-sheet--back-placeholder" data-sheet-idx="' + idx + '" aria-hidden="true"></div>';
+              }
+              const isLastFlipSheet = (lastSingleIdx >= 1 && idx === lastSingleIdx - 1);
+              const backFaceHtml = isLastFlipSheet
+                ? (renderSinglePageHtml(allPages[lastSingleIdx], '') + '<span class="book-turn-shade book-turn-shade--back" aria-hidden="true"></span>')
+                : '<span class="book-turn-shade book-turn-shade--back" aria-hidden="true"></span>';
               return (
-                '<div class="book-sheet" data-sheet-idx="' + idx + '">' +
+                '<div class="book-sheet' + (isLastFlipSheet ? ' book-sheet--last-flip' : '') + '" data-sheet-idx="' + idx + '">' +
                   '<div class="book-sheet__face book-sheet__face--front">' +
                     renderSinglePageHtml(pg, '') +
                     '<span class="book-turn-shade book-turn-shade--front" aria-hidden="true"></span>' +
                     '<span class="book-sheet__shadow" aria-hidden="true"></span>' +
                   '</div>' +
                   '<div class="book-sheet__face book-sheet__face--back">' +
-                    '<span class="book-turn-shade book-turn-shade--back" aria-hidden="true"></span>' +
+                    backFaceHtml +
                   '</div>' +
                 '</div>'
               );
             }).join('') +
           '</div>';
         mobileSheetEls = Array.from(stageEl.querySelectorAll('.book-sheet')).map(function (el) {
+          el._frontFace = el.querySelector('.book-sheet__face--front');
+          el._backFace = el.querySelector('.book-sheet__face--back');
           el._shadeFront = el.querySelector('.book-turn-shade--front');
+          el._shadeBack = el.querySelector('.book-turn-shade--back');
           el._shadowEl = el.querySelector('.book-sheet__shadow');
           return el;
         });
@@ -2017,54 +2028,62 @@
     function syncRestingDeck() {
       if (isMobile) {
         const lastIdx = mobileSheetEls.length - 1;
+        const onBackCover = lastIdx >= 1 && currentPos === lastIdx;
         mobileSheetEls.forEach(function (el, idx) {
-          el.classList.remove('is-turning', 'is-right-hinge', 'is-back-under');
+          el.classList.remove('is-turning');
           if (el._shadeFront) el._shadeFront.style.opacity = '0';
-          if (idx === currentPos) {
+          if (el._shadeBack) el._shadeBack.style.opacity = '0';
+          if (el._shadowEl) el._shadowEl.style.opacity = '0';
+
+          if (lastIdx >= 1 && idx === lastIdx) {
+            el.classList.remove('is-visible');
+            el.style.opacity = '0';
+            el.style.zIndex = '1';
+            el.style.pointerEvents = 'none';
+            return;
+          }
+
+          if (onBackCover && idx === lastIdx - 1) {
+            // Same final white sheet resting flipped at -180deg showing its 3D Back Cover face
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '20';
-            el.style.transform = 'none';
+            el.style.transform = 'rotateY(-180deg)';
             el.style.pointerEvents = 'auto';
-            if (el._shadowEl) el._shadowEl.style.opacity = '0';
-          } else if (idx === currentPos + 1) {
+            if (el._frontFace) el._frontFace.style.pointerEvents = 'none';
+            if (el._backFace) el._backFace.style.pointerEvents = 'auto';
+          } else if (!onBackCover && idx === currentPos) {
             el.classList.add('is-visible');
-            if (idx === lastIdx) {
-              // Pre-stage Back Cover on the right hinge so it swings in from the right like Front Cover mirrors from left
-              el.classList.add('is-right-hinge');
-              el.style.opacity = '0';
-              el.style.zIndex = '30';
-              el.style.transform = 'rotateY(96deg)';
-              el.style.pointerEvents = 'none';
-              if (el._shadowEl) el._shadowEl.style.opacity = '0';
-            } else {
-              el.style.opacity = '1';
-              el.style.zIndex = '10';
-              el.style.transform = 'none';
-              el.style.pointerEvents = 'none';
-              if (el._shadowEl) el._shadowEl.style.opacity = '0.24';
-            }
-          } else if (idx === currentPos - 1) {
+            el.style.opacity = '1';
+            el.style.zIndex = '20';
+            el.style.transform = 'rotateY(0deg)';
+            el.style.pointerEvents = 'auto';
+            if (el._frontFace) el._frontFace.style.pointerEvents = 'auto';
+            if (el._backFace) el._backFace.style.pointerEvents = 'none';
+          } else if (!onBackCover && idx === currentPos + 1) {
             el.classList.add('is-visible');
-            if (currentPos === lastIdx) {
-              el.style.opacity = '0';
-              el.style.zIndex = '10';
-              el.style.transform = 'none';
-              el.style.pointerEvents = 'none';
-              if (el._shadowEl) el._shadowEl.style.opacity = '0';
-            } else {
-              el.style.opacity = '0';
-              el.style.zIndex = '30';
-              el.style.transform = 'rotateY(-96deg)';
-              el.style.pointerEvents = 'none';
-              if (el._shadowEl) el._shadowEl.style.opacity = '0';
-            }
+            el.style.opacity = '1';
+            el.style.zIndex = '10';
+            el.style.transform = 'rotateY(0deg)';
+            el.style.pointerEvents = 'none';
+            if (el._frontFace) el._frontFace.style.pointerEvents = 'none';
+            if (el._backFace) el._backFace.style.pointerEvents = 'none';
+            if (el._shadowEl) el._shadowEl.style.opacity = '0.24';
+          } else if (!onBackCover && idx === currentPos - 1) {
+            el.classList.add('is-visible');
+            el.style.opacity = '0';
+            el.style.zIndex = '30';
+            el.style.transform = 'rotateY(-96deg)';
+            el.style.pointerEvents = 'none';
+            if (el._frontFace) el._frontFace.style.pointerEvents = 'none';
+            if (el._backFace) el._backFace.style.pointerEvents = 'none';
           } else {
             el.classList.remove('is-visible');
             el.style.opacity = '0';
             el.style.zIndex = '1';
             el.style.pointerEvents = 'none';
-            if (el._shadowEl) el._shadowEl.style.opacity = '0';
+            if (el._frontFace) el._frontFace.style.pointerEvents = 'none';
+            if (el._backFace) el._backFace.style.pointerEvents = 'none';
           }
         });
       } else {
@@ -2756,7 +2775,7 @@
       if (hoverPeelLeft) hoverPeelLeft.style.opacity = '0';
       if (hoverPeelRight) hoverPeelRight.style.opacity = '0';
 
-      const isBackCoverTurn = Boolean(
+      const isLastPageFlip = Boolean(
         isMobile && maxPos >= 1 &&
         ((dir === 1 && targetPos === maxPos) || (dir === -1 && currentPos === maxPos))
       );
@@ -2768,25 +2787,22 @@
         progress: 0,
         curlY: 0.5,
         settlingCommit: false,
-        isBackCoverTurn: isBackCoverTurn
+        isLastPageFlip: isLastPageFlip
       };
 
       if (isMobile) {
-        if (isBackCoverTurn) {
-          const underSheet = mobileSheetEls[maxPos - 1];
-          const backSheet = mobileSheetEls[maxPos];
-          if (underSheet) {
-            underSheet.classList.add('is-visible', 'is-turning', 'is-back-under');
-            underSheet.style.opacity = '1';
-            underSheet.style.zIndex = '20';
-            underSheet.style.transform = 'none';
-          }
-          if (backSheet) {
-            backSheet.classList.add('is-visible', 'is-turning', 'is-right-hinge');
-            backSheet.style.zIndex = '30';
+        if (isLastPageFlip) {
+          const flipSheet = mobileSheetEls[maxPos - 1];
+          if (flipSheet) {
+            flipSheet.classList.add('is-visible', 'is-turning');
+            flipSheet.style.opacity = '1';
+            flipSheet.style.zIndex = '30';
           }
           const prevSheet = mobileSheetEls[maxPos - 2];
-          if (prevSheet) prevSheet.style.opacity = '0';
+          if (prevSheet) {
+            prevSheet.classList.remove('is-visible');
+            prevSheet.style.opacity = '0';
+          }
         } else {
           const activeSheet = dir === 1 ? mobileSheetEls[currentPos] : mobileSheetEls[currentPos - 1];
           const underSheet = dir === 1 ? mobileSheetEls[currentPos + 1] : mobileSheetEls[currentPos];
@@ -2819,51 +2835,29 @@
 
       if (isMobile) {
         const maxPosSingle = Math.max(1, allPages.length - 1);
-        if (turn.isBackCoverTurn) {
-          // Exact mirror of the Front Cover left-hinge turn, coming smoothly from the right hinge into the 3D Back Cover
-          const underEl = mobileSheetEls[maxPosSingle - 1];
-          const backEl = mobileSheetEls[maxPosSingle];
-          const tiltBack = (turn.curlY - 0.5) * 2.2 * sinP;
-          const shadeOpB = (sinP * 0.54).toFixed(3);
+        if (turn.isLastPageFlip) {
+          // Single physical 2-sided sheet flip: left edge recedes backward, right edge rotates forward
+          // revealing the 3D Back Cover printed on the reverse face of this exact last white page!
+          const flipEl = mobileSheetEls[maxPosSingle - 1];
+          const deg = turn.dir === 1 ? (-clamped * 180) : (-180 + clamped * 180);
+          const absDeg = Math.abs(deg);
+          const liftScale = (1 - sinP * 0.042).toFixed(4);
+          const tiltX = ((turn.curlY - 0.5) * -3.5 * sinP).toFixed(2);
+          const frontShade = absDeg <= 90 ? ((absDeg / 90) * 0.42).toFixed(3) : '0.420';
+          const backShade = absDeg >= 90 ? (((180 - absDeg) / 90) * 0.44).toFixed(3) : '0.440';
 
-          if (turn.dir === 1) {
-            // Closing Back Cover in from the right (+96deg -> 0deg)
-            const angle = (1 - clamped) * 96;
-            const edgeFade = clamped < 0.16 ? Math.min(1, clamped / 0.16) : 1;
-            if (backEl) {
-              backEl.style.opacity = edgeFade.toFixed(3);
-              backEl.style.transform =
-                'rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltBack.toFixed(2) + 'deg)';
-              if (backEl._shadeFront) backEl._shadeFront.style.opacity = shadeOpB;
-              if (backEl._shadowEl) backEl._shadowEl.style.opacity = '0';
-            }
-            if (underEl) {
-              underEl.style.opacity = '1';
-              underEl.style.transform = 'none';
-              if (underEl._shadeFront) underEl._shadeFront.style.opacity = '0';
-              if (underEl._shadowEl) underEl._shadowEl.style.opacity = (clamped * 0.34).toFixed(3);
-            }
-          } else {
-            // Reopening Back Cover out to the right (0deg -> +96deg)
-            const angle = clamped * 96;
-            const edgeFade = clamped > 0.84 ? Math.max(0, 1 - (clamped - 0.84) / 0.16) : 1;
-            if (backEl) {
-              backEl.style.opacity = edgeFade.toFixed(3);
-              backEl.style.transform =
-                'rotateY(' + angle.toFixed(2) + 'deg) rotateZ(' + tiltBack.toFixed(2) + 'deg)';
-              if (backEl._shadeFront) backEl._shadeFront.style.opacity = shadeOpB;
-              if (backEl._shadowEl) backEl._shadowEl.style.opacity = '0';
-            }
-            if (underEl) {
-              underEl.style.opacity = '1';
-              underEl.style.transform = 'none';
-              if (underEl._shadeFront) underEl._shadeFront.style.opacity = '0';
-              if (underEl._shadowEl) underEl._shadowEl.style.opacity = ((1 - clamped) * 0.34).toFixed(3);
-            }
+          if (flipEl) {
+            flipEl.style.opacity = '1';
+            flipEl.style.zIndex = '30';
+            flipEl.style.transform =
+              'scale(' + liftScale + ') rotateY(' + deg.toFixed(2) + 'deg) rotateX(' + tiltX + 'deg)';
+            if (flipEl._shadeFront) flipEl._shadeFront.style.opacity = frontShade;
+            if (flipEl._shadeBack) flipEl._shadeBack.style.opacity = backShade;
+            if (flipEl._shadowEl) flipEl._shadowEl.style.opacity = '0';
           }
 
           if (stackRightEl) {
-            const rProg = turn.dir === 1 ? Math.max(0, 1 - clamped * 2.1) : Math.max(0, (clamped - 0.45) / 0.55);
+            const rProg = turn.dir === 1 ? Math.max(0, 1 - clamped * 2.3) : Math.max(0, (clamped - 0.56) / 0.44);
             const rRnd = Math.round(Math.min(1, rProg) * 18) / 100;
             if (rRnd !== lastRightScale) {
               lastRightScale = rRnd;
@@ -2872,7 +2866,7 @@
             }
           }
           if (stackLeftEl) {
-            const lProg = turn.dir === 1 ? Math.max(0, (clamped - 0.45) / 0.55) : Math.max(0, 1 - clamped * 2.1);
+            const lProg = turn.dir === 1 ? Math.max(0, (clamped - 0.56) / 0.44) : Math.max(0, 1 - clamped * 2.3);
             const lRnd = Math.round(Math.min(1, lProg) * 100) / 100;
             if (lRnd !== lastLeftScale) {
               lastLeftScale = lRnd;
@@ -2981,8 +2975,10 @@
       const endP = commit ? 1 : 0;
       const dist = Math.abs(endP - startP);
       const duration = isProgrammatic
-        ? (isMobile ? 270 : 320)
-        : Math.max(170, Math.min(280, Math.round(dist * 215 + 65)));
+        ? (turn.isLastPageFlip ? 580 : (isMobile ? 270 : 320))
+        : (turn.isLastPageFlip
+            ? Math.max(220, Math.min(440, Math.round(dist * 340 + 80)))
+            : Math.max(170, Math.min(280, Math.round(dist * 215 + 65))));
       const t0 = performance.now();
 
       if (playAudio !== false) {
