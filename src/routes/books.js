@@ -13,6 +13,7 @@ import {
   isAdminRequest,
   jsonResponse,
   makeSlug,
+  notifyAllUsersNewUpload,
   parseJsonSafe,
   requirePermission,
   resolveActor
@@ -408,6 +409,19 @@ export async function handleUpsertBook(request, env, existingId = null) {
 
   const hydrated = hydrateBookRow(savedBook);
   const pages = (savedPages.results || []).map(hydrateBookPageRow);
+
+  // Notify every user when a new book is published (or transitions draft -> published)
+  const wasPublishedBefore = Boolean(existing && String(existing.status || '').toLowerCase() === 'published');
+  if (status === 'published' && !wasPublishedBefore) {
+    const notifyBookTitle = titleEn || titleBn || 'New Book';
+    await notifyAllUsersNewUpload(env.DB, {
+      type: 'new_book',
+      title: 'New book published',
+      body: notifyBookTitle,
+      href: 'book.html?slug=' + encodeURIComponent(slug),
+      onlyEmails: accessLevel === 'private' ? allowedUsersList : null
+    });
+  }
   if (existing && env.MEDIA_BUCKET && existingBookMediaKeys.size) {
     try {
       const savedChRes = await env.DB.prepare('SELECT audio_url, content_en, content_bn FROM book_chapters WHERE book_id = ?').bind(id).all();

@@ -12,6 +12,7 @@ import {
   jsonResponse,
   makeAutoExcerpt,
   makeSlug,
+  notifyAllUsersNewUpload,
   parseJsonSafe,
   requirePermission,
   resolveActor,
@@ -273,38 +274,50 @@ export async function handleUpsertWriting(request, env, existingId = null) {
 
   const saved = await env.DB.prepare('SELECT * FROM writings WHERE id = ?').bind(id).first();
 
-  // Notify every follower of this series when a new part is published (or transitions draft -> published)
+  // Notify series followers + all users when a new writing is published (or transitions draft -> published)
   const wasPublishedBefore = Boolean(existing && String(existing.status || '').toLowerCase() === 'published');
-  if (status === 'published' && !wasPublishedBefore && seriesSlug) {
-    try {
-      const fRes = await env.DB.prepare(
-        'SELECT DISTINCT user_id, user_email FROM series_follows WHERE series_slug = ?'
-      ).bind(seriesSlug).all();
-      const followers = fRes.results || [];
-      if (followers.length > 0) {
-        const partPrefix = seriesPart ? ('Part ' + seriesPart + ': ') : '';
-        const nTitle = 'New part in ' + (seriesName || seriesSlug);
-        const nBody = (partPrefix + title).slice(0, 180);
-        const nHref = 'writing.html?slug=' + encodeURIComponent(slug);
-        const nStmts = [];
-        const seenEmails = new Set();
-        followers.forEach((fRow, idx) => {
-          const fEmail = String(fRow.user_email || fRow.user_id || '').trim().toLowerCase();
-          if (!fEmail || !fEmail.includes('@') || seenEmails.has(fEmail)) return;
-          seenEmails.add(fEmail);
-          const nId = 'ntf-' + Date.now().toString(36) + '-' + idx + '-' + Math.random().toString(36).slice(2, 6);
-          nStmts.push(
-            env.DB.prepare(`
-              INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
-              VALUES (?, ?, ?, 'series_new_part', ?, ?, ?, 0, ?)
-            `).bind(nId, fEmail, fEmail, nTitle, nBody, nHref, now)
-          );
-        });
-        for (let i = 0; i < nStmts.length; i += 50) {
-          await env.DB.batch(nStmts.slice(i, i + 50));
+  if (status === 'published' && !wasPublishedBefore) {
+    const alreadyNotified = [];
+    if (seriesSlug) {
+      try {
+        const fRes = await env.DB.prepare(
+          'SELECT DISTINCT user_id, user_email FROM series_follows WHERE series_slug = ?'
+        ).bind(seriesSlug).all();
+        const followers = fRes.results || [];
+        if (followers.length > 0) {
+          const partPrefix = seriesPart ? ('Part ' + seriesPart + ': ') : '';
+          const nTitle = 'New part in ' + (seriesName || seriesSlug);
+          const nBody = (partPrefix + title).slice(0, 180);
+          const nHref = 'writing.html?slug=' + encodeURIComponent(slug);
+          const nStmts = [];
+          const seenEmails = new Set();
+          followers.forEach((fRow, idx) => {
+            const fEmail = String(fRow.user_email || fRow.user_id || '').trim().toLowerCase();
+            if (!fEmail || !fEmail.includes('@') || seenEmails.has(fEmail)) return;
+            seenEmails.add(fEmail);
+            alreadyNotified.push(fEmail);
+            const nId = 'ntf-' + Date.now().toString(36) + '-' + idx + '-' + Math.random().toString(36).slice(2, 6);
+            nStmts.push(
+              env.DB.prepare(`
+                INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
+                VALUES (?, ?, ?, 'series_new_part', ?, ?, ?, 0, ?)
+              `).bind(nId, fEmail, fEmail, nTitle, nBody, nHref, now)
+            );
+          });
+          for (let i = 0; i < nStmts.length; i += 50) {
+            await env.DB.batch(nStmts.slice(i, i + 50));
+          }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
+    await notifyAllUsersNewUpload(env.DB, {
+      type: 'new_writing',
+      title: 'New writing published',
+      body: title,
+      href: 'writing.html?slug=' + encodeURIComponent(slug),
+      onlyEmails: accessLevel === 'private' ? allowedUsersList : null,
+      excludeEmails: alreadyNotified
+    });
   }
 
   if (existing && env.MEDIA_BUCKET) {

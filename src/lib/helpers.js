@@ -548,3 +548,60 @@ export async function deleteR2KeysSafely(bucket, candidateKeys, activeRefSet = n
   }
   return unique;
 }
+
+export async function notifyAllUsersNewUpload(db, { type, title, body, href, onlyEmails = null, excludeEmails = null }) {
+  if (!db) return 0;
+  try {
+    const excludeSet = new Set(
+      (Array.isArray(excludeEmails) ? excludeEmails : [])
+        .map((e) => String(e || '').trim().toLowerCase())
+        .filter(Boolean)
+    );
+    const recipients = new Set();
+
+    if (Array.isArray(onlyEmails)) {
+      onlyEmails.forEach((e) => {
+        const em = String(e || '').trim().toLowerCase();
+        if (em && em.includes('@') && !excludeSet.has(em)) recipients.add(em);
+      });
+    } else {
+      const [uRes, sRes] = await Promise.all([
+        db.prepare("SELECT DISTINCT lower(email) AS email FROM users WHERE is_blocked = 0 AND email LIKE '%@%'").all(),
+        db.prepare("SELECT DISTINCT lower(email) AS email FROM user_sessions WHERE email LIKE '%@%'").all()
+      ]);
+      const blockedRes = await db.prepare("SELECT lower(email) AS email FROM users WHERE is_blocked = 1").all();
+      const blockedSet = new Set((blockedRes.results || []).map((r) => String(r.email || '').trim().toLowerCase()));
+
+      (uRes.results || []).concat(sRes.results || []).forEach((r) => {
+        const em = String(r && r.email || '').trim().toLowerCase();
+        if (em && em.includes('@') && !blockedSet.has(em) && !excludeSet.has(em)) {
+          recipients.add(em);
+        }
+      });
+    }
+
+    const emailList = Array.from(recipients);
+    if (!emailList.length) return 0;
+
+    const now = new Date().toISOString();
+    const safeType = String(type || 'new_upload').trim().slice(0, 40);
+    const safeTitle = String(title || 'New upload').trim().slice(0, 140);
+    const safeBody = String(body || '').trim().slice(0, 220);
+    const safeHref = String(href || 'index.html').trim().slice(0, 220);
+
+    const stmts = emailList.map((em, idx) => {
+      const nId = 'ntf-' + Date.now().toString(36) + '-' + idx + '-' + Math.random().toString(36).slice(2, 6);
+      return db.prepare(`
+        INSERT INTO notifications (id, user_id, user_email, type, title, body, href, is_read, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?)
+      `).bind(nId, em, em, safeType, safeTitle, safeBody, safeHref, now);
+    });
+
+    for (let i = 0; i < stmts.length; i += 50) {
+      await db.batch(stmts.slice(i, i + 50));
+    }
+    return emailList.length;
+  } catch (_) {
+    return 0;
+  }
+}

@@ -13,6 +13,7 @@ import {
   jsonResponse,
   makeSlug,
   normalizeValidMediaKey,
+  notifyAllUsersNewUpload,
   requirePermission,
   resolveActor,
   setSettingValue
@@ -323,6 +324,18 @@ export async function handleUpsertVideo(request, env, existingId = null) {
   ]);
 
   const saved = await env.DB.prepare('SELECT * FROM videos WHERE id = ? LIMIT 1').bind(id).first();
+
+  // Notify every user when a new video is published (or transitions draft -> published)
+  const wasPublishedBefore = Boolean(existing && String(existing.status || '').toLowerCase() === 'published');
+  if (status === 'published' && !wasPublishedBefore) {
+    await notifyAllUsersNewUpload(env.DB, {
+      type: 'new_video',
+      title: 'New video on Duburi Studio',
+      body: title,
+      href: 'studio.html?v=' + encodeURIComponent(slug)
+    });
+  }
+
   if (existing && env.MEDIA_BUCKET) {
     try {
       const oldKey = normalizeValidMediaKey(existing.thumbnail_url || '');
