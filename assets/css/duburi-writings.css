@@ -85,7 +85,9 @@ body.reader-theme-dark .header-notif-popover__all:hover{background:#252D32;color
 body.reader-theme-dark .nav-account-dropdown{background:rgba(26,32,36,.96);border-color:rgba(232,228,220,.15);box-shadow:0 18px 44px rgba(0,0,0,.62)}
 body.reader-theme-dark .main-nav a,body.reader-theme-dark .nav-dropdown__trigger{color:#D2CFC8}
 body.reader-theme-dark .main-nav a:hover,body.reader-theme-dark .main-nav a[aria-current="page"]{color:#fff}
-body.reader-theme-dark .menu-toggle:hover{background-color:rgba(255,255,255,.08)}
+body.reader-theme-dark .menu-toggle{background:linear-gradient(145deg,#252C32,#1B2025);border:1px solid rgba(232,228,220,.14);box-shadow:-3px -3px 8px rgba(255,255,255,.04),4px 5px 12px rgba(0,0,0,.52)}
+body.reader-theme-dark .menu-toggle:hover{background:#2B333A;border-color:rgba(140,226,236,.32)}
+body.reader-theme-dark .menu-toggle:active{box-shadow:inset 2px 2px 5px rgba(0,0,0,.62),inset -2px -2px 5px rgba(255,255,255,.04)}
 body.reader-theme-dark .menu-toggle span{background-color:#E8E4DC}
 body.reader-theme-dark .reader-back{color:#8CE2EC}
 body.reader-theme-dark .reader-resume-bar{background:#21272C;border-color:rgba(255,130,67,.34);color:#E8E4DC}
