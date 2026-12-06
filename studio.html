@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#095C71">
   <title>Duburi Studio — Short Films &amp; Series</title>
   <meta name="description" content="Watch Duburi Studio short films, series, and visual reflections in a calm, distraction-free player.">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
@@ -11,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=139">
-  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=145">
+  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=146">
 </head>
 <body class="page-studio">
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -72,6 +73,7 @@
   <div id="mobile-drawer" class="mobile-drawer" aria-label="Mobile menu">
     <div class="mobile-drawer__account" data-mobile-account-box></div>
     <ul class="mobile-drawer__links">
+      <li><a href="index.html">Home <span class="arrow">&rarr;</span></a></li>
       <li><a href="courses.html">Courses <span class="arrow">&rarr;</span></a></li>
       <li><a href="writings.html">Writings <span class="arrow">&rarr;</span></a></li>
       <li><a href="library.html">Books <span class="arrow">&rarr;</span></a></li>
@@ -255,10 +257,16 @@
 
   <nav class="studio-mob-bar" aria-label="Studio video navigation">
     <button type="button" class="studio-mob-tab is-active" data-studio-type="all" aria-pressed="true">
-      <svg class="studio-mob-logo" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-        <circle cx="16" cy="9.8" r="4.3" fill="currentColor"/>
-        <path d="M4.5 19.6C8.8 16.4 12.4 16.4 16 19.6C19.6 22.8 23.2 22.8 27.5 19.6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="M8 25.2C10.9 23.1 13.5 23.1 16 25.2C18.5 27.3 21.1 27.3 24 25.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-opacity=".82"/>
+      <svg class="studio-mob-logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <mask id="ds-nav-sun-cut">
+            <rect width="40" height="40" fill="#fff"/>
+            <polygon points="18.2,10.6 23.4,13.5 18.2,16.4" fill="#000"/>
+          </mask>
+        </defs>
+        <circle cx="20" cy="13.5" r="6.6" fill="currentColor" mask="url(#ds-nav-sun-cut)"/>
+        <path d="M6.5 24.4C11.2 21 15.6 21 20 24.4C24.4 27.8 28.8 27.8 33.5 24.4" stroke="currentColor" stroke-width="2.7" stroke-linecap="round"/>
+        <path d="M10.5 30.2C13.8 27.9 16.9 27.9 20 30.2C23.1 32.5 26.2 32.5 29.5 30.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-opacity=".84"/>
       </svg>
       <span>Studio</span>
     </button>
@@ -279,6 +287,6 @@
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=139" defer></script>
   <script src="assets/js/duburi-commerce.js?v=139" defer></script>
-  <script src="assets/js/duburi-videos.js?v=145" defer></script>
+  <script src="assets/js/duburi-videos.js?v=146" defer></script>
 </body>
 </html>

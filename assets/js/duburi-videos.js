@@ -163,6 +163,8 @@
       slideIdx: 0,
       activeVideo: null,
       cmtOffset: 0,
+      cmtTotal: 0,
+      cmtExpanded: false,
       cmtHasMore: false,
       comments: [],
       moreOffset: 0,
@@ -228,19 +230,11 @@
         return (
           '<div class="studio-slide' + (idx === state.slideIdx ? ' is-active' : '') + '">' +
             bgHtml +
-            '<div class="studio-slide__scrim" aria-hidden="true"></div>' +
+            '<div class="studio-slide__left-blur" aria-hidden="true"></div>' +
             '<div class="studio-slide__content">' +
-              '<div class="studio-slide__badges">' +
-                '<span class="studio-glass-badge studio-glass-badge--accent">' + escHtml(typeLabel(v.video_type)) + '</span>' +
-                '<span class="studio-glass-badge">' + escHtml(v.category || 'Reflections') + '</span>' +
-                (v.duration ? '<span class="studio-glass-badge">' + escHtml(v.duration) + '</span>' : '') +
-              '</div>' +
+              '<span class="studio-slide__tag">' + escHtml(v.category || 'Reflections') + '</span>' +
               '<h2 class="studio-slide__title">' + escHtml(v.title) + '</h2>' +
               (v.description ? '<p class="studio-slide__desc">' + escHtml(v.description) + '</p>' : '') +
-              '<div class="studio-slide__meta">' +
-                '<span>' + escHtml(formatViews(v.view_count)) + '</span>' +
-                (v.created_at ? ('<span>&middot;</span><span>' + escHtml(formatRelativeUpload(v.created_at)) + '</span>') : '') +
-              '</div>' +
               '<div class="studio-slide__actions">' +
                 '<button type="button" class="studio-play-cta" data-open-video="' + escHtml(v.slug || v.id) + '">' + PLAY_SVG + '<span>Watch Now</span></button>' +
               '</div>' +
@@ -252,8 +246,10 @@
       const navHtml = state.featured.length > 1
         ? '<div class="studio-slider-nav">' +
             '<span class="studio-slider-count" data-slide-counter>' + (state.slideIdx + 1) + ' / ' + state.featured.length + '</span>' +
-            '<button type="button" class="studio-slider-btn" data-slide-prev aria-label="Previous featured video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>' +
-            '<button type="button" class="studio-slider-btn" data-slide-next aria-label="Next featured video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>' +
+            '<div class="studio-slider-arrows">' +
+              '<button type="button" class="studio-slider-btn" data-slide-prev aria-label="Previous featured video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>' +
+              '<button type="button" class="studio-slider-btn" data-slide-next aria-label="Next featured video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button>' +
+            '</div>' +
           '</div>'
         : '';
 
@@ -560,6 +556,7 @@
           if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Could not post comment.');
           if (inp) inp.value = '';
           state.comments.unshift(data.comment);
+          state.cmtTotal = Math.max(state.cmtTotal + 1, state.comments.length);
           renderCommentsList();
           showToast('Comment posted.');
         } catch (err) {
@@ -612,17 +609,33 @@
 
     function renderCommentsList() {
       if (!cmtListEl) return;
-      if (cmtCountEl) cmtCountEl.textContent = String(state.comments.length);
+      const totalCnt = Math.max(state.cmtTotal || 0, state.comments.length);
+      if (cmtCountEl) cmtCountEl.textContent = String(totalCnt);
       if (!state.comments.length) {
-        cmtListEl.innerHTML = '<div class="studio-empty" style="padding:1.5rem;"><p>No comments yet. Be the first to share a thought.</p></div>';
-      } else {
-        cmtListEl.innerHTML = state.comments.map(c => renderSingleCommentHtml(c, false)).join('');
+        cmtListEl.innerHTML = '<div class="studio-empty" style="padding:1.25rem;"><p>No comments yet. Be the first to share a thought.</p></div>';
+        if (cmtMoreWrap) cmtMoreWrap.hidden = true;
+        return;
       }
-      if (cmtMoreWrap) cmtMoreWrap.hidden = !state.cmtHasMore;
+
+      const visibleComments = state.cmtExpanded ? state.comments : state.comments.slice(0, 1);
+      const hiddenCount = Math.max(0, totalCnt - 1);
+      const dropdownHtml = totalCnt > 1
+        ? '<button type="button" class="studio-cmt-dropdown' + (state.cmtExpanded ? ' is-open' : '') + '" data-cmt-dropdown="1" aria-expanded="' + String(state.cmtExpanded) + '">' +
+            '<span>' + (state.cmtExpanded ? 'Hide comments' : ('View ' + hiddenCount + ' more ' + (hiddenCount === 1 ? 'comment' : 'comments'))) + '</span>' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>' +
+          '</button>'
+        : '';
+
+      cmtListEl.innerHTML = visibleComments.map(c => renderSingleCommentHtml(c, false)).join('') + dropdownHtml;
+      if (cmtMoreWrap) cmtMoreWrap.hidden = !(state.cmtExpanded && state.cmtHasMore);
     }
 
     async function loadVideoComments(videoId, append) {
-      if (!append) state.cmtOffset = 0;
+      if (!append) {
+        state.cmtOffset = 0;
+        state.cmtExpanded = false;
+        state.cmtTotal = 0;
+      }
       try {
         const res = await fetch('/api/videos/' + encodeURIComponent(videoId) + '/comments?limit=15&offset=' + state.cmtOffset, {
           credentials: 'include',
@@ -633,7 +646,7 @@
         state.comments = append ? state.comments.concat(list) : list;
         state.cmtOffset = state.comments.length;
         state.cmtHasMore = Boolean(data && data.has_more);
-        if (cmtCountEl && data && typeof data.total === 'number') cmtCountEl.textContent = String(data.total);
+        state.cmtTotal = (data && typeof data.total === 'number') ? data.total : state.comments.length;
         renderCommentsList();
       } catch (_) {}
     }
@@ -869,6 +882,12 @@
 
     if (cmtListEl) {
       cmtListEl.addEventListener('click', async function (e) {
+        const dropBtn = e.target.closest('[data-cmt-dropdown]');
+        if (dropBtn) {
+          state.cmtExpanded = !state.cmtExpanded;
+          renderCommentsList();
+          return;
+        }
         const loveBtn = e.target.closest('[data-vcmt-love]');
         if (loveBtn && isAdminOrMod()) {
           const cid = loveBtn.getAttribute('data-vcmt-love');
@@ -921,10 +940,12 @@
               method: 'DELETE', credentials: 'include', headers: authHeaders()
             });
             if (!res.ok) throw new Error('Could not delete comment.');
+            const wasTop = state.comments.some(c => c.id === cid);
             state.comments = state.comments.filter(c => c.id !== cid).map(c => {
               c.replies = (c.replies || []).filter(r => r.id !== cid);
               return c;
             });
+            if (wasTop) state.cmtTotal = Math.max(0, state.cmtTotal - 1);
             renderCommentsList();
           } catch (err) {
             showToast(err.message || 'Delete failed.', true);
