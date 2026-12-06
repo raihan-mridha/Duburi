@@ -1558,20 +1558,31 @@
         const customBackSrc = (book.back_cover_url && isSafeBookImageUrl(book.back_cover_url)) ? book.back_cover_url : '';
         if (customBackSrc) {
           return (
-            '<div class="book-page book-page--cover book-page--cover-clean book-page--back-img' + sideClass + '">' +
+            '<div class="book-page book-page--cover book-page--cover-clean book-page--back-3d book-page--back-img' + sideClass + '">' +
               '<div class="book-cover-inner book-cover-inner--clean">' +
                 '<img class="book-cover-inner__bg" src="' + escHtml(customBackSrc) + '" alt="' + escHtml(bTitle) + ' — Back Cover" draggable="false">' +
-                '<span class="book-cover-inner__sheen" aria-hidden="true"></span>' +
+                '<span class="book-cover-inner__spine book-cover-inner__spine--back" aria-hidden="true"></span>' +
+                '<span class="book-cover-inner__sheen book-cover-inner__sheen--back" aria-hidden="true"></span>' +
+                '<span class="book-cover-inner__grain" aria-hidden="true"></span>' +
               '</div>' +
             '</div>'
           );
         }
         return (
-          '<div class="book-page book-page--cover' + sideClass + '">' +
+          '<div class="book-page book-page--cover book-page--back-3d' + sideClass + '">' +
             '<div class="book-back-inner">' +
-              '<span class="book-back-inner__emblem" aria-hidden="true">' + DUBURI_EMBLEM_SVG + '</span>' +
-              '<p class="book-back-inner__motto">From the surface to the depths.</p>' +
-              '<p class="book-back-inner__note" data-back-note>' + escHtml(bTitle) + ' &mdash; ' + escHtml(bAuthor) + '. Published by Duburi (duburi.org).</p>' +
+              '<span class="book-cover-inner__spine book-cover-inner__spine--back" aria-hidden="true"></span>' +
+              '<span class="book-cover-inner__sheen book-cover-inner__sheen--back" aria-hidden="true"></span>' +
+              '<span class="book-cover-inner__grain" aria-hidden="true"></span>' +
+              '<div class="book-back-inner__content">' +
+                '<span class="book-back-inner__emblem" aria-hidden="true">' + DUBURI_EMBLEM_SVG + '</span>' +
+                '<span class="book-back-inner__imprint">DUBURI EDITIONS</span>' +
+                '<strong class="book-back-inner__title">' + escHtml(bTitle) + '</strong>' +
+                '<span class="book-back-inner__author">' + escHtml(bAuthor) + '</span>' +
+                '<span class="book-back-inner__rule" aria-hidden="true"></span>' +
+                '<p class="book-back-inner__motto">From the surface to the depths.</p>' +
+                '<p class="book-back-inner__note" data-back-note>Published by Duburi (duburi.org)</p>' +
+              '</div>' +
             '</div>' +
           '</div>'
         );
@@ -1924,8 +1935,10 @@
       const clamped = Math.min(maxPos, Math.max(0, floatPos));
       const ratio = clamped / maxPos;
 
-      const leftScale = isMobile ? 0 : (clamped <= 0.015 ? 0 : Math.min(1, Math.max(0.18, ratio)));
+      const isSingleBackCover = isMobile && clamped >= maxPos - 0.015;
+      const leftScale = isMobile ? (isSingleBackCover ? 1 : 0) : (clamped <= 0.015 ? 0 : Math.min(1, Math.max(0.18, ratio)));
       const rightScale = clamped >= maxPos - 0.015 ? 0 : Math.min(1, Math.max(0.18, 1 - ratio));
+      if (shellEl) shellEl.classList.toggle('is-at-back-cover', clamped >= maxPos - 0.015);
       const lRnd = Math.round(leftScale * 100) / 100;
       const rRnd = Math.round(rightScale * 100) / 100;
 
@@ -2810,12 +2823,21 @@
             if (backEl._shadowEl) backEl._shadowEl.style.opacity = '0';
           }
           if (stackRightEl) {
-            const stackRatio = turn.dir === 1 ? Math.max(0, 1 - clamped * 2.2) : Math.max(0, (clamped - 0.45) * 2.2);
-            const rRnd = Math.round(Math.min(1, stackRatio) * 18) / 100;
+            const rProg = turn.dir === 1 ? Math.max(0, 1 - clamped * 2.2) : Math.max(0, (clamped - 0.45) * 2.2);
+            const rRnd = Math.round(Math.min(1, rProg) * 18) / 100;
             if (rRnd !== lastRightScale) {
               lastRightScale = rRnd;
               stackRightEl.style.transform = 'scaleX(' + rRnd + ')';
               stackRightEl.classList.toggle('is-empty', rRnd === 0);
+            }
+          }
+          if (stackLeftEl) {
+            const lProg = turn.dir === 1 ? Math.max(0, (clamped - 0.52) / 0.48) : Math.max(0, 1 - clamped * 2.1);
+            const lRnd = Math.round(Math.min(1, lProg) * 100) / 100;
+            if (lRnd !== lastLeftScale) {
+              lastLeftScale = lRnd;
+              stackLeftEl.style.transform = 'scaleX(' + lRnd + ')';
+              stackLeftEl.classList.toggle('is-empty', lRnd === 0);
             }
           }
           return;

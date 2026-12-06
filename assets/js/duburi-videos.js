@@ -247,9 +247,11 @@
       return { totalW, gap, leftW, rightW };
     }
 
-    function setSlideInlineBox(el, xPx, wPx, op, zIdx, interactive) {
+    function setSlideInlineBox(el, xPx, wPx, op, zIdx, interactive, scaleVal) {
       el.style.width = wPx + 'px';
-      el.style.transform = 'translate3d(' + xPx + 'px, 0, 0)';
+      el.style.transform = scaleVal && scaleVal !== 1
+        ? ('translate3d(' + xPx + 'px, 0, 0) scale(' + scaleVal + ')')
+        : ('translate3d(' + xPx + 'px, 0, 0)');
       el.style.opacity = String(op);
       el.style.zIndex = String(zIdx);
       el.style.pointerEvents = interactive ? 'auto' : 'none';
@@ -263,8 +265,11 @@
       el.style.pointerEvents = '';
     }
 
+    let dualStepRaf = null;
     function applyDualSlideClasses(instant, dir) {
       if (!sliderEl || !state.featured.length) return;
+      if (dualStepRaf !== null) { cancelAnimationFrame(dualStepRaf); dualStepRaf = null; }
+
       const slides = Array.from(sliderEl.querySelectorAll('.studio-slide'));
       const totalRing = slides.length;
       if (!totalRing) return;
@@ -274,12 +279,13 @@
       const rightI = (leftI + 1) % totalRing;
       const prevI = (leftI - 1 + totalRing) % totalRing;
       const exitingI = dir >= 0 ? prevI : ((rightI + 1) % totalRing);
+      const morphingI = dir >= 0 ? leftI : rightI;
       const incomingI = dir >= 0 ? rightI : leftI;
 
       if (!isDual) {
         slides.forEach(function (el, i) {
           clearSlideInlineBox(el);
-          el.classList.remove('is-no-anim', 'is-slot-left', 'is-slot-right');
+          el.classList.remove('is-no-anim', 'is-slot-left', 'is-slot-right', 'is-anim-exit', 'is-anim-morph', 'is-anim-enter');
           el.classList.toggle('is-active', i === leftI);
         });
         const cntM = sliderEl.querySelector('[data-slide-counter]');
@@ -290,57 +296,63 @@
       const m = getDualMetrics();
       if (m.totalW <= 0) return;
 
-      const placeTarget = function (el, i) {
-        el.classList.remove('is-active', 'is-slot-left', 'is-slot-right');
+      const placeFinal = function (el, i, withRoles) {
+        el.classList.remove('is-active', 'is-slot-left', 'is-slot-right', 'is-anim-exit', 'is-anim-morph', 'is-anim-enter');
+        if (withRoles) {
+          if (i === exitingI) el.classList.add('is-anim-exit');
+          else if (i === morphingI) el.classList.add('is-anim-morph');
+          else if (i === incomingI) el.classList.add('is-anim-enter');
+        }
         if (i === leftI) {
           el.classList.add('is-active', 'is-slot-left');
-          setSlideInlineBox(el, 0, m.leftW, 1, 2, true);
+          setSlideInlineBox(el, 0, m.leftW, 1, i === morphingI ? 4 : 3, true, 1);
         } else if (i === rightI) {
           el.classList.add('is-slot-right');
-          setSlideInlineBox(el, m.leftW + m.gap, m.rightW, 1, 3, true);
+          setSlideInlineBox(el, m.leftW + m.gap, m.rightW, 1, i === morphingI ? 4 : 3, true, 1);
         } else if (i === exitingI) {
-          const exitX = dir >= 0 ? -(m.leftW + m.gap) : (m.totalW + m.gap);
+          const exitX = dir >= 0 ? -Math.round(m.leftW * 0.24) : (m.leftW + m.gap + Math.round(m.rightW * 0.16));
           const exitW = dir >= 0 ? m.leftW : m.rightW;
-          setSlideInlineBox(el, exitX, exitW, 0, 1, false);
+          setSlideInlineBox(el, exitX, exitW, 0, 1, false, 0.94);
         } else {
-          // Idle off-stage cards wait silently off the right edge with no transition
-          setSlideInlineBox(el, m.totalW + m.gap, m.rightW, 0, 0, false);
+          setSlideInlineBox(el, m.totalW + m.gap, m.rightW, 0, 0, false, 1);
         }
       };
 
       if (instant) {
         slides.forEach(function (el, i) {
           el.classList.add('is-no-anim');
-          placeTarget(el, i);
+          placeFinal(el, i, false);
         });
         void sliderEl.offsetWidth;
         slides.forEach(function (el) { el.classList.remove('is-no-anim'); });
       } else {
-        // 1. Instantly stage incoming card off-screen + silently park idle cards so ONLY the 3 active slides animate
+        // Stage 1: Silently position incoming card just off its target edge & park idle cards
         slides.forEach(function (el, i) {
+          el.classList.remove('is-anim-exit', 'is-anim-morph', 'is-anim-enter');
           if (i === incomingI) {
             el.classList.add('is-no-anim');
-            const startX = dir >= 0 ? (m.totalW + m.gap) : -(m.leftW + m.gap);
+            const startX = dir >= 0 ? (m.leftW + m.gap + 72) : -56;
             const startW = dir >= 0 ? m.rightW : m.leftW;
-            setSlideInlineBox(el, startX, startW, 0, 3, false);
+            setSlideInlineBox(el, startX, startW, 0, 2, false, 0.96);
           } else if (i !== leftI && i !== rightI && i !== exitingI) {
             el.classList.add('is-no-anim');
-            setSlideInlineBox(el, m.totalW + m.gap, m.rightW, 0, 0, false);
+            setSlideInlineBox(el, m.totalW + m.gap, m.rightW, 0, 0, false, 1);
           }
         });
         void sliderEl.offsetWidth;
         slides.forEach(function (el) { el.classList.remove('is-no-anim'); });
 
-        // 2. Commit smooth fluid 1-by-1 slide + resize on next paint frame
-        requestAnimationFrame(function () {
+        // Stage 2: Choreographed fluid sequence (Exit 0ms -> Bigger card glides & morphs into 41% slot +110ms -> New card enters +270ms)
+        dualStepRaf = requestAnimationFrame(function () {
+          dualStepRaf = null;
           slides.forEach(function (el, i) {
             if (i !== leftI && i !== rightI && i !== exitingI) {
               el.classList.add('is-no-anim');
-              placeTarget(el, i);
+              placeFinal(el, i, false);
               void el.offsetWidth;
               el.classList.remove('is-no-anim');
             } else {
-              placeTarget(el, i);
+              placeFinal(el, i, true);
             }
           });
         });

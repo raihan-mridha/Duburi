@@ -88,7 +88,10 @@ body.page-studio:not(.is-studio-watching) .studio-brand-text-reveal{animation:ds
 @media (min-width:768px){.studio-slide__content{max-width:52%;gap:.6rem}}
 @media (min-width:860px){
   .studio-hero-slider.is-dual-desktop{display:block;height:clamp(188px,17.3vw,238px);min-height:0;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:hidden;margin-bottom:1.25rem}
-  .studio-hero-slider.is-dual-desktop .studio-slide{position:absolute;top:0;bottom:0;left:0;min-height:0;border-radius:20px;overflow:hidden;background:#074E61;border:1px solid rgba(186,240,248,.22);will-change:transform,width,opacity;transition:transform 580ms cubic-bezier(.22,1,.36,1),width 580ms cubic-bezier(.22,1,.36,1),opacity 460ms cubic-bezier(.22,1,.36,1)}
+  .studio-hero-slider.is-dual-desktop .studio-slide{position:absolute;top:0;bottom:0;left:0;min-height:0;border-radius:20px;overflow:hidden;background:#074E61;border:1px solid rgba(186,240,248,.22);transform-origin:center center;will-change:transform,width,opacity;transition:transform 640ms cubic-bezier(.22,1,.36,1),width 640ms cubic-bezier(.22,1,.36,1),opacity 420ms cubic-bezier(.22,1,.36,1)}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-anim-exit{transition:transform 340ms cubic-bezier(.4,0,.2,1) 0ms,opacity 280ms ease-out 0ms}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-anim-morph{transition:transform 660ms cubic-bezier(.22,1,.36,1) 110ms,width 660ms cubic-bezier(.22,1,.36,1) 110ms,opacity 360ms ease 110ms}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-anim-enter{transition:transform 580ms cubic-bezier(.22,1,.36,1) 270ms,opacity 440ms cubic-bezier(.22,1,.36,1) 270ms}
   .studio-hero-slider.is-dual-desktop .studio-slide__bg{object-fit:cover;object-position:center center}
   .studio-hero-slider.is-dual-desktop .studio-slide__left-blur{width:66%;backdrop-filter:none;-webkit-backdrop-filter:none}
   .studio-hero-slider.is-dual-desktop .studio-slide.is-slot-right .studio-slide__left-blur{width:54%;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
