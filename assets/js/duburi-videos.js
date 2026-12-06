@@ -13,6 +13,33 @@
   const getSession = (__C && __C.getSession) || function () { return null; };
   const ensureWorkerSession = (__C && __C.ensureWorkerSession) || (async function () {});
 
+  function isStudioSubdomainHost() {
+    return String(window.location.hostname || '').toLowerCase() === 'studio.duburi.org';
+  }
+
+  function isMainProdHost() {
+    const h = String(window.location.hostname || '').toLowerCase();
+    return h === 'duburi.org' || h === 'www.duburi.org';
+  }
+
+  function buildStudioVideoUrl(key) {
+    const q = '?v=' + encodeURIComponent(key);
+    if (isStudioSubdomainHost()) return '/' + q;
+    if (isMainProdHost()) return 'https://studio.duburi.org/' + q;
+    return 'studio.html' + q;
+  }
+
+  function getWatchKeyFromLocation() {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const qv = (p.get('v') || p.get('video') || '').trim();
+      if (qv) return qv;
+      const m = window.location.pathname.match(/^\/video\/([^/]+)\/?$/i);
+      if (m && m[1]) return decodeURIComponent(m[1]).trim();
+    } catch (_) {}
+    return '';
+  }
+
   function isAdminOrMod() {
     const s = getSession();
     if (!s) return false;
@@ -104,7 +131,7 @@
       '</div>';
 
     if (asAnchor) {
-      return '<a href="studio.html?v=' + escHtml(encodeURIComponent(v.slug || v.id)) + '" class="sv-card">' + inner + '</a>';
+      return '<a href="' + escHtml(buildStudioVideoUrl(v.slug || v.id)) + '" class="sv-card">' + inner + '</a>';
     }
     return '<button type="button" class="sv-card" data-open-video="' + escHtml(v.slug || v.id) + '">' + inner + '</button>';
   }
@@ -734,11 +761,13 @@
       if (!cmtFormHost) return;
       const sess = getSession();
       if (!sess) {
-        const ret = encodeURIComponent('studio.html' + window.location.search);
+        const onSub = isStudioSubdomainHost();
+        const ret = encodeURIComponent(onSub ? window.location.href : ('studio.html' + window.location.search));
+        const accHref = (onSub ? 'https://duburi.org/account.html' : 'account.html') + '?redirect=' + ret;
         cmtFormHost.innerHTML =
           '<div class="studio-cmt-signin">' +
             '<span>Sign in to share a comment on this video.</span>' +
-            '<a href="account.html?redirect=' + ret + '" class="btn btn--coral btn--sm">Sign In &rarr;</a>' +
+            '<a href="' + escHtml(accHref) + '" class="btn btn--coral btn--sm">Sign In &rarr;</a>' +
           '</div>';
         return;
       }
@@ -938,6 +967,8 @@
         if (pushUrl) {
           try {
             const u = new URL(window.location.href);
+            if (isStudioSubdomainHost()) u.pathname = '/';
+            u.searchParams.delete('video');
             u.searchParams.set('v', v.slug || v.id);
             history.pushState({ studioVideo: v.slug || v.id }, '', u.toString());
           } catch (_) {}
@@ -1004,7 +1035,9 @@
       if (pushUrl) {
         try {
           const u = new URL(window.location.href);
+          if (isStudioSubdomainHost()) u.pathname = '/';
           u.searchParams.delete('v');
+          u.searchParams.delete('video');
           history.pushState({}, '', u.toString());
         } catch (_) {}
       }
@@ -1276,14 +1309,20 @@
     sliderEl?.addEventListener('mouseenter', stopSliderAuto);
     sliderEl?.addEventListener('mouseleave', startSliderAuto);
 
+    window.addEventListener('duburi:session-synced', function () {
+      if (state.activeVideo) {
+        renderCommentForm();
+        renderCommentsList();
+      }
+    });
+
     window.addEventListener('popstate', function () {
-      const p = new URLSearchParams(window.location.search);
-      const vk = (p.get('v') || '').trim();
+      const vk = getWatchKeyFromLocation();
       if (vk) openVideoByKey(vk, false);
       else showBrowseView(false);
     });
 
-    const initV = (new URLSearchParams(window.location.search).get('v') || '').trim();
+    const initV = getWatchKeyFromLocation();
     if (initV) {
       openVideoByKey(initV, false);
       Promise.all([loadCategories(), loadFeaturedSlider(), loadVideosGrid(false)]);
@@ -1519,7 +1558,7 @@
                 '<h3 class="book-admin-card__title">' + escHtml(v.title) + '</h3>' +
                 '<div class="book-admin-card__actions">' +
                   '<button type="button" class="studio-wcard__feat-btn studio-wcard__feat-btn--sm' + (v.featured ? ' is-featured' : '') + '" data-toggle-vid-feat="' + escHtml(v.id) + '" title="' + (v.featured ? 'Featured on Slider & Homepage' : 'Feature on Slider & Homepage') + '" aria-pressed="' + String(Boolean(v.featured)) + '">' + (v.featured ? '&#9733;' : '&#9734;') + '</button>' +
-                  '<a href="studio.html?v=' + escHtml(encodeURIComponent(v.slug || v.id)) + '" target="_blank" class="admin-act-btn">Watch</a>' +
+                  '<a href="' + escHtml(buildStudioVideoUrl(v.slug || v.id)) + '" target="_blank" rel="noopener" class="admin-act-btn">Watch</a>' +
                   '<button type="button" class="admin-act-btn admin-act-btn--primary" data-edit-vid="' + escHtml(v.id) + '">Edit</button>' +
                   '<button type="button" class="admin-act-btn admin-act-btn--danger" data-del-vid="' + escHtml(v.id) + '">Delete</button>' +
                 '</div>' +

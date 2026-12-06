@@ -7,7 +7,7 @@
  *   - env.ASSETS       (Static Assets)  -> Static HTML/CSS/JS/SVG/AVIF/WebP files
  */
 
-import { corsHeaders, errorResponse, jsonResponse } from './lib/helpers.js';
+import { corsHeaders, errorResponse, jsonResponse, withCrossSubdomainSessionCookie } from './lib/helpers.js';
 
 import {
   handleAdminResetUserPassword,
@@ -139,6 +139,7 @@ const BLOCKED_STATIC_PATHS = [
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const host = url.hostname.toLowerCase();
     const pathname = url.pathname;
     const lowerPath = pathname.toLowerCase();
 
@@ -147,20 +148,82 @@ export default {
       return new Response('Not Found', { status: 404 });
     }
 
+    // Canonical Studio redirect on main production domain (keeps beta.duburi.org & localhost intact)
+    if (
+      (host === 'duburi.org' || host === 'www.duburi.org') &&
+      (request.method === 'GET' || request.method === 'HEAD') &&
+      (lowerPath === '/studio' || lowerPath === '/studio/' || lowerPath === '/studio.html')
+    ) {
+      return Response.redirect('https://studio.duburi.org/' + url.search, 302);
+    }
+
     // Handle CORS preflight cleanly for API routes
     if (request.method === 'OPTIONS' && pathname.startsWith('/api/')) {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
 
+    // Dedicated Subdomain Routing for studio.duburi.org (non-API, non-media routes)
+    if (
+      host === 'studio.duburi.org' &&
+      !pathname.startsWith('/api/') &&
+      !pathname.startsWith('/media/')
+    ) {
+      const isStaticStudioAsset =
+        lowerPath.startsWith('/assets/') ||
+        lowerPath.startsWith('/favicon') ||
+        lowerPath === '/robots.txt' ||
+        lowerPath === '/sitemap.xml' ||
+        lowerPath === '/manifest.json' ||
+        lowerPath === '/site.webmanifest';
+
+      if (isStaticStudioAsset) {
+        if (env.ASSETS) return await env.ASSETS.fetch(request);
+        return new Response('Static assets binding (ASSETS) not configured.', { status: 500 });
+      }
+
+      const isStudioRoute =
+        lowerPath === '/' ||
+        lowerPath === '/studio' ||
+        lowerPath === '/studio/' ||
+        lowerPath === '/studio.html' ||
+        lowerPath === '/watch' ||
+        lowerPath === '/watch/' ||
+        lowerPath === '/watch.html' ||
+        lowerPath === '/studio/watch' ||
+        lowerPath === '/studio/watch/' ||
+        lowerPath.startsWith('/video/');
+
+      if (isStudioRoute) {
+        if (env.ASSETS) {
+          const studioAssetUrl = new URL('/studio.html', url.origin);
+          return await env.ASSETS.fetch(new Request(studioAssetUrl.toString(), request));
+        }
+        return new Response('Static assets binding (ASSETS) not configured.', { status: 500 });
+      }
+
+      // Any non-Studio page on studio.duburi.org redirects cleanly to https://duburi.org
+      return Response.redirect('https://duburi.org' + pathname + url.search, 302);
+    }
+
     try {
-      // --- DYNAMIC SESSION & ROLE PERMISSIONS API ---
+      // --- DYNAMIC SESSION & ROLE PERMISSIONS API (Cross-Subdomain Domain=.duburi.org) ---
       if (pathname === '/api/auth/login' && request.method === 'POST') {
-        return await handleVerifyPasswordLogin(request, env);
+        const resp = await handleVerifyPasswordLogin(request, env);
+        return await withCrossSubdomainSessionCookie(request, resp);
       }
       if (pathname === '/api/auth/session') {
-        if (request.method === 'POST') return await handleCreateOrSyncSession(request, env);
-        if (request.method === 'GET') return await handleGetSession(request, env);
-        if (request.method === 'DELETE') return await handleDeleteSession(request, env);
+        if (request.method === 'POST') {
+          const resp = await handleCreateOrSyncSession(request, env);
+          return await withCrossSubdomainSessionCookie(request, resp);
+        }
+        if (request.method === 'GET') {
+          const resp = await handleGetSession(request, env);
+          return await withCrossSubdomainSessionCookie(request, resp, { upgradeOnValid: true });
+        }
+        if (request.method === 'DELETE') {
+          const resp = await handleDeleteSession(request, env);
+          return await withCrossSubdomainSessionCookie(request, resp, { isLogout: true });
+        }
       }
       const adminResetPwMatch = pathname.match(/^\/api\/admin\/users\/([^/]+)\/password$/);
       if (adminResetPwMatch && request.method === 'POST') {

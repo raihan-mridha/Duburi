@@ -873,11 +873,19 @@ function syncHeaderAccountNav(){
   var badgeText = totalUnread > 99 ? '99+' : String(totalUnread);
   var msgBadgeText = unreadMessages > 99 ? '99+' : String(unreadMessages);
 
-  var dashHref = !sess ? 'account.html' : (isStaff ? 'admin.html' : 'account.html');
-  var deskMsgHref = 'messages.html';
-  var mobMsgHref = 'messages.html';
-  var profHref = !sess ? 'account.html' : (isStaff ? 'admin.html?view=settings' : 'account.html?tab=profile');
-  var bellHref = !sess ? 'account.html' : 'notifications.html';
+  var onStudioSub = String(window.location.hostname || '').toLowerCase() === 'studio.duburi.org';
+  var mainBase = onStudioSub ? 'https://duburi.org/' : '';
+  var signInHref = onStudioSub
+    ? (mainBase + 'account.html?redirect=' + encodeURIComponent(window.location.href))
+    : 'account.html';
+  var signUpHref = onStudioSub
+    ? (mainBase + 'account.html?mode=signup&redirect=' + encodeURIComponent(window.location.href))
+    : 'account.html?mode=signup';
+  var dashHref = !sess ? signInHref : (mainBase + (isStaff ? 'admin.html' : 'account.html'));
+  var deskMsgHref = mainBase + 'messages.html';
+  var mobMsgHref = mainBase + 'messages.html';
+  var profHref = !sess ? signInHref : (mainBase + (isStaff ? 'admin.html?view=settings' : 'account.html?tab=profile'));
+  var bellHref = !sess ? signInHref : (mainBase + 'notifications.html');
 
   var displayName = sess && sess.name ? String(sess.name).trim() : (isStaff ? 'Admin' : 'Member');
   var firstWord = displayName.split(/\s+/)[0].slice(0, 14);
@@ -889,7 +897,7 @@ function syncHeaderAccountNav(){
     localStorage.removeItem('duburi_worker_session_v81');
     localStorage.removeItem('duburi_worker_session_token_v82');
     try { fetch('/api/auth/session', { method: 'DELETE', credentials: 'include' }).catch(function(){}); } catch (_) {}
-    window.location.href = 'index.html';
+    window.location.href = onStudioSub ? '/' : 'index.html';
   }
 
   var notifBadgeNum = unreadNotifs;
@@ -921,7 +929,7 @@ function syncHeaderAccountNav(){
         if (oldMenu) oldMenu.remove();
         wrap.classList.remove('is-open');
       }
-      el.setAttribute('href', 'account.html');
+      el.setAttribute('href', signInHref);
       el.classList.remove('is-signed-in');
       el.classList.add('btn', 'btn--coral', 'btn--sm');
       el.innerHTML = '<span>Sign In</span><span aria-hidden="true">&rarr;</span>';
@@ -1010,8 +1018,8 @@ function syncHeaderAccountNav(){
     if (!sess) {
       box.innerHTML =
         '<div class="mob-auth-card">' +
-          '<a href="account.html" class="btn btn--coral mob-auth-card__signin">Sign In &rarr;</a>' +
-          '<a href="account.html?mode=signup" class="mob-auth-card__signup">New to Duburi? <span>Create Account</span></a>' +
+          '<a href="' + signInHref + '" class="btn btn--coral mob-auth-card__signin">Sign In &rarr;</a>' +
+          '<a href="' + signUpHref + '" class="mob-auth-card__signup">New to Duburi? <span>Create Account</span></a>' +
         '</div>';
     } else {
       var roleLabel = role === 'admin' ? 'Admin' : (role === 'moderator' ? 'Moderator' : (role === 'writer' ? 'Writer' : 'Member'));
@@ -1063,11 +1071,58 @@ function syncHeaderAccountNav(){
   });
 }
 
+async function syncCrossSubdomainCookieSession() {
+  var h = String(window.location.hostname || '').toLowerCase();
+  var isDuburiHost = (h === 'duburi.org' || h.endsWith('.duburi.org'));
+  if (!isDuburiHost) return;
+  var isStudioHost = (h === 'studio.duburi.org');
+  var hasLocal = Boolean(localStorage.getItem('duburi_session_v44') || localStorage.getItem('duburi_admin_v36_session'));
+  // Always verify cookie session on studio.duburi.org; on main duburi.org also verify when logged in to upgrade cookie domain
+  if (!isStudioHost && !hasLocal) return;
+  try {
+    var res = await fetch('/api/auth/session', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { 'Accept': 'application/json' }
+    });
+    if (!res.ok) return;
+    var data = await res.json().catch(function () { return null; });
+    if (!data || !data.ok) return;
+
+    if (data.authenticated && data.user && data.user.email) {
+      var u = data.user;
+      var synced = {
+        id: u.id || ('u-' + String(u.email).toLowerCase()),
+        name: u.name || 'Member',
+        email: String(u.email).toLowerCase(),
+        role: String(u.role || 'user').toLowerCase(),
+        permissions: Array.isArray(u.permissions) ? u.permissions : [],
+        mode: 'cloud',
+        syncedAt: Date.now()
+      };
+      localStorage.setItem('duburi_session_v44', JSON.stringify(synced));
+      syncHeaderAccountNav();
+      try { window.dispatchEvent(new CustomEvent('duburi:session-synced', { detail: synced })); } catch (_) {}
+    } else if (isStudioHost && hasLocal) {
+      localStorage.removeItem('duburi_session_v44');
+      localStorage.removeItem('duburi_admin_v36_session');
+      localStorage.removeItem('duburi_worker_session_v81');
+      localStorage.removeItem('duburi_worker_session_token_v82');
+      syncHeaderAccountNav();
+      try { window.dispatchEvent(new CustomEvent('duburi:session-synced', { detail: null })); } catch (_) {}
+    }
+  } catch (_) {}
+}
+
 window.duburiSyncAccountNav = syncHeaderAccountNav;
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', syncHeaderAccountNav);
+  document.addEventListener('DOMContentLoaded', function () {
+    syncHeaderAccountNav();
+    syncCrossSubdomainCookieSession();
+  });
 } else {
   syncHeaderAccountNav();
+  syncCrossSubdomainCookieSession();
 }
 window.addEventListener('storage', syncHeaderAccountNav);
 })();

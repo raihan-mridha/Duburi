@@ -11,7 +11,7 @@ export function corsHeaders(request) {
   const headers = {
     'Access-Control-Allow-Origin': origin || '*',
     'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token, X-Duburi-Session, X-Duburi-User-Email, X-Duburi-User-Role, X-Duburi-Guest-Token',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Admin-Token, X-Duburi-Session, X-Duburi-User-Email, X-Duburi-User-Role, X-Duburi-Guest-Token, X-Duburi-Visitor',
     'Vary': 'Origin'
   };
   if (origin) {
@@ -64,6 +64,98 @@ export function getSessionTokenFromRequest(request) {
   const bearer = getAuthToken(request);
   if (bearer && bearer.startsWith('dsess_')) return bearer;
   return '';
+}
+
+export function isDuburiCookieHost(request) {
+  try {
+    const h = new URL(request.url).hostname.toLowerCase();
+    return h === 'duburi.org' || h.endsWith('.duburi.org');
+  } catch (_) {
+    return false;
+  }
+}
+
+export function formatSessionSetCookie(token, request, maxAgeSeconds = 2592000) {
+  const isProdDuburi = isDuburiCookieHost(request);
+  const isHttps = (() => {
+    try { return new URL(request.url).protocol === 'https:'; } catch (_) { return true; }
+  })();
+  const parts = [
+    `duburi_sid=${encodeURIComponent(String(token || ''))}`,
+    'Path=/',
+    `Max-Age=${Math.max(0, Math.floor(Number(maxAgeSeconds) || 0))}`,
+    'HttpOnly',
+    'SameSite=Lax'
+  ];
+  if (isProdDuburi) parts.push('Domain=.duburi.org');
+  if (isProdDuburi || isHttps) parts.push('Secure');
+  return parts.join('; ');
+}
+
+export async function withCrossSubdomainSessionCookie(request, response, opts = {}) {
+  if (!response || !isDuburiCookieHost(request)) return response;
+  const headers = new Headers(response.headers);
+  const existingCookies = typeof headers.getSetCookie === 'function'
+    ? headers.getSetCookie()
+    : (headers.get('Set-Cookie') ? [headers.get('Set-Cookie')] : []);
+
+  let touched = false;
+  const rewritten = [];
+
+  for (const rawCookie of existingCookies) {
+    if (/^\s*duburi_sid=/i.test(rawCookie)) {
+      touched = true;
+      const hasDomain = /(?:^|;)\s*Domain=/i.test(rawCookie);
+      const hasSecure = /(?:^|;)\s*Secure(?:\s*;|$)/i.test(rawCookie);
+      const hasHttpOnly = /(?:^|;)\s*HttpOnly(?:\s*;|$)/i.test(rawCookie);
+      const hasSameSite = /(?:^|;)\s*SameSite=/i.test(rawCookie);
+      const hasPath = /(?:^|;)\s*Path=/i.test(rawCookie);
+      let updated = rawCookie.trim();
+      if (!hasDomain) updated += '; Domain=.duburi.org';
+      if (!hasPath) updated += '; Path=/';
+      if (!hasSecure) updated += '; Secure';
+      if (!hasHttpOnly) updated += '; HttpOnly';
+      if (!hasSameSite) updated += '; SameSite=Lax';
+      rewritten.push(updated);
+    } else {
+      rewritten.push(rawCookie);
+    }
+  }
+
+  if (opts.isLogout) {
+    // Clear both legacy host-only cookie AND .duburi.org cross-subdomain cookie
+    touched = true;
+    rewritten.push('duburi_sid=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax');
+    rewritten.push('duburi_sid=; Domain=.duburi.org; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax');
+  } else if (opts.upgradeOnValid && !touched && response.status === 200) {
+    // Seamlessly upgrade an already signed-in duburi.org session cookie to Domain=.duburi.org
+    const tok = getSessionTokenFromRequest(request);
+    if (tok) {
+      try {
+        const cloned = await response.clone().json();
+        if (cloned && cloned.authenticated) {
+          touched = true;
+          rewritten.push(formatSessionSetCookie(tok, request, 2592000));
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (!touched) return response;
+
+  headers.delete('Set-Cookie');
+  const seen = new Set();
+  for (const c of rewritten) {
+    if (!seen.has(c)) {
+      seen.add(c);
+      headers.append('Set-Cookie', c);
+    }
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers
+  });
 }
 
 function hasValidExternalApiToken(request, env) {
