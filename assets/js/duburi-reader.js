@@ -2049,19 +2049,20 @@
           }
 
           if (onBackCover && idx === lastIdx - 1) {
-            // Same final white sheet resting flipped at -180deg showing its 3D Back Cover face
+            // Same final white sheet resting flipped at -180deg (Z=0 for razor-sharp Back Cover text)
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '20';
-            el.style.transform = 'translateZ(2px) rotateY(-180deg)';
+            el.style.transform = 'rotateY(-180deg)';
             el.style.pointerEvents = 'auto';
             if (el._frontFace) { el._frontFace.style.pointerEvents = 'none'; el._frontFace.style.visibility = 'hidden'; }
             if (el._backFace) { el._backFace.style.pointerEvents = 'auto'; el._backFace.style.visibility = 'visible'; }
           } else if (!onBackCover && idx === currentPos) {
+            // Active resting sheet uses `transform: none` (Z=0) for 100% razor-sharp native text rasterization
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '20';
-            el.style.transform = 'translateZ(2px) rotateY(0deg)';
+            el.style.transform = 'none';
             el.style.pointerEvents = 'auto';
             if (el._frontFace) { el._frontFace.style.pointerEvents = 'auto'; el._frontFace.style.visibility = 'visible'; }
             if (el._backFace) { el._backFace.style.pointerEvents = 'none'; el._backFace.style.visibility = 'hidden'; }
