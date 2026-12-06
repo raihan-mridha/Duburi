@@ -241,8 +241,9 @@
     function getDualMetrics() {
       const totalW = sliderEl ? Math.round(sliderEl.clientWidth) : 0;
       const gap = 16;
-      const leftW = Math.round((totalW - gap) * 0.30);
-      const rightW = Math.max(200, totalW - gap - leftW);
+      const usableW = Math.max(0, totalW - gap);
+      const leftW = Math.round(usableW * 0.41);
+      const rightW = Math.max(0, usableW - leftW);
       return { totalW, gap, leftW, rightW };
     }
 

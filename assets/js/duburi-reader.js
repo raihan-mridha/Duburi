@@ -2866,7 +2866,6 @@
           }
         }
         // Smoothly thin out the right page stack on the final turn into/out of Back Cover
-        const maxPosSingle = Math.max(1, allPages.length - 1);
         if (stackRightEl && (turn.toPos >= maxPosSingle || turn.fromPos >= maxPosSingle)) {
           const rProg = Math.min(maxPosSingle, Math.max(0, turn.fromPos + (turn.dir * clamped)));
           const rScale = rProg >= maxPosSingle - 0.015 ? 0 : Math.min(1, Math.max(0.18, 1 - (rProg / maxPosSingle)));
