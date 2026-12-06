@@ -72,44 +72,69 @@
     );
   }
 
+  function fmtHoursSafe(raw, withPerDay) {
+    if (window.DuburiTuition) {
+      return withPerDay
+        ? window.DuburiTuition.formatHoursPerDayChip(raw)
+        : window.DuburiTuition.formatHoursPerDay(raw);
+    }
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    const base = /^\d+(?:\.\d+)?$/.test(s) ? (s + (parseFloat(s) === 1 ? ' hour' : ' hours')) : s;
+    return withPerDay ? (/\/\s*day\b|per\s+day\b/i.test(base) ? base : (base + ' / day')) : base;
+  }
+
   function renderTuitionCardHtml(c) {
     const isPrem = c.access_type === 'premium';
     const isActive = !isPrem || window.duburiHasAccess('course', c.id);
     const detailHref = 'course.html?slug=' + encodeURIComponent(c.slug || c.id);
     const dpw = Number(c.days_per_week) || 0;
-    const hpd = String(c.hours_per_day || '').trim();
+    const dpm = Number(c.days_per_month) || 0;
+    const hpdChip = fmtHoursSafe(c.hours_per_day, true);
     const genderBadge = c.gender_restriction === 'female'
-      ? '<span class="course-card__aud">Sisters Only</span>'
-      : (c.gender_restriction === 'male' ? '<span class="course-card__aud">Brothers Only</span>' : '');
+      ? '<span class="tuition-card__aud">Sisters Only</span>'
+      : (c.gender_restriction === 'male' ? '<span class="tuition-card__aud">Brothers Only</span>' : '');
+
+    const IC_CAL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>';
+    const IC_CLK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>';
+    const IC_LNG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
 
     const facts = [];
-    if (dpw > 0) facts.push('<span class="tuition-fact-chip">' + dpw + (dpw === 1 ? ' day / week' : ' days / week') + '</span>');
-    if (hpd) facts.push('<span class="tuition-fact-chip">' + escHtml(hpd) + ' / day</span>');
-    if (c.language) facts.push('<span class="tuition-fact-chip">' + escHtml(c.language) + '</span>');
+    if (dpw > 0) facts.push('<span class="tuition-fact-chip">' + IC_CAL + '<span>' + dpw + (dpw === 1 ? ' day / week' : ' days / week') + '</span></span>');
+    if (dpm > 0) facts.push('<span class="tuition-fact-chip">' + IC_CAL + '<span>' + dpm + (dpm === 1 ? ' day / month' : ' days / month') + '</span></span>');
+    if (hpdChip) facts.push('<span class="tuition-fact-chip">' + IC_CLK + '<span>' + escHtml(hpdChip) + '</span></span>');
+    if (c.language) facts.push('<span class="tuition-fact-chip">' + IC_LNG + '<span>' + escHtml(c.language) + '</span></span>');
 
     const coverSrc = c.cover_url || 'assets/img/illus-course-cover.webp';
     return (
       '<article class="tuition-card">' +
         '<a href="' + detailHref + '" class="tuition-card__media" aria-label="View ' + escHtml(c.title) + '">' +
           '<img src="' + escHtml(coverSrc) + '" width="1280" height="680" loading="lazy" decoding="async" alt="' + escHtml(c.title) + '">' +
-          '<span class="tuition-card__media-tag">Live Online Class</span>' +
+          '<div class="tuition-card__media-overlay">' +
+            '<span class="tuition-card__live-pill"><span class="tuition-card__live-dot" aria-hidden="true"></span>Live Online Class</span>' +
+            '<span class="tuition-card__plan-pill">Monthly Plan</span>' +
+          '</div>' +
         '</a>' +
-        '<div class="tuition-card__top">' +
-          '<div class="tuition-card__badges">' +
-            '<span class="tuition-card__pill">Monthly Tuition</span>' +
-            genderBadge +
+        '<div class="tuition-card__body">' +
+          '<div class="tuition-card__head">' +
+            '<div class="tuition-card__title-col">' +
+              (genderBadge ? '<div class="tuition-card__badges">' + genderBadge + '</div>' : '') +
+              '<h3 class="tuition-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
+              (c.bn_subtitle ? '<p class="tuition-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
+            '</div>' +
+            '<div class="tuition-card__price-box">' +
+              '<span class="tuition-card__price-val">' + (c.price ? escHtml(c.price) : 'Monthly') + '</span>' +
+              (c.price ? '<span class="tuition-card__price-unit">per month</span>' : '') +
+            '</div>' +
           '</div>' +
-          '<span class="tuition-card__price">' + (c.price ? (escHtml(c.price) + '<small> / month</small>') : 'Monthly') + '</span>' +
-        '</div>' +
-        '<h3 class="tuition-card__title"><a href="' + detailHref + '">' + escHtml(c.title) + '</a></h3>' +
-        (c.bn_subtitle ? '<p class="tuition-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '') +
-        (c.description ? '<p class="tuition-card__desc">' + escHtml(c.description) + '</p>' : '') +
-        (facts.length ? '<div class="tuition-card__facts">' + facts.join('') + '</div>' : '') +
-        '<div class="tuition-card__footer">' +
-          '<div class="tuition-card__status">' +
-            (isPrem && isActive ? '<span class="course-card__unlocked">&#10003; Active Subscription</span>' : '<span>Monthly plan</span>') +
+          (c.description ? '<p class="tuition-card__desc">' + escHtml(c.description) + '</p>' : '') +
+          (facts.length ? '<div class="tuition-card__facts">' + facts.join('') + '</div>' : '') +
+          '<div class="tuition-card__footer">' +
+            '<div class="tuition-card__status">' +
+              (isPrem && isActive ? '<span class="course-card__unlocked">&#10003; Active Subscription</span>' : '<span>Renew monthly anytime</span>') +
+            '</div>' +
+            '<a href="' + detailHref + '" class="btn btn--ocean btn--sm">View Details &rarr;</a>' +
           '</div>' +
-          '<a href="' + detailHref + '" class="btn btn--ocean btn--sm">View Details &rarr;</a>' +
         '</div>' +
       '</article>'
     );
@@ -274,7 +299,7 @@
         ? (
             (c.days_per_week > 0 ? '<div><span>Days / Week</span><strong>' + c.days_per_week + (c.days_per_week === 1 ? ' day' : ' days') + '</strong></div>' : '') +
             (c.days_per_month > 0 ? '<div><span>Days / Month</span><strong>' + c.days_per_month + (c.days_per_month === 1 ? ' day' : ' days') + '</strong></div>' : '') +
-            (c.hours_per_day ? '<div><span>Time / Day</span><strong>' + escHtml(c.hours_per_day) + '</strong></div>' : '') +
+            (c.hours_per_day ? '<div><span>Time / Day</span><strong>' + escHtml(fmtHoursSafe(c.hours_per_day, false)) + '</strong></div>' : '') +
             '<div><span>Language</span><strong>' + escHtml(c.language || 'Bengali & English') + '</strong></div>' +
             '<div><span>For</span><strong>' + escHtml(audienceLabel) + '</strong></div>'
           )
@@ -377,7 +402,7 @@
                     ? (
                         (c.days_per_week > 0 ? '<li><strong>Weekly schedule:</strong> ' + c.days_per_week + (c.days_per_week === 1 ? ' day per week' : ' days per week') + '</li>' : '') +
                         (c.days_per_month > 0 ? '<li><strong>Monthly total:</strong> ' + c.days_per_month + (c.days_per_month === 1 ? ' class per month' : ' classes per month') + '</li>' : '') +
-                        (c.hours_per_day ? '<li><strong>Each class:</strong> ' + escHtml(c.hours_per_day) + '</li>' : '') +
+                        (c.hours_per_day ? '<li><strong>Each class:</strong> ' + escHtml(fmtHoursSafe(c.hours_per_day, false)) + '</li>' : '') +
                         '<li><strong>Billing:</strong> Monthly (you can pay for 1 or more months at a time)</li>'
                       )
                     : ('<li><strong>Format:</strong> ' + escHtml(epLabel) + (c.duration ? (' (' + escHtml(c.duration) + ')') : '') + '</li>')) +

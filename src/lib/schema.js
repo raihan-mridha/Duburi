@@ -521,7 +521,14 @@ export async function ensureSchema(db) {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL DEFAULT '',
       updated_at TEXT NOT NULL
-    )`
+    )`,
+    `CREATE TABLE IF NOT EXISTS book_reads (
+      book_id TEXT NOT NULL,
+      user_email TEXT NOT NULL,
+      read_at TEXT NOT NULL,
+      PRIMARY KEY (book_id, user_email)
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_book_reads_book ON book_reads(book_id)`
   ];
 
   await db.batch(statements.map((sql) => db.prepare(sql)));
@@ -589,7 +596,7 @@ export async function ensureSchema(db) {
     `ALTER TABLE user_access ADD COLUMN months_total INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE user_access ADD COLUMN expiry_notified_at TEXT NOT NULL DEFAULT ''`
   ];
-  const SCHEMA_VER = 'v130';
+  const SCHEMA_VER = 'v136';
   let currentVer = '';
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();

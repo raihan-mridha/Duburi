@@ -48,6 +48,7 @@ import {
   handleDeleteBook,
   handleGetBook,
   handleListBooks,
+  handleRecordBookRead,
   handleUpsertBook
 } from './routes/books.js';
 
@@ -339,6 +340,10 @@ export default {
       }
       if (pathname === '/api/books' && request.method === 'POST') {
         return await handleUpsertBook(request, env, null);
+      }
+      const bookReadMatch = pathname.match(/^\/api\/books\/([^/]+)\/read$/);
+      if (bookReadMatch && request.method === 'POST') {
+        return await handleRecordBookRead(request, env, decodeURIComponent(bookReadMatch[1]));
       }
       const bookMatch = pathname.match(/^\/api\/books\/([^/]+)$/);
       if (bookMatch) {

@@ -77,6 +77,7 @@ function hydrateBookRow(row) {
     created_at: row.created_at || '',
     page_count: row.page_count != null ? Number(row.page_count) : undefined,
     chapter_count: row.chapter_count != null ? Number(row.chapter_count) : undefined,
+    read_count: row.read_count != null ? Number(row.read_count) : 0,
     language_mode: resolveBookLanguageMeta(row).language_mode,
     has_en: resolveBookLanguageMeta(row).has_en,
     has_bn: resolveBookLanguageMeta(row).has_bn
@@ -124,6 +125,7 @@ export async function handleListBooks(request, env, url) {
   const bookListCols = `b.*,
     (SELECT COUNT(*) FROM book_pages p WHERE p.book_id = b.id) AS page_count,
     (SELECT COUNT(*) FROM book_chapters c WHERE c.book_id = b.id) AS chapter_count,
+    (SELECT COUNT(*) FROM book_reads r WHERE r.book_id = b.id) AS read_count,
     (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_en) != '') OR EXISTS(SELECT 1 FROM book_chapters c WHERE c.book_id = b.id AND trim(c.content_en) != '') THEN 1 ELSE 0 END) AS has_page_en,
     (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_bn) != '') OR EXISTS(SELECT 1 FROM book_chapters c WHERE c.book_id = b.id AND trim(c.content_bn) != '') THEN 1 ELSE 0 END) AS has_page_bn`;
   const sql = includeDrafts
@@ -149,9 +151,10 @@ export async function handleGetBook(request, env, slugOrId) {
 
   if (!row) return errorResponse('Book not found.', 404, request);
 
-  const [pagesRes, chaptersRes] = await Promise.all([
+  const [pagesRes, chaptersRes, readsRow] = await Promise.all([
     env.DB.prepare('SELECT * FROM book_pages WHERE book_id = ? ORDER BY page_number ASC').bind(row.id).all(),
-    env.DB.prepare('SELECT * FROM book_chapters WHERE book_id = ? ORDER BY chapter_number ASC').bind(row.id).all()
+    env.DB.prepare('SELECT * FROM book_chapters WHERE book_id = ? ORDER BY chapter_number ASC').bind(row.id).all(),
+    env.DB.prepare('SELECT COUNT(*) AS cnt FROM book_reads WHERE book_id = ?').bind(row.id).first()
   ]);
 
   const allPages = (pagesRes.results || []).map(hydrateBookPageRow);
@@ -166,8 +169,8 @@ export async function handleGetBook(request, env, slugOrId) {
   book.has_en = langMeta.has_en;
   book.has_bn = langMeta.has_bn;
   book.page_count = allPages.length;
-
   book.chapter_count = allChapters.length;
+  book.read_count = Number(readsRow && readsRow.cnt) || 0;
   let isPreviewOnly = false;
   let pagesOut = allPages;
   let chaptersOut = allChapters;
@@ -435,6 +438,7 @@ export async function handleDeleteBook(request, env, id) {
     : { results: [] };
 
   await env.DB.batch([
+    env.DB.prepare('DELETE FROM book_reads WHERE book_id = ?').bind(id),
     env.DB.prepare('DELETE FROM book_pages WHERE book_id = ?').bind(id),
     env.DB.prepare('DELETE FROM book_chapters WHERE book_id = ?').bind(id),
     env.DB.prepare('DELETE FROM books WHERE id = ?').bind(id)
@@ -450,4 +454,38 @@ export async function handleDeleteBook(request, env, id) {
     } catch (_) {}
   }
   return jsonResponse({ ok: true, deleted: id }, 200, request);
+}
+
+export async function handleRecordBookRead(request, env, slugOrId) {
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const row = await env.DB.prepare(
+    'SELECT id, slug FROM books WHERE slug = ? OR id = ? LIMIT 1'
+  ).bind(slugOrId, slugOrId).first();
+  if (!row) return errorResponse('Book not found.', 404, request);
+
+  const actor = await resolveActor(request, env);
+  let counted = false;
+  if (actor.authenticated && actor.user && actor.user.email) {
+    const email = String(actor.user.email).trim().toLowerCase();
+    if (email) {
+      const ins = await env.DB.prepare(
+        'INSERT OR IGNORE INTO book_reads (book_id, user_email, read_at) VALUES (?, ?, ?)'
+      ).bind(row.id, email, new Date().toISOString()).run();
+      counted = Boolean(ins && ins.meta && ins.meta.changes > 0);
+    }
+  }
+
+  const cntRow = await env.DB.prepare(
+    'SELECT COUNT(*) AS cnt FROM book_reads WHERE book_id = ?'
+  ).bind(row.id).first();
+  const readCount = Number(cntRow && cntRow.cnt) || 0;
+  return jsonResponse({
+    ok: true,
+    book_id: row.id,
+    slug: row.slug,
+    counted,
+    read_count: readCount
+  }, 200, request, { 'Cache-Control': 'private, no-store' });
 }

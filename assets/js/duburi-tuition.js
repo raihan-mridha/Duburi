@@ -73,14 +73,30 @@
     return (cur === '$' || cur === '৳') ? (cur + fmtNum) : (fmtNum + ' ' + cur);
   }
 
+  function formatHoursPerDay(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    if (/^\d+(?:\.\d+)?$/.test(s)) {
+      const n = parseFloat(s);
+      return s + (n === 1 ? ' hour' : ' hours');
+    }
+    return s;
+  }
+
+  function formatHoursPerDayChip(raw) {
+    const base = formatHoursPerDay(raw);
+    if (!base) return '';
+    return /\/\s*day\b|per\s+day\b/i.test(base) ? base : (base + ' / day');
+  }
+
   function formatTuitionScheduleParts(c) {
     const parts = [];
     const dpw = Number(c && c.days_per_week) || 0;
     const dpm = Number(c && c.days_per_month) || 0;
-    const hpd = String((c && c.hours_per_day) || '').trim();
+    const hpdChip = formatHoursPerDayChip(c && c.hours_per_day);
     if (dpw > 0) parts.push(dpw + (dpw === 1 ? ' day / week' : ' days / week'));
-    if (dpm > 0) parts.push(dpm + (dpm === 1 ? ' class / month' : ' classes / month'));
-    if (hpd) parts.push(hpd + ' / class');
+    if (dpm > 0) parts.push(dpm + (dpm === 1 ? ' day / month' : ' days / month'));
+    if (hpdChip) parts.push(hpdChip);
     return parts;
   }
 
@@ -432,6 +448,8 @@
     computeDaysLeft: computeDaysLeft,
     formatExpiryDate: formatExpiryDate,
     computeMonthsPrice: computeMonthsPrice,
+    formatHoursPerDay: formatHoursPerDay,
+    formatHoursPerDayChip: formatHoursPerDayChip,
     formatTuitionScheduleParts: formatTuitionScheduleParts,
     renderTutorCardsHtml: renderTutorCardsHtml
   };

@@ -781,6 +781,38 @@
     return { source: 'local', book: rec, pages: pages };
   }
 
+  function formatBookReadCount(cnt) {
+    const n = Math.max(0, parseInt(cnt, 10) || 0);
+    return n + (n === 1 ? ' read' : ' reads');
+  }
+
+  async function apiRecordBookRead(slugOrId) {
+    const sess = getActiveBookSession();
+    if (!sess || !sess.email || !slugOrId) return null;
+    try {
+      await ensureBookWorkerSession();
+      const res = await fetch('/api/books/' + encodeURIComponent(slugOrId) + '/read', {
+        method: 'POST',
+        credentials: 'include',
+        headers: workerAuthHeaders({ 'Accept': 'application/json' })
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => null);
+      if (data && data.ok && typeof data.read_count === 'number') {
+        const label = formatBookReadCount(data.read_count);
+        document.querySelectorAll('[data-book-read-count]').forEach(function (el) {
+          const k = el.getAttribute('data-book-read-count') || '';
+          if (k === data.slug || k === data.book_id || k === String(slugOrId)) {
+            el.textContent = label;
+          }
+        });
+      }
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
   async function apiDeleteBook(bookId) {
     try {
       await ensureBookWorkerSession();
@@ -1112,7 +1144,14 @@
         (isLockedPrem
           ? '<button type="button" class="book-card-unlock-link" data-open-book-overlay="1" data-book-slug="' + escHtml(b.slug) + '">Preview Pages &rarr;</button>'
           : '') +
-        '<span class="book-3d-pages-hint">' + (b.category ? (escHtml(b.category) + ' &middot; ') : '') + ((Number(b.chapter_count) > 0 && pageCount === 0) ? (Number(b.chapter_count) + (Number(b.chapter_count) === 1 ? ' chapter' : ' chapters')) : (totalLeaves + ' pages')) + '</span>' +
+        '<span class="book-3d-pages-hint">' +
+          (b.category ? (escHtml(b.category) + ' &middot; ') : '') +
+          ((Number(b.chapter_count) > 0 && pageCount === 0) ? (Number(b.chapter_count) + (Number(b.chapter_count) === 1 ? ' chapter' : ' chapters')) : (totalLeaves + ' pages')) +
+          ' &middot; <span class="book-read-stat" title="Unique account reads">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/></svg>' +
+            '<span data-book-read-count="' + escHtml(b.slug || b.id) + '">' + formatBookReadCount(b.read_count) + '</span>' +
+          '</span>' +
+        '</span>' +
       '</div>'
     );
   }
@@ -1282,6 +1321,7 @@
     apiDeleteBook,
     apiGetBook,
     apiListBooks,
+    apiRecordBookRead,
     apiSaveBook,
     apiUploadBookAudio,
     apiUploadBookMedia,

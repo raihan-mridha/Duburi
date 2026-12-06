@@ -3655,7 +3655,7 @@
                 (b.product_code ? '<span class="eco-tag eco-tag--info">' + escHtml(b.product_code) + '</span>' : '') +
                 (b.access_type === 'premium' ? '<span class="eco-tag eco-tag--prem">Premium' + (b.price ? (' &middot; ' + escHtml(b.price)) : '') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
                 (isPrivateBook(b) ? '<span class="eco-tag eco-tag--live">&#128274; Private (' + normalizeBookAllowedUsers(b.allowed_users).length + ')</span>' : '') +
-                '<span class="book-admin-card__meta">' + ((Number(b.chapter_count) > 0 && pCount === 0) ? (Number(b.chapter_count) + (Number(b.chapter_count) === 1 ? ' chapter (auto-paginated)' : ' chapters (auto-paginated)')) : (pCount + (pCount === 1 ? ' interior page' : ' interior pages'))) + '</span>' +
+                '<span class="book-admin-card__meta">' + ((Number(b.chapter_count) > 0 && pCount === 0) ? (Number(b.chapter_count) + (Number(b.chapter_count) === 1 ? ' chapter (auto-paginated)' : ' chapters (auto-paginated)')) : (pCount + (pCount === 1 ? ' interior page' : ' interior pages'))) + ' &middot; ' + (Number(b.read_count) || 0) + ((Number(b.read_count) || 0) === 1 ? ' read' : ' reads') + '</span>' +
               '</div>' +
               '<h3 class="book-admin-card__title">' + escHtml(b.title_en || b.title_bn) + '</h3>' +
               (b.title_bn ? '<p class="book-admin-card__bn">' + escHtml(b.title_bn) + '</p>' : '') +

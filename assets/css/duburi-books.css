@@ -577,7 +577,7 @@ body.page-book-reader.reader-theme-dark .book-flip-stage.is-single .book-page--i
 .book-fs-toggle-btn svg{width:17px;height:17px;display:block;flex-shrink:0}
 .book-fs-toggle-btn:hover{background:rgba(255,255,255,.76);transform:translateY(-1px);box-shadow:0 8px 22px -4px rgba(15,23,30,.16),inset 0 1px 0 rgba(255,255,255,.92)}
 .book-fs-toggle-btn:active{transform:scale(.96)}
-@media (max-width:859px){.duburi-book-fs-overlay .book-fs-toggle-btn{right:calc(var(--book-mob-edge-x,9px) + var(--book-close-w,116px) + 8px)}body.page-book-reader:not(.is-book-overlay-mode) .book-page-status{right:calc(var(--book-mob-edge-x,9px) + 46px)}}
+@media (max-width:859px){.book-overlay-close-btn{display:none!important}.duburi-book-fs-overlay .book-fs-toggle-btn{right:var(--book-mob-edge-x,9px)}body.page-book-reader:not(.is-book-overlay-mode) .book-page-status{right:calc(var(--book-mob-edge-x,9px) + 46px)}}
 @media (min-width:860px){.book-fs-toggle-btn{top:auto;right:auto;left:clamp(12px,2vw,24px);bottom:14px;width:48px;height:36px}}
 body.page-book-reader.reader-theme-offwhite .book-fs-toggle-btn{background:rgba(244,242,236,.58);border-color:rgba(255,255,255,.68)}
 body.page-book-reader.reader-theme-paper .book-fs-toggle-btn{background:rgba(244,235,218,.58);border-color:rgba(255,250,240,.65)}
@@ -591,3 +591,6 @@ body.page-book-reader.reader-theme-dark .book-fs-toggle-btn:hover{background:rgb
 .dfa-ch-pill:hover{color:var(--br-ink,#111)}
 .dfa-ch-pill.is-active{background:var(--br-active-bg,#E1E5EA);color:var(--br-ink,#111);box-shadow:var(--br-shadow-in)}
 .dfa-ch-pill.is-muted{opacity:.58}
+
+.book-read-stat{display:inline-flex;align-items:center;gap:4px;vertical-align:middle;color:inherit;font-weight:500}
+.book-read-stat svg{width:13px;height:13px;opacity:.75;flex-shrink:0}
