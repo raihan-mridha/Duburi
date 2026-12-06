@@ -235,49 +235,127 @@
       }, 5000);
     }
 
+    const mqDualSlider = window.matchMedia('(min-width: 860px)');
+    let sliderResizeRaf = null;
+
+    function getDualMetrics() {
+      const totalW = sliderEl ? Math.round(sliderEl.clientWidth) : 0;
+      const gap = 16;
+      const leftW = Math.round((totalW - gap) * 0.30);
+      const rightW = Math.max(200, totalW - gap - leftW);
+      return { totalW, gap, leftW, rightW };
+    }
+
+    function setSlideInlineBox(el, xPx, wPx, op, zIdx, interactive) {
+      el.style.width = wPx + 'px';
+      el.style.transform = 'translate3d(' + xPx + 'px, 0, 0)';
+      el.style.opacity = String(op);
+      el.style.zIndex = String(zIdx);
+      el.style.pointerEvents = interactive ? 'auto' : 'none';
+    }
+
+    function clearSlideInlineBox(el) {
+      el.style.width = '';
+      el.style.transform = '';
+      el.style.opacity = '';
+      el.style.zIndex = '';
+      el.style.pointerEvents = '';
+    }
+
     function applyDualSlideClasses(instant, dir) {
       if (!sliderEl || !state.featured.length) return;
       const slides = Array.from(sliderEl.querySelectorAll('.studio-slide'));
       const totalRing = slides.length;
       if (!totalRing) return;
 
-      const isDual = state.featured.length >= 2 && totalRing >= 4;
+      const isDual = Boolean(mqDualSlider.matches && state.featured.length >= 2 && totalRing >= 4);
       const leftI = ((state.ringIdx % totalRing) + totalRing) % totalRing;
       const rightI = (leftI + 1) % totalRing;
       const prevI = (leftI - 1 + totalRing) % totalRing;
+      const exitingI = dir >= 0 ? prevI : ((rightI + 1) % totalRing);
+      const incomingI = dir >= 0 ? rightI : leftI;
 
-      if (isDual && !instant) {
-        // Pre-position newly incoming card cleanly off-stage without transition so it glides in fluidly
-        const incomingIdx = dir >= 0 ? rightI : leftI;
-        const incomingEl = slides[incomingIdx];
-        if (incomingEl && !incomingEl.classList.contains('is-slot-left') && !incomingEl.classList.contains('is-slot-right')) {
-          incomingEl.classList.add('is-no-anim');
-          incomingEl.classList.remove('is-slot-left', 'is-slot-right', 'is-slot-exit-left', 'is-slot-enter-right');
-          incomingEl.classList.add(dir >= 0 ? 'is-slot-enter-right' : 'is-slot-exit-left');
-          void incomingEl.offsetWidth;
-          incomingEl.classList.remove('is-no-anim');
-        }
+      if (!isDual) {
+        slides.forEach(function (el, i) {
+          clearSlideInlineBox(el);
+          el.classList.remove('is-no-anim', 'is-slot-left', 'is-slot-right');
+          el.classList.toggle('is-active', i === leftI);
+        });
+        const cntM = sliderEl.querySelector('[data-slide-counter]');
+        if (cntM) cntM.textContent = (state.slideIdx + 1) + ' / ' + state.featured.length;
+        return;
       }
 
-      slides.forEach(function (el, i) {
-        if (instant) el.classList.add('is-no-anim');
-        el.classList.remove('is-active', 'is-slot-left', 'is-slot-right', 'is-slot-exit-left', 'is-slot-enter-right');
-        if (i === leftI) el.classList.add('is-active');
-        if (isDual) {
-          if (i === leftI) el.classList.add('is-slot-left');
-          else if (i === rightI) el.classList.add('is-slot-right');
-          else if (i === prevI) el.classList.add('is-slot-exit-left');
-          else el.classList.add('is-slot-enter-right');
+      const m = getDualMetrics();
+      if (m.totalW <= 0) return;
+
+      const placeTarget = function (el, i) {
+        el.classList.remove('is-active', 'is-slot-left', 'is-slot-right');
+        if (i === leftI) {
+          el.classList.add('is-active', 'is-slot-left');
+          setSlideInlineBox(el, 0, m.leftW, 1, 2, true);
+        } else if (i === rightI) {
+          el.classList.add('is-slot-right');
+          setSlideInlineBox(el, m.leftW + m.gap, m.rightW, 1, 3, true);
+        } else if (i === exitingI) {
+          const exitX = dir >= 0 ? -(m.leftW + m.gap) : (m.totalW + m.gap);
+          const exitW = dir >= 0 ? m.leftW : m.rightW;
+          setSlideInlineBox(el, exitX, exitW, 0, 1, false);
+        } else {
+          // Idle off-stage cards wait silently off the right edge with no transition
+          setSlideInlineBox(el, m.totalW + m.gap, m.rightW, 0, 0, false);
         }
-        if (instant) {
-          void el.offsetWidth;
-          el.classList.remove('is-no-anim');
-        }
-      });
+      };
+
+      if (instant) {
+        slides.forEach(function (el, i) {
+          el.classList.add('is-no-anim');
+          placeTarget(el, i);
+        });
+        void sliderEl.offsetWidth;
+        slides.forEach(function (el) { el.classList.remove('is-no-anim'); });
+      } else {
+        // 1. Instantly stage incoming card off-screen + silently park idle cards so ONLY the 3 active slides animate
+        slides.forEach(function (el, i) {
+          if (i === incomingI) {
+            el.classList.add('is-no-anim');
+            const startX = dir >= 0 ? (m.totalW + m.gap) : -(m.leftW + m.gap);
+            const startW = dir >= 0 ? m.rightW : m.leftW;
+            setSlideInlineBox(el, startX, startW, 0, 3, false);
+          } else if (i !== leftI && i !== rightI && i !== exitingI) {
+            el.classList.add('is-no-anim');
+            setSlideInlineBox(el, m.totalW + m.gap, m.rightW, 0, 0, false);
+          }
+        });
+        void sliderEl.offsetWidth;
+        slides.forEach(function (el) { el.classList.remove('is-no-anim'); });
+
+        // 2. Commit smooth fluid 1-by-1 slide + resize on next paint frame
+        requestAnimationFrame(function () {
+          slides.forEach(function (el, i) {
+            if (i !== leftI && i !== rightI && i !== exitingI) {
+              el.classList.add('is-no-anim');
+              placeTarget(el, i);
+              void el.offsetWidth;
+              el.classList.remove('is-no-anim');
+            } else {
+              placeTarget(el, i);
+            }
+          });
+        });
+      }
 
       const cnt = sliderEl.querySelector('[data-slide-counter]');
       if (cnt) cnt.textContent = (state.slideIdx + 1) + ' / ' + state.featured.length;
     }
+
+    window.addEventListener('resize', function () {
+      if (!sliderEl || sliderEl.hidden || sliderResizeRaf !== null) return;
+      sliderResizeRaf = requestAnimationFrame(function () {
+        sliderResizeRaf = null;
+        applyDualSlideClasses(true, 1);
+      });
+    }, { passive: true });
 
     function stepSlider(dir) {
       if (!sliderEl || state.featured.length <= 1) return;

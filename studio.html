@@ -12,7 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=139">
-  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=150">
+  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=151">
 </head>
 <body class="page-studio">
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -39,29 +39,14 @@
         <a href="writings.html">Writings</a>
         <a href="library.html">Books</a>
         <a href="studio.html" aria-current="page">Duburi Studio</a>
-        <a href="about.html">Mission</a>
+        <a href="contact.html">Contact</a>
       </nav>
 
       <div class="header-actions">
         <a href="account.html" class="nav-account-btn" data-account-nav>Sign In</a>
-        <div class="header-notif-wrap" data-notif-wrap hidden>
-          <button type="button" class="header-notif-bell" data-notif-bell aria-expanded="false" aria-haspopup="true" aria-label="Notifications">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-            <span class="header-notif-bell__badge" data-unread-badge hidden>0</span>
-          </button>
-          <div class="header-notif-popover" data-notif-popover role="region" aria-label="Recent notifications" hidden>
-            <div class="header-notif-popover__head">
-              <strong>Notifications</strong>
-              <span class="header-notif-popover__hint">Last 30 days</span>
-            </div>
-            <div class="header-notif-popover__list" data-notif-popover-list>
-              <div class="header-notif-popover__empty">No notifications yet.</div>
-            </div>
-            <div class="header-notif-popover__foot">
-              <a href="notifications.html" class="header-notif-popover__all">See all &rarr;</a>
-            </div>
-          </div>
-        </div>
+        <a href="index.html" class="studio-home-icon-btn" aria-label="Duburi Home" title="Duburi Home">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.8V20a1 1 0 0 0 1 1h4.5v-6h3v6H18a1 1 0 0 0 1-1V9.8"/></svg>
+        </a>
         <button class="menu-toggle" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-drawer">
           <span></span>
           <span></span>
@@ -97,29 +82,39 @@
           <span class="studio-brand-emblem" aria-hidden="true">
             <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
               <defs>
-                <radialGradient id="ds-sun" cx="20" cy="13.5" r="7.5" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#FF9656"/>
-                  <stop offset="55%" stop-color="#E25814"/>
-                  <stop offset="100%" stop-color="#B83B06"/>
+                <radialGradient id="ds-orb" cx="18" cy="11.5" r="8" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#FFFFFF"/>
+                  <stop offset="60%" stop-color="#B6F4FC"/>
+                  <stop offset="100%" stop-color="#42B2C8"/>
                 </radialGradient>
-                <linearGradient id="ds-wave1" x1="6" y1="24" x2="34" y2="24" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stop-color="#76E3F0"/>
-                  <stop offset="50%" stop-color="#D2FAFF"/>
-                  <stop offset="100%" stop-color="#5ACFE0"/>
+                <linearGradient id="ds-wave1" x1="4" y1="24" x2="36" y2="24" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#5FD3E4"/>
+                  <stop offset="50%" stop-color="#E6FDFF"/>
+                  <stop offset="100%" stop-color="#5FD3E4"/>
                 </linearGradient>
+                <clipPath id="ds-emblem-clip">
+                  <rect x="3" y="3" width="34" height="34" rx="9"/>
+                </clipPath>
               </defs>
-              <g class="ds-emblem-sun">
-                <circle cx="20" cy="13.5" r="6.4" fill="url(#ds-sun)"/>
-                <polygon class="ds-emblem-play" points="18.4,10.9 23.2,13.5 18.4,16.1" fill="#FFF7F0"/>
+              <g clip-path="url(#ds-emblem-clip)">
+                <g class="ds-emblem-orb">
+                  <circle cx="20" cy="13.2" r="6.1" fill="url(#ds-orb)"/>
+                  <polygon points="18.6,10.8 23.1,13.2 18.6,15.6" fill="#054153"/>
+                </g>
+                <path class="ds-emblem-wave1" d="M-24 24.4C-17.4 20.6 -10.8 20.6 -4 24.4C2.8 28.2 9.4 28.2 16 24.4C22.6 20.6 29.2 20.6 36 24.4C42.8 28.2 49.4 28.2 56 24.4" stroke="url(#ds-wave1)" stroke-width="2.4" stroke-linecap="round"/>
+                <path class="ds-emblem-wave2" d="M-20 30.2C-13.4 26.8 -6.8 26.8 0 30.2C6.8 33.6 13.4 33.6 20 30.2C26.6 26.8 33.2 26.8 40 30.2C46.8 33.6 53.4 33.6 60 30.2" stroke="#7AE4F2" stroke-width="2" stroke-linecap="round" stroke-opacity=".76"/>
               </g>
-              <path class="ds-emblem-wave1" d="M6.5 24.4C11.2 21 15.6 21 20 24.4C24.4 27.8 28.8 27.8 33.5 24.4" stroke="url(#ds-wave1)" stroke-width="2.5" stroke-linecap="round"/>
-              <path class="ds-emblem-wave2" d="M10.5 30.2C13.8 27.9 16.9 27.9 20 30.2C23.1 32.5 26.2 32.5 29.5 30.2" stroke="#42B2C8" stroke-width="2.1" stroke-linecap="round" stroke-opacity=".88"/>
             </svg>
           </span>
           <span class="studio-brand-wordmark">
-            <span class="studio-brand-duburi">DUBURI</span>
-            <span class="studio-brand-sep" aria-hidden="true"></span>
-            <span class="studio-brand-studio">Studio</span>
+            <span class="studio-brand-text-reveal">
+              <span class="studio-brand-duburi">DUBURI</span>
+              <span class="studio-brand-sep" aria-hidden="true"></span>
+              <span class="studio-brand-studio">Studio</span>
+            </span>
+            <svg class="studio-brand-wave-brush" viewBox="0 0 180 28" fill="none" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M2 16C24 6 46 24 68 14C90 4 112 22 134 13C152 6 166 15 178 12" stroke="#B6F6FF" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
           </span>
         </button>
 
@@ -256,6 +251,6 @@
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=139" defer></script>
   <script src="assets/js/duburi-commerce.js?v=139" defer></script>
-  <script src="assets/js/duburi-videos.js?v=150" defer></script>
+  <script src="assets/js/duburi-videos.js?v=151" defer></script>
 </body>
 </html>
