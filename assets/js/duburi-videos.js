@@ -64,24 +64,24 @@
   function getCategoryIconSvg(cat) {
     const k = String(cat || '').trim().toLowerCase();
     if (k === 'all') {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"/></svg>';
     }
     if (k.includes('reflect')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg>';
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.4 6.4 0 0 0 10.5 10.5z"/><path d="M17.5 4.5v3M16 6h3"/></svg>';
     }
     if (k.includes('remind')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3"/><path d="M7.5 9.5a4.5 4.5 0 0 1 9 0c0 2.5-1.5 3.8-1.5 5.5H9c0-1.7-1.5-3-1.5-5.5z"/><path d="M9.5 18h5"/><path d="M10.5 21h3"/></svg>';
     }
     if (k.includes('stor')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 1 2 14.5z"/><path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5.5a2.5 2.5 0 0 0 2.5-2.5z"/></svg>';
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C3 4.4 4.1 3.5 5.4 3.5H10a2.5 2.5 0 0 1 2 2.5v14.5c-.7-1-1.9-1.5-3.2-1.5H4.5A1.5 1.5 0 0 1 3 17.5z"/><path d="M21 5.5C21 4.4 19.9 3.5 18.6 3.5H14a2.5 2.5 0 0 0-2 2.5v14.5c.7-1 1.9-1.5 3.2-1.5h4.3a1.5 1.5 0 0 0 1.5-1.5z"/></svg>';
     }
     if (k.includes('doc')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="7" y1="4" x2="7" y2="20"/><line x1="17" y1="4" x2="17" y2="20"/></svg>';
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="10" rx="2.5"/><path d="M16 10.5l5-2.8v8.6l-5-2.8"/></svg>';
     }
     if (k.includes('q&a') || k.includes('question')) {
-      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h8A2.5 2.5 0 0 1 17 6.5v5a2.5 2.5 0 0 1-2.5 2.5H9l-3.5 3v-3H6.5A2.5 2.5 0 0 1 4 11.5z"/><path d="M17 9h1.5A2.5 2.5 0 0 1 21 11.5v4A2.5 2.5 0 0 1 18.5 18H18v2.5L15 18h-3.5"/></svg>';
     }
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polygon points="10,8.5 16,12 10,15.5" fill="currentColor" stroke="none"/></svg>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>';
   }
 
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>';
@@ -724,6 +724,23 @@
 
     // ---- SINGLE EVENT DELEGATION LISTENERS (Covers main app + fixed mobile navbar) ----
     document.body.addEventListener('click', function (e) {
+      const brandBtn = e.target.closest('#studio-brand-home');
+      if (brandBtn) {
+        if (watchView && !watchView.hidden) {
+          showBrowseView(true);
+        } else {
+          state.type = 'all';
+          state.category = 'all';
+          state.q = '';
+          if (deskSearchIn) deskSearchIn.value = '';
+          if (mobSearchIn) mobSearchIn.value = '';
+          syncTypeNavButtons();
+          syncCategoryButtons();
+          loadVideosGrid(false);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
       const openBtn = e.target.closest('[data-open-video]');
       if (openBtn) {
         const key = openBtn.getAttribute('data-open-video');
