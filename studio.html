@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=139">
-  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=142">
+  <link rel="stylesheet" href="assets/css/duburi-videos.css?v=143">
 </head>
 <body class="page-studio">
   <a href="#main-content" class="skip-link">Skip to main content</a>
@@ -154,35 +154,33 @@
         </div>
       </section>
 
-      <!-- WATCH VIEW: UNIFIED PLAYER + ATTACHED DESCRIPTION, SEPARATE MATCHING-WIDTH COMMENTS -->
+      <!-- WATCH VIEW: STICKY PLAYER ONLY + DETACHED SCROLLING DESCRIPTION & COMMENTS -->
       <section id="studio-watch-view" class="studio-watch-view" aria-label="Video player" hidden>
-        <div class="studio-watch-unit">
-          <div id="studio-player-shell" class="studio-player-shell">
-            <div id="studio-player-stage" class="studio-player-stage"></div>
-          </div>
-
-          <article class="studio-info-card">
-            <h1 id="studio-watch-title" class="studio-info-card__title"></h1>
-            <div class="studio-info-card__bar">
-              <div id="studio-watch-meta" class="studio-info-card__meta"></div>
-              <div id="studio-watch-reacts" class="studio-react-group" role="group" aria-label="Rate this video">
-                <button type="button" id="studio-like-btn" class="studio-react-btn" data-video-react="like" aria-pressed="false" aria-label="Like video">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
-                  <span id="studio-like-count">0</span>
-                </button>
-                <span class="studio-react-sep" aria-hidden="true"></span>
-                <button type="button" id="studio-dislike-btn" class="studio-react-btn" data-video-react="dislike" aria-pressed="false" aria-label="Dislike video">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>
-                  <span id="studio-dislike-count">0</span>
-                </button>
-              </div>
-            </div>
-            <div id="studio-watch-desc-wrap" class="studio-desc-wrap" hidden>
-              <div id="studio-watch-desc" class="studio-info-card__desc"></div>
-              <button type="button" id="studio-desc-toggle" class="studio-desc-toggle" aria-expanded="false" hidden>more</button>
-            </div>
-          </article>
+        <div id="studio-player-shell" class="studio-player-shell">
+          <div id="studio-player-stage" class="studio-player-stage"></div>
         </div>
+
+        <article class="studio-info-card">
+          <h1 id="studio-watch-title" class="studio-info-card__title"></h1>
+          <div class="studio-info-card__bar">
+            <div id="studio-watch-meta" class="studio-info-card__meta"></div>
+            <div id="studio-watch-reacts" class="studio-react-group" role="group" aria-label="Rate this video">
+              <button type="button" id="studio-like-btn" class="studio-react-btn" data-video-react="like" aria-pressed="false" aria-label="Like video">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/></svg>
+                <span id="studio-like-count">0</span>
+              </button>
+              <span class="studio-react-sep" aria-hidden="true"></span>
+              <button type="button" id="studio-dislike-btn" class="studio-react-btn" data-video-react="dislike" aria-pressed="false" aria-label="Dislike video">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 14V2"/><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z"/></svg>
+                <span id="studio-dislike-count">0</span>
+              </button>
+            </div>
+          </div>
+          <div id="studio-watch-desc-wrap" class="studio-desc-wrap" hidden>
+            <div id="studio-watch-desc" class="studio-info-card__desc"></div>
+            <button type="button" id="studio-desc-toggle" class="studio-desc-toggle" aria-expanded="false" hidden>more</button>
+          </div>
+        </article>
 
         <section class="studio-comments-card" aria-label="Video comments">
           <div class="studio-comments-head">
@@ -241,7 +239,7 @@
       <div class="footer-bottom">
         <p>&copy; 2026 Duburi (<a href="https://duburi.org" style="text-decoration: underline;">duburi.org</a>). All rights reserved.</p>
         <p style="display:flex;flex-wrap:wrap;align-items:center;gap:1.15rem;">
-          <span>Inquiries: <a href="mailto:contact@duburi.org" style="color: var(--ocean-800); font-weight: 600;">contact@duburi.org</a></span>
+          <span>Inquiries: <a href="mailto:contact@duburi.org" class="studio-footer-mail">contact@duburi.org</a></span>
         </p>
       </div>
     </div>
