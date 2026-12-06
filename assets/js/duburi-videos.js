@@ -801,8 +801,18 @@
       const typeBtn = e.target.closest('[data-studio-type]');
       if (typeBtn) {
         const nextType = typeBtn.getAttribute('data-studio-type') || 'all';
-        if (watchView && !watchView.hidden) showBrowseView(true);
+        const wasWatching = Boolean(watchView && !watchView.hidden);
+        if (wasWatching) showBrowseView(true);
         state.type = nextType;
+        if (nextType === 'all') {
+          state.category = 'all';
+          state.q = '';
+          if (deskSearchIn) deskSearchIn.value = '';
+          if (mobSearchIn) mobSearchIn.value = '';
+          if (mobSearchBar) mobSearchBar.hidden = true;
+          syncCategoryButtons();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
         syncTypeNavButtons();
         loadVideosGrid(false);
         return;
