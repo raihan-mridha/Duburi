@@ -529,13 +529,17 @@
       }
       cmtFormHost.innerHTML =
         '<form id="studio-cmt-form" class="studio-cmt-form">' +
-          '<textarea id="studio-cmt-input" required maxlength="1500" placeholder="Add a comment..."></textarea>' +
+          '<textarea id="studio-cmt-input" rows="1" required maxlength="1500" placeholder="Add a comment..."></textarea>' +
           '<div class="studio-cmt-form__foot">' +
             '<button type="submit" class="btn btn--coral btn--sm">Post Comment</button>' +
           '</div>' +
         '</form>';
 
       const form = document.getElementById('studio-cmt-form');
+      const cmtInp = document.getElementById('studio-cmt-input');
+      cmtInp?.addEventListener('input', function () {
+        if (form) form.classList.toggle('has-text', Boolean(cmtInp.value.trim()));
+      });
       form?.addEventListener('submit', async function (e) {
         e.preventDefault();
         if (!state.activeVideo) return;
@@ -555,6 +559,7 @@
           const data = await res.json().catch(() => null);
           if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Could not post comment.');
           if (inp) inp.value = '';
+          if (form) form.classList.remove('has-text');
           state.comments.unshift(data.comment);
           state.cmtTotal = Math.max(state.cmtTotal + 1, state.comments.length);
           renderCommentsList();
