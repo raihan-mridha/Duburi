@@ -25,9 +25,9 @@ body.page-studio.is-mobile-drawer-open .mobile-drawer{inset:0;padding-top:4.75re
 .studio-main{padding:12px 0 6rem;min-height:100dvh}
 @media (min-width:860px){.studio-main{padding-bottom:clamp(2.5rem,4vw,3.5rem)}}
 @media (min-width:992px){.studio-main{padding-top:clamp(1.25rem,2.4vw,2rem)}}
-/* Watch Mode: Hide Header, Logo & Scroll Progress Bar — Keep Bottom Navbar Visible & Allow Browser Bar Auto-Hide */
-body.page-studio.is-studio-watching .site-header,body.page-studio.is-studio-watching .scroll-progress,body.page-studio.is-studio-watching .studio-top-bar{display:none!important}
-body.page-studio.is-studio-watching .studio-main{padding-top:0;min-height:calc(100lvh + 120px)}
+/* Watch Mode: Hide Chrome on Mobile Only; Keep Top Studio Header Visible on Desktop (>= 960px) */
+body.page-studio.is-studio-watching .site-header,body.page-studio.is-studio-watching .scroll-progress{display:none!important}
+@media (max-width:959px){body.page-studio.is-studio-watching .studio-top-bar{display:none!important}body.page-studio.is-studio-watching .studio-main{padding-top:0;min-height:calc(100lvh + 120px)}}
 
 /* Top Brand Bar (Custom Illustrated Duburi Studio Logo + Desktop Pill Nav) */
 .studio-top-bar{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:46px;margin-bottom:.95rem;padding-right:98px}
@@ -58,11 +58,12 @@ body.page-studio.is-studio-watching .studio-main{padding-top:0;min-height:calc(1
 .studio-desk-search input:focus,.studio-desk-search input:focus-visible{outline:none!important;box-shadow:none!important}
 .studio-desk-search input::placeholder{color:rgba(198,238,246,.62)}
 
-/* Wide Sleek Hero Slider Matching Reference 4232.jpg (+9% Height, Left-Only Subtle Blur = Blur Layer 1 of max 3) */
-.studio-hero-slider{position:relative;width:calc(100% + 12px);margin-inline:-6px;box-sizing:border-box;border-radius:22px;overflow:hidden;background:#074E61;border:1px solid rgba(186,240,248,.22);box-shadow:0 16px 36px -14px rgba(1,18,26,.54);margin-bottom:1.15rem;min-height:clamp(198px,26vw,318px);display:grid;grid-template-columns:minmax(0,1fr)}
+/* Wide Sleek Hero Slider — Mobile Single Card / Desktop Dual Cards (38% Left Smaller + 62% Right Bigger) */
+.studio-hero-slider{position:relative;container-type:inline-size;width:calc(100% + 12px);margin-inline:-6px;box-sizing:border-box;border-radius:22px;overflow:hidden;background:#074E61;border:1px solid rgba(186,240,248,.22);box-shadow:0 16px 36px -14px rgba(1,18,26,.54);margin-bottom:1.15rem;min-height:clamp(198px,26vw,318px);display:grid;grid-template-columns:minmax(0,1fr)}
 @media (min-width:768px){.studio-hero-slider{width:100%;margin-inline:0;border-radius:26px}}
 .studio-hero-slider[hidden]{display:none}
 .studio-slide{grid-area:1/1;position:relative;width:100%;display:flex;align-items:center;min-height:clamp(198px,26vw,318px);opacity:0;transform:translate3d(12px,0,0);pointer-events:none;transition:opacity 240ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.22,1,.36,1)}
+.studio-slide.is-no-anim{transition:none!important}
 .studio-slide.is-active{opacity:1;transform:translate3d(0,0,0);pointer-events:auto;z-index:2}
 .studio-slide__bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% center;opacity:.96}
 .studio-slide__left-blur{position:absolute;inset:0 auto 0 0;width:66%;background:linear-gradient(90deg,rgba(2,30,40,.72) 0%,rgba(4,48,62,.48) 62%,rgba(4,48,62,0) 100%);-webkit-mask-image:linear-gradient(90deg,#000 0%,#000 62%,transparent 100%);mask-image:linear-gradient(90deg,#000 0%,#000 62%,transparent 100%);pointer-events:none;z-index:1}
@@ -70,6 +71,22 @@ body.page-studio.is-studio-watching .studio-main{padding-top:0;min-height:calc(1
 @media (min-width:768px){.studio-slide__left-blur{width:58%}}
 .studio-slide__content{position:relative;z-index:2;padding:clamp(1rem,2.4vw,2rem) clamp(1.1rem,2.8vw,2.25rem);max-width:64%;display:flex;flex-direction:column;align-items:flex-start;gap:.45rem}
 @media (min-width:768px){.studio-slide__content{max-width:52%;gap:.6rem}}
+@media (min-width:860px){
+  .studio-hero-slider.is-dual-desktop{display:block;height:clamp(260px,24vw,328px);min-height:0;background:transparent;border:0;box-shadow:none;border-radius:0;overflow:hidden;margin-bottom:1.45rem}
+  .studio-hero-slider.is-dual-desktop .studio-slide{position:absolute;top:0;bottom:0;left:0;width:calc(62cqi - 9px);min-height:0;border-radius:24px;overflow:hidden;background:#074E61;opacity:0;pointer-events:none;transform:translate3d(104cqi,0,0);clip-path:inset(0 0 0 0 round 24px);transition:transform 520ms cubic-bezier(.22,1,.36,1),clip-path 520ms cubic-bezier(.22,1,.36,1),opacity 420ms cubic-bezier(.22,1,.36,1)}
+  .studio-hero-slider.is-dual-desktop .studio-slide::after{content:'';position:absolute;inset:0;border-radius:24px;box-shadow:inset 0 0 0 1px rgba(186,240,248,.22);pointer-events:none;z-index:3}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-slot-right{opacity:1;pointer-events:auto;z-index:3;transform:translate3d(calc(38cqi + 9px),0,0);clip-path:inset(0 0 0 0 round 24px)}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-slot-left{opacity:1;pointer-events:auto;z-index:2;transform:translate3d(0,0,0);clip-path:inset(0 24cqi 0 0 round 24px)}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-slot-exit-left{opacity:0;pointer-events:none;z-index:1;transform:translate3d(-40cqi,0,0);clip-path:inset(0 24cqi 0 0 round 24px)}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-slot-enter-right{opacity:0;pointer-events:none;z-index:1;transform:translate3d(104cqi,0,0);clip-path:inset(0 0 0 0 round 24px)}
+  .studio-hero-slider.is-dual-desktop .studio-slide__left-blur{width:62%;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-slot-right .studio-slide__left-blur{backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+  .studio-hero-slider.is-dual-desktop .studio-slide__content{max-width:calc(38cqi - 34px);padding:1.45rem 1.6rem}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-slot-right .studio-slide__content{max-width:56%}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-slot-left .studio-slide__title{font-size:clamp(1.25rem,1.85vw,1.72rem)}
+  .studio-hero-slider.is-dual-desktop .studio-slide.is-slot-right .studio-slide__title{font-size:clamp(1.55rem,2.4vw,2.25rem)}
+  .studio-hero-slider.is-dual-desktop .studio-slider-nav{right:16px;bottom:16px;z-index:6}
+}
 .studio-slide__tag{display:inline-flex;align-items:center;padding:.2rem .62rem;border-radius:999px;background:rgba(41,180,147,.26);border:1px solid rgba(170,246,238,.40);color:#E4FFFA;font-family:var(--font-sans);font-size:.66rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
 .studio-slide__title{font-family:var(--font-serif);font-size:clamp(1.22rem,2.9vw,2.2rem);font-weight:600;line-height:1.08;letter-spacing:-.02em;color:#fff;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-shadow:0 2px 10px rgba(0,18,24,.32)}
 .studio-slide__desc{font-size:clamp(.78rem,.76rem + .15vw,.94rem);line-height:1.45;color:rgba(235,248,252,.90);margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -187,23 +204,54 @@ body.page-studio.is-studio-watching .studio-main{padding-top:0;min-height:calc(1
 .studio-react-btn.is-active{background:linear-gradient(155deg,#EE6A22,#CC470A);color:#fff}
 .studio-react-sep{width:1px;height:16px;background:rgba(255,255,255,.22)}
 
-/* Seamless Recessed Description Tray — Subtle Top & Bottom Inset Shadow, Flush Directly Into Attached Comments */
-.studio-desc-tray{position:relative;z-index:20;margin-top:calc(-1.15rem - 1px);width:calc(100% + (var(--gutter) * 2));margin-inline:calc(var(--gutter) * -1);padding:.16rem 1rem .92rem;border-radius:0;background:linear-gradient(180deg,#0A5F74 0%,#085467 100%);border:0;border-bottom:1px solid rgba(186,240,248,.16);box-shadow:inset 0 6px 10px -8px rgba(0,14,22,.28),inset 0 -10px 14px -10px rgba(0,14,22,.40);display:flex;flex-direction:column;gap:.26rem;transform:translate3d(0,0,0);opacity:1;transition:opacity 220ms cubic-bezier(.22,1,.36,1),transform 220ms cubic-bezier(.22,1,.36,1)}
-@media (min-width:768px){.studio-desc-tray{width:100%;margin-inline:0;padding:.2rem 1.25rem .98rem}}
+/* Seamless Recessed Description Tray — Gentle Top & Bottom Inset Shadow (Zero Harsh Dark Seam) */
+.studio-desc-tray{position:relative;z-index:20;margin-top:0;width:calc(100% + (var(--gutter) * 2));margin-inline:calc(var(--gutter) * -1);padding:.16rem 1rem .88rem;border-radius:0;background:linear-gradient(180deg,#0A5F74 0%,#09586B 100%);border:0;border-bottom:1px solid rgba(186,240,248,.10);box-shadow:inset 0 3px 6px -5px rgba(0,18,26,.18),inset 0 -3px 6px -5px rgba(0,18,26,.20);display:flex;flex-direction:column;gap:.26rem;transform:translate3d(0,0,0);opacity:1;transition:opacity 220ms cubic-bezier(.22,1,.36,1),transform 220ms cubic-bezier(.22,1,.36,1)}
+@media (min-width:768px){.studio-desc-tray{width:100%;margin-inline:0;padding:.2rem 1.25rem .95rem}}
 .studio-watch-view.is-watch-scrolled .studio-desc-tray{opacity:0;transform:translate3d(0,-10px,0);pointer-events:none}
-.studio-desc-tray__meta{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:600;color:#E2F7FC;text-shadow:0 1px 2px rgba(0,16,24,.34);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-desc-tray__meta{display:inline-flex;align-items:center;gap:.4rem;font-size:.82rem;font-weight:600;color:#E2F7FC;text-shadow:0 1px 2px rgba(0,16,24,.30);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .studio-desc-wrap{display:flex;align-items:baseline;gap:.45rem;min-width:0;padding-top:0;border-top:0}
 .studio-desc-wrap[hidden]{display:none}
-.studio-desc-tray__text{flex:1 1 auto;min-width:0;font-size:.88rem;font-weight:500;line-height:1.45;color:#F0FAFD;text-shadow:0 1px 2px rgba(0,16,24,.34);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio-desc-tray__text{flex:1 1 auto;min-width:0;font-size:.88rem;font-weight:500;line-height:1.45;color:#F0FAFD;text-shadow:0 1px 2px rgba(0,16,24,.30);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .studio-desc-wrap.is-expanded{flex-direction:column;gap:.35rem}
 .studio-desc-wrap.is-expanded .studio-desc-tray__text{white-space:pre-line;overflow:visible;text-overflow:clip;line-height:1.62}
 .studio-desc-toggle{flex-shrink:0;border:0;padding:0;background:transparent;color:#9AEFF9;font-family:var(--font-sans);font-size:.8rem;font-weight:700;cursor:pointer}
 .studio-desc-toggle:hover{color:#fff}
 
-/* Attached Comments Section — Directly Joined Below Description Tray (Exact 4248.jpg Match) */
-.studio-comments-card{margin-top:-1.15rem;width:calc(100% + (var(--gutter) * 2));margin-inline:calc(var(--gutter) * -1);padding:1.05rem 1rem 1.25rem;border-radius:0 0 18px 18px;background:linear-gradient(180deg,#0B6277 0%,#074C5E 64%,#053A48 100%);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 16px 34px -14px rgba(0,14,22,.52);display:flex;flex-direction:column;gap:.88rem}
+/* Attached Comments Section — Subtle Tight Neumorphic Shadow (Zero Wide Spreading Drop Shadow) */
+.studio-watch-primary{display:flex;flex-direction:column;gap:0;min-width:0}
+.studio-watch-side{min-width:0}
+.studio-comments-card{margin-top:0;width:calc(100% + (var(--gutter) * 2));margin-inline:calc(var(--gutter) * -1);padding:1.05rem 1rem 1.25rem;border-radius:0 0 18px 18px;background:linear-gradient(180deg,#0A5D72 0%,#084F62 100%);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 8px -2px rgba(0,16,24,.24);display:flex;flex-direction:column;gap:.88rem}
 @media (min-width:768px){.studio-comments-card{width:100%;margin-inline:0;padding:1.2rem 1.35rem 1.45rem;border-radius:0 0 22px 22px}}
+
+/* Desktop YouTube-Style Watch Layout (>= 960px): Non-Sticky Player + Bigger Text Left, Recommended Sidebar Right */
+@media (min-width:960px){
+  .studio-watch-view{display:grid;grid-template-columns:minmax(0,1fr) 364px;align-items:start;gap:1.65rem}
+  .studio-sticky-player{position:relative;top:auto;z-index:auto;width:100%;margin-inline:0;border-radius:18px 18px 0 0;background:#0A5F74;box-shadow:none!important;border:0!important}
+  .studio-player-shell{border-radius:5px}
+  .studio-player-bar{padding:.9rem 1.35rem .35rem!important}
+  .studio-player-bar__title{font-size:clamp(1.48rem,2vw,1.88rem);white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;transform:none!important}
+  .studio-react-group{transform:none!important;padding:3px}
+  .studio-react-btn{height:34px;padding:0 13px;font-size:.86rem}
+  .studio-react-btn svg{width:16px;height:16px}
+  .studio-desc-tray{padding:.25rem 1.35rem 1.05rem;opacity:1!important;transform:none!important;pointer-events:auto!important;gap:.35rem}
+  .studio-desc-tray__meta{font-size:.94rem}
+  .studio-desc-tray__text{font-size:.96rem;line-height:1.58}
+  .studio-comments-card{padding:1.3rem 1.35rem 1.55rem;border-radius:0 0 18px 18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 8px -2px rgba(0,16,24,.22)}
+  .studio-comments-title{font-size:1.45rem}
+  .studio-watch-side .studio-sec-head{margin-bottom:.85rem}
+  .studio-watch-side .studio-sec-title{font-size:1.25rem}
+  .studio-watch-side .studio-video-grid{grid-template-columns:1fr;gap:.8rem}
+  .studio-watch-side .sv-card{flex-direction:row;align-items:stretch;border-radius:14px;box-shadow:0 6px 16px -8px rgba(0,16,24,.38)}
+  .studio-watch-side .sv-card__media{width:158px;flex-shrink:0;aspect-ratio:16/9}
+  .studio-watch-side .sv-card__play-orb{width:34px;height:34px}
+  .studio-watch-side .sv-card__play-orb svg{width:13px;height:13px}
+  .studio-watch-side .sv-card__type{display:none}
+  .studio-watch-side .sv-card__body{padding:.55rem .75rem;gap:.28rem;min-width:0}
+  .studio-watch-side .sv-card__cat{font-size:.62rem;padding:.12rem .46rem}
+  .studio-watch-side .sv-card__title{font-size:.94rem;line-height:1.25}
+  .studio-watch-side .sv-card__meta{font-size:.74rem;padding-top:.1rem}
+}
 .studio-comments-head{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
 .studio-comments-title{font-family:var(--font-serif);font-size:1.34rem;font-weight:500;color:#FFFFFF;text-shadow:0 1px 2px rgba(0,16,24,.38);margin:0}
 .studio-cmt-form{display:flex;flex-direction:column;gap:.55rem}

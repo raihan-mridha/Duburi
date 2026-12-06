@@ -2004,7 +2004,7 @@
     function syncRestingDeck() {
       if (isMobile) {
         mobileSheetEls.forEach(function (el, idx) {
-          el.classList.remove('is-turning');
+          el.classList.remove('is-turning', 'is-center-flip');
           if (el._shadeFront) el._shadeFront.style.opacity = '0';
           if (idx === currentPos) {
             el.classList.add('is-visible');
@@ -2724,20 +2724,43 @@
       if (hoverPeelLeft) hoverPeelLeft.style.opacity = '0';
       if (hoverPeelRight) hoverPeelRight.style.opacity = '0';
 
+      const isDesktopLastFlip = Boolean(
+        isMobile && desktopSinglePage && !isNarrowViewport && maxPos >= 1 &&
+        ((dir === 1 && targetPos === maxPos) || (dir === -1 && currentPos === maxPos))
+      );
+
       turn = {
         dir: dir,
         fromPos: currentPos,
         toPos: targetPos,
         progress: 0,
         curlY: 0.5,
-        settlingCommit: false
+        settlingCommit: false,
+        isCenterFlip: isDesktopLastFlip
       };
 
       if (isMobile) {
-        const activeSheet = dir === 1 ? mobileSheetEls[currentPos] : mobileSheetEls[currentPos - 1];
-        const underSheet = dir === 1 ? mobileSheetEls[currentPos + 1] : mobileSheetEls[currentPos];
-        if (activeSheet) activeSheet.classList.add('is-turning');
-        if (underSheet) underSheet.classList.add('is-turning');
+        if (isDesktopLastFlip) {
+          const frontSheet = mobileSheetEls[maxPos - 1];
+          const backSheet = mobileSheetEls[maxPos];
+          if (frontSheet) {
+            frontSheet.classList.add('is-visible', 'is-turning', 'is-center-flip');
+            frontSheet.style.opacity = '1';
+            frontSheet.style.zIndex = '25';
+          }
+          if (backSheet) {
+            backSheet.classList.add('is-visible', 'is-turning', 'is-center-flip');
+            backSheet.style.opacity = '1';
+            backSheet.style.zIndex = '24';
+          }
+          const prevSheet = mobileSheetEls[maxPos - 2];
+          if (prevSheet) prevSheet.style.opacity = '0';
+        } else {
+          const activeSheet = dir === 1 ? mobileSheetEls[currentPos] : mobileSheetEls[currentPos - 1];
+          const underSheet = dir === 1 ? mobileSheetEls[currentPos + 1] : mobileSheetEls[currentPos];
+          if (activeSheet) activeSheet.classList.add('is-turning');
+          if (underSheet) underSheet.classList.add('is-turning');
+        }
       } else {
         const activeLeafIdx = dir === 1 ? currentPos : (currentPos - 1);
         const activeEl = desktopLeafEls[activeLeafIdx];
@@ -2763,6 +2786,41 @@
       const sinP = Math.sin(clamped * Math.PI);
 
       if (isMobile) {
+        const maxPosSingle = Math.max(1, allPages.length - 1);
+        if (turn.isCenterFlip) {
+          const frontEl = mobileSheetEls[maxPosSingle - 1];
+          const backEl = mobileSheetEls[maxPosSingle];
+          const deg = turn.dir === 1 ? (-clamped * 180) : (-180 + clamped * 180);
+          const liftScale = (1 - sinP * 0.035).toFixed(4);
+          const shadeOpF = (sinP * 0.42).toFixed(3);
+          const frontOnTop = Math.abs(deg) <= 90;
+
+          if (frontEl) {
+            frontEl.style.opacity = '1';
+            frontEl.style.zIndex = frontOnTop ? '26' : '22';
+            frontEl.style.transform = 'scale(' + liftScale + ') rotateY(' + deg.toFixed(2) + 'deg)';
+            if (frontEl._shadeFront) frontEl._shadeFront.style.opacity = shadeOpF;
+            if (frontEl._shadowEl) frontEl._shadowEl.style.opacity = '0';
+          }
+          if (backEl) {
+            backEl.style.opacity = '1';
+            backEl.style.zIndex = frontOnTop ? '22' : '26';
+            backEl.style.transform = 'scale(' + liftScale + ') rotateY(' + (deg + 180).toFixed(2) + 'deg)';
+            if (backEl._shadeFront) backEl._shadeFront.style.opacity = shadeOpF;
+            if (backEl._shadowEl) backEl._shadowEl.style.opacity = '0';
+          }
+          if (stackRightEl) {
+            const stackRatio = turn.dir === 1 ? Math.max(0, 1 - clamped * 2.2) : Math.max(0, (clamped - 0.45) * 2.2);
+            const rRnd = Math.round(Math.min(1, stackRatio) * 18) / 100;
+            if (rRnd !== lastRightScale) {
+              lastRightScale = rRnd;
+              stackRightEl.style.transform = 'scaleX(' + rRnd + ')';
+              stackRightEl.classList.toggle('is-empty', rRnd === 0);
+            }
+          }
+          return;
+        }
+
         const curEl = mobileSheetEls[turn.fromPos];
         const nxtEl = mobileSheetEls[turn.fromPos + 1];
         const prvEl = mobileSheetEls[turn.fromPos - 1];
@@ -2862,8 +2920,8 @@
       const endP = commit ? 1 : 0;
       const dist = Math.abs(endP - startP);
       const duration = isProgrammatic
-        ? (isMobile ? 270 : 320)
-        : Math.max(170, Math.min(280, Math.round(dist * 215 + 65)));
+        ? (turn.isCenterFlip ? 460 : (isMobile ? 270 : 320))
+        : Math.max(170, Math.min(turn.isCenterFlip ? 380 : 280, Math.round(dist * (turn.isCenterFlip ? 300 : 215) + 65)));
       const t0 = performance.now();
 
       if (playAudio !== false) {
