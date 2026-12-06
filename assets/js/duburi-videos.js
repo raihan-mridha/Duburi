@@ -125,7 +125,18 @@
     const secCountEl = document.getElementById('studio-sec-count');
     const loadMoreWrap = document.getElementById('studio-load-more-wrap');
     const loadMoreBtn = document.getElementById('studio-load-more-btn');
+    const deskSearchWrap = document.getElementById('studio-desk-search');
+    const deskSearchBtn = document.getElementById('studio-desk-search-btn');
     const deskSearchIn = document.getElementById('studio-desk-search-input');
+
+    function setDeskSearchOpen(open) {
+      if (!deskSearchWrap) return;
+      deskSearchWrap.classList.toggle('is-open', open);
+      if (deskSearchBtn) deskSearchBtn.setAttribute('aria-expanded', String(open));
+      if (open && deskSearchIn) {
+        setTimeout(function () { deskSearchIn.focus(); }, 60);
+      }
+    }
     const mobSearchBar = document.getElementById('studio-mob-search');
     const mobSearchIn = document.getElementById('studio-mob-search-input');
     const mobSearchClose = document.getElementById('studio-mob-search-close');
@@ -881,6 +892,7 @@
           state.category = 'all';
           state.q = '';
           if (deskSearchIn) deskSearchIn.value = '';
+          setDeskSearchOpen(false);
           if (mobSearchIn) mobSearchIn.value = '';
           syncTypeNavButtons();
           syncCategoryButtons();
@@ -959,6 +971,23 @@
           .catch(() => {})
           .finally(() => { reactBtn.disabled = false; });
         return;
+      }
+
+      const dSearchBtn = e.target.closest('#studio-desk-search-btn');
+      if (dSearchBtn && deskSearchWrap) {
+        const isOpen = deskSearchWrap.classList.contains('is-open');
+        if (isOpen && deskSearchIn && deskSearchIn.value.trim()) {
+          deskSearchIn.focus();
+        } else {
+          setDeskSearchOpen(!isOpen);
+        }
+        return;
+      }
+
+      if (deskSearchWrap && deskSearchWrap.classList.contains('is-open') && !e.target.closest('#studio-desk-search')) {
+        if (!deskSearchIn || !deskSearchIn.value.trim()) {
+          setDeskSearchOpen(false);
+        }
       }
 
       const mobSearchBtn = e.target.closest('[data-studio-mob-search]');
@@ -1086,6 +1115,13 @@
       }, 240);
     }
     deskSearchIn?.addEventListener('input', function () { onSearchChange(deskSearchIn.value); });
+    deskSearchIn?.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        if (deskSearchIn.value) { deskSearchIn.value = ''; onSearchChange(''); }
+        setDeskSearchOpen(false);
+        deskSearchIn.blur();
+      }
+    });
     mobSearchIn?.addEventListener('input', function () { onSearchChange(mobSearchIn.value); });
     mobSearchClose?.addEventListener('click', function () {
       if (mobSearchBar) mobSearchBar.hidden = true;
