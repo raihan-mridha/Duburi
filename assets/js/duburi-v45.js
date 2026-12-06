@@ -39,6 +39,7 @@ if(menuBtn&&drawer){
 const setDrawer=function(open){
 menuBtn.setAttribute('aria-expanded',String(open));
 drawer.classList.toggle('is-open',open);
+document.body.classList.toggle('is-mobile-drawer-open',open);
 document.body.style.overflow=open?'hidden':'';
 };
 menuBtn.addEventListener('click',function(){setDrawer(menuBtn.getAttribute('aria-expanded')!=='true');});
