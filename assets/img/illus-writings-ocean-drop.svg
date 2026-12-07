@@ -117,10 +117,6 @@
   <ellipse cx="1088" cy="240" rx="156" ry="33" stroke="#7AD4E3" stroke-opacity="0.28" stroke-width="1.15" stroke-dasharray="7 7"/>
   <ellipse cx="1088" cy="241" rx="212" ry="44" stroke="#7AD4E3" stroke-opacity="0.14" stroke-width="1"/>
 
-  <!-- Signature Subtle Burnt-Coral Waterline Reflections -->
-  <rect x="1062" y="268" width="52" height="3.2" rx="1.6" fill="#EA4F08" opacity="0.82"/>
-  <rect x="1074" y="280" width="28" height="2.4" rx="1.2" fill="#FF9E66" opacity="0.54"/>
-
   <!-- 5. SCULPTED LIQUID SPLASH CROWN & RISING WATER COLUMN -->
   <path d="M1060 235 C 1048 220 1036 214 1024 215 C 1034 226 1044 234 1054 240 Z" fill="#0B6B8A" opacity="0.94"/>
   <path d="M1116 235 C 1128 220 1140 214 1152 215 C 1142 226 1132 234 1122 240 Z" fill="#0B6B8A" opacity="0.94"/>

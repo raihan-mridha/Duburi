@@ -405,7 +405,7 @@ body.page-writing-reader.reader-theme-offwhite{--paper-bg:#F6F5F1;--paper-surfac
 body.page-writing-reader.reader-theme-offwhite .reader-paper-section{background-color:#F6F5F1}
 .writings-cover--compact .wave-separator{height:clamp(26px,3.2vw,42px)}
 .writings-cover--compact+.section{padding-top:clamp(2.1rem,3.6vw,3.25rem)}
-.page-hero.writings-cover--compact{padding-top:clamp(1.85rem,3.2vw,2.85rem);padding-bottom:0;background-color:#02202E;background-image:url('../img/illus-writings-ocean-drop.svg?v=124');background-size:cover;background-position:76% 52%;background-repeat:no-repeat;color:#fff}
+.page-hero.writings-cover--compact{padding-top:clamp(1.85rem,3.2vw,2.85rem);padding-bottom:0;background-color:#02202E;background-image:url('../img/illus-writings-ocean-drop.svg?v=174');background-size:cover;background-position:76% 52%;background-repeat:no-repeat;color:#fff}
 .writings-cover--compact .water-wave-canvas{z-index:1}
 .writings-cover__inner{padding-bottom:clamp(2rem,3.6vw,3.1rem)}
 .writings-cover__copy{position:relative;z-index:2;isolation:isolate;max-width:min(56%,36rem);text-align:left}

@@ -191,8 +191,7 @@
 .eco-stage__spotlight{position:relative;overflow:hidden;background:radial-gradient(ellipse at 86% 14%,#095C78 0%,#04364A 48%,#02202E 100%);color:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:clamp(1.75rem,3vw,2.5rem)}
 .eco-spot__body{position:relative;z-index:2}
 .eco-spot__title{font-family:var(--font-serif);font-size:clamp(1.85rem,2.6vw,2.4rem);font-weight:480;line-height:1.1;letter-spacing:-.024em;color:#fff!important;margin-bottom:.45rem}
-.eco-spot__bn{font-family:var(--font-bn);font-size:.98rem;font-weight:500;color:#96DFEC!important;margin-bottom:1.15rem;line-height:1.45}
-.eco-spot__desc{font-size:clamp(.98rem,.95rem + .12vw,1.0625rem);line-height:1.68;color:rgba(235,248,252,.88)!important;margin:0;max-width:38ch}
+.eco-spot__bn{font-family:var(--font-bn);font-size:.98rem;font-weight:500;color:#96DFEC!important;margin:0;line-height:1.45}
 .eco-spot__footer{position:relative;z-index:2;display:flex;flex-direction:column;gap:1.35rem;padding-top:1.35rem;border-top:1px solid rgba(191,232,240,.16)}
 .eco-spot__specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
 .eco-spot__spec-label{display:block;font-size:.72rem;font-weight:600;letter-spacing:.10em;text-transform:uppercase;color:rgba(168,224,236,.72);margin-bottom:.2rem}
