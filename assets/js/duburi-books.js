@@ -610,55 +610,159 @@
   }
 
   const BOOK_SESSION_CACHE_KEY = 'duburi_book_cache_v84';
+  const BOOK_CACHE_TTL_MS = 180000;
+  const BOOK_MEM_CACHE = new Map();
+  const BOOK_INFLIGHT = new Map();
+  const BOOK_PREFETCHED_COVERS = new Set();
 
-  async function apiGetBook(slugOrId, allowDraft) {
-    const cacheKey = String(slugOrId || '').trim().toLowerCase();
-    // Instant cached load for repeat opens (non-admin reader view) while refreshing silently in background
-    if (!allowDraft && cacheKey) {
-      try {
-        const raw = sessionStorage.getItem(BOOK_SESSION_CACHE_KEY + ':' + cacheKey);
-        if (raw) {
-          const cached = JSON.parse(raw);
-          if (cached && cached.book && (Date.now() - (cached.ts || 0)) < 180000) {
-            // Refresh silently in background so any admin edits show on next load
-            fetch('/api/books/' + encodeURIComponent(slugOrId), {
-              credentials: 'include',
-              headers: workerAuthHeaders({ 'Accept': 'application/json' })
-            }).then(r => r.ok ? r.json() : null).then(d => {
-              if (d && d.ok && d.book) {
-                try {
-                  sessionStorage.setItem(
-                    BOOK_SESSION_CACHE_KEY + ':' + cacheKey,
-                    JSON.stringify({ ts: Date.now(), source: 'd1', book: d.book, pages: Array.isArray(d.pages) ? d.pages : [], book_chapters: Array.isArray(d.book_chapters) ? d.book_chapters : [], is_preview: Boolean(d.is_preview), total_pages: Number(d.total_pages) || 0, total_chapters: Number(d.total_chapters) || 0 })
-                  );
-                } catch (_) {}
-              }
-            }).catch(() => {});
-            if (!cached.is_preview) return { source: cached.source || 'd1', book: cached.book, pages: Array.isArray(cached.pages) ? cached.pages : [], book_chapters: Array.isArray(cached.book_chapters) ? cached.book_chapters : [], is_preview: false, total_pages: Number(cached.total_pages) || (Array.isArray(cached.pages) ? cached.pages.length : 0), total_chapters: Number(cached.total_chapters) || (Array.isArray(cached.book_chapters) ? cached.book_chapters.length : 0) };
-          }
-        }
-      } catch (_) {}
+  function normalizeBookPayload(data) {
+    const pages = Array.isArray(data.pages) ? data.pages : [];
+    const chs = Array.isArray(data.book_chapters) ? data.book_chapters : [];
+    return {
+      source: 'd1',
+      book: data.book,
+      pages: pages,
+      book_chapters: chs,
+      is_preview: Boolean(data.is_preview),
+      total_pages: Number(data.total_pages) || pages.length,
+      total_chapters: Number(data.total_chapters) || chs.length
+    };
+  }
+
+  function storeBookCache(cacheKey, payload) {
+    if (!cacheKey || !payload || !payload.book) return;
+    const entry = { ts: Date.now(), payload: payload };
+    BOOK_MEM_CACHE.set(cacheKey, entry);
+    if (BOOK_MEM_CACHE.size > 16) {
+      const oldestKey = BOOK_MEM_CACHE.keys().next().value;
+      if (oldestKey) BOOK_MEM_CACHE.delete(oldestKey);
     }
-
     try {
-      const res = await fetch('/api/books/' + encodeURIComponent(slugOrId), {
-        credentials: 'include',
-        headers: workerAuthHeaders({ 'Accept': 'application/json' })
-      });
-      if (res.ok) {
-        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
-        if (ct.includes('application/json')) {
-          const data = await res.json();
-          if (data && data.ok && data.book) {
-            const payload = { source: 'd1', book: data.book, pages: Array.isArray(data.pages) ? data.pages : [], book_chapters: Array.isArray(data.book_chapters) ? data.book_chapters : [], is_preview: Boolean(data.is_preview), total_pages: Number(data.total_pages) || (Array.isArray(data.pages) ? data.pages.length : 0), total_chapters: Number(data.total_chapters) || (Array.isArray(data.book_chapters) ? data.book_chapters.length : 0) };
-            if (!allowDraft && cacheKey) {
-              try { sessionStorage.setItem(BOOK_SESSION_CACHE_KEY + ':' + cacheKey, JSON.stringify(Object.assign({ ts: Date.now() }, payload))); } catch (_) {}
-            }
-            return payload;
-          }
+      sessionStorage.setItem(BOOK_SESSION_CACHE_KEY + ':' + cacheKey, JSON.stringify(Object.assign({ ts: entry.ts }, payload)));
+    } catch (_) {}
+  }
+
+  function readBookCacheFast(slugOrId) {
+    const cacheKey = String(slugOrId || '').trim().toLowerCase();
+    if (!cacheKey) return null;
+    const now = Date.now();
+    const mem = BOOK_MEM_CACHE.get(cacheKey);
+    if (mem && mem.payload && mem.payload.book && (now - mem.ts) < BOOK_CACHE_TTL_MS) {
+      return mem.payload;
+    }
+    try {
+      const raw = sessionStorage.getItem(BOOK_SESSION_CACHE_KEY + ':' + cacheKey);
+      if (raw) {
+        const cached = JSON.parse(raw);
+        if (cached && cached.book && (now - (cached.ts || 0)) < BOOK_CACHE_TTL_MS) {
+          const payload = normalizeBookPayload(cached);
+          payload.source = cached.source || 'd1';
+          BOOK_MEM_CACHE.set(cacheKey, { ts: cached.ts || now, payload: payload });
+          return payload;
         }
       }
     } catch (_) {}
+    return null;
+  }
+
+  function hasFastBookCache(slugOrId) {
+    const cached = readBookCacheFast(slugOrId);
+    return Boolean(cached && !cached.is_preview);
+  }
+
+  function clearAllBookCaches() {
+    BOOK_MEM_CACHE.clear();
+    try {
+      Object.keys(sessionStorage).forEach(function (k) {
+        if (k.startsWith(BOOK_SESSION_CACHE_KEY + ':')) sessionStorage.removeItem(k);
+      });
+    } catch (_) {}
+  }
+
+  function fetchBookNetworkDedup(slugOrId, allowDraft) {
+    const cacheKey = String(slugOrId || '').trim().toLowerCase();
+    const inflightKey = (allowDraft ? 'draft:' : 'pub:') + cacheKey;
+    if (BOOK_INFLIGHT.has(inflightKey)) return BOOK_INFLIGHT.get(inflightKey);
+
+    const p = fetch('/api/books/' + encodeURIComponent(slugOrId), {
+      credentials: 'include',
+      headers: workerAuthHeaders({ 'Accept': 'application/json' })
+    }).then(function (res) {
+      if (!res.ok) return null;
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      return ct.includes('application/json') ? res.json() : null;
+    }).then(function (data) {
+      if (data && data.ok && data.book) {
+        const payload = normalizeBookPayload(data);
+        if (!allowDraft && cacheKey) storeBookCache(cacheKey, payload);
+        return payload;
+      }
+      return null;
+    }).catch(function () { return null; }).finally(function () {
+      BOOK_INFLIGHT.delete(inflightKey);
+    });
+
+    BOOK_INFLIGHT.set(inflightKey, p);
+    return p;
+  }
+
+  function prefetchBook(slugOrId, coverUrl) {
+    const cacheKey = String(slugOrId || '').trim().toLowerCase();
+    if (!cacheKey) return;
+    try {
+      if (navigator.connection && navigator.connection.saveData) return;
+    } catch (_) {}
+    if (coverUrl && isSafeBookImageUrl(coverUrl) && !BOOK_PREFETCHED_COVERS.has(coverUrl)) {
+      BOOK_PREFETCHED_COVERS.add(coverUrl);
+      try {
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = coverUrl;
+      } catch (_) {}
+    }
+    if (readBookCacheFast(cacheKey)) return;
+    fetchBookNetworkDedup(slugOrId, false);
+  }
+
+  function scheduleBookShelfPrefetch(booksList) {
+    if (!Array.isArray(booksList) || !booksList.length) return;
+    try {
+      if (navigator.connection && navigator.connection.saveData) return;
+    } catch (_) {}
+    const targets = booksList.filter(function (b) { return b && b.slug; }).slice(0, 6);
+    if (!targets.length) return;
+    let idx = 0;
+    const runNext = function () {
+      if (idx >= targets.length) return;
+      const b = targets[idx++];
+      prefetchBook(b.slug, b.cover_url || '');
+      if (idx < targets.length) {
+        setTimeout(scheduleStep, 220);
+      }
+    };
+    const scheduleStep = function () {
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(runNext, { timeout: 1400 });
+      } else {
+        setTimeout(runNext, 180);
+      }
+    };
+    setTimeout(scheduleStep, 320);
+  }
+
+  async function apiGetBook(slugOrId, allowDraft) {
+    const cacheKey = String(slugOrId || '').trim().toLowerCase();
+    // 0ms cached load (memory -> sessionStorage) with silent deduplicated background refresh
+    if (!allowDraft && cacheKey) {
+      const cached = readBookCacheFast(cacheKey);
+      if (cached && !cached.is_preview) {
+        fetchBookNetworkDedup(slugOrId, false);
+        return cached;
+      }
+    }
+
+    const fetched = await fetchBookNetworkDedup(slugOrId, allowDraft);
+    if (fetched) return fetched;
 
     const local = readLocalBooks();
     let found = local.find(b => b.slug === slugOrId || b.id === slugOrId);
@@ -672,11 +776,7 @@
   }
 
   async function apiSaveBook(bookPayload) {
-    try {
-      Object.keys(sessionStorage).forEach(function (k) {
-        if (k.startsWith(BOOK_SESSION_CACHE_KEY + ':')) sessionStorage.removeItem(k);
-      });
-    } catch (_) {}
+    clearAllBookCaches();
     const isEdit = Boolean(bookPayload.id);
     const endpoint = isEdit ? ('/api/books/' + encodeURIComponent(bookPayload.id)) : '/api/books';
     const method = isEdit ? 'PUT' : 'POST';
@@ -814,6 +914,7 @@
   }
 
   async function apiDeleteBook(bookId) {
+    clearAllBookCaches();
     try {
       await ensureBookWorkerSession();
       const res = await fetch('/api/books/' + encodeURIComponent(bookId), {
@@ -1061,9 +1162,6 @@
     const totalLeaves = pageCount + 2;
     const ariaTitle = b.title_en || b.title_bn || 'Duburi Book';
     const bAuthor = b.author_en || b.author_bn || 'Duburi';
-    const cp = resolveCoverPrint(b);
-
-    const coverOverlayHtml = ''; // Clean artwork-only cover (title shown below the book)
 
     const backFaceInnerHtml = backCoverSrc
       ? '<img class="book-3d__img" src="' + escHtml(backCoverSrc) + '" loading="lazy" decoding="async" alt="' + escHtml(ariaTitle) + ' — Back Cover">' +
@@ -1095,7 +1193,6 @@
               '<div class="book-3d__pages-edge" aria-hidden="true"></div>' +
               '<div class="book-3d__cover book-3d__cover--clean">' +
                 '<img class="book-3d__img" src="' + escHtml(coverSrc) + '" loading="lazy" decoding="async" alt="' + escHtml(ariaTitle) + '">' +
-                coverOverlayHtml +
                 '<span class="book-3d__spine" aria-hidden="true"></span>' +
                 '<span class="book-3d__sheen" aria-hidden="true"></span>' +
                 '<span class="book-3d__grain" aria-hidden="true"></span>' +
@@ -1185,6 +1282,7 @@
         if (shown.length !== lastCount) {
           lastCount = shown.length;
           grid.innerHTML = shown.map(render3DBookCardHtml).join('');
+          scheduleBookShelfPrefetch(shown);
         }
         if (typeof window.duburiSyncHomeFeatured === 'function') {
           window.duburiSyncHomeFeatured();
@@ -1268,6 +1366,7 @@
         return;
       }
       shelf.innerHTML = filtered.map(render3DBookCardHtml).join('');
+      scheduleBookShelfPrefetch(filtered);
     }
 
     if (filterHost) {
@@ -1338,6 +1437,8 @@
     getActiveBookSession,
     getReaderPrefs,
     getWorkerToken,
+    hasFastBookCache,
+    prefetchBook,
     isBookR2MediaUrl,
     isPremiumBook,
     isPrivateBook,
@@ -1363,6 +1464,17 @@
     toBnDigits,
     validateAvifWebpFile
   };
+
+  // Intent-based instant prefetch on hover / touchstart / focus (warms book 100-300ms before click!)
+  function handleBookIntentPrefetch(e) {
+    const trig = e.target && e.target.closest ? e.target.closest('[data-open-book-overlay="1"][data-book-slug]') : null;
+    if (!trig) return;
+    const sl = trig.getAttribute('data-book-slug');
+    if (sl) prefetchBook(sl, '');
+  }
+  document.addEventListener('pointerenter', handleBookIntentPrefetch, true);
+  document.addEventListener('touchstart', handleBookIntentPrefetch, { capture: true, passive: true });
+  document.addEventListener('focusin', handleBookIntentPrefetch, true);
 
   document.addEventListener('DOMContentLoaded', function () {
     initHomeFeaturedBooksSection();

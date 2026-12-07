@@ -23,6 +23,7 @@
     formatInlineBookText,
     getActiveBookSession,
     getReaderPrefs,
+    hasFastBookCache,
     isPremiumBook,
     isPrivateBook,
     isSafeBookImageUrl,
@@ -80,8 +81,12 @@
     return el;
   }
 
-  function requestBookFullscreenSync(overlayEl) {
-    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  function requestBookFullscreenSync(overlayEl, onUnavailable) {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (typeof onUnavailable === 'function') onUnavailable();
+      return;
+    }
+    const doneFail = function () { if (typeof onUnavailable === 'function') onUnavailable(); };
     const callFs = function (target) {
       if (!target) return null;
       const fn = target.requestFullscreen || target.webkitRequestFullscreen || target.msRequestFullscreen;
@@ -95,11 +100,13 @@
     if (p1 && typeof p1.catch === 'function') {
       p1.catch(function () {
         const p2 = callFs(document.documentElement);
-        if (p2 && typeof p2.catch === 'function') p2.catch(function () {});
+        if (p2 && typeof p2.catch === 'function') p2.catch(doneFail);
+        else if (!p2) doneFail();
       });
     } else if (!p1) {
       const p2 = callFs(document.documentElement);
-      if (p2 && typeof p2.catch === 'function') p2.catch(function () {});
+      if (p2 && typeof p2.catch === 'function') p2.catch(doneFail);
+      else if (!p2) doneFail();
     }
   }
 
@@ -129,7 +136,7 @@
     document.documentElement.classList.remove('is-book-fs-open');
     document.body.classList.remove(
       'is-book-fs-open', 'page-book-reader', 'is-book-overlay-mode',
-      'is-book-loading', 'is-book-ready', 'is-desktop-single-mode', 'has-book-audio', 'is-book-audio-expanded',
+      'is-book-loading', 'is-book-fast-open', 'is-book-ready', 'is-desktop-single-mode', 'has-book-audio', 'is-book-audio-expanded',
       'reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark'
     );
     document.body.removeAttribute('data-reader-size');
@@ -166,6 +173,10 @@
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/>' +
       '<line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/>' +
+    '</svg>';
+  const ICON_BOOK_CLOSE_SVG =
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>' +
     '</svg>';
 
   function syncFullscreenToggleBtn() {
@@ -208,13 +219,37 @@
   document.addEventListener('fullscreenchange', handleBookFullscreenChange);
   document.addEventListener('webkitfullscreenchange', handleBookFullscreenChange);
 
+  // Pre-warm overlay DOM on first hover/touch so opening a book skips DOM creation cost
+  let overlayPrewarmed = false;
+  function prewarmBookOverlayOnIntent(e) {
+    if (overlayPrewarmed) return;
+    if (e.target && e.target.closest && e.target.closest('[data-open-book-overlay="1"]')) {
+      overlayPrewarmed = true;
+      ensureBookFsOverlay();
+    }
+  }
+  document.addEventListener('pointerenter', prewarmBookOverlayOnIntent, true);
+  document.addEventListener('touchstart', prewarmBookOverlayOnIntent, { capture: true, passive: true });
+
   // Capture-phase click handler: paints visible light overlay 1 frame BEFORE requestFullscreen() (ZERO black flash!)
   document.addEventListener('click', function (e) {
-    const closeBtn = e.target.closest('#book-overlay-close-btn');
+    const closeBtn = e.target.closest('#book-overlay-close-btn, #book-mob-close-btn');
     if (closeBtn) {
       e.preventDefault();
       e.stopPropagation();
-      closeSamePageBookOverlay();
+      const overlayEl = document.getElementById('duburi-book-fs-overlay');
+      if (overlayEl && !overlayEl.hidden) {
+        closeSamePageBookOverlay();
+      } else {
+        try {
+          if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+            document.exitFullscreen().catch(function () {});
+          } else if (document.webkitFullscreenElement && typeof document.webkitExitFullscreen === 'function') {
+            document.webkitExitFullscreen();
+          }
+        } catch (_) {}
+        window.location.href = 'library.html';
+      }
       return;
     }
 
@@ -245,10 +280,12 @@
       ? 'reader-theme-dark'
       : (initPrefs.theme === 'offwhite' ? 'reader-theme-offwhite' : (initPrefs.theme === 'light' ? 'reader-theme-paper' : 'reader-theme-white'));
 
+    const isPreloaded = typeof hasFastBookCache === 'function' && hasFastBookCache(slug);
     overlayEl.hidden = false;
     document.documentElement.classList.add('is-book-fs-open');
-    document.body.classList.remove('reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark', 'is-book-ready');
+    document.body.classList.remove('reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark', 'is-book-ready', 'is-book-fast-open');
     document.body.classList.add('is-book-fs-open', 'page-book-reader', 'is-book-overlay-mode', 'is-book-loading', initThemeCls);
+    if (isPreloaded) document.body.classList.add('is-book-fast-open');
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
 
@@ -265,7 +302,7 @@
             requestAnimationFrame(resolve);
           };
           pendingFullscreenSettleResolve = finish;
-          setTimeout(finish, 110);
+          setTimeout(finish, 65);
         });
 
     // 3. Request fullscreen on the VERY NEXT animation frame after the light overlay has painted!
@@ -276,7 +313,7 @@
         resolveFullscreenSettleNow();
         return;
       }
-      requestBookFullscreenSync(overlayEl);
+      requestBookFullscreenSync(overlayEl, resolveFullscreenSettleNow);
     });
 
     initBookReaderPage(slug, { overlayEl: overlayEl, fsSettlePromise: fsSettlePromise });
@@ -518,6 +555,7 @@
       document.getElementById('book-chapters-popover')?.remove();
       document.getElementById('book-dogear-popover')?.remove();
       document.getElementById('book-preview-unlock-bar')?.remove();
+      document.getElementById('book-corner-actions')?.remove();
       document.getElementById('book-fs-toggle-btn')?.remove();
       document.querySelectorAll('.duburi-audio-dock--book').forEach(function (el) { el.remove(); });
       stageEl.innerHTML = '';
@@ -543,13 +581,18 @@
 
     function revealBookReader() {
       const sk = document.getElementById('book-loading-skeleton');
-      document.body.classList.remove('is-book-loading');
+      const wasFast = document.body.classList.contains('is-book-fast-open');
+      document.body.classList.remove('is-book-loading', 'is-book-fast-open');
       document.body.classList.add('is-book-ready');
       if (sk) {
-        sk.classList.add('is-fading-out');
-        setTimeout(function () {
+        if (wasFast) {
           if (sk.parentNode) sk.remove();
-        }, 210);
+        } else {
+          sk.classList.add('is-fading-out');
+          setTimeout(function () {
+            if (sk.parentNode) sk.remove();
+          }, 180);
+        }
       }
     }
 
@@ -1521,35 +1564,11 @@
       const sideClass = sideCls ? (' ' + sideCls) : '';
 
       if (pageObj.type === 'cover-front') {
-        if (true) {
-          // Clean Image-Only Book Cover (Zero Writing / Zero Imprint / Zero Dark Wash!)
-          return (
-            '<div class="book-page book-page--cover book-page--cover-clean' + sideClass + '">' +
-              '<div class="book-cover-inner book-cover-inner--clean">' +
-                '<img class="book-cover-inner__bg" src="' + escHtml(coverSrc) + '" alt="' + escHtml(bTitle) + '" draggable="false">' +
-                '<span class="book-cover-inner__spine" aria-hidden="true"></span>' +
-                '<span class="book-cover-inner__sheen" aria-hidden="true"></span>' +
-              '</div>' +
-            '</div>'
-          );
-        }
-        const coverTitleShow = (isBn && cp.subtitle) ? cp.subtitle : (cp.title || cp.subtitle);
-        const coverAuthorShow = (isBn && book.author_bn && cp.author === (book.author_en || '')) ? book.author_bn : cp.author;
         return (
-          '<div class="book-page book-page--cover' + sideClass + '">' +
-            '<div class="book-cover-inner">' +
-              '<img class="book-cover-inner__bg" src="' + escHtml(coverSrc) + '" alt="" draggable="false">' +
-              '<span class="book-cover-inner__wash" aria-hidden="true"></span>' +
+          '<div class="book-page book-page--cover book-page--cover-clean' + sideClass + '">' +
+            '<div class="book-cover-inner book-cover-inner--clean">' +
+              '<img class="book-cover-inner__bg" src="' + escHtml(coverSrc) + '" alt="' + escHtml(bTitle) + '" draggable="false">' +
               '<span class="book-cover-inner__spine" aria-hidden="true"></span>' +
-              '<div class="book-cover-inner__top">' +
-                '<span class="book-cover-inner__kicker">DUBURI EDITIONS</span>' +
-                '<span class="book-3d__rule" style="display:block;" aria-hidden="true"></span>' +
-              '</div>' +
-              '<div class="book-cover-inner__bottom">' +
-                (coverTitleShow ? '<h1 class="book-cover-inner__title" data-cover-title>' + escHtml(coverTitleShow) + '</h1>' : '') +
-                (coverAuthorShow ? '<div class="book-cover-inner__author" data-cover-author>' + escHtml(coverAuthorShow) + '</div>' : '') +
-                '<div class="book-cover-inner__hint" data-cover-hint>' + (isBn ? 'খুলতে বাম দিকে টানুন &rarr;' : 'Slide left to open &rarr;') + '</div>' +
-              '</div>' +
               '<span class="book-cover-inner__sheen" aria-hidden="true"></span>' +
             '</div>' +
           '</div>'
@@ -3871,21 +3890,31 @@
     document.title = getBookTitle() + ' — Duburi Books';
     buildFloatingBar();
 
-    // Desktop-only glassmorphism Fullscreen / Non-Fullscreen toggle button (bottom-left corner)
-    let fsBtn = document.getElementById('book-fs-toggle-btn');
-    if (!fsBtn) {
-      fsBtn = document.createElement('button');
-      fsBtn.type = 'button';
-      fsBtn.id = 'book-fs-toggle-btn';
-      fsBtn.className = 'book-fs-toggle-btn';
-      readerHost.appendChild(fsBtn);
+    // Unified corner action group: Mobile top-right single pill (Fullscreen left + Close X right); Desktop bottom-left Fullscreen pill
+    let cornerWrap = document.getElementById('book-corner-actions');
+    if (!cornerWrap) {
+      cornerWrap = document.createElement('div');
+      cornerWrap.id = 'book-corner-actions';
+      cornerWrap.className = 'book-corner-actions';
+      cornerWrap.setAttribute('role', 'group');
+      cornerWrap.setAttribute('aria-label', 'Book view actions');
+      cornerWrap.innerHTML =
+        '<button type="button" id="book-fs-toggle-btn" class="book-fs-toggle-btn"></button>' +
+        '<span class="book-corner-actions__sep" aria-hidden="true"></span>' +
+        '<button type="button" id="book-mob-close-btn" class="book-mob-close-btn" aria-label="Close Book" title="Close Book">' +
+          ICON_BOOK_CLOSE_SVG +
+        '</button>';
+      readerHost.appendChild(cornerWrap);
     }
+    const fsBtn = document.getElementById('book-fs-toggle-btn');
     syncFullscreenToggleBtn();
-    onR(fsBtn, 'click', function (ev) {
-      ev.preventDefault();
-      ev.stopPropagation();
-      toggleBookFullscreen(overlayEl || document.documentElement);
-    });
+    if (fsBtn) {
+      onR(fsBtn, 'click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        toggleBookFullscreen(overlayEl || document.documentElement);
+      });
+    }
 
     applyPrefsLive();
 
