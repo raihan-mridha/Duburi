@@ -262,7 +262,7 @@ body.page-studio:not(.is-studio-watching) .studio-brand-text-reveal{animation:ds
 /* Attached Comments Section — Subtle Tight Neumorphic Shadow (Zero Wide Spreading Drop Shadow) */
 .studio-watch-primary{display:flex;flex-direction:column;gap:0;min-width:0}
 .studio-watch-side{min-width:0}
-.studio-comments-card{margin-top:0;width:calc(100% + (var(--gutter) * 2));margin-inline:calc(var(--gutter) * -1);padding:1.05rem 1rem 1.25rem;border-radius:0 0 18px 18px;background:linear-gradient(180deg,#0A5D72 0%,#084F62 100%);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 3px 8px -2px rgba(0,16,24,.24);display:flex;flex-direction:column;gap:.88rem}
+.studio-comments-card{position:relative;z-index:10;margin-top:0;width:calc(100% + (var(--gutter) * 2));margin-inline:calc(var(--gutter) * -1);padding:1.05rem 1rem 1.25rem;border-radius:0 0 18px 18px;background:linear-gradient(180deg,#0A5D72 0%,#084F62 100%);border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 6px 14px 0 rgba(0,14,22,.36),0 2px 5px 0 rgba(0,14,22,.24);display:flex;flex-direction:column;gap:.88rem}
 @media (min-width:768px){.studio-comments-card{width:100%;margin-inline:0;padding:1.2rem 1.35rem 1.45rem;border-radius:0 0 22px 22px}}
 
 /* Desktop YouTube-Style Watch Layout (>= 960px): Non-Sticky Player + Bigger Text Left, Recommended Sidebar Right */
@@ -278,7 +278,7 @@ body.page-studio:not(.is-studio-watching) .studio-brand-text-reveal{animation:ds
   .studio-desc-tray{padding:.25rem 1.35rem 1.15rem;border-radius:0 0 18px 18px;border-bottom:0;background:linear-gradient(180deg,#0A5F74 0%,#085164 100%);box-shadow:inset 0 -1px 0 rgba(255,255,255,.08),0 4px 10px -2px rgba(0,16,24,.28);opacity:1!important;transform:none!important;pointer-events:auto!important;gap:.32rem}
   .studio-desc-tray__meta{font-size:.83rem}
   .studio-desc-tray__text{font-size:.88rem;line-height:1.56}
-  .studio-comments-card{margin-top:12px;padding:1.3rem 1.35rem 1.55rem;border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 4px 10px -2px rgba(0,16,24,.28)}
+  .studio-comments-card{margin-top:12px;padding:1.3rem 1.35rem 1.55rem;border-radius:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 6px 14px 0 rgba(0,14,22,.34),0 2px 5px 0 rgba(0,14,22,.22)}
   .studio-comments-title{font-size:1.28rem}
   .studio-watch-side .studio-sec-head{margin-bottom:.85rem}
   .studio-watch-side .studio-sec-title{font-size:1.25rem}

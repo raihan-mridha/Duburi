@@ -1867,6 +1867,25 @@
               const backFaceHtml = isLastFlipSheet
                 ? (renderSinglePageHtml(allPages[lastSingleIdx], '') + '<span class="book-turn-shade book-turn-shade--back" aria-hidden="true"></span>')
                 : '<span class="book-turn-shade book-turn-shade--back" aria-hidden="true"></span>';
+              let bookBlockExtraHtml = '';
+              if (isLastFlipSheet) {
+                const prevPageHtml = lastSingleIdx >= 2
+                  ? renderSinglePageHtml(allPages[lastSingleIdx - 2], 'book-page--left')
+                  : '<div class="book-page book-page--interior book-page--left"></div>';
+                const frontCoverHtml = renderSinglePageHtml(allPages[0], '');
+                bookBlockExtraHtml =
+                  '<span class="book-sheet__fore-edge" aria-hidden="true"></span>' +
+                  '<span class="book-sheet__spine-edge" aria-hidden="true"></span>' +
+                  '<div class="book-sheet__left-wing" aria-hidden="true">' +
+                    '<div class="book-sheet__left-wing-face book-sheet__left-wing-face--inner">' +
+                      prevPageHtml +
+                      '<span class="book-sheet__left-wing-gutter"></span>' +
+                    '</div>' +
+                    '<div class="book-sheet__left-wing-face book-sheet__left-wing-face--outer">' +
+                      frontCoverHtml +
+                    '</div>' +
+                  '</div>';
+              }
               return (
                 '<div class="book-sheet' + (isLastFlipSheet ? ' book-sheet--last-flip' : '') + '" data-sheet-idx="' + idx + '">' +
                   '<div class="book-sheet__face book-sheet__face--front">' +
@@ -1877,6 +1896,7 @@
                   '<div class="book-sheet__face book-sheet__face--back">' +
                     backFaceHtml +
                   '</div>' +
+                  bookBlockExtraHtml +
                 '</div>'
               );
             }).join('') +
@@ -1887,6 +1907,9 @@
           el._shadeFront = el.querySelector('.book-turn-shade--front');
           el._shadeBack = el.querySelector('.book-turn-shade--back');
           el._shadowEl = el.querySelector('.book-sheet__shadow');
+          el._foreEdge = el.querySelector('.book-sheet__fore-edge');
+          el._spineEdge = el.querySelector('.book-sheet__spine-edge');
+          el._leftWing = el.querySelector('.book-sheet__left-wing');
           return el;
         });
       } else {
@@ -2039,6 +2062,9 @@
           if (el._shadeFront) el._shadeFront.style.opacity = '0';
           if (el._shadeBack) el._shadeBack.style.opacity = '0';
           if (el._shadowEl) el._shadowEl.style.opacity = '0';
+          if (el._foreEdge) el._foreEdge.style.opacity = '0';
+          if (el._spineEdge) el._spineEdge.style.opacity = '0';
+          if (el._leftWing) el._leftWing.style.opacity = '0';
 
           if (lastIdx >= 1 && idx === lastIdx) {
             el.classList.remove('is-visible');
@@ -2860,6 +2886,18 @@
           const frontShade = !showBack ? (shadeCurve * 0.44).toFixed(3) : '0';
           const backShade = showBack ? (shadeCurve * 0.44).toFixed(3) : '0';
 
+          const normDeg = absDeg / 180;
+          const edgeOp = Math.min(1, sinP * 4.8).toFixed(3);
+          const tClose = Math.min(1, normDeg / 0.52);
+          const eClose = tClose * tClose * (3 - 2 * tClose);
+          const wingAngle = 24 + eClose * (176 - 24);
+          let wingOp = 0;
+          if (normDeg > 0.005 && normDeg < 0.54) {
+            if (normDeg < 0.08) wingOp = normDeg / 0.08;
+            else if (normDeg <= 0.46) wingOp = 1;
+            else wingOp = Math.max(0, 1 - (normDeg - 0.46) / 0.08);
+          }
+
           if (flipEl) {
             flipEl.style.opacity = '1';
             flipEl.style.zIndex = '30';
@@ -2870,6 +2908,12 @@
             if (flipEl._shadeFront) flipEl._shadeFront.style.opacity = frontShade;
             if (flipEl._shadeBack) flipEl._shadeBack.style.opacity = backShade;
             if (flipEl._shadowEl) flipEl._shadowEl.style.opacity = '0';
+            if (flipEl._foreEdge) flipEl._foreEdge.style.opacity = edgeOp;
+            if (flipEl._spineEdge) flipEl._spineEdge.style.opacity = edgeOp;
+            if (flipEl._leftWing) {
+              flipEl._leftWing.style.opacity = wingOp.toFixed(3);
+              flipEl._leftWing.style.transform = 'translateZ(9px) rotateY(' + wingAngle.toFixed(2) + 'deg)';
+            }
           }
 
           if (deskShadowEl) {
