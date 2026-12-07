@@ -544,14 +544,24 @@ this.canvas=canvas;
 this.ctx=canvas.getContext('2d',{alpha:true});
 this.surface=canvas.closest('.sanctuary-surface')||canvas.parentElement;
 this.core=this.surface?this.surface.querySelector('.sanctuary-core'):null;
-this.NUM_WAVES=6;
-this.CYCLE_MS=9600;
+this.NUM_WAVES=4;
+this.CYCLE_MS=11200;
+this.SEGMENTS=48;
 this.W=360;this.H=360;this.dpr=1;
-this.cx=180;this.cy=180;this.rStart=50;this.span=120;
+this.cx=180;this.cy=180;this.rStart=48;this.rMax=188;this.span=140;
+this.ptsX=new Float32Array(48);
+this.ptsY=new Float32Array(48);
+this.cosT=new Float32Array(48);
+this.sinT=new Float32Array(48);
+for(let i=0;i<48;i++){
+const th=(i/48)*Math.PI*2;
+this.cosT[i]=Math.cos(th);
+this.sinT[i]=Math.sin(th);
+}
 this.isVisible=true;this.rafId=null;this.startTs=null;this.lastPaintTs=0;
 this.measure();
 this.bindEvents();
-if(prefersReducedMotion){this.renderFrame(0.18);}else{this.start();}
+if(prefersReducedMotion){this.renderFrame(0.22);}else{this.start();}
 }
 measure(){
 if(!this.surface){return;}
@@ -562,47 +572,98 @@ const dpr=Math.min(window.devicePixelRatio||1,2);
 this.W=W;this.H=H;this.dpr=dpr;
 this.canvas.width=Math.round(W*dpr);
 this.canvas.height=Math.round(H*dpr);
-let cx=W*0.5,cy=H*0.48,rCore=51;
+let cx=W*0.5,cy=H*0.5,rCore=51;
 if(this.core){
 const cr=this.core.getBoundingClientRect();
 if(cr.width>20){cx=(cr.left+cr.width*0.5)-sr.left;cy=(cr.top+cr.height*0.5)-sr.top;rCore=cr.width*0.5;}
 }
 this.cx=cx;this.cy=cy;
-const rMax=Math.max(58,Math.min(cx,W-cx,cy,H-cy-14)-6);
-this.rStart=rCore*0.98;
-this.span=Math.max(28,rMax-this.rStart);
+const rMax=Math.max(70,Math.min(cx,W-cx,cy)-3);
+this.rStart=rCore*0.92;
+this.rMax=rMax;
+this.span=Math.max(36,rMax-this.rStart);
+}
+traceOrganicWave(cx,cy,baseR,amp,p1,p2,p3,shiftR){
+const ctx=this.ctx,N=this.SEGMENTS,px=this.ptsX,py=this.ptsY,cosT=this.cosT,sinT=this.sinT;
+for(let i=0;i<N;i++){
+const th=(i/N)*Math.PI*2;
+const wave=0.46*Math.sin(3*th+p1)+0.32*Math.sin(5*th-p2)+0.22*Math.cos(2*th+p3);
+const r=Math.max(12,baseR+shiftR+amp*wave);
+px[i]=cx+cosT[i]*r;
+py[i]=cy+sinT[i]*r;
+}
+ctx.beginPath();
+const mx0=(px[N-1]+px[0])*0.5,my0=(py[N-1]+py[0])*0.5;
+ctx.moveTo(mx0,my0);
+for(let i=0;i<N;i++){
+const ni=(i+1)%N;
+ctx.quadraticCurveTo(px[i],py[i],(px[i]+px[ni])*0.5,(py[i]+py[ni])*0.5);
+}
+ctx.closePath();
 }
 renderFrame(tNorm){
 const ctx=this.ctx;
 const dpr=this.dpr,W=this.W,H=this.H,cx=this.cx,cy=this.cy;
 ctx.setTransform(dpr,0,0,dpr,0,0);
 ctx.clearRect(0,0,W,H);
-const NW=this.NUM_WAVES,rStart=this.rStart,span=this.span;
+ctx.globalCompositeOperation='source-over';
+ctx.lineJoin='round';
+ctx.lineCap='round';
+const NW=this.NUM_WAVES,rStart=this.rStart,rMax=this.rMax,span=this.span;
 for(let k=0;k<NW;k++){
 let u=tNorm+k/NW;
 if(u>=1.0){u-=Math.floor(u);}
 const om=1.0-u;
-const prog=1.0-Math.pow(om,1.85);
-const r=rStart+span*prog;
-let fi=u/0.10;if(fi>1.0){fi=1.0;}fi=fi*fi*(3.0-2.0*fi);
-let fo=om/0.40;if(fo>1.0){fo=1.0;}else if(fo<0.0){fo=0.0;}fo=fo*fo*(3.0-2.0*fo);
-const alpha=fi*fo*(1.0-0.25*prog);
+const prog=1.0-Math.pow(om,1.55);
+const baseR=rStart+span*prog;
+let fi=u/0.12;if(fi>1.0){fi=1.0;}fi=fi*fi*(3.0-2.0*fi);
+let fo=om/0.34;if(fo>1.0){fo=1.0;}else if(fo<0.0){fo=0.0;}fo=fo*fo*(3.0-2.0*fo);
+const alpha=fi*fo*(1.0-0.18*prog);
 if(alpha<0.008){continue;}
-// Razor-thin (1px) translucent cyan water ripple ring
-ctx.beginPath();
-ctx.arc(cx,cy,r,0,Math.PI*2);
-ctx.lineWidth=1;
-ctx.strokeStyle='rgba(14,154,184,'+(alpha*0.36).toFixed(3)+')';
+const amp=baseR*(0.036+0.058*prog);
+const p1=k*1.57+0.4+u*2.5;
+const p2=k*2.31+1.1+u*1.9;
+const p3=k*0.97+2.2+u*1.3;
+const washW=18+18*prog;
+// 1. Soft sea-green watercolor outer wash bloom (keeps background luminous white)
+this.traceOrganicWave(cx,cy,baseR,amp,p1,p2,p3,-2.5);
+ctx.lineWidth=washW;
+ctx.strokeStyle='rgba(46,184,168,'+(alpha*0.068).toFixed(3)+')';
 ctx.stroke();
-// Subtle 1px luminous white specular glint just inside the crest
-if(r>rStart+3){
-ctx.beginPath();
-ctx.arc(cx,cy,r-1.25,0,Math.PI*2);
-ctx.lineWidth=1;
-ctx.strokeStyle='rgba(255,255,255,'+(alpha*0.82).toFixed(3)+')';
+// 2. Translucent sea-teal liquid wave body
+this.traceOrganicWave(cx,cy,baseR,amp,p1,p2,p3,-0.6);
+ctx.lineWidth=washW*0.46;
+ctx.strokeStyle='rgba(24,158,150,'+(alpha*0.115).toFixed(3)+')';
+ctx.stroke();
+// 3. Delicate watercolor pigment crest edge (organic tide line)
+this.traceOrganicWave(cx,cy,baseR,amp*1.04,p1+0.06,p2-0.05,p3,2.2);
+ctx.lineWidth=2.4+0.9*prog;
+ctx.strokeStyle='rgba(16,138,136,'+(alpha*0.21).toFixed(3)+')';
+ctx.stroke();
+// 4. Soft sunlit water-surface highlight right inside the crest
+this.traceOrganicWave(cx,cy,baseR,amp*0.96,p1,p2,p3,-1.6);
+ctx.lineWidth=1.6;
+ctx.strokeStyle='rgba(255,255,255,'+(alpha*0.72).toFixed(3)+')';
 ctx.stroke();
 }
-}
+// Seamless radial emergence from logo & smooth dissolution right before touching the arch wall
+ctx.globalCompositeOperation='destination-in';
+const rMaskOut=Math.max(rStart+24,rMax+4);
+const maskGrad=ctx.createRadialGradient(cx,cy,rStart*0.86,cx,cy,rMaskOut);
+const innerStop=Math.min(0.45,(rStart*1.12-rStart*0.86)/(rMaskOut-rStart*0.86));
+maskGrad.addColorStop(0,'rgba(0,0,0,0)');
+maskGrad.addColorStop(Math.max(0.06,innerStop),'rgba(0,0,0,1)');
+maskGrad.addColorStop(0.74,'rgba(0,0,0,1)');
+maskGrad.addColorStop(1,'rgba(0,0,0,0)');
+ctx.fillStyle=maskGrad;
+ctx.fillRect(0,0,W,H);
+// Soft bottom fade so waves dissolve cleanly above the waterline
+const botGrad=ctx.createLinearGradient(0,H-28,0,H);
+botGrad.addColorStop(0,'rgba(0,0,0,1)');
+botGrad.addColorStop(1,'rgba(0,0,0,0)');
+ctx.fillStyle=botGrad;
+ctx.fillRect(0,H-28,W,28);
+ctx.globalCompositeOperation='source-over';
 }
 start(){if(this.rafId!==null||!this.isVisible||document.hidden){return;}this.rafId=requestAnimationFrame((ts)=>this.loop(ts));}
 stop(){if(this.rafId!==null){cancelAnimationFrame(this.rafId);this.rafId=null;}}
@@ -618,7 +679,7 @@ this.rafId=requestAnimationFrame((n)=>this.loop(n));
 }
 bindEvents(){
 let rt=null;
-const refresh=()=>{this.measure();if(prefersReducedMotion){this.renderFrame(0.18);}};
+const refresh=()=>{this.measure();if(prefersReducedMotion){this.renderFrame(0.22);}};
 window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(refresh,160);},{passive:true});
 if('ResizeObserver' in window&&this.surface){const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(refresh,100);});ro.observe(this.surface);}
 if(document.fonts&&document.fonts.ready){document.fonts.ready.then(refresh);}
