@@ -586,6 +586,8 @@ body:not(.page-book-reader),.section--white,.section--pearl,.page-editorial,.sit
 .field textarea{resize:vertical;background:var(--nm-input-bg)!important;box-shadow:var(--nm-shadow-in)!important;border:1px solid rgba(255,255,255,.5)!important;color:var(--nm-ink)}
 .field input:focus,.field select:focus,.field textarea:focus{background:#EFF4F7!important;border-color:rgba(6,59,75,.34)!important;box-shadow:inset 2px 2px 5px rgba(6,59,75,.09),inset -2px -2px 5px rgba(255,255,255,.92),0 0 0 3px rgba(6,59,75,.08)!important;outline:none}
 .eyebrow,.eyebrow--coral{font-family:var(--font-sans);font-size:clamp(.82rem,.78rem + .16vw,.92rem)!important;font-weight:600!important;letter-spacing:.12em!important;text-transform:uppercase;color:var(--nm-muted)!important}
+body .page-hero.courses-cover--compact .motto-line{font-size:clamp(.82rem,.78rem + .16vw,.92rem)!important;letter-spacing:.12em!important}
+body .page-hero.courses-cover--compact .motto-line__dot{width:7px;height:7px}
 .section-intro .h2,.section--white .h2,.section--pearl .h2{color:var(--nm-ink)!important;font-size:clamp(1.9rem,3.2vw,2.65rem);letter-spacing:-.02em;text-shadow:0 1px 0 rgba(255,255,255,.95),0 3px 10px rgba(6,59,75,.09)}
 .studio-thread-reply-form{display:flex;flex-direction:column;gap:.75rem}
 .studio-thread-reply-form__foot{display:flex;align-items:center;justify-content:space-between;gap:.75rem}

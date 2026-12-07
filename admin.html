@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=176">
-  <link rel="stylesheet" href="assets/css/duburi-account.css?v=176">
+  <link rel="stylesheet" href="assets/css/duburi-account.css?v=130">
   <link rel="stylesheet" href="assets/css/duburi-admin.css?v=176">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
@@ -186,26 +186,15 @@
                 <span id="nav-count-all" class="studio-nav__count">0</span>
               </button>
 
-              <button type="button" class="studio-nav__item" data-admin-nav="writings" data-nav-filter="published">
+              <button type="button" class="studio-nav__item" data-admin-nav="editor" data-requires-perm="write">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9"/>
-                    <path d="m9 12 2 2 4-4"/>
+                    <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/>
+                    <line x1="16" y1="8" x2="2" y2="22"/>
+                    <line x1="17.5" y1="15" x2="9" y2="15"/>
                   </svg>
-                  <span>Published</span>
+                  <span>Write</span>
                 </span>
-                <span id="nav-count-pub" class="studio-nav__count">0</span>
-              </button>
-
-              <button type="button" class="studio-nav__item" data-admin-nav="writings" data-nav-filter="draft">
-                <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M12 20h9"/>
-                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
-                  </svg>
-                  <span>Drafts</span>
-                </span>
-                <span id="nav-count-draft" class="studio-nav__count">0</span>
               </button>
 
               <button type="button" class="studio-nav__item" data-admin-nav="books" data-requires-perm="write">
@@ -302,17 +291,6 @@
           <div class="studio-nav-group">
             <div class="studio-nav-label">Workspace</div>
             <nav class="studio-nav" aria-label="Studio tools">
-              <button type="button" class="studio-nav__item" data-admin-nav="editor" data-requires-perm="write">
-                <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/>
-                    <line x1="16" y1="8" x2="2" y2="22"/>
-                    <line x1="17.5" y1="15" x2="9" y2="15"/>
-                  </svg>
-                  <span>Compose Studio</span>
-                </span>
-              </button>
-
               <button type="button" class="studio-nav__item" data-admin-nav="settings" data-requires-perm="settings">
                 <span class="studio-nav__left">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -2160,6 +2138,6 @@
 
   <script src="assets/js/duburi-tuition.js?v=136" defer></script>
   <script src="assets/js/duburi-videos.js?v=175" defer></script>
-  <script src="assets/js/duburi-admin.js?v=136" defer></script>
+  <script src="assets/js/duburi-admin.js?v=176" defer></script>
 </body>
 </html>

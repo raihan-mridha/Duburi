@@ -241,14 +241,7 @@
         if ((view === 'settings' || view === 'categories') && sess.role !== 'admin') view = canWrite(sess.role) ? 'writings' : 'comments';
       }
       studio.querySelectorAll('[data-admin-nav]').forEach(function (b) {
-        const navView = b.getAttribute('data-admin-nav');
-        const navFilter = b.getAttribute('data-nav-filter');
-        if (view === 'writings' && navView === 'writings' && navFilter) {
-          const isMobileTab = b.classList.contains('studio-mobile-tab');
-          b.classList.toggle('is-active', isMobileTab ? true : navFilter === filterStatus);
-        } else {
-          b.classList.toggle('is-active', navView === view);
-        }
+        b.classList.toggle('is-active', b.getAttribute('data-admin-nav') === view);
       });
       studio.querySelectorAll('[data-admin-view]').forEach(function (p) {
         const show = p.getAttribute('data-admin-view') === view;
@@ -281,7 +274,6 @@
     function updateMetrics() {
       const total = writings.length;
       const pub = writings.filter(w => w.status === 'published').length;
-      const drafts = total - pub;
       const threads = groupThreads(allComments);
       const unreadAdminCount = threads.filter(t => t.hasUnreadForAdmin).length;
       const membersCount = allUsers.filter(u => u.role === 'user').length;
@@ -293,8 +285,6 @@
       setTxt('kpi-comments', threads.length);
       setTxt('kpi-users', allUsers.length);
       setTxt('nav-count-all', total);
-      setTxt('nav-count-pub', pub);
-      setTxt('nav-count-draft', drafts);
       setTxt('nav-count-users', allUsers.length);
       setTxt('ukpi-total', allUsers.length);
       setTxt('ukpi-members', membersCount);
