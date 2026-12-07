@@ -1498,6 +1498,7 @@
     let singlePageH = 560;
 
     // Persistent DOM Node Pools (NEVER Destroyed During Any Drag or Swipe!)
+    let mobileDeckEl = null;
     let mobileSheetEls = [];
     let desktopLeafEls = [];
     let hoverPeelRight = null;
@@ -1850,6 +1851,7 @@
 
     // MOUNT PERSISTENT DOM DECK ONCE (NEVER REBUILT ON SWIPE/TURN!)
     function mountPersistentDeck() {
+      mobileDeckEl = null;
       mobileSheetEls = [];
       desktopLeafEls = [];
       hoverPeelRight = null;
@@ -1864,28 +1866,13 @@
                 return '<div class="book-sheet book-sheet--back-placeholder" data-sheet-idx="' + idx + '" aria-hidden="true"></div>';
               }
               const isLastFlipSheet = (lastSingleIdx >= 1 && idx === lastSingleIdx - 1);
+              const isLeftBlockSheet = (lastSingleIdx >= 2 && idx === lastSingleIdx - 2);
               const backFaceHtml = isLastFlipSheet
                 ? (renderSinglePageHtml(allPages[lastSingleIdx], '') + '<span class="book-turn-shade book-turn-shade--back" aria-hidden="true"></span>')
                 : '<span class="book-turn-shade book-turn-shade--back" aria-hidden="true"></span>';
-              let bookBlockExtraHtml = '';
-              if (isLastFlipSheet) {
-                const prevPageHtml = lastSingleIdx >= 2
-                  ? renderSinglePageHtml(allPages[lastSingleIdx - 2], 'book-page--left')
-                  : '<div class="book-page book-page--interior book-page--left"></div>';
-                const frontCoverHtml = renderSinglePageHtml(allPages[0], '');
-                bookBlockExtraHtml =
-                  '<span class="book-sheet__fore-edge" aria-hidden="true"></span>' +
-                  '<span class="book-sheet__spine-edge" aria-hidden="true"></span>' +
-                  '<div class="book-sheet__left-wing" aria-hidden="true">' +
-                    '<div class="book-sheet__left-wing-face book-sheet__left-wing-face--inner">' +
-                      prevPageHtml +
-                      '<span class="book-sheet__left-wing-gutter"></span>' +
-                    '</div>' +
-                    '<div class="book-sheet__left-wing-face book-sheet__left-wing-face--outer">' +
-                      frontCoverHtml +
-                    '</div>' +
-                  '</div>';
-              }
+              const extraEdgeHtml = isLastFlipSheet
+                ? '<span class="book-sheet__board-edge" aria-hidden="true"></span>'
+                : (isLeftBlockSheet ? '<span class="book-sheet__left-stack" aria-hidden="true"></span>' : '');
               return (
                 '<div class="book-sheet' + (isLastFlipSheet ? ' book-sheet--last-flip' : '') + '" data-sheet-idx="' + idx + '">' +
                   '<div class="book-sheet__face book-sheet__face--front">' +
@@ -1896,20 +1883,19 @@
                   '<div class="book-sheet__face book-sheet__face--back">' +
                     backFaceHtml +
                   '</div>' +
-                  bookBlockExtraHtml +
+                  extraEdgeHtml +
                 '</div>'
               );
             }).join('') +
           '</div>';
+        mobileDeckEl = stageEl.querySelector('.book-mobile-deck');
         mobileSheetEls = Array.from(stageEl.querySelectorAll('.book-sheet')).map(function (el) {
           el._frontFace = el.querySelector('.book-sheet__face--front');
           el._backFace = el.querySelector('.book-sheet__face--back');
           el._shadeFront = el.querySelector('.book-turn-shade--front');
           el._shadeBack = el.querySelector('.book-turn-shade--back');
           el._shadowEl = el.querySelector('.book-sheet__shadow');
-          el._foreEdge = el.querySelector('.book-sheet__fore-edge');
-          el._spineEdge = el.querySelector('.book-sheet__spine-edge');
-          el._leftWing = el.querySelector('.book-sheet__left-wing');
+          el._boardEdge = el.querySelector('.book-sheet__board-edge');
           return el;
         });
       } else {
@@ -2054,17 +2040,18 @@
         deskShadowEl.style.transform = '';
         deskShadowEl.style.opacity = '';
       }
+      if (mobileDeckEl) {
+        mobileDeckEl.style.transform = '';
+      }
       if (isMobile) {
         const lastIdx = mobileSheetEls.length - 1;
         const onBackCover = lastIdx >= 1 && currentPos === lastIdx;
         mobileSheetEls.forEach(function (el, idx) {
-          el.classList.remove('is-turning', 'is-last-flipping');
+          el.classList.remove('is-turning', 'is-last-flipping', 'is-close-left-block');
           if (el._shadeFront) el._shadeFront.style.opacity = '0';
           if (el._shadeBack) el._shadeBack.style.opacity = '0';
           if (el._shadowEl) el._shadowEl.style.opacity = '0';
-          if (el._foreEdge) el._foreEdge.style.opacity = '0';
-          if (el._spineEdge) el._spineEdge.style.opacity = '0';
-          if (el._leftWing) el._leftWing.style.opacity = '0';
+          if (el._boardEdge) el._boardEdge.style.opacity = '0';
 
           if (lastIdx >= 1 && idx === lastIdx) {
             el.classList.remove('is-visible');
@@ -2075,11 +2062,11 @@
           }
 
           if (onBackCover && idx === lastIdx - 1) {
-            // Same final white sheet resting flipped at -180deg (Z=0 for razor-sharp Back Cover text)
+            // Single Back Cover board resting closed at -180deg around its left spine hinge (occupies exact [0, W] at Z=0)
             el.classList.add('is-visible');
             el.style.opacity = '1';
             el.style.zIndex = '20';
-            el.style.transform = 'rotateY(-180deg)';
+            el.style.transform = 'translateX(' + singlePageW + 'px) rotateY(-180deg)';
             el.style.pointerEvents = 'auto';
             if (el._frontFace) { el._frontFace.style.pointerEvents = 'none'; el._frontFace.style.visibility = 'hidden'; }
             if (el._backFace) { el._backFace.style.pointerEvents = 'auto'; el._backFace.style.visibility = 'visible'; }
@@ -2828,24 +2815,28 @@
         if (isLastPageFlip) {
           const flipSheet = mobileSheetEls[maxPos - 1];
           if (flipSheet) {
+            flipSheet.classList.remove('is-close-left-block');
             flipSheet.classList.add('is-visible', 'is-turning', 'is-last-flipping');
             flipSheet.style.opacity = '1';
             flipSheet.style.zIndex = '30';
           }
-          const prevSheet = mobileSheetEls[maxPos - 2];
-          if (prevSheet) {
-            prevSheet.classList.remove('is-visible', 'is-last-flipping');
-            prevSheet.style.opacity = '0';
+          const leftBlockSheet = maxPos >= 2 ? mobileSheetEls[maxPos - 2] : null;
+          if (leftBlockSheet) {
+            leftBlockSheet.classList.remove('is-last-flipping');
+            leftBlockSheet.classList.add('is-visible', 'is-turning', 'is-close-left-block');
+            leftBlockSheet.style.zIndex = '15';
+            if (leftBlockSheet._frontFace) leftBlockSheet._frontFace.style.visibility = 'visible';
+            if (leftBlockSheet._backFace) leftBlockSheet._backFace.style.visibility = 'hidden';
           }
         } else {
           const activeSheet = dir === 1 ? mobileSheetEls[currentPos] : mobileSheetEls[currentPos - 1];
           const underSheet = dir === 1 ? mobileSheetEls[currentPos + 1] : mobileSheetEls[currentPos];
           if (activeSheet) {
-            activeSheet.classList.remove('is-last-flipping');
+            activeSheet.classList.remove('is-last-flipping', 'is-close-left-block');
             activeSheet.classList.add('is-turning');
           }
           if (underSheet) {
-            underSheet.classList.remove('is-last-flipping');
+            underSheet.classList.remove('is-last-flipping', 'is-close-left-block');
             underSheet.classList.add('is-turning');
           }
         }
@@ -2876,72 +2867,75 @@
       if (isMobile) {
         const maxPosSingle = Math.max(1, allPages.length - 1);
         if (turn.isLastPageFlip) {
-          // Real physical hardcover closing turn of the double-sided final sheet:
-          // Front face = ending message (Shomapti), Back face = 3D Back Cover attached to its reverse side.
-          // Natural weighted hardcover arc: smooth Z-lift off desk, subtle hand pitch, sinusoidal shading & grounded shadow.
+          // Real physical book closing:
+          // - ALL stacked pages live on the FULL-WIDTH Left Page block (mobileSheetEls[maxPosSingle - 2])
+          // - The rotating Back Cover (mobileSheetEls[maxPosSingle - 1]) is ONE thin hardcover board hinged on its left spine
+          // - As you rotate 0deg -> -180deg, the whole book smoothly glides RIGHT (0 -> +W) so the full left page
+          //   is clearly revealed and then the single Back Cover closes right on top of the stacked pages!
           const flipEl = mobileSheetEls[maxPosSingle - 1];
-          const deg = turn.dir === 1 ? (-clamped * 180) : (-180 + clamped * 180);
+          const leftBlockEl = maxPosSingle >= 2 ? mobileSheetEls[maxPosSingle - 2] : null;
+          const closeFrac = turn.dir === 1 ? clamped : (1 - clamped);
+          const deg = -closeFrac * 180;
           const absDeg = Math.abs(deg);
           const showBack = absDeg >= 90;
-          const arcX = (-sinP * 18).toFixed(2);
-          // Zero-pop Z compensation: -9px at rest offsets +/-9px prism faces to exact Z=0, lifting smoothly +41px at 90deg
-          const arcZ = (-9 + sinP * 50).toFixed(2);
-          const liftScale = (1 - sinP * 0.016).toFixed(4);
-          const tiltX = (sinP * 2.0).toFixed(2);
-          const curlZ = ((turn.curlY - 0.5) * -1.8 * sinP).toFixed(2);
+          const sinC = Math.sin(closeFrac * Math.PI);
+
+          // Smooth rightward book glide (brings the full left page into view immediately as rotation begins)
+          const shiftFrac = 0.45 * closeFrac + 0.55 * Math.sin(closeFrac * Math.PI * 0.5);
+          const shiftX = singlePageW * shiftFrac;
+          const leftBlockX = shiftX - singlePageW;
+
+          // Subtle camera pull-back mid-turn so full left page + spine + closing cover stay comfortably framed
+          const scaleDip = isNarrowViewport ? 0.085 : 0.03;
+          const deckScale = (1 - sinC * scaleDip).toFixed(4);
+          if (mobileDeckEl) {
+            mobileDeckEl.style.transform = sinC > 0.001 ? ('scale(' + deckScale + ')') : '';
+          }
+
+          const curlZ = ((turn.curlY - 0.5) * -1.8 * sinC).toFixed(2);
           const shadeCurve = Math.sin((absDeg * Math.PI) / 180);
-          const frontShade = !showBack ? (shadeCurve * 0.42).toFixed(3) : '0';
+          const frontShade = !showBack ? (shadeCurve * 0.44).toFixed(3) : '0';
           const backShade = showBack ? (shadeCurve * 0.42).toFixed(3) : '0';
+          const boardEdgeOp = Math.min(1, sinC * 5.0).toFixed(3);
 
-          // Delayed natural book-closing curve: stays open while initial rotation starts (0..25deg),
-          // then closes smoothly past 90deg so pages meet gently around ~122deg (never snapping shut early)
-          const normDeg = absDeg / 180;
-          const edgeOp = Math.min(1, sinP * 5.0).toFixed(3);
-          let wingAngle;
-          if (normDeg <= 0.14) {
-            const tHold = normDeg / 0.14;
-            wingAngle = 6 + 10 * (tHold * tHold);
-          } else {
-            const tClose = Math.min(1, (normDeg - 0.14) / 0.54);
-            const eClose = tClose * tClose * (3 - 2 * tClose);
-            wingAngle = 16 + eClose * (178 - 16);
-          }
-          let wingOp = 0;
-          if (normDeg > 0.004 && normDeg < 0.73) {
-            if (normDeg < 0.06) wingOp = normDeg / 0.06;
-            else if (normDeg <= 0.64) wingOp = 1;
-            else wingOp = Math.max(0, 1 - (normDeg - 0.64) / 0.09);
+          // Full-width left page + full left page stack sliding smoothly rightward into view
+          if (leftBlockEl) {
+            const leftOp = closeFrac <= 0.002 ? 0 : (closeFrac < 0.07 ? (closeFrac / 0.07) : 1);
+            const closeShadow = closeFrac > 0.5 ? Math.min(0.50, ((closeFrac - 0.5) / 0.46) * 0.50) : 0;
+            leftBlockEl.style.opacity = leftOp.toFixed(3);
+            leftBlockEl.style.zIndex = '15';
+            leftBlockEl.style.transform = 'translate3d(' + leftBlockX.toFixed(2) + 'px, 0, -6px)';
+            if (leftBlockEl._frontFace) leftBlockEl._frontFace.style.visibility = 'visible';
+            if (leftBlockEl._backFace) leftBlockEl._backFace.style.visibility = 'hidden';
+            if (leftBlockEl._shadeFront) leftBlockEl._shadeFront.style.opacity = '0';
+            if (leftBlockEl._shadowEl) leftBlockEl._shadowEl.style.opacity = closeShadow.toFixed(3);
           }
 
+          // Single thin Back Cover board swinging around its left spine hinge (0deg <-> -180deg)
           if (flipEl) {
             flipEl.style.opacity = '1';
             flipEl.style.zIndex = '30';
             flipEl.style.transform =
-              'translate3d(' + arcX + 'px, 0, ' + arcZ + 'px) scale(' + liftScale + ') rotateY(' + deg.toFixed(2) + 'deg) rotateX(' + tiltX + 'deg) rotateZ(' + curlZ + 'deg)';
+              'translate3d(' + shiftX.toFixed(2) + 'px, 0, 0px) rotateY(' + deg.toFixed(2) + 'deg) rotateZ(' + curlZ + 'deg)';
             if (flipEl._frontFace) flipEl._frontFace.style.visibility = showBack ? 'hidden' : 'visible';
             if (flipEl._backFace) flipEl._backFace.style.visibility = showBack ? 'visible' : 'hidden';
             if (flipEl._shadeFront) flipEl._shadeFront.style.opacity = frontShade;
             if (flipEl._shadeBack) flipEl._shadeBack.style.opacity = backShade;
             if (flipEl._shadowEl) flipEl._shadowEl.style.opacity = '0';
-            if (flipEl._foreEdge) flipEl._foreEdge.style.opacity = edgeOp;
-            if (flipEl._spineEdge) flipEl._spineEdge.style.opacity = edgeOp;
-            if (flipEl._leftWing) {
-              flipEl._leftWing.style.opacity = wingOp.toFixed(3);
-              flipEl._leftWing.style.transform = 'translateZ(9px) rotateY(' + wingAngle.toFixed(2) + 'deg)';
-            }
+            if (flipEl._boardEdge) flipEl._boardEdge.style.opacity = boardEdgeOp;
           }
 
           if (deskShadowEl) {
-            const shX = (-sinP * 14).toFixed(1);
-            const shSX = (1 - sinP * 0.14).toFixed(3);
-            const shSY = (1 + sinP * 0.04).toFixed(3);
-            deskShadowEl.style.transform = 'translate3d(' + shX + 'px, 0, 0) scale(' + shSX + ', ' + shSY + ')';
-            deskShadowEl.style.opacity = (1 - sinP * 0.34).toFixed(3);
+            const shX = (sinC * 12).toFixed(1);
+            const shSX = (1 - sinC * 0.08).toFixed(3);
+            deskShadowEl.style.transform = 'translate3d(' + shX + 'px, 0, 0) scaleX(' + shSX + ')';
+            deskShadowEl.style.opacity = (1 - sinC * 0.24).toFixed(3);
           }
 
+          // Thin right stack retreats as Back Cover lifts; static left stack stays hidden while leftBlockEl carries the moving left stack
           if (stackRightEl) {
-            const rawR = turn.dir === 1 ? Math.max(0, 1 - clamped * 2.25) : Math.max(0, (clamped - 0.55) / 0.45);
-            const rRnd = Math.round(Math.pow(Math.min(1, rawR), 1.35) * 18) / 100;
+            const rawR = Math.max(0, 1 - closeFrac * 6.5);
+            const rRnd = Math.round(rawR * 18) / 100;
             if (rRnd !== lastRightScale) {
               lastRightScale = rRnd;
               stackRightEl.style.transform = 'scaleX(' + rRnd + ')';
@@ -2949,8 +2943,7 @@
             }
           }
           if (stackLeftEl) {
-            const rawL = turn.dir === 1 ? Math.max(0, (clamped - 0.55) / 0.45) : Math.max(0, 1 - clamped * 2.25);
-            const lRnd = Math.round(Math.pow(Math.min(1, rawL), 1.35) * 100) / 100;
+            const lRnd = leftBlockEl ? 0 : (closeFrac >= 0.98 ? 1 : 0);
             if (lRnd !== lastLeftScale) {
               lastLeftScale = lRnd;
               stackLeftEl.style.transform = 'scaleX(' + lRnd + ')';
