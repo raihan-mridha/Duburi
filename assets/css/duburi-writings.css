@@ -407,17 +407,18 @@ body.page-writing-reader.reader-theme-offwhite{--paper-bg:#F6F5F1;--paper-surfac
 body.page-writing-reader.reader-theme-offwhite .reader-paper-section{background-color:#F6F5F1}
 .writings-cover--compact .wave-separator{height:clamp(26px,3.2vw,42px)}
 .writings-cover--compact+.section{padding-top:clamp(2.1rem,3.6vw,3.25rem)}
-.page-hero.writings-cover--compact{padding-top:clamp(1.85rem,3.2vw,2.85rem);padding-bottom:0;background-color:#02202E;background-image:url('../img/illus-writings-ocean-drop.svg?v=174');background-size:cover;background-position:76% 52%;background-repeat:no-repeat;color:#fff}
+.page-hero.writings-cover--compact{position:relative;overflow:hidden;padding-top:clamp(1.85rem,3.2vw,2.85rem);padding-bottom:0;background:radial-gradient(ellipse at 78% 48%,#0B6684 0%,#054860 44%,#033245 78%,#02202E 100%);color:#fff}
 .writings-cover--compact .water-wave-canvas{z-index:1}
-.writings-cover__inner{padding-bottom:clamp(2rem,3.6vw,3.1rem)}
-.writings-cover__copy{position:relative;z-index:2;isolation:isolate;max-width:min(56%,36rem);text-align:left}
-.writings-cover__copy::before{content:'';position:absolute;inset:-26px -14px -26px -34px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 35% 50%,rgba(4,24,30,.38) 0%,rgba(4,24,30,.14) 55%,transparent 80%)}
+.writings-cover__inner{position:relative;z-index:2;padding-bottom:clamp(1.6rem,3vw,2.4rem)}
+.writings-cover__copy{position:relative;z-index:2;max-width:min(64%,38rem);text-align:left}
+.writings-cover__art{margin:0;pointer-events:none;position:relative;z-index:1}
+.writings-cover__art img{display:block;width:100%;height:auto}
 .writings-cover__copy .motto-line{margin-bottom:.65rem;font-family:var(--font-sans);font-style:normal;font-size:clamp(.82rem,.78rem + .16vw,.92rem);font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:rgba(191,232,240,.88);gap:.5rem}
 .writings-cover__copy .motto-line__dot{width:7px;height:7px}
 .writings-cover__quote{font-size:clamp(1.65rem,3.6vw,2.5rem)!important;font-weight:600!important;line-height:1.2!important;letter-spacing:-.02em;max-width:21ch!important;margin-bottom:.82rem!important;color:#fff;text-shadow:none}
 .writings-cover__lead{font-size:clamp(.92rem,.9rem + .16vw,1.03125rem)!important;line-height:1.56!important;max-width:40ch!important;color:rgba(240,250,253,.94)!important;margin:0;text-shadow:none}
-@media (max-width:767px){.page-hero.writings-cover--compact{padding-top:1.5rem;background-position:78% 55%}.writings-cover__inner{padding-bottom:1.65rem}.writings-cover__copy{max-width:72%}.writings-cover__copy::before{inset:-20px -10px -20px -20px}.writings-cover__quote{font-size:clamp(1.65rem,6.2vw,2.05rem)!important;font-weight:600!important;line-height:1.2!important}.writings-cover__lead{font-size:.88rem!important}}
-@media (min-width:768px){.writings-cover--compact .writings-cover__copy{max-width:min(62%,44rem)}.writings-cover--compact .writings-cover__quote{font-size:clamp(1.95rem,3.2vw,2.5rem)!important;font-weight:600!important;line-height:1.2!important;max-width:28ch!important}.writings-cover--compact .writings-cover__lead{max-width:52ch!important}}
+@media (max-width:767px){.page-hero.writings-cover--compact{padding-top:1.5rem}.writings-cover__inner{padding-bottom:1.65rem}.writings-cover__copy{max-width:72%}.writings-cover__art{position:absolute;right:-10px;top:50%;transform:translateY(-48%);width:clamp(155px,44vw,210px);opacity:.94}.writings-cover__quote{font-size:clamp(1.65rem,6.2vw,2.05rem)!important;font-weight:600!important;line-height:1.2!important}.writings-cover__lead{font-size:.88rem!important}}
+@media (min-width:768px){.writings-cover--compact .writings-cover__inner{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(220px,.8fr);align-items:center;gap:clamp(1.5rem,3.2vw,3.25rem)}.writings-cover--compact .writings-cover__copy{max-width:42rem}.writings-cover--compact .writings-cover__art{justify-self:end;width:clamp(220px,22vw,320px)}.writings-cover--compact .writings-cover__quote{font-size:clamp(1.95rem,3.2vw,2.5rem)!important;font-weight:600!important;line-height:1.2!important;max-width:28ch!important}.writings-cover--compact .writings-cover__lead{max-width:52ch!important}}
 .writing-card--editorial .writing-card__desc{-webkit-box-orient:vertical;overflow:hidden;-webkit-line-clamp:2;line-height:1.72;margin-bottom:1.35rem}
 .writing-card--editorial .wc-fav-btn svg{width:24px;height:24px}
 .writing-card--editorial{background:var(--paper-surface);border-radius:20px;padding:13px}
@@ -476,7 +477,7 @@ body.reader-theme-dark .rf-dogear-popover__head{color:#A0A8AE;border-bottom-colo
 body.reader-theme-dark .rf-theme-opt{color:#EFECE5}
 body.reader-theme-dark .rf-theme-opt:hover{background:#2B343B}
 body.reader-theme-dark .rf-theme-opt.is-active{background:#D44B0D;color:#fff}
-@media (min-width:768px){.page-hero.writings-cover--compact{min-height:clamp(200px,15.5vw,256px);display:flex;flex-direction:column;justify-content:space-between;padding-top:clamp(1.25rem,2vw,1.85rem);background-image:url('../img/illus-writings-ocean-drop.svg?v=174'),linear-gradient(90deg,#032C3E 0%,#054860 52%,#043A4F 100%);background-size:auto 94%,100% 100%;background-position:right 4% center,center;background-repeat:no-repeat}.writings-cover--compact .writings-cover__inner{padding-bottom:clamp(1.15rem,1.8vw,1.65rem)}}
+@media (min-width:768px){.page-hero.writings-cover--compact{min-height:clamp(200px,15.5vw,256px);display:flex;flex-direction:column;justify-content:space-between;padding-top:clamp(1.25rem,2vw,1.85rem)}.writings-cover--compact .writings-cover__inner{padding-bottom:clamp(.85rem,1.4vw,1.3rem)}}
 .topic-word,.writing-card{transition:background-color .24s cubic-bezier(.22,1,.36,1),color .22s cubic-bezier(.22,1,.36,1),border-color .24s cubic-bezier(.22,1,.36,1),box-shadow .28s cubic-bezier(.22,1,.36,1),transform .24s cubic-bezier(.22,1,.36,1),opacity .22s ease}
 .quick-composer{background:var(--nm-surface)!important;box-shadow:var(--nm-shadow-out)!important;border:var(--nm-rim)!important}
 .cmt-textarea{background:var(--nm-input-bg)!important;box-shadow:var(--nm-shadow-in)!important;border:1px solid rgba(255,255,255,.5)!important;color:var(--nm-ink)}

@@ -171,9 +171,9 @@
 .page-editorial .accordion-trigger:hover .accordion-icon::before,.page-editorial .accordion-trigger:hover .accordion-icon::after,.page-editorial .accordion-trigger[aria-expanded="true"] .accordion-icon::before{background:#D44B0D!important}
 .page-editorial .accordion-panel__content{padding-top:.15rem;padding-bottom:2.35rem;padding-left:clamp(0rem,2.5vw,2.6rem);font-size:clamp(1.09375rem,1.06rem + .12vw,1.15625rem);line-height:1.8;color:#495E6A}
 .sanctuary-ripple-canvas{pointer-events:none;transform:translate3d(0,0,0);will-change:transform}
-.illus-frameless--about{margin-top:clamp(1.75rem,3vw,2.5rem);width:100%;max-width:460px}
+.illus-frameless--about{margin-top:clamp(1rem,1.8vw,1.5rem);width:100%;max-width:460px}
 .illus-frameless--about img{display:block;width:100%;height:auto;aspect-ratio:1 / 1}
-@media (max-width:899px){.illus-frameless--about{margin-inline:auto;margin-top:1.85rem;max-width:420px}}
+@media (max-width:899px){.illus-frameless--about{margin-inline:auto;margin-top:1.2rem;max-width:420px}}
 .eco-tabs{display:inline-grid;grid-template-columns:repeat(3,auto);gap:.35rem;padding:5px;border-radius:var(--radius-pill);margin-top:clamp(2.5rem,4.5vw,3.5rem);margin-bottom:clamp(1.75rem,3vw,2.5rem)}
 .eco-tab{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;padding:.72rem 1.45rem;border:0;border-radius:var(--radius-pill);background:transparent;color:#365564;font-size:.96875rem;font-weight:500;line-height:1.25;cursor:pointer}
 .eco-tab svg.duburi-ic{width:19px;height:19px;flex-shrink:0;--ic-p:#365564;--ic-a:#CC470A}

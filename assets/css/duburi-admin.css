@@ -353,7 +353,6 @@
 .user-badges-drawer--nm .user-badges-drawer__sum{min-height:44px!important;padding:0 14px!important;display:flex;align-items:center;justify-content:space-between;font-size:14.5px!important;font-weight:600!important;color:#0B2530!important;cursor:pointer}
 .user-badges-drawer--nm[open] .user-badges-drawer__grid{padding:10px 12px 12px;border-top:1px solid rgba(6,59,75,.08);background:rgba(255,255,255,.55)}
 @media (max-width:440px){.user-card__controls--nm{grid-template-columns:minmax(0,1fr)!important}}
-.dash-head-actions{display:inline-flex;align-items:center;gap:.7rem;flex-wrap:wrap}
 .studio-metric--btn{text-align:left;cursor:pointer;font-family:inherit;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
 .studio-metric--btn:hover{transform:translateY(-2px);border-color:rgba(8,99,130,.24)!important}
 .dash-feed-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:1.35rem}
