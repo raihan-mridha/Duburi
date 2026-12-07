@@ -23,7 +23,6 @@
     formatInlineBookText,
     getActiveBookSession,
     getReaderPrefs,
-    hasFastBookCache,
     isPremiumBook,
     isPrivateBook,
     isSafeBookImageUrl,
@@ -136,7 +135,7 @@
     document.documentElement.classList.remove('is-book-fs-open');
     document.body.classList.remove(
       'is-book-fs-open', 'page-book-reader', 'is-book-overlay-mode',
-      'is-book-loading', 'is-book-fast-open', 'is-book-ready', 'is-desktop-single-mode', 'has-book-audio', 'is-book-audio-expanded',
+      'is-book-loading', 'is-book-ready', 'is-desktop-single-mode', 'has-book-audio', 'is-book-audio-expanded',
       'reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark'
     );
     document.body.removeAttribute('data-reader-size');
@@ -219,18 +218,6 @@
   document.addEventListener('fullscreenchange', handleBookFullscreenChange);
   document.addEventListener('webkitfullscreenchange', handleBookFullscreenChange);
 
-  // Pre-warm overlay DOM on first hover/touch so opening a book skips DOM creation cost
-  let overlayPrewarmed = false;
-  function prewarmBookOverlayOnIntent(e) {
-    if (overlayPrewarmed) return;
-    if (e.target && e.target.closest && e.target.closest('[data-open-book-overlay="1"]')) {
-      overlayPrewarmed = true;
-      ensureBookFsOverlay();
-    }
-  }
-  document.addEventListener('pointerenter', prewarmBookOverlayOnIntent, true);
-  document.addEventListener('touchstart', prewarmBookOverlayOnIntent, { capture: true, passive: true });
-
   // Capture-phase click handler: paints visible light overlay 1 frame BEFORE requestFullscreen() (ZERO black flash!)
   document.addEventListener('click', function (e) {
     const closeBtn = e.target.closest('#book-overlay-close-btn, #book-mob-close-btn');
@@ -280,12 +267,10 @@
       ? 'reader-theme-dark'
       : (initPrefs.theme === 'offwhite' ? 'reader-theme-offwhite' : (initPrefs.theme === 'light' ? 'reader-theme-paper' : 'reader-theme-white'));
 
-    const isPreloaded = typeof hasFastBookCache === 'function' && hasFastBookCache(slug);
     overlayEl.hidden = false;
     document.documentElement.classList.add('is-book-fs-open');
-    document.body.classList.remove('reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark', 'is-book-ready', 'is-book-fast-open');
+    document.body.classList.remove('reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark', 'is-book-ready');
     document.body.classList.add('is-book-fs-open', 'page-book-reader', 'is-book-overlay-mode', 'is-book-loading', initThemeCls);
-    if (isPreloaded) document.body.classList.add('is-book-fast-open');
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
 
@@ -302,7 +287,7 @@
             requestAnimationFrame(resolve);
           };
           pendingFullscreenSettleResolve = finish;
-          setTimeout(finish, 65);
+          setTimeout(finish, 120);
         });
 
     // 3. Request fullscreen on the VERY NEXT animation frame after the light overlay has painted!
@@ -581,18 +566,13 @@
 
     function revealBookReader() {
       const sk = document.getElementById('book-loading-skeleton');
-      const wasFast = document.body.classList.contains('is-book-fast-open');
-      document.body.classList.remove('is-book-loading', 'is-book-fast-open');
+      document.body.classList.remove('is-book-loading');
       document.body.classList.add('is-book-ready');
       if (sk) {
-        if (wasFast) {
+        sk.classList.add('is-fading-out');
+        setTimeout(function () {
           if (sk.parentNode) sk.remove();
-        } else {
-          sk.classList.add('is-fading-out');
-          setTimeout(function () {
-            if (sk.parentNode) sk.remove();
-          }, 180);
-        }
+        }, 200);
       }
     }
 
