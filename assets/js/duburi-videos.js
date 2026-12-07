@@ -1548,6 +1548,7 @@
         if (navCntEl) navCntEl.textContent = String(adminVideos.length);
         const feedVidCnt = document.getElementById('feed-stat-videos');
         if (feedVidCnt) feedVidCnt.textContent = String(adminVideos.length);
+        window.dispatchEvent(new CustomEvent('duburi:admin-counts-updated'));
         if (!adminVideos.length) {
           listEl.innerHTML = '<div class="admin-empty"><p>No videos added yet. Click <strong>+ Add Video Link</strong> to publish your first Duburi Studio video.</p></div>';
           return;

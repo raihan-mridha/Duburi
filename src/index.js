@@ -101,6 +101,7 @@ import {
   handleDeleteVideoComment,
   handleGetHomeFeaturedVideosSettings,
   handleGetVideo,
+  handleListAllVideoComments,
   handleListVideoCategories,
   handleListVideoComments,
   handleListVideos,
@@ -323,6 +324,9 @@ export default {
         if (request.method === 'GET') return await handleListVideoCategories(request, env);
         if (request.method === 'POST') return await handleAddVideoCategory(request, env);
         if (request.method === 'DELETE') return await handleDeleteVideoCategory(request, env, url);
+      }
+      if (pathname === '/api/video-comments' && request.method === 'GET') {
+        return await handleListAllVideoComments(request, env);
       }
       const vCmtLoveMatch = pathname.match(/^\/api\/video-comments\/([^/]+)\/love$/);
       if (vCmtLoveMatch && request.method === 'POST') {

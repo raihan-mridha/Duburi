@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=176">
   <link rel="stylesheet" href="assets/css/duburi-account.css?v=130">
-  <link rel="stylesheet" href="assets/css/duburi-admin.css?v=178">
+  <link rel="stylesheet" href="assets/css/duburi-admin.css?v=179">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -184,7 +184,7 @@
                     <rect class="snav-shape" x="3" y="13.5" width="7.5" height="7.5" rx="2"/>
                     <rect class="snav-shape" x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>
                   </svg>
-                  <span>Dashboard Feed</span>
+                  <span>Feed</span>
                 </span>
               </button>
 
@@ -360,7 +360,7 @@
               <div class="studio-mobile-tabs studio-mobile-tabs--scroll" data-mob-scroll-track>
               <button type="button" class="studio-mobile-tab is-active" data-admin-nav="dashboard">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-                <span>Dashboard</span>
+                <span>Feed</span>
               </button>
               <button type="button" class="studio-mobile-tab" data-admin-nav="writings" data-nav-filter="all" data-requires-perm="write">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
@@ -416,12 +416,12 @@
           <div class="studio-canvas">
             <div class="studio-canvas__inner">
 
-              <!-- VIEW 0: LIVE DASHBOARD FEED (OVERVIEW, LATEST COMMENTS, QUIZ ANSWERS & RECENT ACTIVITY) -->
+              <!-- VIEW 0: LIVE FEED (PLATFORM OVERVIEW, LATEST COMMENTS, QUIZ ANSWERS & RECENT ACTIVITY) -->
               <div data-admin-view="dashboard">
                 <div class="studio-page-head">
                   <div>
                     <span class="studio-kicker">Admin Panel</span>
-                    <h1 class="studio-page-title">Dashboard Feed</h1>
+                    <h1 class="studio-page-title">Feed</h1>
                   </div>
                   <div class="dash-head-actions">
                     <a href="messages.html" class="studio-ghost-btn" style="text-decoration:none;">Messages &#8599;</a>
@@ -429,23 +429,23 @@
                   </div>
                 </div>
 
-                <!-- CLEAN ARCHITECTURAL STAT TILES -->
-                <div class="studio-metrics" aria-label="Dashboard overview metrics">
-                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="writings">
-                    <span class="studio-metric__label">Total Writings</span>
-                    <div id="kpi-total" class="studio-metric__val">0</div>
-                  </button>
-                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="writings">
-                    <span class="studio-metric__label"><span class="studio-dot studio-dot--live" aria-hidden="true"></span>Published</span>
-                    <div id="kpi-published" class="studio-metric__val">0</div>
+                <!-- PLATFORM-WIDE STAT TILES (MEMBERS FIRST, THEN COMMENTS, QUIZ ANSWERS & TOTAL CONTENT) -->
+                <div class="studio-metrics" aria-label="Platform overview metrics">
+                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="users">
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--live" aria-hidden="true"></span>Members</span>
+                    <div id="kpi-users" class="studio-metric__val">0</div>
                   </button>
                   <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="comments">
                     <span class="studio-metric__label"><span class="studio-dot studio-dot--draft" aria-hidden="true"></span>Comments</span>
                     <div id="kpi-comments" class="studio-metric__val">0</div>
                   </button>
-                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="users">
-                    <span class="studio-metric__label">Members</span>
-                    <div id="kpi-users" class="studio-metric__val">0</div>
+                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="quiz-submissions">
+                    <span class="studio-metric__label">Quiz Answers</span>
+                    <div id="kpi-quizzes" class="studio-metric__val">0</div>
+                  </button>
+                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="books">
+                    <span class="studio-metric__label">Total Content</span>
+                    <div id="kpi-library" class="studio-metric__val">0</div>
                   </button>
                 </div>
 
@@ -527,6 +527,26 @@
                     <h2 class="studio-page-title">Writings</h2>
                   </div>
                   <button type="button" class="btn btn--coral js-new-writing" data-requires-perm="write">+ New Writing</button>
+                </div>
+
+                <!-- WRITINGS OVERVIEW STAT TILES -->
+                <div class="studio-metrics" aria-label="Writings overview metrics">
+                  <div class="studio-metric">
+                    <span class="studio-metric__label">Total Writings</span>
+                    <div id="kpi-total" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--live" aria-hidden="true"></span>Published</span>
+                    <div id="kpi-published" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label"><span class="studio-dot studio-dot--draft" aria-hidden="true"></span>Drafts</span>
+                    <div id="kpi-drafts" class="studio-metric__val">0</div>
+                  </div>
+                  <div class="studio-metric">
+                    <span class="studio-metric__label">Featured</span>
+                    <div id="kpi-featured" class="studio-metric__val">0</div>
+                  </div>
                 </div>
 
                 <!-- HOMEPAGE FEATURED WRITINGS CONTROL BAR (ADMIN ONLY) -->
@@ -743,7 +763,8 @@
                       <label for="ed-body">Full Writing</label>
                       <div id="ed-toolbar" class="editor-toolbar-bar">
                         <div class="editor-fmt-btns">
-                          <button type="button" class="editor-fmt-btn" data-fmt="h2">Heading</button>
+                          <button type="button" class="editor-fmt-btn" data-fmt="h2" title="Insert a main Section Title (shown in Contents)">Section Title</button>
+                          <button type="button" class="editor-fmt-btn" data-fmt="h3" title="Insert a Subsection Title (indented under Section Title in Contents)">Subsection Title</button>
                           <button type="button" class="editor-fmt-btn" data-fmt="bold"><strong>Bold</strong></button>
                           <button type="button" class="editor-fmt-btn" data-fmt="italic"><em>Italic</em></button>
                           <span class="editor-color-wrap" data-color-wrap><button type="button" class="editor-fmt-btn editor-fmt-btn--color" data-color-toggle aria-expanded="false" aria-haspopup="true" title="Color selected text"><span class="editor-color-a">A</span><span class="editor-color-caret" aria-hidden="true">&#9662;</span></button><div class="editor-color-popover" data-color-popover hidden><div class="editor-color-popover__label">Text Color</div><div class="editor-color-swatches"><button type="button" class="editor-swatch" data-apply-color="coral" title="Burnt Coral" style="--sw:#C2410C;"></button><button type="button" class="editor-swatch" data-apply-color="ocean" title="Deep Ocean" style="--sw:#054A63;"></button><button type="button" class="editor-swatch" data-apply-color="emerald" title="Emerald" style="--sw:#0F766E;"></button><button type="button" class="editor-swatch" data-apply-color="gold" title="Warm Gold" style="--sw:#B45309;"></button><button type="button" class="editor-swatch" data-apply-color="indigo" title="Royal Indigo" style="--sw:#3730A3;"></button><button type="button" class="editor-swatch" data-apply-color="crimson" title="Crimson" style="--sw:#BE123C;"></button><button type="button" class="editor-swatch" data-apply-color="plum" title="Plum" style="--sw:#7E22CE;"></button><button type="button" class="editor-swatch" data-apply-color="slate" title="Slate" style="--sw:#475569;"></button></div><div class="editor-color-custom"><input type="color" class="editor-color-native" value="#0D80A3" data-custom-color aria-label="Pick custom text color"><button type="button" class="editor-color-apply" data-apply-custom-color>Apply</button><button type="button" class="editor-color-clear" data-clear-color title="Remove color from selection">Clear</button></div></div></span>
@@ -826,7 +847,8 @@
                           <label for="ed-alt-body" id="ed-alt-body-label">Full Writing in Second Language</label>
                           <div id="ed-alt-toolbar" class="editor-toolbar-bar">
                             <div class="editor-fmt-btns">
-                              <button type="button" class="editor-fmt-btn" data-fmt="h2">Heading</button>
+                              <button type="button" class="editor-fmt-btn" data-fmt="h2" title="Insert a main Section Title (shown in Contents)">Section Title</button>
+                              <button type="button" class="editor-fmt-btn" data-fmt="h3" title="Insert a Subsection Title (indented under Section Title in Contents)">Subsection Title</button>
                               <button type="button" class="editor-fmt-btn" data-fmt="bold"><strong>Bold</strong></button>
                               <button type="button" class="editor-fmt-btn" data-fmt="italic"><em>Italic</em></button>
                           <span class="editor-color-wrap" data-color-wrap><button type="button" class="editor-fmt-btn editor-fmt-btn--color" data-color-toggle aria-expanded="false" aria-haspopup="true" title="Color selected text"><span class="editor-color-a">A</span><span class="editor-color-caret" aria-hidden="true">&#9662;</span></button><div class="editor-color-popover" data-color-popover hidden><div class="editor-color-popover__label">Text Color</div><div class="editor-color-swatches"><button type="button" class="editor-swatch" data-apply-color="coral" title="Burnt Coral" style="--sw:#C2410C;"></button><button type="button" class="editor-swatch" data-apply-color="ocean" title="Deep Ocean" style="--sw:#054A63;"></button><button type="button" class="editor-swatch" data-apply-color="emerald" title="Emerald" style="--sw:#0F766E;"></button><button type="button" class="editor-swatch" data-apply-color="gold" title="Warm Gold" style="--sw:#B45309;"></button><button type="button" class="editor-swatch" data-apply-color="indigo" title="Royal Indigo" style="--sw:#3730A3;"></button><button type="button" class="editor-swatch" data-apply-color="crimson" title="Crimson" style="--sw:#BE123C;"></button><button type="button" class="editor-swatch" data-apply-color="plum" title="Plum" style="--sw:#7E22CE;"></button><button type="button" class="editor-swatch" data-apply-color="slate" title="Slate" style="--sw:#475569;"></button></div><div class="editor-color-custom"><input type="color" class="editor-color-native" value="#0D80A3" data-custom-color aria-label="Pick custom text color"><button type="button" class="editor-color-apply" data-apply-custom-color>Apply</button><button type="button" class="editor-color-clear" data-clear-color title="Remove color from selection">Clear</button></div></div></span>
@@ -1292,7 +1314,27 @@
                   </div>
                 </div>
 
-                <div id="admin-comments-list" class="thread-stack"></div>
+                <div class="comments-split-sections">
+                  <section class="comments-split-block" aria-labelledby="admin-wcmt-heading">
+                    <div class="comments-split-block__head">
+                      <div>
+                        <span class="comments-split-block__kicker">Writings Library</span>
+                        <h3 id="admin-wcmt-heading" class="comments-split-block__title">Comments from Writings <span id="admin-wcmt-count" class="comments-split-block__count">0</span></h3>
+                      </div>
+                    </div>
+                    <div id="admin-comments-list" class="thread-stack"></div>
+                  </section>
+
+                  <section class="comments-split-block" aria-labelledby="admin-vcmt-heading">
+                    <div class="comments-split-block__head">
+                      <div>
+                        <span class="comments-split-block__kicker">Duburi Studio</span>
+                        <h3 id="admin-vcmt-heading" class="comments-split-block__title">Comments from Videos <span id="admin-vcmt-count" class="comments-split-block__count">0</span></h3>
+                      </div>
+                    </div>
+                    <div id="admin-video-comments-list" class="thread-stack"></div>
+                  </section>
+                </div>
               </div>
 
               <!-- VIEW 4: USERS & ROLE MANAGEMENT (ADMIN FULL CONTROL / MODERATOR VIEW-ONLY) -->
@@ -2196,7 +2238,7 @@
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=173" defer></script>
   <script src="assets/js/duburi-commerce.js?v=131" defer></script>
-  <script src="assets/js/duburi-writings.js?v=137" defer></script>
+  <script src="assets/js/duburi-writings.js?v=179" defer></script>
   <script src="assets/js/duburi-books.js?v=169" defer></script>
   <!-- ADMIN TUITION SUBSCRIBERS & MONTHS MANAGER MODAL -->
   <div id="admin-tuition-subs-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="tsub-modal-title" hidden>
@@ -2234,7 +2276,7 @@
   </div>
 
   <script src="assets/js/duburi-tuition.js?v=136" defer></script>
-  <script src="assets/js/duburi-videos.js?v=178" defer></script>
-  <script src="assets/js/duburi-admin.js?v=178" defer></script>
+  <script src="assets/js/duburi-videos.js?v=179" defer></script>
+  <script src="assets/js/duburi-admin.js?v=179" defer></script>
 </body>
 </html>

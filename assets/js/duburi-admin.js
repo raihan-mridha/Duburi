@@ -151,6 +151,7 @@
 
     let writings = [];
     let allComments = [];
+    let allVideoComments = [];
     let allUsers = [];
     let allQuizSubs = [];
     let quizSubFilter = 'all';
@@ -271,10 +272,45 @@
       }
     }
 
+    function groupVideoCommentThreads(list) {
+      const roots = [];
+      const repliesByParent = {};
+      (list || []).forEach(function (c) {
+        if (c && c.parent_id) {
+          if (!repliesByParent[c.parent_id]) repliesByParent[c.parent_id] = [];
+          repliesByParent[c.parent_id].push(c);
+        } else if (c) {
+          roots.push(c);
+        }
+      });
+      return roots.map(function (root) {
+        const reps = (repliesByParent[root.id] || []).slice().sort(function (a, b) {
+          return String(a.created_at || '').localeCompare(String(b.created_at || ''));
+        });
+        const lastRep = reps.length ? reps[reps.length - 1] : null;
+        const lastActivity = (lastRep && lastRep.created_at) || root.created_at || '';
+        const hasStaffReply = reps.some(function (r) {
+          return r.author_role === 'admin' || r.author_role === 'moderator';
+        });
+        return {
+          root: root,
+          replies: reps,
+          lastActivity: lastActivity,
+          needsAdminReply: !hasStaffReply && root.author_role !== 'admin' && root.author_role !== 'moderator'
+        };
+      }).sort(function (a, b) {
+        return String(b.lastActivity || '').localeCompare(String(a.lastActivity || ''));
+      });
+    }
+
     function updateMetrics() {
       const total = writings.length;
       const pub = writings.filter(w => w.status === 'published').length;
+      const drafts = total - pub;
+      const featuredCnt = writings.filter(w => w.featured).length;
       const threads = groupThreads(allComments);
+      const vidThreads = groupVideoCommentThreads(allVideoComments);
+      const totalCommentThreads = threads.length + vidThreads.length;
       const unreadAdminCount = threads.filter(t => t.hasUnreadForAdmin).length;
       const membersCount = allUsers.filter(u => u.role === 'user').length;
       const staffCount = allUsers.filter(u => u.role === 'writer' || u.role === 'moderator').length;
@@ -282,8 +318,11 @@
 
       setTxt('kpi-total', total);
       setTxt('kpi-published', pub);
-      setTxt('kpi-comments', threads.length);
+      setTxt('kpi-drafts', drafts);
+      setTxt('kpi-featured', featuredCnt);
       setTxt('kpi-users', allUsers.length);
+      setTxt('kpi-comments', totalCommentThreads);
+      setTxt('kpi-quizzes', allQuizSubs.length);
       setTxt('nav-count-all', total);
       setTxt('nav-count-users', allUsers.length);
       setTxt('ukpi-total', allUsers.length);
@@ -314,7 +353,7 @@
 
       const cmtBadge = document.getElementById('nav-count-comments');
       if (cmtBadge) {
-        cmtBadge.textContent = String(unreadAdminCount > 0 ? unreadAdminCount : threads.length);
+        cmtBadge.textContent = String(unreadAdminCount > 0 ? unreadAdminCount : totalCommentThreads);
         cmtBadge.classList.toggle('studio-nav__count--alert', unreadAdminCount > 0);
       }
       const mobCmtDot = document.getElementById('mob-comments-dot');
@@ -341,39 +380,63 @@
         ['nav-count-courses', 'feed-stat-courses'],
         ['nav-count-videos', 'feed-stat-videos']
       ];
+      let sum = writings.length;
       pairs.forEach(function (pair) {
         const src = document.getElementById(pair[0]);
         const dst = document.getElementById(pair[1]);
-        if (src && dst) dst.textContent = src.textContent || '0';
+        const n = src ? (parseInt(src.textContent || '0', 10) || 0) : 0;
+        sum += n;
+        if (src && dst) dst.textContent = String(n);
       });
+      setTxt('kpi-library', sum);
     }
 
     function renderDashboardFeed() {
       syncFeedLibraryCounts();
 
-      // 1. Latest Comments & Replies
+      // 1. Latest Comments & Replies (Writings + Videos combined)
       const cmtHost = document.getElementById('feed-comments-list');
       if (cmtHost) {
-        const threads = groupThreads(allComments).slice(0, 5);
-        if (!threads.length) {
+        const wItems = groupThreads(allComments).map(function (th) {
+          const latest = th.replies.length ? th.replies[th.replies.length - 1] : th.root;
+          return {
+            source: 'Writing',
+            author: latest.author_name || 'Reader',
+            target: th.root.writing_title || 'Duburi Writing',
+            body: latest.body || '',
+            ts: th.lastActivity || '',
+            pillCls: th.hasUnreadForAdmin ? 'dash-feed-pill--new' : (th.needsAdminReply ? 'dash-feed-pill--warn' : 'dash-feed-pill--ok'),
+            pillTxt: th.hasUnreadForAdmin ? 'New' : (th.needsAdminReply ? 'Needs Reply' : 'Replied')
+          };
+        });
+        const vItems = groupVideoCommentThreads(allVideoComments).map(function (th) {
+          const latest = th.replies.length ? th.replies[th.replies.length - 1] : th.root;
+          return {
+            source: 'Video',
+            author: latest.author_name || 'Viewer',
+            target: th.root.video_title || 'Duburi Studio Video',
+            body: latest.body || '',
+            ts: th.lastActivity || '',
+            pillCls: th.needsAdminReply ? 'dash-feed-pill--warn' : 'dash-feed-pill--ok',
+            pillTxt: th.needsAdminReply ? 'Needs Reply' : 'Replied'
+          };
+        });
+        const combined = wItems.concat(vItems).sort(function (a, b) {
+          return String(b.ts || '').localeCompare(String(a.ts || ''));
+        }).slice(0, 5);
+        if (!combined.length) {
           cmtHost.innerHTML = '<p class="dash-feed-empty">No comments or replies yet.</p>';
         } else {
-          cmtHost.innerHTML = threads.map(function (th) {
-            const latest = th.replies.length ? th.replies[th.replies.length - 1] : th.root;
-            const snippet = String(latest.body || '').replace(/\s+/g, ' ').trim();
+          cmtHost.innerHTML = combined.map(function (it) {
+            const snippet = String(it.body || '').replace(/\s+/g, ' ').trim();
             const shortTxt = snippet.length > 110 ? (snippet.slice(0, 107) + '...') : snippet;
-            const statusPill = th.hasUnreadForAdmin
-              ? '<span class="dash-feed-pill dash-feed-pill--new">New</span>'
-              : (th.needsAdminReply
-                ? '<span class="dash-feed-pill dash-feed-pill--warn">Needs Reply</span>'
-                : '<span class="dash-feed-pill dash-feed-pill--ok">Replied</span>');
             return (
               '<button type="button" class="dash-feed-row" data-feed-jump="comments">' +
                 '<div class="dash-feed-row__top">' +
-                  '<strong class="dash-feed-row__title">' + escHtml(latest.author_name || 'Reader') + '</strong>' +
-                  statusPill +
+                  '<strong class="dash-feed-row__title">' + escHtml(it.author) + '</strong>' +
+                  '<span class="dash-feed-pill ' + it.pillCls + '">' + escHtml(it.source + ' · ' + it.pillTxt) + '</span>' +
                 '</div>' +
-                '<div class="dash-feed-row__meta">' + escHtml(th.root.writing_title || 'Duburi Writing') + ' &middot; ' + escHtml(formatDateTime(th.lastActivity)) + '</div>' +
+                '<div class="dash-feed-row__meta">' + escHtml(it.target) + ' &middot; ' + escHtml(formatDateTime(it.ts)) + '</div>' +
                 '<p class="dash-feed-row__text">' + escHtml(shortTxt) + '</p>' +
               '</button>'
             );
@@ -542,9 +605,12 @@
     }
 
     function renderAdminComments() {
+      renderAdminVideoComments();
       const host = document.getElementById('admin-comments-list');
       if (!host) return;
-      const threads = groupThreads(allComments).filter(function (th) {
+      const allWThreads = groupThreads(allComments);
+      setTxt('admin-wcmt-count', allWThreads.length);
+      const threads = allWThreads.filter(function (th) {
         if (commentFilter === 'pending' && !th.needsAdminReply) return false;
         if (commentFilter === 'replied' && th.needsAdminReply) return false;
         if (commentSearch) {
@@ -657,7 +723,96 @@
       }).join('');
     }
 
-        function renderAdminUsers() {
+        async function fetchAdminVideoComments() {
+      try {
+        const res = await fetch('/api/video-comments', {
+          credentials: 'include',
+          headers: (window.__DuburiCommerce && window.__DuburiCommerce.authHeaders)
+            ? window.__DuburiCommerce.authHeaders({ 'Accept': 'application/json' })
+            : { 'Accept': 'application/json' }
+        });
+        if (!res.ok) return [];
+        const d = await res.json().catch(function () { return null; });
+        return (d && d.ok && Array.isArray(d.comments)) ? d.comments : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function renderAdminVideoComments() {
+      const host = document.getElementById('admin-video-comments-list');
+      if (!host) return;
+      const allVThreads = groupVideoCommentThreads(allVideoComments);
+      setTxt('admin-vcmt-count', allVThreads.length);
+      const filtered = allVThreads.filter(function (th) {
+        if (commentFilter === 'pending' && !th.needsAdminReply) return false;
+        if (commentFilter === 'replied' && th.needsAdminReply) return false;
+        if (commentSearch) {
+          const hay = (
+            (th.root.author_name || '') + ' ' + (th.root.author_email || '') + ' ' +
+            (th.root.video_title || '') + ' ' + (th.root.body || '') + ' ' +
+            th.replies.map(function (r) { return r.body || ''; }).join(' ')
+          ).toLowerCase();
+          if (!hay.includes(commentSearch)) return false;
+        }
+        return true;
+      });
+      if (!filtered.length) {
+        host.innerHTML = '<div class="admin-empty"><p>' +
+          (allVThreads.length ? 'No video comments match this filter.' : 'No Duburi Studio video comments yet.') +
+          '</p></div>';
+        return;
+      }
+      host.innerHTML = filtered.map(function (th) {
+        const root = th.root;
+        const vidHref = 'https://studio.duburi.org/?v=' + encodeURIComponent(root.video_slug || root.video_id);
+        const statusBadge = th.needsAdminReply
+          ? '<span class="thread-pill thread-pill--new">Needs Reply</span>'
+          : '<span class="thread-pill thread-pill--replied">Replied</span>';
+        const repliesHtml = th.replies.map(function (rep) {
+          return (
+            '<div class="studio-thread-msg studio-thread-msg--reply">' +
+              '<div class="studio-thread-msg__head">' +
+                '<strong>' + escHtml(rep.author_name || 'Duburi') + '</strong>' +
+                '<span class="studio-thread-msg__time">' + escHtml(formatDateTime(rep.created_at)) + '</span>' +
+                '<button type="button" class="studio-thread-msg__del" data-vcmt-del="' + escHtml(rep.id) + '">Delete</button>' +
+              '</div>' +
+              '<p class="studio-thread-msg__body">' + escHtml(rep.body || '') + '</p>' +
+            '</div>'
+          );
+        }).join('');
+        return (
+          '<article class="studio-thread-card">' +
+            '<div class="studio-thread-card__top">' +
+              '<div>' +
+                '<a href="' + escHtml(vidHref) + '" target="_blank" rel="noopener" class="studio-thread-card__writing">' + escHtml(root.video_title || 'Duburi Studio Video') + ' &#8599;</a>' +
+                '<div class="studio-thread-card__sub">Commented by <strong>' + escHtml(root.author_name || 'Viewer') + '</strong>' +
+                  (root.author_email ? (' (' + escHtml(root.author_email) + ')') : '') +
+                  ' &middot; ' + escHtml(formatDateTime(th.lastActivity)) +
+                '</div>' +
+              '</div>' +
+              '<div class="studio-thread-card__badges">' +
+                statusBadge +
+                '<button type="button" class="vcmt-love-btn' + (root.is_loved ? ' is-loved' : '') + '" data-vcmt-love="' + escHtml(root.id) + '" aria-pressed="' + Boolean(root.is_loved) + '" title="' + (root.is_loved ? 'Remove heart' : 'Heart comment') + '">&#9829; ' + (root.is_loved ? 'Loved' : 'Love') + '</button>' +
+                '<button type="button" class="studio-thread-msg__del" data-vcmt-del="' + escHtml(root.id) + '">Delete</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="studio-thread-msgs">' +
+              '<div class="studio-thread-msg">' +
+                '<p class="studio-thread-msg__body">' + escHtml(root.body || '') + '</p>' +
+              '</div>' +
+              repliesHtml +
+            '</div>' +
+            '<form class="studio-thread-reply-form" data-vcmt-reply-form="' + escHtml(root.id) + '" data-vcmt-video="' + escHtml(root.video_id) + '">' +
+              '<input type="text" name="reply" required maxlength="1500" placeholder="Write a reply to this video comment...">' +
+              '<button type="submit" class="studio-btn studio-btn--primary">Reply</button>' +
+            '</form>' +
+          '</article>'
+        );
+      }).join('');
+    }
+
+    function renderAdminUsers() {
       const host = document.getElementById('admin-users-list');
       if (!host) return;
       const sess = getSession();
@@ -1266,14 +1421,16 @@
 
     async function refreshData() {
       const sess = getSession();
-      const [wList, cList, uList, qSubList] = await Promise.all([
+      const [wList, cList, vcList, uList, qSubList] = await Promise.all([
         fetchWritings(true),
         fetchComments(),
+        sess && canManageComments(sess.role) ? fetchAdminVideoComments() : Promise.resolve([]),
         sess && canViewUsers(sess.role) ? fetchUsers() : Promise.resolve([]),
         sess && canManageComments(sess.role) ? fetchQuizSubmissions() : Promise.resolve([])
       ]);
       writings = wList;
       allComments = cList;
+      allVideoComments = vcList;
       allUsers = uList;
       allQuizSubs = qSubList;
       updateMetrics();
@@ -1390,6 +1547,7 @@
         b.addEventListener('click', function () { openEditor(null); });
       });
 
+      window.addEventListener('duburi:admin-counts-updated', syncFeedLibraryCounts);
       studio.addEventListener('click', function (e) {
         const jumpBtn = e.target.closest('[data-feed-jump]');
         if (jumpBtn) {
@@ -1432,6 +1590,87 @@
           renderAdminList();
         });
       });
+
+      // Video Comments Moderation (Reply, Love, Delete)
+      const vCmtHost = document.getElementById('admin-video-comments-list');
+      if (vCmtHost) {
+        vCmtHost.addEventListener('click', async function (e) {
+          const loveBtn = e.target.closest('[data-vcmt-love]');
+          if (loveBtn) {
+            const cid = loveBtn.getAttribute('data-vcmt-love');
+            if (!cid) return;
+            try {
+              const res = await fetch('/api/video-comments/' + encodeURIComponent(cid) + '/love', {
+                method: 'POST',
+                credentials: 'include',
+                headers: (window.__DuburiCommerce && window.__DuburiCommerce.authHeaders)
+                  ? window.__DuburiCommerce.authHeaders({ 'Accept': 'application/json' })
+                  : { 'Accept': 'application/json' }
+              });
+              const d = await res.json().catch(function () { return null; });
+              if (!res.ok || !d || !d.ok) throw new Error((d && d.error) || 'Could not update heart.');
+              const target = allVideoComments.find(function (x) { return x.id === cid; });
+              if (target) { target.is_loved = Boolean(d.is_loved); target.loved_by = d.loved_by || ''; }
+              renderAdminVideoComments();
+            } catch (err) {
+              showToast(err.message || 'Could not update heart.', true);
+            }
+            return;
+          }
+          const delBtn = e.target.closest('[data-vcmt-del]');
+          if (delBtn) {
+            const cid = delBtn.getAttribute('data-vcmt-del');
+            if (!cid) return;
+            try {
+              const res = await fetch('/api/video-comments/' + encodeURIComponent(cid), {
+                method: 'DELETE',
+                credentials: 'include',
+                headers: (window.__DuburiCommerce && window.__DuburiCommerce.authHeaders)
+                  ? window.__DuburiCommerce.authHeaders({ 'Accept': 'application/json' })
+                  : { 'Accept': 'application/json' }
+              });
+              const d = await res.json().catch(function () { return null; });
+              if (!res.ok || !d || !d.ok) throw new Error((d && d.error) || 'Could not delete video comment.');
+              allVideoComments = allVideoComments.filter(function (x) { return x.id !== cid && x.parent_id !== cid; });
+              updateMetrics();
+              renderDashboardFeed();
+              renderAdminVideoComments();
+              showToast('Video comment deleted.');
+            } catch (err) {
+              showToast(err.message || 'Could not delete video comment.', true);
+            }
+          }
+        });
+        vCmtHost.addEventListener('submit', async function (e) {
+          const form = e.target.closest('[data-vcmt-reply-form]');
+          if (!form) return;
+          e.preventDefault();
+          const parentId = form.getAttribute('data-vcmt-reply-form');
+          const videoId = form.getAttribute('data-vcmt-video');
+          const input = form.querySelector('input[name="reply"]');
+          const body = input ? input.value.trim() : '';
+          if (!body || !parentId || !videoId) return;
+          try {
+            const res = await fetch('/api/videos/' + encodeURIComponent(videoId) + '/comments', {
+              method: 'POST',
+              credentials: 'include',
+              headers: (window.__DuburiCommerce && window.__DuburiCommerce.authHeaders)
+                ? window.__DuburiCommerce.authHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' })
+                : { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+              body: JSON.stringify({ body: body, parent_id: parentId })
+            });
+            const d = await res.json().catch(function () { return null; });
+            if (!res.ok || !d || !d.ok) throw new Error((d && d.error) || 'Could not post reply.');
+            allVideoComments = await fetchAdminVideoComments();
+            updateMetrics();
+            renderDashboardFeed();
+            renderAdminVideoComments();
+            showToast('Reply posted to video.');
+          } catch (err) {
+            showToast(err.message || 'Could not post reply.', true);
+          }
+        });
+      }
 
       // Comments Search & Filter
       const cmtSearchIn = document.getElementById('admin-comments-search');
@@ -3741,6 +3980,7 @@
       if (navCountEl) navCountEl.textContent = String(books.length);
       const feedBookCnt = document.getElementById('feed-stat-books');
       if (feedBookCnt) feedBookCnt.textContent = String(books.length);
+      window.dispatchEvent(new CustomEvent('duburi:admin-counts-updated'));
       if (!listHost) return;
       if (!books.length) {
         listHost.innerHTML = '<div class="admin-empty"><p>No books yet. Click <strong>+ New Book</strong> to create your first physical book.</p></div>';
@@ -5354,6 +5594,7 @@
         if (crsCountNav) crsCountNav.textContent = String(adminCourses.length);
         const feedCrsCnt = document.getElementById('feed-stat-courses');
         if (feedCrsCnt) feedCrsCnt.textContent = String(adminCourses.length);
+        window.dispatchEvent(new CustomEvent('duburi:admin-counts-updated'));
         updateHomeCoursesSummary();
         const visibleList = adminCourses.filter(function (c) {
           if (adminCourseKindFilter === 'tuition') return c.item_kind === 'tuition';

@@ -3378,7 +3378,8 @@ function getAllSeriesSummaries(writings) {
       }
 
       let ins = sel;
-      if (kind === 'h2') ins = '\n\n## ' + (sel || 'Section Heading') + '\n\n';
+      if (kind === 'h2') ins = '\n\n## ' + (sel || 'Section Title') + '\n\n';
+      else if (kind === 'h3') ins = '\n\n### ' + (sel || 'Subsection Title') + '\n\n';
       else if (kind === 'quote') ins = '\n\n> ' + (sel || 'A reflective thought worth pausing on.') + '\n\n';
       else if (kind === 'bold') ins = '**' + (sel || 'important phrase') + '**';
       else if (kind === 'italic') ins = '*' + (sel || 'emphasized word') + '*';
@@ -4467,60 +4468,60 @@ function getAllSeriesSummaries(writings) {
     document.title = initialView.title + ' — Duburi Writings';
 
     shell.innerHTML =
-      '<div class="reader-topbar">' +
-        '<a href="writings.html" class="reader-back">&larr; All Writings</a>' +
-      '</div>' +
-      (savedProg
-        ? '<div id="reader-resume-bar" class="reader-resume-bar" role="region" aria-label="Continue reading">' +
-            '<span>You left off at <strong>' + savedProg.percent + '%</strong> of this writing.</span>' +
-            '<div class="reader-resume-bar__actions">' +
-              '<button type="button" id="reader-resume-go" class="reader-resume-bar__btn">Continue reading &darr;</button>' +
-              '<button type="button" id="reader-resume-dismiss" class="reader-resume-bar__close" aria-label="Start from top">&times;</button>' +
-            '</div>' +
-          '</div>'
-        : '') +
-      '<div id="reader-series-top-host">' + buildSeriesTopHtml() + '</div>' +
-      '<div id="reader-lang-content" class="' + (initialView.isBn ? 'is-lang-bn' : '') + '">' +
-        '<header class="reader-header">' +
-          '<div class="reader-meta-row">' +
-            '<span class="reader-cat">' + escHtml(writing.category) + '</span>' +
-            '<span class="reader-sep" aria-hidden="true">&middot;</span>' +
-            '<time datetime="' + escHtml(writing.published_at) + '">' + escHtml(formatDate(writing.published_at)) + '</time>' +
-            '<span class="reader-sep" aria-hidden="true">&middot;</span>' +
-            '<span id="reader-readtime">' + escHtml(calcReadTime(initialView.body)) + '</span>' +
-            (writing.status === 'draft' ? '<span class="eco-tag eco-tag--info">Draft Preview</span>' : '') +
-          '</div>' +
-          '<h1 id="reader-title" class="reader-title">' + escHtml(initialView.title) + '</h1>' +
-          (writing.bn_subtitle ? '<p id="reader-bn-sub" class="reader-bn"' + (initialView.isBn ? ' hidden' : '') + '>' + escHtml(writing.bn_subtitle) + '</p>' : '') +
-          (function () {
-            const auth = resolveWritingAuthor(writing);
-            const avHtml = auth.isAdmin
-              ? '<span class="reader-author-avatar reader-author-avatar--logo" aria-hidden="true">' + DUBURI_MINI_LOGO + '</span>'
-              : '<span class="reader-author-avatar" aria-hidden="true">' + escHtml(getInitial(auth.name)) + '</span>';
-            const badgesHtml = auth.badges.map(b => renderBadgePillHtml(b)).join('');
-            return (
-              '<div class="reader-author-byline">' +
-                avHtml +
-                '<div class="reader-author-info">' +
-                  '<span class="reader-author-label">Written by</span>' +
-                  '<div class="reader-author-name-row">' +
-                    '<strong class="reader-author-name">' + escHtml(auth.name) + '</strong>' +
-                    (badgesHtml ? '<span class="duburi-badge-list">' + badgesHtml + '</span>' : '') +
-                  '</div>' +
+      '<div id="reader-toc-layout" class="reader-with-toc">' +
+        '<aside id="reader-toc-panel" class="reader-toc" aria-label="Contents" hidden></aside>' +
+        '<div class="reader-main-col">' +
+          '<div id="reader-toc-resume-pill" class="reader-toc-resume" role="status" hidden></div>' +
+          (savedProg
+            ? '<div id="reader-resume-bar" class="reader-resume-bar" role="region" aria-label="Continue reading">' +
+                '<span>You left off at <strong>' + savedProg.percent + '%</strong> of this writing.</span>' +
+                '<div class="reader-resume-bar__actions">' +
+                  '<button type="button" id="reader-resume-go" class="reader-resume-bar__btn">Continue reading &darr;</button>' +
+                  '<button type="button" id="reader-resume-dismiss" class="reader-resume-bar__close" aria-label="Start from top">&times;</button>' +
                 '</div>' +
               '</div>'
-            );
-          })() +
-          '<p id="reader-excerpt" class="reader-excerpt">' + escHtml(initialView.excerpt) + '</p>' +
-        '</header>' +
-        '<figure class="reader-cover">' +
-          '<img src="' + coverSrc + '" width="1280" height="680" alt="' + escHtml(initialView.title) + '">' +
-        '</figure>' +
-        '<article id="reader-article-body" class="reader-article">' +
-          renderArticleBody(initialView.body, writing.inline_images) +
-        '</article>' +
-        '<div id="reader-takeaways-host">' + renderTakeawaysHtml(initialView.body, initialView.isBn) + '</div>' +
-      '</div>' +
+            : '') +
+          '<div id="reader-series-top-host">' + buildSeriesTopHtml() + '</div>' +
+          '<div id="reader-lang-content" class="' + (initialView.isBn ? 'is-lang-bn' : '') + '">' +
+            '<header class="reader-header">' +
+              '<div class="reader-meta-row">' +
+                '<span class="reader-cat">' + escHtml(writing.category) + '</span>' +
+                '<span class="reader-sep" aria-hidden="true">&middot;</span>' +
+                '<time datetime="' + escHtml(writing.published_at) + '">' + escHtml(formatDate(writing.published_at)) + '</time>' +
+                '<span class="reader-sep" aria-hidden="true">&middot;</span>' +
+                '<span id="reader-readtime">' + escHtml(calcReadTime(initialView.body)) + '</span>' +
+                (writing.status === 'draft' ? '<span class="eco-tag eco-tag--info">Draft Preview</span>' : '') +
+              '</div>' +
+              '<h1 id="reader-title" class="reader-title">' + escHtml(initialView.title) + '</h1>' +
+              (writing.bn_subtitle ? '<p id="reader-bn-sub" class="reader-bn"' + (initialView.isBn ? ' hidden' : '') + '>' + escHtml(writing.bn_subtitle) + '</p>' : '') +
+              (function () {
+                const auth = resolveWritingAuthor(writing);
+                const avHtml = auth.isAdmin
+                  ? '<span class="reader-author-avatar reader-author-avatar--logo" aria-hidden="true">' + DUBURI_MINI_LOGO + '</span>'
+                  : '<span class="reader-author-avatar" aria-hidden="true">' + escHtml(getInitial(auth.name)) + '</span>';
+                const badgesHtml = auth.badges.map(b => renderBadgePillHtml(b)).join('');
+                return (
+                  '<div class="reader-author-byline">' +
+                    avHtml +
+                    '<div class="reader-author-info">' +
+                      '<span class="reader-author-label">Written by</span>' +
+                      '<div class="reader-author-name-row">' +
+                        '<strong class="reader-author-name">' + escHtml(auth.name) + '</strong>' +
+                        (badgesHtml ? '<span class="duburi-badge-list">' + badgesHtml + '</span>' : '') +
+                      '</div>' +
+                    '</div>' +
+                  '</div>'
+                );
+              })() +
+            '</header>' +
+            '<figure class="reader-cover">' +
+              '<img src="' + coverSrc + '" width="1280" height="680" alt="' + escHtml(initialView.title) + '">' +
+            '</figure>' +
+            '<article id="reader-article-body" class="reader-article">' +
+              renderArticleBody(initialView.body, writing.inline_images) +
+            '</article>' +
+            '<div id="reader-takeaways-host">' + renderTakeawaysHtml(initialView.body, initialView.isBn) + '</div>' +
+          '</div>' +
       '<div id="reader-series-bottom-host">' + buildSeriesBottomHtml() + '</div>' +
       '<section id="reader-quiz-host" class="reader-quiz" aria-label="Article Quiz" hidden></section>' +
       '<div class="reader-reaction-box">' +
@@ -4539,7 +4540,9 @@ function getAllSeriesSummaries(writings) {
         '</div>' +
         '<div id="reader-comment-composer"></div>' +
         '<div id="reader-comments-list" class="reader-comments__list"></div>' +
-      '</section>';
+      '</section>' +
+      '</div>' +
+      '</div>';
 
     // Sticky Fixed Floating Bottom Menu (Mobile & Desktop — Always Accessible While Scrolling)
     const prevBar = document.getElementById('reader-float-bar');
@@ -4838,18 +4841,17 @@ function getAllSeriesSummaries(writings) {
         const wrap = document.getElementById('reader-lang-content');
         const tEl = document.getElementById('reader-title');
         const subEl = document.getElementById('reader-bn-sub');
-        const exEl = document.getElementById('reader-excerpt');
         const rtEl = document.getElementById('reader-readtime');
         const bodyEl = document.getElementById('reader-article-body');
 
         if (wrap) wrap.classList.toggle('is-lang-bn', view.isBn);
         if (tEl) tEl.textContent = view.title;
         if (subEl) subEl.hidden = view.isBn;
-        if (exEl) exEl.textContent = view.excerpt;
         if (rtEl) rtEl.textContent = calcReadTime(view.body);
         if (bodyEl) {
           bodyEl.innerHTML = renderArticleBody(view.body, writing.inline_images);
           applyFormattingVars(bodyEl, writing.formatting);
+          if (typeof rebuildArticleContentsToc === 'function') rebuildArticleContentsToc(false);
         }
         const tkHost = document.getElementById('reader-takeaways-host');
         if (tkHost) tkHost.innerHTML = renderTakeawaysHtml(view.body, view.isBn);
@@ -4936,6 +4938,310 @@ function getAllSeriesSummaries(writings) {
     const articleEl = document.getElementById('reader-article-body');
     applyFormattingVars(articleEl, writing.formatting);
 
+    // =========================================================================
+    // COLLAPSIBLE LEFT-SIDE CONTENTS PANEL + SECTION/SUBSECTION BOOKMARKS + AUTO-RESUME
+    // =========================================================================
+    const TOC_STORE_KEY = 'duburi_writing_toc_state_v1';
+    const tocPanelEl = document.getElementById('reader-toc-panel');
+    const tocLayoutEl = document.getElementById('reader-toc-layout');
+    const tocResumePillEl = document.getElementById('reader-toc-resume-pill');
+    let tocHeadings = [];
+    let tocActiveId = '';
+    let tocCollapsed = window.innerWidth < 1120;
+    const tocCollapsedGroups = new Set();
+
+    function readAllTocStore() {
+      try { return JSON.parse(localStorage.getItem(TOC_STORE_KEY) || '{}') || {}; } catch (_) { return {}; }
+    }
+    function readWritingTocState() {
+      const all = readAllTocStore();
+      const entry = all[writing.slug] || {};
+      return {
+        bookmarks: Array.isArray(entry.bookmarks) ? entry.bookmarks.filter(Boolean) : [],
+        lastSectionId: typeof entry.lastSectionId === 'string' ? entry.lastSectionId : '',
+        lastBookmarkedId: typeof entry.lastBookmarkedId === 'string' ? entry.lastBookmarkedId : ''
+      };
+    }
+    function saveWritingTocState(patch) {
+      try {
+        const all = readAllTocStore();
+        const prev = all[writing.slug] || { bookmarks: [], lastSectionId: '', lastBookmarkedId: '' };
+        all[writing.slug] = Object.assign({}, prev, patch, { updatedAt: Date.now() });
+        localStorage.setItem(TOC_STORE_KEY, JSON.stringify(all));
+      } catch (_) {}
+    }
+
+    function scrollToHeadingId(targetId, smooth) {
+      const targetEl = targetId ? document.getElementById(targetId) : null;
+      if (!targetEl) return false;
+      const top = Math.max(0, targetEl.getBoundingClientRect().top + window.scrollY - 96);
+      window.scrollTo({ top: top, behavior: smooth ? 'smooth' : 'auto' });
+      return true;
+    }
+
+    function updateTocActiveHighlight(nextId, persistLast) {
+      if (!nextId || !tocPanelEl || tocPanelEl.hidden) return;
+      if (tocActiveId !== nextId) {
+        tocActiveId = nextId;
+        tocPanelEl.querySelectorAll('[data-toc-jump]').forEach(function (btn) {
+          const on = btn.getAttribute('data-toc-jump') === nextId;
+          const row = btn.closest('.reader-toc__row');
+          if (row) row.classList.toggle('is-active', on);
+          btn.setAttribute('aria-current', on ? 'location' : 'false');
+        });
+      }
+      if (persistLast) {
+        saveWritingTocState({ lastSectionId: nextId });
+      }
+    }
+
+    function syncTocActiveFromScroll() {
+      if (!tocHeadings.length || !tocPanelEl || tocPanelEl.hidden) return;
+      const threshold = 135;
+      let chosen = tocHeadings[0].id;
+      for (let i = 0; i < tocHeadings.length; i++) {
+        const el = tocHeadings[i].el;
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= threshold) {
+          chosen = tocHeadings[i].id;
+        } else {
+          break;
+        }
+      }
+      updateTocActiveHighlight(chosen, false);
+    }
+
+    function renderContentsPanelHtml() {
+      if (!tocPanelEl || !tocLayoutEl) return;
+      if (!tocHeadings.length) {
+        tocPanelEl.hidden = true;
+        tocLayoutEl.classList.remove('has-toc', 'is-toc-collapsed');
+        shell.classList.remove('has-reader-toc');
+        return;
+      }
+
+      tocPanelEl.hidden = false;
+      tocLayoutEl.classList.add('has-toc');
+      tocLayoutEl.classList.toggle('is-toc-collapsed', tocCollapsed);
+      shell.classList.add('has-reader-toc');
+
+      const st = readWritingTocState();
+      const bmkSet = new Set(st.bookmarks);
+
+      // Group h2 sections with their nested h3 subsections
+      const groups = [];
+      let curGroup = null;
+      tocHeadings.forEach(function (h) {
+        if (h.level === 2 || !curGroup) {
+          curGroup = { item: h, children: [] };
+          groups.push(curGroup);
+        } else {
+          curGroup.children.push(h);
+        }
+      });
+
+      const bmkIconSvg =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>' +
+        '</svg>';
+      const chevSvg =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<polyline points="18 15 12 9 6 15"/>' +
+        '</svg>';
+      const listIconSvg =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>' +
+          '<line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>' +
+        '</svg>';
+
+      const bmkItems = tocHeadings.filter(function (h) { return bmkSet.has(h.id); });
+      const bmkStripHtml = bmkItems.length
+        ? '<div class="reader-toc__bmk-strip" aria-label="Bookmarked sections">' +
+            '<div class="reader-toc__bmk-label">Bookmarked (' + bmkItems.length + ')</div>' +
+            '<div class="reader-toc__bmk-chips">' +
+              bmkItems.map(function (bh) {
+                return '<button type="button" class="reader-toc__bmk-chip" data-toc-jump="' + escHtml(bh.id) + '">' + escHtml(bh.title) + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>'
+        : '';
+
+      const treeHtml = groups.map(function (g) {
+        const h = g.item;
+        const hasKids = g.children.length > 0;
+        const isGroupClosed = hasKids && tocCollapsedGroups.has(h.id);
+        const isAct = tocActiveId === h.id;
+        const isBmk = bmkSet.has(h.id);
+        const kidsHtml = hasKids
+          ? '<ul class="reader-toc__sublist"' + (isGroupClosed ? ' hidden' : '') + '>' +
+              g.children.map(function (sub) {
+                const subAct = tocActiveId === sub.id;
+                const subBmk = bmkSet.has(sub.id);
+                return (
+                  '<li class="reader-toc__subitem">' +
+                    '<div class="reader-toc__row reader-toc__row--sub' + (subAct ? ' is-active' : '') + (subBmk ? ' is-bookmarked' : '') + '">' +
+                      '<span class="reader-toc__diamond" aria-hidden="true"></span>' +
+                      '<button type="button" class="reader-toc__link reader-toc__link--sub" data-toc-jump="' + escHtml(sub.id) + '" aria-current="' + (subAct ? 'location' : 'false') + '">' + escHtml(sub.title) + '</button>' +
+                      '<button type="button" class="reader-toc__bmk' + (subBmk ? ' is-saved' : '') + '" data-toc-bmk="' + escHtml(sub.id) + '" aria-pressed="' + subBmk + '" title="' + (subBmk ? 'Remove bookmark' : 'Bookmark this subsection') + '" aria-label="' + (subBmk ? 'Remove bookmark' : 'Bookmark subsection') + '">' + bmkIconSvg + '</button>' +
+                    '</div>' +
+                  '</li>'
+                );
+              }).join('') +
+            '</ul>'
+          : '';
+
+        return (
+          '<li class="reader-toc__sec' + (isGroupClosed ? ' is-group-closed' : '') + '">' +
+            '<div class="reader-toc__row reader-toc__row--sec' + (isAct ? ' is-active' : '') + (isBmk ? ' is-bookmarked' : '') + '">' +
+              '<span class="reader-toc__diamond" aria-hidden="true"></span>' +
+              '<button type="button" class="reader-toc__link" data-toc-jump="' + escHtml(h.id) + '" aria-current="' + (isAct ? 'location' : 'false') + '">' + escHtml(h.title) + '</button>' +
+              '<span class="reader-toc__row-ctrls">' +
+                '<button type="button" class="reader-toc__bmk' + (isBmk ? ' is-saved' : '') + '" data-toc-bmk="' + escHtml(h.id) + '" aria-pressed="' + isBmk + '" title="' + (isBmk ? 'Remove bookmark' : 'Bookmark this section') + '" aria-label="' + (isBmk ? 'Remove bookmark' : 'Bookmark section') + '">' + bmkIconSvg + '</button>' +
+                (hasKids
+                  ? '<button type="button" class="reader-toc__group-chev" data-toc-group-toggle="' + escHtml(h.id) + '" aria-expanded="' + (!isGroupClosed) + '" aria-label="Toggle subsections">' + chevSvg + '</button>'
+                  : '') +
+              '</span>' +
+            '</div>' +
+            kidsHtml +
+          '</li>'
+        );
+      }).join('');
+
+      tocPanelEl.innerHTML =
+        '<div class="reader-toc__card' + (tocCollapsed ? ' is-collapsed' : '') + '">' +
+          '<button type="button" class="reader-toc__head" data-toc-collapse-all aria-expanded="' + (!tocCollapsed) + '">' +
+            '<span class="reader-toc__head-left">' +
+              '<span class="reader-toc__head-ic" aria-hidden="true">' + listIconSvg + '</span>' +
+              '<span class="reader-toc__head-title">CONTENTS</span>' +
+              (bmkItems.length ? '<span class="reader-toc__head-badge" title="Bookmarked sections">' + bmkItems.length + '</span>' : '') +
+            '</span>' +
+            '<span class="reader-toc__head-chev" aria-hidden="true">' + chevSvg + '</span>' +
+          '</button>' +
+          '<div class="reader-toc__body"' + (tocCollapsed ? ' hidden' : '') + '>' +
+            bmkStripHtml +
+            '<ul class="reader-toc__list">' + treeHtml + '</ul>' +
+          '</div>' +
+        '</div>';
+    }
+
+    function rebuildArticleContentsToc(allowAutoResume) {
+      const bodyNow = document.getElementById('reader-article-body');
+      tocHeadings = [];
+      if (bodyNow) {
+        const nodes = bodyNow.querySelectorAll('h2.reader-h2, h3.reader-h3');
+        nodes.forEach(function (el, idx) {
+          const title = String(el.textContent || '').replace(/\s+/g, ' ').trim();
+          if (!title) return;
+          const level = el.tagName === 'H3' ? 3 : 2;
+          const id = 'sec-' + (idx + 1);
+          el.id = id;
+          tocHeadings.push({ id: id, title: title, level: level, el: el });
+        });
+      }
+      tocActiveId = tocHeadings.length ? tocHeadings[0].id : '';
+      renderContentsPanelHtml();
+
+      if (allowAutoResume && tocHeadings.length && !window.location.hash) {
+        const st = readWritingTocState();
+        const resumeId = (st.lastBookmarkedId && tocHeadings.some(function (h) { return h.id === st.lastBookmarkedId; }))
+          ? st.lastBookmarkedId
+          : ((st.lastSectionId && st.lastSectionId !== tocHeadings[0].id && tocHeadings.some(function (h) { return h.id === st.lastSectionId; }))
+            ? st.lastSectionId
+            : '');
+        if (resumeId) {
+          const hit = tocHeadings.find(function (h) { return h.id === resumeId; });
+          const isBmkResume = st.bookmarks.includes(resumeId);
+          // Hide generic percent bar when section auto-resume takes over
+          const oldBar = document.getElementById('reader-resume-bar');
+          if (oldBar) oldBar.hidden = true;
+          updateTocActiveHighlight(resumeId, false);
+          requestAnimationFrame(function () {
+            setTimeout(function () {
+              scrollToHeadingId(resumeId, false);
+              if (tocResumePillEl && hit) {
+                tocResumePillEl.innerHTML =
+                  '<span>' + (isBmkResume ? 'Opened at bookmarked section: ' : 'Resumed at: ') + '<strong>' + escHtml(hit.title) + '</strong></span>' +
+                  '<div class="reader-toc-resume__acts">' +
+                    '<button type="button" data-toc-top class="reader-toc-resume__btn">Top &uarr;</button>' +
+                    '<button type="button" data-toc-resume-close class="reader-toc-resume__close" aria-label="Dismiss">&times;</button>' +
+                  '</div>';
+                tocResumePillEl.hidden = false;
+              }
+            }, 90);
+          });
+        }
+      }
+    }
+
+    if (tocPanelEl) {
+      tocPanelEl.addEventListener('click', function (e) {
+        const colBtn = e.target.closest('[data-toc-collapse-all]');
+        if (colBtn) {
+          tocCollapsed = !tocCollapsed;
+          renderContentsPanelHtml();
+          return;
+        }
+        const grpBtn = e.target.closest('[data-toc-group-toggle]');
+        if (grpBtn) {
+          const gid = grpBtn.getAttribute('data-toc-group-toggle');
+          if (gid) {
+            if (tocCollapsedGroups.has(gid)) tocCollapsedGroups.delete(gid);
+            else tocCollapsedGroups.add(gid);
+            renderContentsPanelHtml();
+          }
+          return;
+        }
+        const bmkBtn = e.target.closest('[data-toc-bmk]');
+        if (bmkBtn) {
+          e.stopPropagation();
+          const bid = bmkBtn.getAttribute('data-toc-bmk');
+          if (!bid) return;
+          const st = readWritingTocState();
+          const set = new Set(st.bookmarks);
+          let nextLastBmk = st.lastBookmarkedId;
+          if (set.has(bid)) {
+            set.delete(bid);
+            if (nextLastBmk === bid) {
+              const rem = Array.from(set);
+              nextLastBmk = rem.length ? rem[rem.length - 1] : '';
+            }
+            showToast('Bookmark removed.');
+          } else {
+            set.add(bid);
+            nextLastBmk = bid;
+            showToast('Section bookmarked — next visit will open right here.');
+          }
+          saveWritingTocState({ bookmarks: Array.from(set), lastBookmarkedId: nextLastBmk });
+          renderContentsPanelHtml();
+          return;
+        }
+        const jumpBtn = e.target.closest('[data-toc-jump]');
+        if (jumpBtn) {
+          const jid = jumpBtn.getAttribute('data-toc-jump');
+          if (jid) {
+            scrollToHeadingId(jid, true);
+            updateTocActiveHighlight(jid, true);
+            if (window.innerWidth < 1120) {
+              tocCollapsed = true;
+              renderContentsPanelHtml();
+            }
+          }
+        }
+      });
+    }
+    if (tocResumePillEl) {
+      tocResumePillEl.addEventListener('click', function (e) {
+        if (e.target.closest('[data-toc-top]')) {
+          tocResumePillEl.hidden = true;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (e.target.closest('[data-toc-resume-close]')) {
+          tocResumePillEl.hidden = true;
+        }
+      });
+    }
+
+    rebuildArticleContentsToc(true);
+
     // Smooth Top Article Reading Progress Bar (tracks exact article completion)
     const topProgBar = document.querySelector('.scroll-progress');
     if (topProgBar) {
@@ -4962,6 +5268,7 @@ function getAllSeriesSummaries(writings) {
     let barRaf = null;
     function paintReadingBar() {
       barRaf = null;
+      syncTocActiveFromScroll();
       if (!topProgBar) return;
       const pct = computeArticleCompletion();
       topProgBar.style.transform = 'scaleX(' + (pct / 100).toFixed(4) + ')';
@@ -4972,7 +5279,10 @@ function getAllSeriesSummaries(writings) {
     function recordProgress() {
       if (!articleEl) return;
       const pct = computeArticleCompletion();
-      if (window.scrollY > 180 && pct > 5) saveWritingProgress(writing.slug, window.scrollY, pct);
+      if (window.scrollY > 180 && pct > 5) {
+        saveWritingProgress(writing.slug, window.scrollY, pct);
+        if (tocActiveId) saveWritingTocState({ lastSectionId: tocActiveId });
+      }
     }
     window.addEventListener('scroll', function () {
       if (barRaf === null) barRaf = requestAnimationFrame(paintReadingBar);

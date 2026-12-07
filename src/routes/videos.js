@@ -431,6 +431,27 @@ export async function handleDeleteVideoCategory(request, env, url) {
   return jsonResponse({ ok: true, categories: (res.results || []).map((r) => r.name) }, 200, request);
 }
 
+export async function handleListAllVideoComments(request, env) {
+  const auth = await requirePermission(request, env, 'comments');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const res = await env.DB.prepare(
+    `SELECT vc.*, v.title AS video_title, v.slug AS video_slug
+     FROM video_comments vc
+     LEFT JOIN videos v ON v.id = vc.video_id
+     ORDER BY vc.created_at DESC
+     LIMIT 400`
+  ).all();
+
+  const comments = (res.results || []).map((r) => Object.assign({}, hydrateVideoCommentRow(r), {
+    video_title: r.video_title || 'Duburi Studio Video',
+    video_slug: r.video_slug || r.video_id || ''
+  }));
+  return jsonResponse({ ok: true, comments }, 200, request, { 'Cache-Control': 'private, no-store' });
+}
+
 export async function handleListVideoComments(request, env, videoId, url) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
