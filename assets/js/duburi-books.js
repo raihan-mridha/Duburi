@@ -64,12 +64,14 @@
     try {
       const p = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') || {};
       let sz = SIZE_STEPS.includes(p.size) ? p.size : 'md';
-      // v122: Old 110% (lg) is now the new 100% (md) base font scale — migrate saved zoom prefs to md once cleanly!
-      if (Number(p.bookSizeVer) < 122) {
+      // v169: Mobile default base text size is 10% smaller (old 90% = new 100%); migrate saved mobile zoom once cleanly while keeping desktop unchanged
+      const savedVer = Number(p.bookSizeVer) || 0;
+      const isMobileVw = typeof window !== 'undefined' && window.innerWidth < 860;
+      if (savedVer < 122 || (savedVer < 169 && isMobileVw)) {
         sz = 'md';
         try {
           p.size = 'md';
-          p.bookSizeVer = 122;
+          p.bookSizeVer = 169;
           localStorage.setItem(READER_PREFS_KEY, JSON.stringify(p));
         } catch (_) {}
       }
@@ -93,7 +95,7 @@
       prev.size = prefs.size;
       prev.lang = prefs.lang;
       prev.singlePage = Boolean(prefs.singlePage);
-      prev.bookSizeVer = 122;
+      prev.bookSizeVer = 169;
       localStorage.setItem(READER_PREFS_KEY, JSON.stringify(prev));
     } catch (_) {}
   }

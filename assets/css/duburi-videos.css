@@ -344,11 +344,19 @@ body.page-studio:not(.is-studio-watching) .studio-brand-text-reveal{animation:ds
 .studio-mob-search input::placeholder{color:rgba(196,236,244,.62)}
 .studio-mob-search button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(186,240,248,.24);background:rgba(255,255,255,.10);color:#fff;font-size:1.1rem;cursor:pointer;flex-shrink:0}
 
-/* Homepage Featured Videos Section — Uses the Exact Same Oceanic Preview Cards (.sv-card) */
+/* Homepage Featured Videos Section — Light Neumorphic Cards Matching Homepage Palette */
 .home-featured-videos-section{background-color:var(--nm-canvas)!important}
 .home-featured-videos-grid{margin-top:clamp(2rem,3.6vw,2.85rem);display:grid;grid-template-columns:minmax(0,1fr);gap:1.35rem}
 @media (min-width:680px){.home-featured-videos-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (min-width:1080px){.home-featured-videos-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.home-featured-videos-grid .sv-card{background:var(--nm-surface);border:var(--nm-rim);border-radius:18px;padding:12px;box-shadow:var(--nm-shadow-out);color:var(--nm-ink);text-decoration:none;transition:transform 260ms cubic-bezier(.22,1,.36,1),box-shadow 260ms ease}
+.home-featured-videos-grid .sv-card:hover{transform:translateY(-4px);box-shadow:-8px -8px 18px rgba(255,255,255,.95),8px 12px 24px rgba(6,59,75,.13)}
+.home-featured-videos-grid .sv-card__media{border-radius:13px;background:#063B4B}
+.home-featured-videos-grid .sv-card__body{padding:.92rem .45rem .35rem;gap:.42rem}
+.home-featured-videos-grid .sv-card__cat{background:rgba(6,59,75,.08);border:1px solid rgba(6,59,75,.14);color:#054A63}
+.home-featured-videos-grid .sv-card__title{font-size:1.18rem;font-weight:600;color:#0B2530;text-shadow:0 1px 0 rgba(255,255,255,.92)}
+.home-featured-videos-grid .sv-card:hover .sv-card__title{color:#063B4B}
+.home-featured-videos-grid .sv-card__meta{padding-top:.48rem;border-top:1px solid rgba(6,59,75,.08);color:#526D78;font-weight:500}
 
 @media (prefers-reduced-motion:reduce){
   .studio-slide,.studio-video-grid,.studio-watch-view,.studio-controls,.sv-card,.sv-card__media img,.sv-card__play-orb,.studio-play-cta,.studio-cat-pill,.studio-type-btn,.studio-mob-tab,.studio-ctrl-btn,.studio-mob-search,.studio-soft-btn,.studio-brand-lockup,.studio-desc-tray,.studio-player-bar__title,.studio-react-group,.studio-brand-text-reveal,.studio-skel-box{transition:none!important;animation:none!important}
