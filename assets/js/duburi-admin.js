@@ -234,11 +234,11 @@
       }
       const sess = getSession();
       if (sess) {
-        if ((view === 'writings' || view === 'editor' || view === 'books' || view === 'courses') && !canWrite(sess.role)) view = 'comments';
-        if ((view === 'comments' || view === 'messages' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'writings';
-        if (view === 'users' && !canViewUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
-        if (view === 'badges' && !canManageUsers(sess.role)) view = canWrite(sess.role) ? 'writings' : 'comments';
-        if ((view === 'settings' || view === 'categories') && sess.role !== 'admin') view = canWrite(sess.role) ? 'writings' : 'comments';
+        if ((view === 'writings' || view === 'editor' || view === 'books' || view === 'courses') && !canWrite(sess.role)) view = 'dashboard';
+        if ((view === 'comments' || view === 'messages' || view === 'quiz-submissions') && !canManageComments(sess.role)) view = 'dashboard';
+        if (view === 'users' && !canViewUsers(sess.role)) view = 'dashboard';
+        if (view === 'badges' && !canManageUsers(sess.role)) view = 'dashboard';
+        if ((view === 'settings' || view === 'categories') && sess.role !== 'admin') view = 'dashboard';
       }
       studio.querySelectorAll('[data-admin-nav]').forEach(function (b) {
         b.classList.toggle('is-active', b.getAttribute('data-admin-nav') === view);
@@ -332,6 +332,108 @@
       if (mobQuizDot) {
         mobQuizDot.textContent = String(unrevQuizCount);
         mobQuizDot.hidden = unrevQuizCount === 0;
+      }
+    }
+
+    function syncFeedLibraryCounts() {
+      const pairs = [
+        ['nav-count-books', 'feed-stat-books'],
+        ['nav-count-courses', 'feed-stat-courses'],
+        ['nav-count-videos', 'feed-stat-videos']
+      ];
+      pairs.forEach(function (pair) {
+        const src = document.getElementById(pair[0]);
+        const dst = document.getElementById(pair[1]);
+        if (src && dst) dst.textContent = src.textContent || '0';
+      });
+    }
+
+    function renderDashboardFeed() {
+      syncFeedLibraryCounts();
+
+      // 1. Latest Comments & Replies
+      const cmtHost = document.getElementById('feed-comments-list');
+      if (cmtHost) {
+        const threads = groupThreads(allComments).slice(0, 5);
+        if (!threads.length) {
+          cmtHost.innerHTML = '<p class="dash-feed-empty">No comments or replies yet.</p>';
+        } else {
+          cmtHost.innerHTML = threads.map(function (th) {
+            const latest = th.replies.length ? th.replies[th.replies.length - 1] : th.root;
+            const snippet = String(latest.body || '').replace(/\s+/g, ' ').trim();
+            const shortTxt = snippet.length > 110 ? (snippet.slice(0, 107) + '...') : snippet;
+            const statusPill = th.hasUnreadForAdmin
+              ? '<span class="dash-feed-pill dash-feed-pill--new">New</span>'
+              : (th.needsAdminReply
+                ? '<span class="dash-feed-pill dash-feed-pill--warn">Needs Reply</span>'
+                : '<span class="dash-feed-pill dash-feed-pill--ok">Replied</span>');
+            return (
+              '<button type="button" class="dash-feed-row" data-feed-jump="comments">' +
+                '<div class="dash-feed-row__top">' +
+                  '<strong class="dash-feed-row__title">' + escHtml(latest.author_name || 'Reader') + '</strong>' +
+                  statusPill +
+                '</div>' +
+                '<div class="dash-feed-row__meta">' + escHtml(th.root.writing_title || 'Duburi Writing') + ' &middot; ' + escHtml(formatDateTime(th.lastActivity)) + '</div>' +
+                '<p class="dash-feed-row__text">' + escHtml(shortTxt) + '</p>' +
+              '</button>'
+            );
+          }).join('');
+        }
+      }
+
+      // 2. Recent Quiz Answers
+      const qHost = document.getElementById('feed-quiz-list');
+      if (qHost) {
+        const latestQ = allQuizSubs.slice(0, 4);
+        if (!latestQ.length) {
+          qHost.innerHTML = '<p class="dash-feed-empty">No open-ended quiz answers submitted yet.</p>';
+        } else {
+          qHost.innerHTML = latestQ.map(function (s) {
+            const ans = String(s.answer_text || '').replace(/\s+/g, ' ').trim();
+            const shortAns = ans.length > 105 ? (ans.slice(0, 102) + '...') : ans;
+            const pill = s.is_reviewed
+              ? '<span class="dash-feed-pill dash-feed-pill--ok">Reviewed</span>'
+              : '<span class="dash-feed-pill dash-feed-pill--new">New</span>';
+            return (
+              '<button type="button" class="dash-feed-row" data-feed-jump="quiz-submissions">' +
+                '<div class="dash-feed-row__top">' +
+                  '<strong class="dash-feed-row__title">' + escHtml(s.user_name || 'Guest Reader') + '</strong>' +
+                  pill +
+                '</div>' +
+                '<div class="dash-feed-row__meta">' + escHtml(s.writing_title || 'Duburi Writing') + ' &middot; ' + escHtml(formatDateTime(s.created_at)) + '</div>' +
+                '<p class="dash-feed-row__text">' + escHtml(shortAns) + '</p>' +
+              '</button>'
+            );
+          }).join('');
+        }
+      }
+
+      // 3. Recent Writings
+      const wHost = document.getElementById('feed-writings-list');
+      if (wHost) {
+        const recentW = writings.slice(0, 4);
+        if (!recentW.length) {
+          wHost.innerHTML = '<p class="dash-feed-empty">No writings published yet. Click <strong>+ New Writing</strong> to compose your first piece.</p>';
+        } else {
+          wHost.innerHTML = recentW.map(function (w) {
+            const isPub = w.status === 'published';
+            const pill = isPub
+              ? '<span class="dash-feed-pill dash-feed-pill--ok">Published</span>'
+              : '<span class="dash-feed-pill dash-feed-pill--warn">Draft</span>';
+            return (
+              '<button type="button" class="dash-feed-row dash-feed-row--writing" data-feed-edit-writing="' + escHtml(w.id) + '">' +
+                '<img class="dash-feed-row__thumb" src="' + getCoverSrc(w) + '" loading="lazy" decoding="async" alt="">' +
+                '<div class="dash-feed-row__col">' +
+                  '<div class="dash-feed-row__top">' +
+                    '<strong class="dash-feed-row__title">' + escHtml(w.title) + '</strong>' +
+                    pill +
+                  '</div>' +
+                  '<div class="dash-feed-row__meta">' + escHtml(w.category || 'Reflections') + ' &middot; ' + escHtml(formatDate(w.published_at)) + ' &middot; ' + (Number(w.likes) || 0) + ' likes</div>' +
+                '</div>' +
+              '</button>'
+            );
+          }).join('');
+        }
       }
     }
 
@@ -1175,6 +1277,7 @@
       allUsers = uList;
       allQuizSubs = qSubList;
       updateMetrics();
+      renderDashboardFeed();
       renderAdminList();
       renderAdminComments();
       renderAdminRolesManager();
@@ -1285,6 +1388,21 @@
       if (newBtn) newBtn.addEventListener('click', function () { openEditor(null); });
       studio.querySelectorAll('.js-new-writing').forEach(function (b) {
         b.addEventListener('click', function () { openEditor(null); });
+      });
+
+      studio.addEventListener('click', function (e) {
+        const jumpBtn = e.target.closest('[data-feed-jump]');
+        if (jumpBtn) {
+          const dest = jumpBtn.getAttribute('data-feed-jump');
+          if (dest) switchAdminView(dest);
+          return;
+        }
+        const editWBtn = e.target.closest('[data-feed-edit-writing]');
+        if (editWBtn) {
+          const wid = editWBtn.getAttribute('data-feed-edit-writing');
+          const target = writings.find(function (x) { return x.id === wid; });
+          if (target) openEditor(target);
+        }
       });
 
       studio.querySelectorAll('.js-admin-signout').forEach(function (btn) {
@@ -2425,9 +2543,7 @@
       applyStudioPermissions(sess.role);
       bindStudioControls();
       await refreshData();
-      if (!canWrite(sess.role)) {
-        switchAdminView('comments');
-      }
+      switchAdminView('dashboard');
       window.scrollTo({ top: 0, behavior: 'auto' });
 
       const params = new URLSearchParams(window.location.search);
@@ -2440,7 +2556,7 @@
       } else if (params.get('view')) {
         const reqV = String(params.get('view') || '').toLowerCase();
         if (reqV === 'messages' && window.innerWidth < 1024) { const uq = params.get('user'); window.location.href = 'messages.html' + (uq ? ('?user=' + encodeURIComponent(uq)) : ''); return; }
-        if (['writings', 'books', 'courses', 'messages', 'comments', 'users', 'badges', 'quiz-submissions', 'categories', 'settings'].includes(reqV)) {
+        if (['dashboard', 'writings', 'books', 'courses', 'videos', 'messages', 'comments', 'users', 'badges', 'quiz-submissions', 'categories', 'settings'].includes(reqV)) {
           switchAdminView(reqV);
         }
       }
@@ -3623,6 +3739,8 @@
 
     function renderBooksList() {
       if (navCountEl) navCountEl.textContent = String(books.length);
+      const feedBookCnt = document.getElementById('feed-stat-books');
+      if (feedBookCnt) feedBookCnt.textContent = String(books.length);
       if (!listHost) return;
       if (!books.length) {
         listHost.innerHTML = '<div class="admin-empty"><p>No books yet. Click <strong>+ New Book</strong> to create your first physical book.</p></div>';
@@ -3635,30 +3753,41 @@
         const pCount = Number(b.page_count || (Array.isArray(b.pages) ? b.pages.length : 0));
         const isPub = b.status !== 'draft';
         const isFeat = b.featured !== false;
+        const unitTxt = (Number(b.chapter_count) > 0 && pCount === 0)
+          ? (Number(b.chapter_count) + (Number(b.chapter_count) === 1 ? ' chapter' : ' chapters'))
+          : (pCount + (pCount === 1 ? ' page' : ' pages'));
+        const readsTxt = (Number(b.read_count) || 0) + ((Number(b.read_count) || 0) === 1 ? ' read' : ' reads');
         return (
-          '<article class="book-admin-card">' +
-            '<div class="book-admin-card__thumb"><img src="' + escHtml(cover) + '" loading="lazy" decoding="async" alt=""></div>' +
-            '<div class="book-admin-card__body">' +
-              '<div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">' +
-                '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
-                '<span class="eco-tag eco-tag--info">' + escHtml(b.category || 'Reflections') + '</span>' +
-                (b.product_code ? '<span class="eco-tag eco-tag--info">' + escHtml(b.product_code) + '</span>' : '') +
-                (b.access_type === 'premium' ? '<span class="eco-tag eco-tag--prem">Premium' + (b.price ? (' &middot; ' + escHtml(b.price)) : '') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
-                (isPrivateBook(b) ? '<span class="eco-tag eco-tag--live">&#128274; Private (' + normalizeBookAllowedUsers(b.allowed_users).length + ')</span>' : '') +
-                '<span class="book-admin-card__meta">' + ((Number(b.chapter_count) > 0 && pCount === 0) ? (Number(b.chapter_count) + (Number(b.chapter_count) === 1 ? ' chapter (auto-paginated)' : ' chapters (auto-paginated)')) : (pCount + (pCount === 1 ? ' interior page' : ' interior pages'))) + ' &middot; ' + (Number(b.read_count) || 0) + ((Number(b.read_count) || 0) === 1 ? ' read' : ' reads') + '</span>' +
+          '<article class="book-admin-card book-admin-card--book">' +
+            '<div class="book-admin-card__main">' +
+              '<div class="book-admin-card__thumb"><img src="' + escHtml(cover) + '" loading="lazy" decoding="async" alt=""></div>' +
+              '<div class="book-admin-card__body">' +
+                '<div class="book-admin-card__tags">' +
+                  '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
+                  (b.access_type === 'premium' ? '<span class="eco-tag eco-tag--prem">' + (b.price ? escHtml(b.price) : 'Premium') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
+                  (b.product_code ? '<span class="eco-tag eco-tag--info">' + escHtml(b.product_code) + '</span>' : '') +
+                  (isPrivateBook(b) ? '<span class="eco-tag eco-tag--live">&#128274; ' + normalizeBookAllowedUsers(b.allowed_users).length + '</span>' : '') +
+                '</div>' +
+                '<h3 class="book-admin-card__title">' + escHtml(b.title_en || b.title_bn) + '</h3>' +
+                (b.title_bn && b.title_bn !== (b.title_en || '') ? '<p class="book-admin-card__bn">' + escHtml(b.title_bn) + '</p>' : '') +
+                '<div class="book-admin-card__stats">' +
+                  '<span>' + escHtml(b.category || 'Reflections') + '</span>' +
+                  '<span>&middot;</span>' +
+                  '<span>' + escHtml(unitTxt) + '</span>' +
+                  '<span>&middot;</span>' +
+                  '<span>' + escHtml(readsTxt) + '</span>' +
+                '</div>' +
+                '<div class="book-admin-card__author">By <strong>' + escHtml(b.author_en || 'Duburi') + '</strong></div>' +
               '</div>' +
-              '<h3 class="book-admin-card__title">' + escHtml(b.title_en || b.title_bn) + '</h3>' +
-              (b.title_bn ? '<p class="book-admin-card__bn">' + escHtml(b.title_bn) + '</p>' : '') +
-              '<div class="book-admin-card__meta">By ' + escHtml(b.author_en || 'Duburi') + '</div>' +
-              '<div class="book-admin-card__actions">' +
-                '<button type="button" class="studio-btn studio-btn--primary" data-bk-edit="' + escHtml(b.id) + '">Edit Pages</button>' +
-                '<button type="button" class="studio-wcard__feat-btn studio-wcard__feat-btn--sm' + (isFeat ? ' is-featured' : '') + '" data-bk-feat="' + escHtml(b.id) + '" aria-pressed="' + isFeat + '" title="' + (isFeat ? 'Remove from Homepage Featured Books' : 'Feature on Homepage') + '">' + (isFeat ? '&#9733;' : '&#9734;') + '</button>' +
-                '<button type="button" class="studio-wcard__feat-btn studio-wcard__feat-btn--sm' + (isPrivateBook(b) ? ' is-featured' : '') + '" data-bk-access="' + escHtml(b.id) + '" title="' + (isPrivateBook(b) ? ('Private (' + normalizeBookAllowedUsers(b.allowed_users).length + ' users) — Manage Access') : 'Members Only — Manage Private Access') + '" aria-label="Manage book user access"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>' +
-                '<a href="book.html?slug=' + encodeURIComponent(b.slug) + '" class="studio-btn studio-btn--subtle" style="text-decoration:none;">Open Reader &#8599;</a>' +
-                '<button type="button" class="studio-wcard__icon-del studio-wcard__icon-del--sm" data-bk-del="' + escHtml(b.id) + '" aria-label="Delete book" title="Delete book">' +
-                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
-                '</button>' +
-              '</div>' +
+            '</div>' +
+            '<div class="book-admin-card__actions">' +
+              '<button type="button" class="bac-btn bac-btn--primary" data-bk-edit="' + escHtml(b.id) + '">Edit Pages</button>' +
+              '<a href="book.html?slug=' + encodeURIComponent(b.slug) + '" class="bac-btn bac-btn--glass">Reader &#8599;</a>' +
+              '<button type="button" class="bac-icon-btn' + (isFeat ? ' is-featured' : '') + '" data-bk-feat="' + escHtml(b.id) + '" aria-pressed="' + isFeat + '" title="' + (isFeat ? 'Remove from Homepage Featured Books' : 'Feature on Homepage') + '">' + (isFeat ? '&#9733;' : '&#9734;') + '</button>' +
+              '<button type="button" class="bac-icon-btn' + (isPrivateBook(b) ? ' is-featured' : '') + '" data-bk-access="' + escHtml(b.id) + '" title="' + (isPrivateBook(b) ? ('Private (' + normalizeBookAllowedUsers(b.allowed_users).length + ' users) — Manage Access') : 'Members Only — Manage Private Access') + '" aria-label="Manage book user access"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>' +
+              '<button type="button" class="bac-icon-btn bac-icon-btn--danger" data-bk-del="' + escHtml(b.id) + '" aria-label="Delete book" title="Delete book">' +
+                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
+              '</button>' +
             '</div>' +
           '</article>'
         );
@@ -5223,6 +5352,8 @@
         if (!res.ok || !data || !data.ok) return;
         adminCourses = data.courses || [];
         if (crsCountNav) crsCountNav.textContent = String(adminCourses.length);
+        const feedCrsCnt = document.getElementById('feed-stat-courses');
+        if (feedCrsCnt) feedCrsCnt.textContent = String(adminCourses.length);
         updateHomeCoursesSummary();
         const visibleList = adminCourses.filter(function (c) {
           if (adminCourseKindFilter === 'tuition') return c.item_kind === 'tuition';
@@ -5237,25 +5368,33 @@
           const isPrem = c.access_type === 'premium';
           const isTui = c.item_kind === 'tuition';
           const isPub = c.status !== 'draft';
+          const isFeat = c.featured !== false;
           const schedTxt = isTui && window.DuburiTuition ? window.DuburiTuition.formatTuitionScheduleParts(c).join(' · ') : '';
+          const priceLabel = isPrem ? (c.price ? (escHtml(c.price) + (isTui ? ' / mo' : '')) : 'Premium') : 'Free';
           return (
-            '<article class="book-admin-card">' +
-              '<div class="book-admin-card__thumb"><img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" loading="lazy" decoding="async" alt=""></div>' +
+            '<article class="book-admin-card book-admin-card--media">' +
+              '<div class="book-admin-card__banner">' +
+                '<img src="' + escHtml(c.cover_url || 'assets/img/illus-course-cover.webp') + '" loading="lazy" decoding="async" alt="">' +
+                '<div class="book-admin-card__banner-badges">' +
+                  '<span class="bac-glass-pill ' + (isPub ? 'bac-glass-pill--live' : '') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
+                  '<span class="bac-glass-pill">' + priceLabel + '</span>' +
+                '</div>' +
+              '</div>' +
               '<div class="book-admin-card__body">' +
-                '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">' +
-                  '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
+                '<div class="book-admin-card__tags">' +
                   '<span class="eco-tag ' + (isTui ? 'eco-tag--tuition' : 'eco-tag--info') + '">' + (isTui ? 'Monthly Tuition' : 'Course') + '</span>' +
                   (c.product_code ? '<span class="eco-tag eco-tag--info">' + escHtml(c.product_code) + '</span>' : '') +
-                  (isPrem ? '<span class="eco-tag eco-tag--prem">' + (c.price ? (escHtml(c.price) + (isTui ? ' / month' : '')) : 'Paid') + '</span>' : '<span class="eco-tag eco-tag--free">Free</span>') +
                 '</div>' +
                 '<h3 class="book-admin-card__title">' + escHtml(c.title) + '</h3>' +
-                (schedTxt ? '<p class="book-admin-card__meta">' + escHtml(schedTxt) + '</p>' : (c.bn_subtitle ? '<p class="book-admin-card__sub">' + escHtml(c.bn_subtitle) + '</p>' : '')) +
-                '<div class="book-admin-card__actions">' +
-                  '<button type="button" class="studio-wcard__feat-btn studio-wcard__feat-btn--sm' + (c.featured !== false ? ' is-featured' : '') + '" data-toggle-course-feat="' + escHtml(c.id) + '" title="' + (c.featured !== false ? 'Featured on Homepage (click to unfeature)' : 'Feature on Homepage') + '" aria-pressed="' + (c.featured !== false) + '">' + (c.featured !== false ? '&#9733;' : '&#9734;') + '</button>' +
-                  '<button type="button" class="admin-act-btn admin-act-btn--primary" data-edit-course="' + escHtml(c.id) + '">Edit</button>' +
-                  (isTui ? '<button type="button" class="admin-act-btn" data-manage-tuition-subs="' + escHtml(c.id) + '">Students</button>' : '') +
-                  '<button type="button" class="admin-act-btn admin-act-btn--danger" data-del-course="' + escHtml(c.id) + '">Delete</button>' +
-                '</div>' +
+                (schedTxt ? '<p class="book-admin-card__stats">' + escHtml(schedTxt) + '</p>' : (c.bn_subtitle ? '<p class="book-admin-card__bn">' + escHtml(c.bn_subtitle) + '</p>' : '')) +
+              '</div>' +
+              '<div class="book-admin-card__actions">' +
+                '<button type="button" class="bac-btn bac-btn--primary" data-edit-course="' + escHtml(c.id) + '">Edit ' + (isTui ? 'Tuition' : 'Course') + '</button>' +
+                (isTui ? '<button type="button" class="bac-btn bac-btn--glass" data-manage-tuition-subs="' + escHtml(c.id) + '">Students</button>' : '') +
+                '<button type="button" class="bac-icon-btn' + (isFeat ? ' is-featured' : '') + '" data-toggle-course-feat="' + escHtml(c.id) + '" title="' + (isFeat ? 'Featured on Homepage (click to unfeature)' : 'Feature on Homepage') + '" aria-pressed="' + isFeat + '">' + (isFeat ? '&#9733;' : '&#9734;') + '</button>' +
+                '<button type="button" class="bac-icon-btn bac-icon-btn--danger" data-del-course="' + escHtml(c.id) + '" aria-label="Delete course" title="Delete">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
+                '</button>' +
               '</div>' +
             '</article>'
           );

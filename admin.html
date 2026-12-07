@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=176">
   <link rel="stylesheet" href="assets/css/duburi-account.css?v=130">
-  <link rel="stylesheet" href="assets/css/duburi-admin.css?v=177">
+  <link rel="stylesheet" href="assets/css/duburi-admin.css?v=178">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body>
@@ -165,43 +165,46 @@
 
           <div class="studio-sidebar__body">
             <div class="studio-sidebar__top">
-              <button type="button" class="studio-compose-cta js-new-writing" data-requires-perm="write">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M12 5v14M5 12h14"/>
-              </svg>
-              <span>New Writing</span>
-            </button>
-          </div>
+              <a href="messages.html" class="studio-compose-cta studio-msg-cta" aria-label="Open Messages">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M4.5 3.5h15A2.5 2.5 0 0 1 22 6v10a2.5 2.5 0 0 1-2.5 2.5H9.2l-4.5 3.3A1 1 0 0 1 3 21V6a2.5 2.5 0 0 1 1.5-2.5Z"/>
+                </svg>
+                <span>Messages</span>
+              </a>
+            </div>
 
-          <div class="studio-nav-group" data-requires-perm="write">
+          <div class="studio-nav-group">
             <div class="studio-nav-label">Library</div>
-            <nav class="studio-nav" aria-label="Writings views">
-              <button type="button" class="studio-nav__item is-active" data-admin-nav="writings" data-nav-filter="all">
+            <nav class="studio-nav" aria-label="Dashboard &amp; Library views">
+              <button type="button" class="studio-nav__item is-active" data-admin-nav="dashboard">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect class="snav-shape" x="3" y="3" width="7.5" height="7.5" rx="2"/>
+                    <rect class="snav-shape" x="13.5" y="3" width="7.5" height="7.5" rx="2"/>
+                    <rect class="snav-shape" x="3" y="13.5" width="7.5" height="7.5" rx="2"/>
+                    <rect class="snav-shape" x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/>
                   </svg>
-                  <span>All Writings</span>
+                  <span>Dashboard Feed</span>
+                </span>
+              </button>
+
+              <button type="button" class="studio-nav__item" data-admin-nav="writings" data-nav-filter="all" data-requires-perm="write">
+                <span class="studio-nav__left">
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="snav-shape" d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/>
+                    <line class="snav-cut" x1="15.5" y1="8.5" x2="5" y2="19"/>
+                    <line class="snav-line" x1="17.5" y1="19" x2="11" y2="19"/>
+                  </svg>
+                  <span>Writings</span>
                 </span>
                 <span id="nav-count-all" class="studio-nav__count">0</span>
               </button>
 
-              <button type="button" class="studio-nav__item" data-admin-nav="editor" data-requires-perm="write">
-                <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/>
-                    <line x1="16" y1="8" x2="2" y2="22"/>
-                    <line x1="17.5" y1="15" x2="9" y2="15"/>
-                  </svg>
-                  <span>Write</span>
-                </span>
-              </button>
-
               <button type="button" class="studio-nav__item" data-admin-nav="books" data-requires-perm="write">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/>
-                    <path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="snav-shape" d="M2 4.5h6.8a3.8 3.8 0 0 1 3.2 1.8V19.5a2.8 2.8 0 0 0-2.8-2.3H2z"/>
+                    <path class="snav-shape" d="M22 4.5h-6.8A3.8 3.8 0 0 0 12 6.3V19.5a2.8 2.8 0 0 1 2.8-2.3H22z"/>
                   </svg>
                   <span>Books</span>
                 </span>
@@ -210,7 +213,11 @@
 
               <button type="button" class="studio-nav__item" data-admin-nav="courses" data-requires-perm="write">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="snav-shape" d="M2 9.5 12 4.5l10 5-10 5-10-5z"/>
+                    <path class="snav-shape" d="M6 12v4.8c2.8 2.5 9.2 2.5 12 0V12l-6 3-6-3z"/>
+                    <line class="snav-line" x1="22" y1="9.5" x2="22" y2="16"/>
+                  </svg>
                   <span>Courses &amp; Tuition</span>
                 </span>
                 <span id="nav-count-courses" class="studio-nav__count">0</span>
@@ -218,7 +225,10 @@
 
               <button type="button" class="studio-nav__item" data-admin-nav="videos" data-requires-perm="comments">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6,4 20,12 6,20"/></svg>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle class="snav-shape" cx="12" cy="12" r="9.2"/>
+                    <polygon class="snav-cut-fill" points="10,8.2 16.5,12 10,15.8"/>
+                  </svg>
                   <span>Duburi Studio</span>
                 </span>
                 <span id="nav-count-videos" class="studio-nav__count">0</span>
@@ -226,9 +236,9 @@
 
               <button type="button" class="studio-nav__item" data-admin-nav="categories" data-requires-perm="settings">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/>
-                    <line x1="7" y1="7" x2="7.01" y2="7"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="snav-shape" d="M20.59 13.41 13.42 20.58a2 2 0 0 1-2.83 0L2.5 12.5V3h9.5l8.59 8.59a2 2 0 0 1 0 1.82z"/>
+                    <circle class="snav-cut-fill" cx="7.5" cy="7.5" r="1.4"/>
                   </svg>
                   <span>Categories</span>
                 </span>
@@ -243,8 +253,10 @@
 
               <button type="button" class="studio-nav__item" data-admin-nav="comments" data-requires-perm="comments">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="snav-shape" d="M21 14.5a2.2 2.2 0 0 1-2.2 2.2H7.4L3 20.8V5.2A2.2 2.2 0 0 1 5.2 3h13.6A2.2 2.2 0 0 1 21 5.2z"/>
+                    <line class="snav-cut" x1="8" y1="8.6" x2="16" y2="8.6"/>
+                    <line class="snav-cut" x1="8" y1="12.2" x2="13.5" y2="12.2"/>
                   </svg>
                   <span>Comments</span>
                 </span>
@@ -253,11 +265,11 @@
 
               <button type="button" class="studio-nav__item" data-admin-nav="users" data-requires-perm="view-users">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                    <circle cx="9" cy="7" r="4"/>
-                    <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle class="snav-shape" cx="9" cy="7.5" r="3.6"/>
+                    <path class="snav-shape" d="M2.5 20.5v-1.8a4.2 4.2 0 0 1 4.2-4.2h4.6a4.2 4.2 0 0 1 4.2 4.2v1.8z"/>
+                    <circle class="snav-shape" cx="17" cy="8.5" r="2.6"/>
+                    <path class="snav-shape" d="M17 14.5a3.8 3.8 0 0 1 4.2 3.8v2.2H17"/>
                   </svg>
                   <span>Users &amp; Roles</span>
                 </span>
@@ -266,9 +278,10 @@
 
               <button type="button" class="studio-nav__item" data-admin-nav="badges" data-requires-perm="badges">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <circle cx="12" cy="8.5" r="5.5"/>
-                    <path d="M8.5 13.5 7 22l5-2.6L17 22l-1.5-8.5"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="snav-shape" d="M8.5 13.5 7 21.8l5-2.6 5 2.6-1.5-8.3"/>
+                    <circle class="snav-shape" cx="12" cy="8.5" r="5.5"/>
+                    <circle class="snav-cut" cx="12" cy="8.5" r="2.1"/>
                   </svg>
                   <span>Badges</span>
                 </span>
@@ -277,9 +290,9 @@
 
               <button type="button" class="studio-nav__item" data-admin-nav="quiz-submissions" data-requires-perm="comments">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M9 11l3 3L22 4"/>
-                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect class="snav-shape" x="3.5" y="3.5" width="17" height="17" rx="3.5"/>
+                    <polyline class="snav-cut" points="8.2 12.2 10.8 14.8 16.2 9.4"/>
                   </svg>
                   <span>Quiz Answers</span>
                 </span>
@@ -293,8 +306,8 @@
             <nav class="studio-nav" aria-label="Studio tools">
               <button type="button" class="studio-nav__item" data-admin-nav="settings" data-requires-perm="settings">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path class="snav-shape" d="M17.5 19H9a6.5 6.5 0 1 1 6.3-8.1h2.2a4.1 4.1 0 1 1 0 8.1Z"/>
                   </svg>
                   <span>Profile &amp; Settings</span>
                 </span>
@@ -302,9 +315,9 @@
 
               <a href="account.html?view=member" class="studio-nav__item studio-nav__link">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
-                    <circle cx="12" cy="7" r="4"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle class="snav-shape" cx="12" cy="7.5" r="4"/>
+                    <path class="snav-shape" d="M4.5 20.5v-1.8a4.5 4.5 0 0 1 4.5-4.5h6a4.5 4.5 0 0 1 4.5 4.5v1.8z"/>
                   </svg>
                   <span>My Profile</span>
                 </span>
@@ -312,10 +325,10 @@
 
               <a href="writings.html" class="studio-nav__item studio-nav__link">
                 <span class="studio-nav__left">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
-                    <polyline points="15 3 21 3 21 9"/>
-                    <line x1="10" y1="14" x2="21" y2="3"/>
+                  <svg class="snav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect class="snav-shape" x="3.5" y="5.5" width="15" height="15" rx="3"/>
+                    <path class="snav-cut" d="M11 13 18.5 5.5"/>
+                    <polyline class="snav-line" points="14.5 3.5 20.5 3.5 20.5 9.5"/>
                   </svg>
                   <span>View Live Site</span>
                 </span>
@@ -345,13 +358,13 @@
           <div class="studio-mobile-bar" role="navigation" aria-label="Mobile studio navigation">
             <div class="studio-mobile-scroll-wrap" data-mob-scroll-wrap>
               <div class="studio-mobile-tabs studio-mobile-tabs--scroll" data-mob-scroll-track>
-              <button type="button" class="studio-mobile-tab is-active" data-admin-nav="writings" data-nav-filter="all" data-requires-perm="write">
+              <button type="button" class="studio-mobile-tab is-active" data-admin-nav="dashboard">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
                 <span>Dashboard</span>
               </button>
-              <button type="button" class="studio-mobile-tab" data-admin-nav="editor" data-requires-perm="write">
+              <button type="button" class="studio-mobile-tab" data-admin-nav="writings" data-nav-filter="all" data-requires-perm="write">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.24 12.24a6 6 0 0 0-8.49-8.49L5 10.5V19h8.5z"/><line x1="16" y1="8" x2="2" y2="22"/><line x1="17.5" y1="15" x2="9" y2="15"/></svg>
-                <span>Compose</span>
+                <span>Writings</span>
               </button>
               <button type="button" class="studio-mobile-tab" data-admin-nav="books" data-requires-perm="write">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg>
@@ -403,33 +416,117 @@
           <div class="studio-canvas">
             <div class="studio-canvas__inner">
 
-              <!-- VIEW 1: ADMIN DASHBOARD & WRITINGS OVERVIEW -->
-              <div data-admin-view="writings">
+              <!-- VIEW 0: LIVE DASHBOARD FEED (OVERVIEW, LATEST COMMENTS, QUIZ ANSWERS & RECENT ACTIVITY) -->
+              <div data-admin-view="dashboard">
                 <div class="studio-page-head">
                   <div>
                     <span class="studio-kicker">Admin Panel</span>
-                    <h1 class="studio-page-title">Admin Dashboard</h1>
+                    <h1 class="studio-page-title">Dashboard Feed</h1>
+                  </div>
+                  <div class="dash-head-actions">
+                    <a href="messages.html" class="studio-ghost-btn" style="text-decoration:none;">Messages &#8599;</a>
+                    <button type="button" class="btn btn--coral js-new-writing" data-requires-perm="write">+ New Writing</button>
                   </div>
                 </div>
 
                 <!-- CLEAN ARCHITECTURAL STAT TILES -->
-                <div class="studio-metrics" aria-label="Writings overview metrics">
-                  <div class="studio-metric">
+                <div class="studio-metrics" aria-label="Dashboard overview metrics">
+                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="writings">
                     <span class="studio-metric__label">Total Writings</span>
                     <div id="kpi-total" class="studio-metric__val">0</div>
-                  </div>
-                  <div class="studio-metric">
+                  </button>
+                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="writings">
                     <span class="studio-metric__label"><span class="studio-dot studio-dot--live" aria-hidden="true"></span>Published</span>
                     <div id="kpi-published" class="studio-metric__val">0</div>
-                  </div>
-                  <div class="studio-metric">
+                  </button>
+                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="comments">
                     <span class="studio-metric__label"><span class="studio-dot studio-dot--draft" aria-hidden="true"></span>Comments</span>
                     <div id="kpi-comments" class="studio-metric__val">0</div>
-                  </div>
-                  <div class="studio-metric">
+                  </button>
+                  <button type="button" class="studio-metric studio-metric--btn" data-feed-jump="users">
                     <span class="studio-metric__label">Members</span>
                     <div id="kpi-users" class="studio-metric__val">0</div>
+                  </button>
+                </div>
+
+                <!-- LIVE ACTIVITY FEED GRID -->
+                <div id="admin-dashboard-feed" class="dash-feed-grid">
+                  <section class="dash-feed-card" data-requires-perm="comments">
+                    <div class="dash-feed-card__head">
+                      <div>
+                        <span class="dash-feed-card__kicker">Community</span>
+                        <h2 class="dash-feed-card__title">Latest Comments &amp; Replies</h2>
+                      </div>
+                      <button type="button" class="dash-feed-card__link" data-feed-jump="comments">View All &rarr;</button>
+                    </div>
+                    <div id="feed-comments-list" class="dash-feed-list">
+                      <p class="dash-feed-empty">Loading latest comments...</p>
+                    </div>
+                  </section>
+
+                  <section class="dash-feed-card" data-requires-perm="comments">
+                    <div class="dash-feed-card__head">
+                      <div>
+                        <span class="dash-feed-card__kicker">Reader Reflections</span>
+                        <h2 class="dash-feed-card__title">Recent Quiz Answers</h2>
+                      </div>
+                      <button type="button" class="dash-feed-card__link" data-feed-jump="quiz-submissions">Review All &rarr;</button>
+                    </div>
+                    <div id="feed-quiz-list" class="dash-feed-list">
+                      <p class="dash-feed-empty">Loading quiz submissions...</p>
+                    </div>
+                  </section>
+
+                  <section class="dash-feed-card" data-requires-perm="write">
+                    <div class="dash-feed-card__head">
+                      <div>
+                        <span class="dash-feed-card__kicker">Editorial</span>
+                        <h2 class="dash-feed-card__title">Recent Writings</h2>
+                      </div>
+                      <button type="button" class="dash-feed-card__link" data-feed-jump="writings">Open Writings &rarr;</button>
+                    </div>
+                    <div id="feed-writings-list" class="dash-feed-list">
+                      <p class="dash-feed-empty">Loading recent writings...</p>
+                    </div>
+                  </section>
+
+                  <section class="dash-feed-card">
+                    <div class="dash-feed-card__head">
+                      <div>
+                        <span class="dash-feed-card__kicker">Studio Overview</span>
+                        <h2 class="dash-feed-card__title">Library &amp; Quick Jump</h2>
+                      </div>
+                    </div>
+                    <div class="dash-quick-grid">
+                      <button type="button" class="dash-quick-tile" data-feed-jump="books" data-requires-perm="write">
+                        <span class="dash-quick-tile__label">Books Library</span>
+                        <strong id="feed-stat-books" class="dash-quick-tile__val">0</strong>
+                      </button>
+                      <button type="button" class="dash-quick-tile" data-feed-jump="courses" data-requires-perm="write">
+                        <span class="dash-quick-tile__label">Courses &amp; Tuition</span>
+                        <strong id="feed-stat-courses" class="dash-quick-tile__val">0</strong>
+                      </button>
+                      <button type="button" class="dash-quick-tile" data-feed-jump="videos" data-requires-perm="comments">
+                        <span class="dash-quick-tile__label">Duburi Studio</span>
+                        <strong id="feed-stat-videos" class="dash-quick-tile__val">0</strong>
+                      </button>
+                      <a href="messages.html" class="dash-quick-tile dash-quick-tile--accent">
+                        <span class="dash-quick-tile__label">Direct Inbox</span>
+                        <strong class="dash-quick-tile__val">Open &#8599;</strong>
+                      </a>
+                    </div>
+                  </section>
+                </div>
+              </div>
+
+              <!-- VIEW 1: DEDICATED WRITINGS MANAGER -->
+              <div data-admin-view="writings" hidden>
+                <div class="studio-page-head">
+                  <div>
+                    <span class="studio-kicker">Editorial Library</span>
+                    <h2 class="studio-page-title">Writings</h2>
                   </div>
+                  <button type="button" class="btn btn--coral js-new-writing" data-requires-perm="write">+ New Writing</button>
                 </div>
 
                 <!-- HOMEPAGE FEATURED WRITINGS CONTROL BAR (ADMIN ONLY) -->
@@ -2137,7 +2234,7 @@
   </div>
 
   <script src="assets/js/duburi-tuition.js?v=136" defer></script>
-  <script src="assets/js/duburi-videos.js?v=175" defer></script>
-  <script src="assets/js/duburi-admin.js?v=176" defer></script>
+  <script src="assets/js/duburi-videos.js?v=178" defer></script>
+  <script src="assets/js/duburi-admin.js?v=178" defer></script>
 </body>
 </html>

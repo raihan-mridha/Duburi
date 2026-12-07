@@ -1546,6 +1546,8 @@
         const d = await res.json().catch(() => null);
         adminVideos = (res.ok && d && d.ok && Array.isArray(d.videos)) ? d.videos : [];
         if (navCntEl) navCntEl.textContent = String(adminVideos.length);
+        const feedVidCnt = document.getElementById('feed-stat-videos');
+        if (feedVidCnt) feedVidCnt.textContent = String(adminVideos.length);
         if (!adminVideos.length) {
           listEl.innerHTML = '<div class="admin-empty"><p>No videos added yet. Click <strong>+ Add Video Link</strong> to publish your first Duburi Studio video.</p></div>';
           return;
@@ -1553,24 +1555,32 @@
         listEl.innerHTML = adminVideos.map(function (v) {
           const isPub = v.status !== 'draft';
           return (
-            '<article class="book-admin-card">' +
-              '<div class="book-admin-card__thumb">' +
-                (v.thumbnail_url ? '<img src="' + escHtml(v.thumbnail_url) + '" loading="lazy" decoding="async" alt="">' : '<div style="width:100%;height:100%;display:grid;place-items:center;background:#04364A;color:#8CE2EC;font-size:.75rem;font-weight:700;">VIDEO</div>') +
+            '<article class="book-admin-card book-admin-card--media">' +
+              '<div class="book-admin-card__banner">' +
+                (v.thumbnail_url ? '<img src="' + escHtml(v.thumbnail_url) + '" loading="lazy" decoding="async" alt="">' : '<div class="book-admin-card__banner-empty">DUBURI STUDIO</div>') +
+                '<div class="book-admin-card__banner-badges">' +
+                  '<span class="bac-glass-pill ' + (isPub ? 'bac-glass-pill--live' : '') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
+                  (v.duration ? '<span class="bac-glass-pill">' + escHtml(v.duration) + '</span>' : '') +
+                '</div>' +
               '</div>' +
               '<div class="book-admin-card__body">' +
-                '<div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap;">' +
-                  '<span class="eco-tag ' + (isPub ? 'eco-tag--live' : 'eco-tag--info') + '">' + (isPub ? 'Published' : 'Draft') + '</span>' +
+                '<div class="book-admin-card__tags">' +
                   '<span class="eco-tag eco-tag--info">' + escHtml(typeLabel(v.video_type)) + '</span>' +
-                  '<span class="eco-tag eco-tag--info">' + escHtml(v.category) + '</span>' +
-                  '<span class="book-admin-card__meta">' + escHtml(formatViews(v.view_count)) + (v.duration ? (' &middot; ' + escHtml(v.duration)) : '') + '</span>' +
+                  '<span class="eco-tag eco-tag--info">' + escHtml(v.category || 'Reflections') + '</span>' +
                 '</div>' +
                 '<h3 class="book-admin-card__title">' + escHtml(v.title) + '</h3>' +
-                '<div class="book-admin-card__actions">' +
-                  '<button type="button" class="studio-wcard__feat-btn studio-wcard__feat-btn--sm' + (v.featured ? ' is-featured' : '') + '" data-toggle-vid-feat="' + escHtml(v.id) + '" title="' + (v.featured ? 'Featured on Slider & Homepage' : 'Feature on Slider & Homepage') + '" aria-pressed="' + String(Boolean(v.featured)) + '">' + (v.featured ? '&#9733;' : '&#9734;') + '</button>' +
-                  '<a href="' + escHtml(buildStudioVideoUrl(v.slug || v.id)) + '" target="_blank" rel="noopener" class="admin-act-btn">Watch</a>' +
-                  '<button type="button" class="admin-act-btn admin-act-btn--primary" data-edit-vid="' + escHtml(v.id) + '">Edit</button>' +
-                  '<button type="button" class="admin-act-btn admin-act-btn--danger" data-del-vid="' + escHtml(v.id) + '">Delete</button>' +
+                '<div class="book-admin-card__stats">' +
+                  '<span>' + escHtml(formatViews(v.view_count)) + '</span>' +
+                  (v.created_at ? ('<span>&middot;</span><span>' + escHtml(formatRelativeUpload(v.created_at)) + '</span>') : '') +
                 '</div>' +
+              '</div>' +
+              '<div class="book-admin-card__actions">' +
+                '<button type="button" class="bac-btn bac-btn--primary" data-edit-vid="' + escHtml(v.id) + '">Edit Video</button>' +
+                '<a href="' + escHtml(buildStudioVideoUrl(v.slug || v.id)) + '" target="_blank" rel="noopener" class="bac-btn bac-btn--glass">Watch &#8599;</a>' +
+                '<button type="button" class="bac-icon-btn' + (v.featured ? ' is-featured' : '') + '" data-toggle-vid-feat="' + escHtml(v.id) + '" title="' + (v.featured ? 'Featured on Slider & Homepage' : 'Feature on Slider & Homepage') + '" aria-pressed="' + String(Boolean(v.featured)) + '">' + (v.featured ? '&#9733;' : '&#9734;') + '</button>' +
+                '<button type="button" class="bac-icon-btn bac-icon-btn--danger" data-del-vid="' + escHtml(v.id) + '" aria-label="Delete video" title="Delete video">' +
+                  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>' +
+                '</button>' +
               '</div>' +
             '</article>'
           );
