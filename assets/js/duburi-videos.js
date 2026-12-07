@@ -125,8 +125,14 @@
         '<span class="sv-card__cat">' + escHtml(v.category || 'Reflections') + '</span>' +
         '<h3 class="sv-card__title">' + escHtml(v.title) + '</h3>' +
         '<div class="sv-card__meta">' +
-          '<span data-video-views="' + escHtml(v.slug || v.id) + '">' + escHtml(formatViews(v.view_count)) + '</span>' +
-          (v.created_at ? ('<span>&middot;</span><span>' + escHtml(formatRelativeUpload(v.created_at)) + '</span>') : '') +
+          (asAnchor
+            ? ('<span class="sv-card__meta-info">' +
+                '<span data-video-views="' + escHtml(v.slug || v.id) + '">' + escHtml(formatViews(v.view_count)) + '</span>' +
+                (v.created_at ? ('<span>&middot;</span><span>' + escHtml(formatRelativeUpload(v.created_at)) + '</span>') : '') +
+              '</span>' +
+              '<span class="sv-card__watch">Watch <span class="sv-card__watch-arr" aria-hidden="true">&rarr;</span></span>')
+            : ('<span data-video-views="' + escHtml(v.slug || v.id) + '">' + escHtml(formatViews(v.view_count)) + '</span>' +
+               (v.created_at ? ('<span>&middot;</span><span>' + escHtml(formatRelativeUpload(v.created_at)) + '</span>') : ''))) +
         '</div>' +
       '</div>';
 
@@ -463,8 +469,9 @@
     }
 
     function syncTypeNavButtons() {
+      const isWatching = document.body.classList.contains('is-studio-watching');
       document.querySelectorAll('[data-studio-type]').forEach(function (btn) {
-        const on = btn.getAttribute('data-studio-type') === state.type;
+        const on = !isWatching && (btn.getAttribute('data-studio-type') === state.type);
         btn.classList.toggle('is-active', on);
         btn.setAttribute('aria-pressed', String(on));
       });
@@ -964,6 +971,7 @@
         }
         document.body.classList.add('is-studio-watching');
         document.body.classList.remove('is-studio-watch-init');
+        syncTypeNavButtons();
         if (pushUrl) {
           try {
             const u = new URL(window.location.href);
@@ -1031,6 +1039,7 @@
       }
       if (browseView) browseView.hidden = false;
       document.body.classList.remove('is-studio-watching', 'is-studio-watch-init');
+      syncTypeNavButtons();
       document.title = 'Duburi Studio — Videos, Short Films & Series';
       if (pushUrl) {
         try {
