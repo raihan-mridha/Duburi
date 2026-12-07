@@ -2058,7 +2058,7 @@
         const lastIdx = mobileSheetEls.length - 1;
         const onBackCover = lastIdx >= 1 && currentPos === lastIdx;
         mobileSheetEls.forEach(function (el, idx) {
-          el.classList.remove('is-turning');
+          el.classList.remove('is-turning', 'is-last-flipping');
           if (el._shadeFront) el._shadeFront.style.opacity = '0';
           if (el._shadeBack) el._shadeBack.style.opacity = '0';
           if (el._shadowEl) el._shadowEl.style.opacity = '0';
@@ -2828,20 +2828,26 @@
         if (isLastPageFlip) {
           const flipSheet = mobileSheetEls[maxPos - 1];
           if (flipSheet) {
-            flipSheet.classList.add('is-visible', 'is-turning');
+            flipSheet.classList.add('is-visible', 'is-turning', 'is-last-flipping');
             flipSheet.style.opacity = '1';
             flipSheet.style.zIndex = '30';
           }
           const prevSheet = mobileSheetEls[maxPos - 2];
           if (prevSheet) {
-            prevSheet.classList.remove('is-visible');
+            prevSheet.classList.remove('is-visible', 'is-last-flipping');
             prevSheet.style.opacity = '0';
           }
         } else {
           const activeSheet = dir === 1 ? mobileSheetEls[currentPos] : mobileSheetEls[currentPos - 1];
           const underSheet = dir === 1 ? mobileSheetEls[currentPos + 1] : mobileSheetEls[currentPos];
-          if (activeSheet) activeSheet.classList.add('is-turning');
-          if (underSheet) underSheet.classList.add('is-turning');
+          if (activeSheet) {
+            activeSheet.classList.remove('is-last-flipping');
+            activeSheet.classList.add('is-turning');
+          }
+          if (underSheet) {
+            underSheet.classList.remove('is-last-flipping');
+            underSheet.classList.add('is-turning');
+          }
         }
       } else {
         const activeLeafIdx = dir === 1 ? currentPos : (currentPos - 1);
@@ -2877,25 +2883,34 @@
           const deg = turn.dir === 1 ? (-clamped * 180) : (-180 + clamped * 180);
           const absDeg = Math.abs(deg);
           const showBack = absDeg >= 90;
-          const arcX = (-sinP * 20).toFixed(2);
-          const arcZ = (2 + sinP * 42).toFixed(2);
-          const liftScale = (1 - sinP * 0.018).toFixed(4);
-          const tiltX = (sinP * 2.2).toFixed(2);
-          const curlZ = ((turn.curlY - 0.5) * -2.0 * sinP).toFixed(2);
+          const arcX = (-sinP * 18).toFixed(2);
+          // Zero-pop Z compensation: -9px at rest offsets +/-9px prism faces to exact Z=0, lifting smoothly +41px at 90deg
+          const arcZ = (-9 + sinP * 50).toFixed(2);
+          const liftScale = (1 - sinP * 0.016).toFixed(4);
+          const tiltX = (sinP * 2.0).toFixed(2);
+          const curlZ = ((turn.curlY - 0.5) * -1.8 * sinP).toFixed(2);
           const shadeCurve = Math.sin((absDeg * Math.PI) / 180);
-          const frontShade = !showBack ? (shadeCurve * 0.44).toFixed(3) : '0';
-          const backShade = showBack ? (shadeCurve * 0.44).toFixed(3) : '0';
+          const frontShade = !showBack ? (shadeCurve * 0.42).toFixed(3) : '0';
+          const backShade = showBack ? (shadeCurve * 0.42).toFixed(3) : '0';
 
+          // Delayed natural book-closing curve: stays open while initial rotation starts (0..25deg),
+          // then closes smoothly past 90deg so pages meet gently around ~122deg (never snapping shut early)
           const normDeg = absDeg / 180;
-          const edgeOp = Math.min(1, sinP * 4.8).toFixed(3);
-          const tClose = Math.min(1, normDeg / 0.52);
-          const eClose = tClose * tClose * (3 - 2 * tClose);
-          const wingAngle = 24 + eClose * (176 - 24);
+          const edgeOp = Math.min(1, sinP * 5.0).toFixed(3);
+          let wingAngle;
+          if (normDeg <= 0.14) {
+            const tHold = normDeg / 0.14;
+            wingAngle = 6 + 10 * (tHold * tHold);
+          } else {
+            const tClose = Math.min(1, (normDeg - 0.14) / 0.54);
+            const eClose = tClose * tClose * (3 - 2 * tClose);
+            wingAngle = 16 + eClose * (178 - 16);
+          }
           let wingOp = 0;
-          if (normDeg > 0.005 && normDeg < 0.54) {
-            if (normDeg < 0.08) wingOp = normDeg / 0.08;
-            else if (normDeg <= 0.46) wingOp = 1;
-            else wingOp = Math.max(0, 1 - (normDeg - 0.46) / 0.08);
+          if (normDeg > 0.004 && normDeg < 0.73) {
+            if (normDeg < 0.06) wingOp = normDeg / 0.06;
+            else if (normDeg <= 0.64) wingOp = 1;
+            else wingOp = Math.max(0, 1 - (normDeg - 0.64) / 0.09);
           }
 
           if (flipEl) {
@@ -3001,17 +3016,6 @@
             if (curEl._shadowEl) curEl._shadowEl.style.opacity = (clamped * 0.34).toFixed(3);
           }
         }
-        // Smoothly thin out the right page stack on the final turn into/out of Back Cover
-        if (stackRightEl && (turn.toPos >= maxPosSingle || turn.fromPos >= maxPosSingle)) {
-          const rProg = Math.min(maxPosSingle, Math.max(0, turn.fromPos + (turn.dir * clamped)));
-          const rScale = rProg >= maxPosSingle - 0.015 ? 0 : Math.min(1, Math.max(0.18, 1 - (rProg / maxPosSingle)));
-          const rRnd = Math.round(rScale * 100) / 100;
-          if (rRnd !== lastRightScale) {
-            lastRightScale = rRnd;
-            stackRightEl.style.transform = 'scaleX(' + rRnd + ')';
-            stackRightEl.classList.toggle('is-empty', rRnd === 0);
-          }
-        }
         return;
       }
 
@@ -3055,9 +3059,9 @@
       const endP = commit ? 1 : 0;
       const dist = Math.abs(endP - startP);
       const duration = isProgrammatic
-        ? (turn.isLastPageFlip ? 680 : (isMobile ? 270 : 320))
+        ? (turn.isLastPageFlip ? 740 : (isMobile ? 270 : 320))
         : (turn.isLastPageFlip
-            ? Math.max(240, Math.min(480, Math.round(dist * 380 + 90)))
+            ? Math.max(260, Math.min(520, Math.round(dist * 420 + 100)))
             : Math.max(170, Math.min(280, Math.round(dist * 215 + 65))));
       const t0 = performance.now();
 
