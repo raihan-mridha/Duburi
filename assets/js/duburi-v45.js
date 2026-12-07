@@ -541,173 +541,75 @@ setInterval(function(){if(!paused&&archVisible&&!document.hidden){showSlide((cur
 class SanctuaryWaterRipples{
 constructor(canvas){
 this.canvas=canvas;
-this.ctx=canvas.getContext('2d',{alpha:false});
+this.ctx=canvas.getContext('2d',{alpha:true});
 this.surface=canvas.closest('.sanctuary-surface')||canvas.parentElement;
 this.core=this.surface?this.surface.querySelector('.sanctuary-core'):null;
-this.simCanvas=document.createElement('canvas');
-this.simCtx=this.simCanvas.getContext('2d');
-this.LUT_N=256;
 this.NUM_WAVES=6;
-this.CYCLE_MS=9000;
-this.crestLUT=new Float32Array(256);
-this.shadowLUT=new Float32Array(256);
-this.slopeLUT=new Float32Array(256);
-this.rVals=new Float32Array(256);
-this.simW=176;this.simH=166;
-this.rIdx=null;this.rFrac=null;this.dirDot=null;this.mask=null;
-this.baseR=null;this.baseG=null;this.baseB=null;
-this.imgData=null;this.pix32=null;
-this.R_max=170;this.r_start=48;this.span=122;
-this.isVisible=true;this.rafId=null;this.startTs=null;
-this.measureAndBake();
+this.CYCLE_MS=9600;
+this.W=360;this.H=360;this.dpr=1;
+this.cx=180;this.cy=180;this.rStart=50;this.span=120;
+this.isVisible=true;this.rafId=null;this.startTs=null;this.lastPaintTs=0;
+this.measure();
 this.bindEvents();
-if(prefersReducedMotion){this.renderFrame(0.14);}else{this.start();}
+if(prefersReducedMotion){this.renderFrame(0.18);}else{this.start();}
 }
-measureAndBake(){
+measure(){
 if(!this.surface){return;}
 const sr=this.surface.getBoundingClientRect();
 const W=Math.max(Math.round(sr.width),260);
 const H=Math.max(Math.round(sr.height),240);
-const dpr=Math.min(window.devicePixelRatio||1,W<420?1.25:1.65);
+const dpr=Math.min(window.devicePixelRatio||1,2);
+this.W=W;this.H=H;this.dpr=dpr;
 this.canvas.width=Math.round(W*dpr);
 this.canvas.height=Math.round(H*dpr);
-this.ctx.imageSmoothingEnabled=true;
-this.ctx.imageSmoothingQuality='medium';
-let cx=W*0.5,cy=H*0.52,rCore=51;
+let cx=W*0.5,cy=H*0.48,rCore=51;
 if(this.core){
 const cr=this.core.getBoundingClientRect();
 if(cr.width>20){cx=(cr.left+cr.width*0.5)-sr.left;cy=(cr.top+cr.height*0.5)-sr.top;rCore=cr.width*0.5;}
 }
-const R_max=Math.max(48,Math.min(cx,W-cx,cy)-7.0);
-const r_start=rCore*0.94;
-const span=Math.max(24,R_max-r_start);
-this.R_max=R_max;this.r_start=r_start;this.span=span;
-const rLutMax=R_max*1.15;
-const LUT_N=this.LUT_N;
-for(let k=0;k<LUT_N;k++){this.rVals[k]=(k/(LUT_N-1))*rLutMax;}
-const simW=W<420?132:176;
-const simH=Math.max(140,Math.round((simW*H)/W));
-this.simW=simW;this.simH=simH;
-this.simCanvas.width=simW;this.simCanvas.height=simH;
-this.imgData=this.simCtx.createImageData(simW,simH);
-this.pix32=isLittleEndian?new Uint32Array(this.imgData.data.buffer):null;
-const total=simW*simH;
-this.rIdx=new Uint16Array(total);
-this.rFrac=new Float32Array(total);
-this.dirDot=new Float32Array(total);
-this.mask=new Float32Array(total);
-this.baseR=new Float32Array(simH);
-this.baseG=new Float32Array(simH);
-this.baseB=new Float32Array(simH);
-const sx=W/simW,sy=H/simH,archR=W*0.5,invLut=(LUT_N-1)/rLutMax,lutMaxIdx=LUT_N-2;
-for(let y=0;y<simH;y++){
-const py=(y+0.5)*sy,ty=py/H;
-if(ty<0.62){
-const f=ty/0.62;
-this.baseR[y]=255.0-7.0*f;
-this.baseG[y]=255.0-3.0*f;
-this.baseB[y]=255.0-2.0*f;
-}else{
-const f=(ty-0.62)/0.38;
-this.baseR[y]=248.0-11.0*f;
-this.baseG[y]=252.0-6.0*f;
-this.baseB[y]=253.0-5.0*f;
-}
-let bm=(H-py-6.0)/26.0;
-if(bm<0){bm=0;}else if(bm>1){bm=1;}
-bm=bm*bm*(3.0-2.0*bm);
-const dy=py-cy,dyS=py-archR,row=y*simW;
-for(let x=0;x<simW;x++){
-const px=(x+0.5)*sx,dx=px-cx;
-const dist=Math.sqrt(dx*dx+dy*dy);
-const invD=dist>0.0001?1.0/dist:0.0;
-const i=row+x;
-this.dirDot[i]=(dx*invD)*-0.42+(dy*invD)*-0.91;
-let rf=dist*invLut;
-if(rf>lutMaxIdx){this.rIdx[i]=lutMaxIdx;this.rFrac[i]=1.0;}
-else{const ri=rf|0;this.rIdx[i]=ri;this.rFrac[i]=rf-ri;}
-let dWall;
-if(py<archR){const dxS=px-archR;dWall=archR-Math.sqrt(dxS*dxS+dyS*dyS);}
-else{dWall=px<W-px?px:W-px;}
-let wm=(dWall-3.5)/11.5;
-if(wm<0){wm=0;}else if(wm>1){wm=1;}
-wm=wm*wm*(3.0-2.0*wm);
-let cm=(dist-rCore*0.94)/7.5;
-if(cm<0){cm=0;}else if(cm>1){cm=1;}
-this.mask[i]=wm*bm*cm;
-}
-}
+this.cx=cx;this.cy=cy;
+const rMax=Math.max(58,Math.min(cx,W-cx,cy,H-cy-14)-6);
+this.rStart=rCore*0.98;
+this.span=Math.max(28,rMax-this.rStart);
 }
 renderFrame(tNorm){
-const LUT_N=this.LUT_N,crestLUT=this.crestLUT,shadowLUT=this.shadowLUT,slopeLUT=this.slopeLUT,rVals=this.rVals;
-crestLUT.fill(0);shadowLUT.fill(0);slopeLUT.fill(0);
-const NW=this.NUM_WAVES,R_max=this.R_max,r_start=this.r_start,span=this.span;
+const ctx=this.ctx;
+const dpr=this.dpr,W=this.W,H=this.H,cx=this.cx,cy=this.cy;
+ctx.setTransform(dpr,0,0,dpr,0,0);
+ctx.clearRect(0,0,W,H);
+const NW=this.NUM_WAVES,rStart=this.rStart,span=this.span;
 for(let k=0;k<NW;k++){
 let u=tNorm+k/NW;
 if(u>=1.0){u-=Math.floor(u);}
 const om=1.0-u;
-const prog=1.0-Math.pow(om,1.92);
-const rWave=r_start+span*prog;
-const sigma=R_max*(0.030+0.015*prog);
-const invSig=1.0/sigma;
-let fi=u/0.08;if(fi>1.0){fi=1.0;}fi=fi*fi*(3.0-2.0*fi);
-let fo=om/0.28;if(fo>1.0){fo=1.0;}else if(fo<0.0){fo=0.0;}fo=fo*fo*(3.0-2.0*fo);
-const amp=fi*fo*(1.06-0.16*prog);
-if(amp<0.002){continue;}
-for(let j=0;j<LUT_N;j++){
-const s=(rVals[j]-rWave)*invSig;
-if(s<-5.2||s>5.2){continue;}
-const s2=s*s;
-let cr=0.0;
-if(s2<12.0){cr=Math.exp(-0.5*s2);}
-const so=(s-1.18)/1.14,so2=so*so;
-const si=(s+1.15)/1.10,si2=si*si;
-const sho=so2<12.0?Math.exp(-0.5*so2):0.0;
-const shi=si2<12.0?Math.exp(-0.5*si2):0.0;
-const aCr=amp*cr;
-if(aCr>crestLUT[j]){crestLUT[j]=aCr;}
-shadowLUT[j]+=amp*(0.64*sho+0.42*shi);
-slopeLUT[j]+=amp*(-s*cr);
+const prog=1.0-Math.pow(om,1.85);
+const r=rStart+span*prog;
+let fi=u/0.10;if(fi>1.0){fi=1.0;}fi=fi*fi*(3.0-2.0*fi);
+let fo=om/0.40;if(fo>1.0){fo=1.0;}else if(fo<0.0){fo=0.0;}fo=fo*fo*(3.0-2.0*fo);
+const alpha=fi*fo*(1.0-0.25*prog);
+if(alpha<0.008){continue;}
+// Razor-thin (1px) translucent cyan water ripple ring
+ctx.beginPath();
+ctx.arc(cx,cy,r,0,Math.PI*2);
+ctx.lineWidth=1;
+ctx.strokeStyle='rgba(14,154,184,'+(alpha*0.36).toFixed(3)+')';
+ctx.stroke();
+// Subtle 1px luminous white specular glint just inside the crest
+if(r>rStart+3){
+ctx.beginPath();
+ctx.arc(cx,cy,r-1.25,0,Math.PI*2);
+ctx.lineWidth=1;
+ctx.strokeStyle='rgba(255,255,255,'+(alpha*0.82).toFixed(3)+')';
+ctx.stroke();
 }
 }
-const simW=this.simW,simH=this.simH,rIdx=this.rIdx,rFrac=this.rFrac,dirDot=this.dirDot,mask=this.mask;
-const baseR=this.baseR,baseG=this.baseG,baseB=this.baseB,pix32=this.pix32,data=this.imgData.data;
-for(let y=0;y<simH;y++){
-const br=baseR[y],bg=baseG[y],bb=baseB[y],row=y*simW;
-for(let x=0;x<simW;x++){
-const i=row+x,m=mask[i];
-let rr=br,gg=bg,bl=bb;
-if(m>0.001){
-const ri=rIdx[i],f=rFrac[i],omf=1.0-f,ri1=ri+1;
-const cr=(crestLUT[ri]*omf+crestLUT[ri1]*f)*m;
-let sh=(shadowLUT[ri]*omf+shadowLUT[ri1]*f)*m;
-if(sh>1.2){sh=1.2;}
-const dmod=(slopeLUT[ri]*omf+slopeLUT[ri1]*f)*m*dirDot[i];
-let shStr=sh*0.59+(dmod<0?-dmod*0.21:0)-cr*0.30;
-if(shStr<0){shStr=0;}else if(shStr>1){shStr=1;}
-rr=br+(162.0-br)*shStr;
-gg=bg+(209.0-bg)*shStr;
-bl=bb+(223.0-bb)*shStr;
-let cl=cr*0.94+(dmod>0?dmod*0.28:0);
-if(cl>1){cl=1;}
-rr=rr+(255.0-rr)*cl;
-gg=gg+(255.0-gg)*cl;
-bl=bl+(255.0-bl)*cl;
-}
-const rI=rr|0,gI=gg|0,bI=bl|0;
-if(pix32){pix32[i]=(255<<24)|(bI<<16)|(gI<<8)|rI;}
-else{const p=i*4;data[p]=rI;data[p+1]=gI;data[p+2]=bI;data[p+3]=255;}
-}
-}
-this.simCtx.putImageData(this.imgData,0,0);
-this.ctx.drawImage(this.simCanvas,0,0,this.canvas.width,this.canvas.height);
 }
 start(){if(this.rafId!==null||!this.isVisible||document.hidden){return;}this.rafId=requestAnimationFrame((ts)=>this.loop(ts));}
 stop(){if(this.rafId!==null){cancelAnimationFrame(this.rafId);this.rafId=null;}}
 loop(ts){
 if(!this.isVisible||document.hidden){this.rafId=null;return;}
 if(this.startTs===null){this.startTs=ts;}
-if(!this.lastPaintTs||ts-this.lastPaintTs>=32){
+if(!this.lastPaintTs||ts-this.lastPaintTs>=24){
 this.lastPaintTs=ts;
 const tNorm=((ts-this.startTs)%this.CYCLE_MS)/this.CYCLE_MS;
 this.renderFrame(tNorm);
@@ -716,7 +618,7 @@ this.rafId=requestAnimationFrame((n)=>this.loop(n));
 }
 bindEvents(){
 let rt=null;
-const refresh=()=>{this.measureAndBake();if(prefersReducedMotion){this.renderFrame(0.14);}};
+const refresh=()=>{this.measure();if(prefersReducedMotion){this.renderFrame(0.18);}};
 window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(refresh,160);},{passive:true});
 if('ResizeObserver' in window&&this.surface){const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(refresh,100);});ro.observe(this.surface);}
 if(document.fonts&&document.fonts.ready){document.fonts.ready.then(refresh);}
@@ -1267,9 +1169,38 @@ window.addEventListener('storage', syncHeaderAccountNav);
     if (!cEls.length && !wEls.length && !bEls.length) return;
 
     function applyCounts(courses, writings, books) {
-      if (Number.isFinite(Number(courses))) cEls.forEach(el => { el.textContent = String(Number(courses)); });
-      if (Number.isFinite(Number(writings))) wEls.forEach(el => { el.textContent = String(Number(writings)); });
-      if (Number.isFinite(Number(books))) bEls.forEach(el => { el.textContent = String(Number(books)); });
+      const cNum = Number.isFinite(Number(courses)) ? Number(courses) : 0;
+      const wNum = Number.isFinite(Number(writings)) ? Number(writings) : 0;
+      const bNum = Number.isFinite(Number(books)) ? Number(books) : 0;
+      cEls.forEach(el => { el.textContent = String(cNum); });
+      wEls.forEach(el => { el.textContent = String(wNum); });
+      bEls.forEach(el => { el.textContent = String(bNum); });
+
+      // Hide any 0-count category in the hero sanctuary bar (and clean up separators between visible items)
+      const countByKey = { courses: cNum, writings: wNum, books: bNum };
+      document.querySelectorAll('[data-sanctuary-stats]').forEach(function (bar) {
+        const items = Array.from(bar.querySelectorAll('[data-stat-item]'));
+        let visibleCount = 0;
+        items.forEach(function (item) {
+          const key = item.getAttribute('data-stat-item') || '';
+          const show = (countByKey[key] || 0) > 0;
+          item.hidden = !show;
+          if (show) visibleCount++;
+        });
+        const seps = Array.from(bar.querySelectorAll('.sanctuary-depth__sep'));
+        seps.forEach(function (sep) { sep.hidden = true; });
+        let seenVisible = false;
+        Array.from(bar.children).forEach(function (child) {
+          if (child.hasAttribute('data-stat-item') && !child.hidden) {
+            if (seenVisible) {
+              const prev = child.previousElementSibling;
+              if (prev && prev.classList.contains('sanctuary-depth__sep')) prev.hidden = false;
+            }
+            seenVisible = true;
+          }
+        });
+        bar.hidden = visibleCount === 0;
+      });
     }
 
     // 1. Fetch real live totals from D1 via GET /api/stats

@@ -133,9 +133,6 @@ body.is-mobile-drawer-open .site-header{z-index:10110}
 .mobile-drawer__links a[aria-current="page"]{color:var(--ocean-300)}
 @media (max-width:420px){.header-inner{gap:.65rem;min-height:76px}.brand-mark__word{padding:.44rem .65rem;font-size:.92rem;letter-spacing:.12em}.header-actions{gap:.45rem}.header-actions .btn--sm{padding:.6rem 1rem;font-size:.9rem}.mobile-drawer{inset:76px 0 0 0}}
 @media (min-width:992px) and (max-height:820px){.wave-separator{height:44px}}
-.s-orbit{position:absolute;width:152px;height:152px;pointer-events:none;will-change:transform;animation:sanctuaryOrbitSpin 44s linear infinite}
-@media (min-width:992px) and (max-height:820px){.s-orbit{width:128px;height:128px}}
-@media (prefers-reduced-motion:reduce){.s-orbit{animation:none!important}}
 .wave-separator{contain:layout paint}
 @media (max-width:991px){.site-header .header-actions .btn{display:none}}
 h1,h2,h3,h4{font-variation-settings:"opsz" 72,"SOFT" 10,"WONK" 0;text-wrap:balance;color:#05202C}
@@ -599,7 +596,6 @@ body .page-hero.courses-cover--compact .motto-line__dot{width:7px;height:7px}
 @keyframes waveGlideInfinite{from{transform:translate3d(0, 0, 0);} to{transform:translate3d(-50%, 0, 0);}}
 @keyframes waveGlideInfiniteReverse{from{transform:translate3d(-50%, 0, 0);} to{transform:translate3d(0, 0, 0);}}
 @keyframes btnWaterRipple{to{transform:scale(4.2);opacity:0;}}
-@keyframes sanctuaryOrbitSpin{from{transform:translate3d(0, 0, 0) rotate(0deg);} to{transform:translate3d(0, 0, 0) rotate(360deg);}}
 @keyframes dfaPopIn{from{opacity:0;transform:translateY(8px) scale(0.96);} to{opacity:1;transform:translateY(0) scale(1);}}
 @keyframes duburiVtOut{from{opacity:1;transform:translateY(0) scale(1);} to{opacity:0;transform:translateY(-8px) scale(0.992);}}
 @keyframes duburiVtIn{from{opacity:0;transform:translateY(14px);} to{opacity:1;transform:translateY(0);}}
