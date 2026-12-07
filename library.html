@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Books & Manuscripts — Duburi Library</title>
   <meta name="description" content="Read the Qalban Shaakirah series, curated essays on purifying the nafs, and explore Duburi's upcoming printed books and micro-eBooks.">
   <link rel="canonical" href="https://duburi.org/library.html">
@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/duburi-v45.css?v=159">
-  <link rel="stylesheet" href="assets/css/duburi-books.css?v=167">
+  <link rel="stylesheet" href="assets/css/duburi-books.css?v=168">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body class="page-editorial">
@@ -197,7 +197,7 @@
     <button type="button" id="book-prev-btn" class="book-edge-nav book-edge-nav--prev" aria-label="Previous page">&larr;</button>
     <button type="button" id="book-next-btn" class="book-edge-nav book-edge-nav--next" aria-label="Next page">&rarr;</button>
     <div id="book-reader-viewport" class="book-viewport">
-      <div id="book-loading-skeleton" class="book-loading-skeleton" aria-hidden="true"></div>
+      <div id="book-open-loader" class="book-open-loader" aria-hidden="true"></div>
       <div id="book-physical-shell" class="book-physical-shell">
         <span class="book-desk-shadow" aria-hidden="true"></span>
         <div id="book-stack-left" class="book-stack book-stack--left is-empty" aria-hidden="true"></div>
@@ -222,6 +222,6 @@
   <script src="assets/js/duburi-v45.js?v=162" defer></script>
   <script src="assets/js/duburi-commerce.js?v=131" defer></script>
   <script src="assets/js/duburi-books.js?v=167" defer></script>
-  <script src="assets/js/duburi-reader.js?v=167" defer></script>
+  <script src="assets/js/duburi-reader.js?v=168" defer></script>
 </body>
 </html>

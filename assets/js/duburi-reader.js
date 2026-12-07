@@ -63,7 +63,7 @@
       '<button type="button" id="book-prev-btn" class="book-edge-nav book-edge-nav--prev" aria-label="Previous page">&larr;</button>' +
       '<button type="button" id="book-next-btn" class="book-edge-nav book-edge-nav--next" aria-label="Next page">&rarr;</button>' +
       '<div id="book-reader-viewport" class="book-viewport">' +
-        '<div id="book-loading-skeleton" class="book-loading-skeleton" aria-hidden="true">' + '<span class="book-skel-line book-skel-line--title"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--med"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--short"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--med"></span><span class="book-skel-line book-skel-line--short"></span><span class="book-skel-line book-skel-line--foot"></span>' + '</div>' +
+        '<div id="book-open-loader" class="book-open-loader" aria-hidden="true"><span class="book-open-loader__mark">' + DUBURI_EMBLEM_SVG + '</span></div>' +
         '<div id="book-physical-shell" class="book-physical-shell">' +
           '<span class="book-desk-shadow" aria-hidden="true"></span>' +
           '<div id="book-stack-left" class="book-stack book-stack--left is-empty" aria-hidden="true"></div>' +
@@ -132,7 +132,9 @@
     } catch (_) {}
 
     overlayEl.hidden = true;
-    document.documentElement.classList.remove('is-book-fs-open');
+    document.documentElement.classList.remove(
+      'is-book-fs-open', 'reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark'
+    );
     document.body.classList.remove(
       'is-book-fs-open', 'page-book-reader', 'is-book-overlay-mode',
       'is-book-loading', 'is-book-ready', 'is-desktop-single-mode', 'has-book-audio', 'is-book-audio-expanded',
@@ -268,26 +270,47 @@
       : (initPrefs.theme === 'offwhite' ? 'reader-theme-offwhite' : (initPrefs.theme === 'light' ? 'reader-theme-paper' : 'reader-theme-white'));
 
     overlayEl.hidden = false;
-    document.documentElement.classList.add('is-book-fs-open');
+    document.documentElement.classList.remove('reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark');
+    document.documentElement.classList.add('is-book-fs-open', initThemeCls);
     document.body.classList.remove('reader-theme-white', 'reader-theme-offwhite', 'reader-theme-paper', 'reader-theme-dark', 'is-book-ready');
     document.body.classList.add('is-book-fs-open', 'page-book-reader', 'is-book-overlay-mode', 'is-book-loading', initThemeCls);
     document.documentElement.style.overflow = 'hidden';
     document.body.style.overflow = 'hidden';
 
-    // 2. Create a single settle promise so pagination waits cleanly for fullscreen dimensions and runs ONLY ONCE
+    // 2. Wait cleanly for fullscreen + visualViewport resize to settle (220ms ceiling) so pagination runs ONLY ONCE at final dimensions
     let fsSettled = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
     const fsSettlePromise = fsSettled
       ? Promise.resolve()
       : new Promise(function (resolve) {
           let done = false;
+          let settleTimer = null;
+          let vvRaf = null;
+          const vv = window.visualViewport || null;
+          const initH = vv ? Math.round(vv.height) : window.innerHeight;
+          const onVvResize = function () {
+            if (done) return;
+            const curH = vv ? Math.round(vv.height) : window.innerHeight;
+            if (Math.abs(curH - initH) >= 16) {
+              if (vvRaf !== null) cancelAnimationFrame(vvRaf);
+              vvRaf = requestAnimationFrame(finish);
+            }
+          };
           const finish = function () {
             if (done) return;
             done = true;
             pendingFullscreenSettleResolve = null;
+            clearTimeout(settleTimer);
+            if (vvRaf !== null) { cancelAnimationFrame(vvRaf); vvRaf = null; }
+            if (vv && typeof vv.removeEventListener === 'function') {
+              vv.removeEventListener('resize', onVvResize);
+            }
             requestAnimationFrame(resolve);
           };
           pendingFullscreenSettleResolve = finish;
-          setTimeout(finish, 120);
+          if (vv && typeof vv.addEventListener === 'function') {
+            vv.addEventListener('resize', onVvResize, { passive: true });
+          }
+          settleTimer = setTimeout(finish, 220);
         });
 
     // 3. Request fullscreen on the VERY NEXT animation frame after the light overlay has painted!
@@ -554,24 +577,39 @@
       const rStk = document.getElementById('book-stack-right');
       if (lStk) { lStk.style.width = '0px'; lStk.classList.add('is-empty'); }
       if (rStk) { rStk.style.width = '0px'; rStk.classList.remove('is-empty'); }
-      if (!document.getElementById('book-loading-skeleton')) {
-        const skNew = document.createElement('div');
-        skNew.id = 'book-loading-skeleton';
-        skNew.className = 'book-loading-skeleton';
-        skNew.setAttribute('aria-hidden', 'true');
-        skNew.innerHTML = '<span class="book-skel-line book-skel-line--title"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--med"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--short"></span><span class="book-skel-line"></span><span class="book-skel-line book-skel-line--med"></span><span class="book-skel-line book-skel-line--short"></span><span class="book-skel-line book-skel-line--foot"></span>';
-        viewport.insertBefore(skNew, shellEl);
+      let ldrReset = document.getElementById('book-open-loader');
+      if (!ldrReset) {
+        ldrReset = document.createElement('div');
+        ldrReset.id = 'book-open-loader';
+        ldrReset.className = 'book-open-loader';
+        ldrReset.setAttribute('aria-hidden', 'true');
+        viewport.insertBefore(ldrReset, shellEl);
+      }
+      ldrReset.classList.remove('is-fading-out');
+      if (!ldrReset.firstElementChild) {
+        ldrReset.innerHTML = '<span class="book-open-loader__mark">' + DUBURI_EMBLEM_SVG + '</span>';
       }
     };
 
+    // Ensure loader badge exists on first open too (hardcoded HTML shells start empty)
+    const initLoaderEl = document.getElementById('book-open-loader');
+    if (initLoaderEl) {
+      initLoaderEl.classList.remove('is-fading-out');
+      if (!initLoaderEl.firstElementChild) {
+        initLoaderEl.innerHTML = '<span class="book-open-loader__mark">' + DUBURI_EMBLEM_SVG + '</span>';
+      }
+    }
+
     function revealBookReader() {
-      const sk = document.getElementById('book-loading-skeleton');
+      const ldr = document.getElementById('book-open-loader');
       document.body.classList.remove('is-book-loading');
       document.body.classList.add('is-book-ready');
-      if (sk) {
-        sk.classList.add('is-fading-out');
+      if (ldr) {
+        ldr.classList.add('is-fading-out');
         setTimeout(function () {
-          if (sk.parentNode) sk.remove();
+          if (ldr.parentNode && !document.body.classList.contains('is-book-loading')) {
+            ldr.classList.remove('is-fading-out');
+          }
         }, 200);
       }
     }
@@ -3454,6 +3492,10 @@
       document.body.classList.toggle('reader-theme-paper', prefs.theme === 'light');
       document.body.classList.toggle('reader-theme-white', prefs.theme === 'white');
       document.body.classList.toggle('reader-theme-dark', prefs.theme === 'dark');
+      document.documentElement.classList.toggle('reader-theme-offwhite', prefs.theme === 'offwhite');
+      document.documentElement.classList.toggle('reader-theme-paper', prefs.theme === 'light');
+      document.documentElement.classList.toggle('reader-theme-white', prefs.theme === 'white');
+      document.documentElement.classList.toggle('reader-theme-dark', prefs.theme === 'dark');
       document.body.setAttribute('data-reader-size', prefs.size);
 
       const curThemeObj = BOOK_THEMES.find(t => t.id === prefs.theme) || BOOK_THEMES[0];
