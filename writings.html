@@ -15,8 +15,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Amiri:wght@400;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400&family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&family=Noto+Sans+Bengali:wght@400;500;600&family=Rubik:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=173">
-  <link rel="stylesheet" href="assets/css/duburi-writings.css?v=174">
+  <link rel="stylesheet" href="assets/css/duburi-v45.css?v=176">
+  <link rel="stylesheet" href="assets/css/duburi-writings.css?v=180">
   <script>(function(){try{var d=document.documentElement;var r=localStorage.getItem("duburi_session_v44")||localStorage.getItem("duburi_admin_v36_session");if(r){var s=JSON.parse(r);if(s&&s.email&&(!s.expiresAt||Date.now()<s.expiresAt)){d.classList.add("is-authed");}}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){d.classList.add("duburi-pre-enter");setTimeout(function(){d.classList.remove("duburi-pre-enter");},650);}}catch(_){}})();</script>
 </head>
 <body class="page-editorial page-writings-paper">
@@ -109,6 +109,9 @@
             Unhurried essays, Tazkiyah notes, and reflective series written to linger.
           </p>
         </div>
+        <figure class="writings-cover__art reveal reveal-delay-1" aria-hidden="true">
+          <img src="assets/img/illus-writings-ocean-drop.svg?v=180" width="460" height="320" decoding="async" alt="">
+        </figure>
       </div>
       <div class="wave-separator" style="background: transparent;" aria-hidden="true">
       <svg class="wave-layer wave-layer-3" viewBox="0 0 2880 100" preserveAspectRatio="none">
@@ -205,7 +208,8 @@
                   <label for="qc-body">Full Writing</label>
                   <div id="qc-toolbar" class="editor-toolbar-bar">
                     <div class="editor-fmt-btns">
-                      <button type="button" class="editor-fmt-btn" data-fmt="h2">Heading</button>
+                      <button type="button" class="editor-fmt-btn" data-fmt="h2" title="Insert a main Section Title">Section Title</button>
+                  <button type="button" class="editor-fmt-btn" data-fmt="h3" title="Insert a nested Subsection Title">Subsection Title</button>
                       <button type="button" class="editor-fmt-btn" data-fmt="bold"><strong>Bold</strong></button>
                       <button type="button" class="editor-fmt-btn" data-fmt="italic"><em>Italic</em></button>
                       <span class="editor-color-wrap" data-color-wrap><button type="button" class="editor-fmt-btn editor-fmt-btn--color" data-color-toggle aria-expanded="false" aria-haspopup="true" title="Color selected text"><span class="editor-color-a">A</span><span class="editor-color-caret" aria-hidden="true">&#9662;</span></button><div class="editor-color-popover" data-color-popover hidden><div class="editor-color-popover__label">Text Color</div><div class="editor-color-swatches"><button type="button" class="editor-swatch" data-apply-color="coral" title="Burnt Coral" style="--sw:#C2410C;"></button><button type="button" class="editor-swatch" data-apply-color="ocean" title="Deep Ocean" style="--sw:#054A63;"></button><button type="button" class="editor-swatch" data-apply-color="emerald" title="Emerald" style="--sw:#0F766E;"></button><button type="button" class="editor-swatch" data-apply-color="gold" title="Warm Gold" style="--sw:#B45309;"></button><button type="button" class="editor-swatch" data-apply-color="indigo" title="Royal Indigo" style="--sw:#3730A3;"></button><button type="button" class="editor-swatch" data-apply-color="crimson" title="Crimson" style="--sw:#BE123C;"></button><button type="button" class="editor-swatch" data-apply-color="plum" title="Plum" style="--sw:#7E22CE;"></button><button type="button" class="editor-swatch" data-apply-color="slate" title="Slate" style="--sw:#475569;"></button></div><div class="editor-color-custom"><input type="color" class="editor-color-native" value="#0D80A3" data-custom-color aria-label="Pick custom text color"><button type="button" class="editor-color-apply" data-apply-custom-color>Apply</button><button type="button" class="editor-color-clear" data-clear-color title="Remove color from selection">Clear</button></div></div></span>
@@ -287,7 +291,7 @@
 
         <div class="section-intro">
           <span class="eyebrow eyebrow--coral reveal">Published Collection</span>
-          <h2 class="h2" data-water-heading>Read in stillness.</h2>
+          <h2 class="h2" data-water-heading>Words that make you think</h2>
           <p class="lead" data-water-prose>
             Select any writing below to open the full piece in our uncluttered reading view.
           </p>
@@ -348,6 +352,6 @@
   <script src="assets/js/duburi-config.js?v=127" defer></script>
   <script src="assets/js/duburi-v45.js?v=173" defer></script>
   <script src="assets/js/duburi-commerce.js?v=131" defer></script>
-  <script src="assets/js/duburi-writings.js?v=137" defer></script>
+  <script src="assets/js/duburi-writings.js?v=179" defer></script>
 </body>
 </html>
