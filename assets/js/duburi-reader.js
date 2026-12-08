@@ -1058,7 +1058,15 @@
           pushL();
           return;
         }
-        blocks.push({ kind: 'para', raw: t, html: '<p>' + formatBookInlineWithFootnotes(t).replace(/\n/g, '<br>') + '</p>', weight: t.length, fnIds: extractFnIds(t) });
+        if (rawLines.length > 1) {
+          rawLines.forEach(function (ln) {
+            const pLine = ln.trim();
+            if (!pLine) return;
+            blocks.push({ kind: 'para', raw: pLine, html: '<p>' + formatBookInlineWithFootnotes(pLine) + '</p>', weight: pLine.length, fnIds: extractFnIds(pLine) });
+          });
+          return;
+        }
+        blocks.push({ kind: 'para', raw: t, html: '<p>' + formatBookInlineWithFootnotes(t) + '</p>', weight: t.length, fnIds: extractFnIds(t) });
       });
 
       const parsedOut = { chTitle: chTitle, useBn: useBnCh, blocks: blocks, footnoteMap: footnoteMap };
@@ -1082,13 +1090,32 @@
           '<div class="book-page__footer"><span>1</span></div>' +
         '</div>';
       stageEl.appendChild(probePage);
+      const innerProbe = probePage.querySelector('.book-page__inner');
       const bodyProbe = probePage.querySelector('.book-page__body');
+      const footProbe = probePage.querySelector('.book-page__footer');
       if (bodyProbe && book.formatting) applyBookFormattingVars(bodyProbe, book.formatting);
+      const innerCs = innerProbe ? window.getComputedStyle(innerProbe) : null;
       const cs = bodyProbe ? window.getComputedStyle(bodyProbe) : null;
+      const footCs = footProbe ? window.getComputedStyle(footProbe) : null;
+      const innerRect = innerProbe ? innerProbe.getBoundingClientRect() : null;
       const rectProbe = bodyProbe ? bodyProbe.getBoundingClientRect() : null;
-      const bodyW = Math.max(180, rectProbe && rectProbe.width > 0 ? Math.floor(rectProbe.width) : (singlePageW - 44));
-      const bodyH = Math.max(180, (rectProbe && rectProbe.height > 0 ? Math.floor(rectProbe.height) : (singlePageH - 80)) - 14);
-      const fontSizePx = cs ? (parseFloat(cs.fontSize) || 17) : 17;
+      const footRect = footProbe ? footProbe.getBoundingClientRect() : null;
+      const padT = innerCs ? (parseFloat(innerCs.paddingTop) || 0) : 26;
+      const padB = innerCs ? (parseFloat(innerCs.paddingBottom) || 0) : 36;
+      const padL = innerCs ? (parseFloat(innerCs.paddingLeft) || 0) : 26;
+      const padR = innerCs ? (parseFloat(innerCs.paddingRight) || 0) : 20;
+      const footInFlow = footCs && footCs.position !== 'absolute' && footCs.position !== 'fixed';
+      const footH = footInFlow && footRect
+        ? (footRect.height + (parseFloat(footCs.marginTop) || 0) + (parseFloat(footCs.marginBottom) || 0))
+        : 0;
+      const calcW = innerRect && innerRect.width > 0 ? Math.floor(innerRect.width - padL - padR) : (singlePageW - padL - padR);
+      const calcH = innerRect && innerRect.height > 0 ? Math.floor(innerRect.height - padT - padB - footH) : (singlePageH - padT - padB - footH);
+      const rawBodyW = rectProbe && rectProbe.width > 0 ? Math.floor(rectProbe.width) : calcW;
+      const rawBodyH = rectProbe && rectProbe.height > 0 ? Math.floor(rectProbe.height) : calcH;
+      const bodyW = Math.max(160, Math.min(rawBodyW, calcW));
+      // Reserve clean descender/diacritic clearance (10px) so Bengali bottom marks never clip or crowd the footer
+      const bodyH = Math.max(160, Math.min(rawBodyH, calcH) - 10);
+      const fontSizePx = cs ? (parseFloat(cs.fontSize) || 14.5) : 14.5;
       const lineHPx = cs ? (parseFloat(cs.lineHeight) || fontSizePx * 1.72) : fontSizePx * 1.72;
       probePage.remove();
       return { bodyW: bodyW, bodyH: bodyH, fontSizePx: fontSizePx, lineHPx: lineHPx };
@@ -1175,12 +1202,13 @@
         return parts.join('\n') + buildFootnoteHtml(fnIds, fnMap);
       };
 
-      const wrapTextKind = function (kind, txt) {
+      const wrapTextKind = function (kind, txt, isContinuation) {
         const inner = formatBookInlineWithFootnotes(txt).replace(/\n/g, '<br>');
-        return kind === 'quote' ? ('<blockquote>' + inner + '</blockquote>') : ('<p>' + inner + '</p>');
+        if (kind === 'quote') return '<blockquote>' + inner + '</blockquote>';
+        return '<p' + (isContinuation ? ' class="book-para-cont"' : '') + '>' + inner + '</p>';
       };
 
-      const splitTextBlockToFit = function (kind, rawTxt, curItems, fnMap, fnIdsAll) {
+      const splitTextBlockToFit = function (kind, rawTxt, curItems, fnMap, fnIdsAll, isContinuation) {
         const tokens = rawTxt.split(/(\s+)/);
         if (tokens.length < 3) return null;
         let lo = 1;
@@ -1190,7 +1218,7 @@
           const mid = (lo + hi) >> 1;
           const headTxt = tokens.slice(0, mid).join('').trim();
           if (!headTxt) { lo = mid + 1; continue; }
-          const candBlock = { kind: kind, raw: headTxt, html: wrapTextKind(kind, headTxt), fnIds: fnIdsAll };
+          const candBlock = { kind: kind, raw: headTxt, html: wrapTextKind(kind, headTxt, isContinuation), fnIds: fnIdsAll };
           if (measureItemsHeight(curItems.concat([candBlock]), fnMap) <= availH) {
             best = mid;
             lo = mid + 1;
@@ -1296,12 +1324,12 @@
             const curH = curItems.length ? measureItemsHeight(curItems, parsed.footnoteMap) : 0;
             const minRoom = blk.kind === 'quote' ? Math.round(boxMetrics.lineHPx * 2.4) : minSplitLinesH;
             if (availH - curH >= minRoom || curItems.length === 0) {
-              const split = splitTextBlockToFit(blk.kind, blk.raw || '', curItems, parsed.footnoteMap, blk.fnIds || []);
+              const split = splitTextBlockToFit(blk.kind, blk.raw || '', curItems, parsed.footnoteMap, blk.fnIds || [], Boolean(blk.isContinuation));
               if (split) {
                 const headW = Math.max(10, Math.round((blk.weight || 40) * (split.head.length / Math.max(1, (blk.raw || '').length))));
-                curItems.push({ kind: blk.kind, raw: split.head, html: wrapTextKind(blk.kind, split.head), weight: headW, fnIds: [] });
+                curItems.push({ kind: blk.kind, raw: split.head, html: wrapTextKind(blk.kind, split.head, Boolean(blk.isContinuation)), weight: headW, fnIds: [], isContinuation: Boolean(blk.isContinuation) });
                 flushPage();
-                queue.unshift({ kind: blk.kind, raw: split.tail, html: wrapTextKind(blk.kind, split.tail), weight: Math.max(10, (blk.weight || 40) - headW), fnIds: blk.fnIds || [] });
+                queue.unshift({ kind: blk.kind, raw: split.tail, html: wrapTextKind(blk.kind, split.tail, true), weight: Math.max(10, (blk.weight || 40) - headW), fnIds: blk.fnIds || [], isContinuation: true });
                 continue;
               }
             }
@@ -1470,7 +1498,8 @@
 
     function runFlowRepagination(preserveAnchor, forceRun) {
       if (!isFlowChapterBook) return false;
-      const sig = [singlePageW, singlePageH, isNarrowViewport ? 1 : 0, desktopSinglePage ? 1 : 0, prefs.size, activeLang, Object.keys(flowImgAspectCache).length].join('|');
+      const isMobPhone = window.innerWidth < 768 ? 1 : 0;
+      const sig = [singlePageW, singlePageH, isMobPhone, isNarrowViewport ? 1 : 0, desktopSinglePage ? 1 : 0, prefs.size, activeLang, Object.keys(flowImgAspectCache).length].join('|');
       if (!forceRun && sig === lastFlowPaginationSig) return false;
       const anchor = preserveAnchor ? captureCurrentFlowAnchor() : null;
       lastFlowPaginationSig = sig;
@@ -3886,17 +3915,27 @@
     }
 
     let resizeTimer = null;
+    let orientFollowTimer = null;
     onR(window, 'resize', function () {
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(handleReaderViewportChange, 140);
     });
     onR(window, 'orientationchange', function () {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(handleReaderViewportChange, 180);
+      clearTimeout(orientFollowTimer);
+      resizeTimer = setTimeout(handleReaderViewportChange, 160);
+      orientFollowTimer = setTimeout(handleReaderViewportChange, 380);
     });
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+      onR(window.visualViewport, 'resize', function () {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(handleReaderViewportChange, 150);
+      }, { passive: true });
+    }
 
     cleanupRafsFn = function () {
       clearTimeout(resizeTimer);
+      clearTimeout(orientFollowTimer);
       clearTimeout(flowRepaginateTimer);
       if (settleRaf !== null) { cancelAnimationFrame(settleRaf); settleRaf = null; }
       if (wheelRaf !== null) { cancelAnimationFrame(wheelRaf); wheelRaf = null; }

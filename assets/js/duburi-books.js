@@ -64,14 +64,14 @@
     try {
       const p = JSON.parse(localStorage.getItem(READER_PREFS_KEY) || '{}') || {};
       let sz = SIZE_STEPS.includes(p.size) ? p.size : 'md';
-      // v169: Mobile default base text size is 10% smaller (old 90% = new 100%); migrate saved mobile zoom once cleanly while keeping desktop unchanged
+      // v181: Mobile baseline is 14.5px at 100% (md); migrate saved mobile zoom once cleanly while keeping desktop unchanged
       const savedVer = Number(p.bookSizeVer) || 0;
       const isMobileVw = typeof window !== 'undefined' && window.innerWidth < 860;
-      if (savedVer < 122 || (savedVer < 169 && isMobileVw)) {
+      if (savedVer < 122 || (savedVer < 181 && isMobileVw)) {
         sz = 'md';
         try {
           p.size = 'md';
-          p.bookSizeVer = 169;
+          p.bookSizeVer = 181;
           localStorage.setItem(READER_PREFS_KEY, JSON.stringify(p));
         } catch (_) {}
       }
@@ -95,7 +95,7 @@
       prev.size = prefs.size;
       prev.lang = prefs.lang;
       prev.singlePage = Boolean(prefs.singlePage);
-      prev.bookSizeVer = 169;
+      prev.bookSizeVer = 181;
       localStorage.setItem(READER_PREFS_KEY, JSON.stringify(prev));
     } catch (_) {}
   }
@@ -502,7 +502,12 @@
           return out;
         }
 
-        return '<p>' + formatBookInlineWithFootnotes(t).replace(/\n/g, '<br>') + '</p>';
+        if (rawLines.length > 1) {
+          return rawLines.map(function (ln) {
+            return '<p>' + formatBookInlineWithFootnotes(ln.trim()) + '</p>';
+          }).join('');
+        }
+        return '<p>' + formatBookInlineWithFootnotes(t) + '</p>';
       })
       .filter(Boolean)
       .join('\n');
