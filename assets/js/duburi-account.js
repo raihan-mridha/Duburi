@@ -894,6 +894,49 @@
     let composerItems = [];
     let pendingInquiryItem = null;
     let searchTerm = '';
+    const renderedMsgIds = new Set();
+    let lastMsgAt = '';
+    let chatLoadSeq = 0;
+    let pollInFlight = false;
+    let pollTick = 0;
+
+    function isNearChatBottom() {
+      if (!chatLog) return true;
+      return (chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight) < 120;
+    }
+
+    function appendChatMessage(m, forceScroll) {
+      if (!chatLog || !m) return null;
+      if (m.id && renderedMsgIds.has(m.id)) return null;
+      const shouldScroll = forceScroll || isNearChatBottom();
+      const emptyHint = chatLog.querySelector('.msg-empty-hint');
+      if (emptyHint) emptyHint.remove();
+      if (m.id) renderedMsgIds.add(m.id);
+      if (m.created_at && !m._pending && (!lastMsgAt || m.created_at > lastMsgAt)) {
+        lastMsgAt = m.created_at;
+      }
+      const wrap = document.createElement('div');
+      wrap.innerHTML = renderCleanChatMessageHtml(m, isAdmin);
+      const node = wrap.firstElementChild;
+      if (node) {
+        chatLog.appendChild(node);
+        if (shouldScroll) chatLog.scrollTop = chatLog.scrollHeight;
+      }
+      return node;
+    }
+
+    function bumpThreadPreviewInMemory(uid, textPreview, createdAt, msgType) {
+      if (!isAdmin || !uid) return;
+      const t = threads.find(x => x.user_id === uid);
+      if (t) {
+        t.last_message = textPreview || t.last_message;
+        t.last_at = createdAt || new Date().toISOString();
+        if (msgType) t.last_type = msgType;
+        t.unread_count = 0;
+        threads.sort((a, b) => String(b.last_at || '').localeCompare(String(a.last_at || '')));
+        renderPeopleLists();
+      }
+    }
 
     const READ_TICKS_SVG = '<svg class="msg-read-ticks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 6 9 17 4 12"/><polyline points="22 10 13 21 11 19"/></svg>';
 
@@ -1004,6 +1047,7 @@
     }
 
     async function loadActiveChat(targetUserId, markRead) {
+      const seq = ++chatLoadSeq;
       if (!isGuestSession) await ensureWorkerSession();
       const qs = isAdmin
         ? ('?user_id=' + encodeURIComponent(targetUserId) + (markRead ? '&markRead=1' : ''))
@@ -1014,7 +1058,7 @@
       try {
         const res = await fetch('/api/messages' + qs, { credentials: 'include', headers: reqHeaders });
         const data = await res.json().catch(() => null);
-        if (!res.ok || !data || !data.ok) return;
+        if (seq !== chatLoadSeq || !res.ok || !data || !data.ok) return;
         if (data.default_payment_details) savedDefaultPay = data.default_payment_details;
         activePinned = data.pinned_requests || [];
         if (pinnedBar && pinnedChips) {
@@ -1023,6 +1067,13 @@
         }
 
         const msgs = data.messages || [];
+        renderedMsgIds.clear();
+        lastMsgAt = '';
+        msgs.forEach(function (m) {
+          if (m.id) renderedMsgIds.add(m.id);
+          if (m.created_at && (!lastMsgAt || m.created_at > lastMsgAt)) lastMsgAt = m.created_at;
+        });
+
         if (chatLog) {
           chatLog.innerHTML = msgs.length
             ? msgs.map(m => renderCleanChatMessageHtml(m, isAdmin)).join('')
@@ -1036,6 +1087,66 @@
           renderPeopleLists();
         }
         if (markRead) refreshUnreadAndAccess();
+      } catch (_) {}
+    }
+
+    async function pollIncomingMessages() {
+      if (pollInFlight || document.hidden) return;
+      if (isAdmin && !activeUserId) return;
+      pollInFlight = true;
+      const pollTarget = activeUserId;
+      const pollSeq = chatLoadSeq;
+      try {
+        if (!isGuestSession) await ensureWorkerSession();
+        const afterParam = lastMsgAt ? ('&after=' + encodeURIComponent(lastMsgAt)) : '';
+        const qs = isAdmin
+          ? ('?user_id=' + encodeURIComponent(pollTarget) + '&markRead=1' + afterParam)
+          : (isGuestSession
+              ? ('?guest_token=' + encodeURIComponent(guestTok) + '&markRead=1' + afterParam)
+              : ('?markRead=1' + afterParam));
+        const reqHeaders = isGuestSession ? { 'Accept': 'application/json', 'X-Duburi-Guest-Token': guestTok } : authHeaders();
+        const res = await fetch('/api/messages' + qs, { credentials: 'include', headers: reqHeaders });
+        const data = await res.json().catch(() => null);
+        if (pollSeq !== chatLoadSeq || !res.ok || !data || !data.ok) return;
+        const incoming = Array.isArray(data.messages) ? data.messages : [];
+        let added = 0;
+        let hasStructured = false;
+        incoming.forEach(function (m) {
+          if (m.id && renderedMsgIds.has(m.id)) return;
+          if (m.message_type && m.message_type !== 'text') hasStructured = true;
+          if (appendChatMessage(m, false)) added++;
+        });
+        if (added > 0) {
+          const newest = incoming[incoming.length - 1];
+          if (isAdmin && newest) {
+            bumpThreadPreviewInMemory(pollTarget, newest.body || newest.message_type, newest.created_at, newest.message_type);
+          }
+          if (hasStructured) {
+            loadActiveChat(pollTarget, true);
+          }
+        }
+        pollTick++;
+        if (isAdmin && pollTick % 3 === 0) {
+          refreshAdminThreadsSilently();
+        }
+      } catch (_) {
+      } finally {
+        pollInFlight = false;
+      }
+    }
+
+    async function refreshAdminThreadsSilently() {
+      if (!isAdmin || document.hidden) return;
+      try {
+        const res = await fetch('/api/messages/threads', { credentials: 'include', headers: authHeaders() });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) return;
+        threads = data.threads || [];
+        if (activeUserId) {
+          const cur = threads.find(x => x.user_id === activeUserId);
+          if (cur) cur.unread_count = 0;
+        }
+        renderPeopleLists();
       } catch (_) {}
     }
 
@@ -1136,19 +1247,50 @@
       else loadActiveChat('', true);
     });
 
-    // Send Message (Admin text reply OR User text / attached Get Access inquiry)
+    // Send Message (Optimistic instant append — 0ms perceived latency, background POST!)
     composerForm?.addEventListener('submit', async function (e) {
       e.preventDefault();
       const txt = (composerInput?.value || '').trim();
-      if (isAdmin && !activeUserId) return;
+      const targetUid = activeUserId;
+      if (isAdmin && !targetUid) return;
       if (!txt && !pendingInquiryItem) return;
 
-      if (composerSend) composerSend.disabled = true;
+      const attachedItem = pendingInquiryItem;
+      const sendText = txt || (attachedItem ? ('Assalamu Alaikum, I would like to get access to ' + attachedItem.item_title + '. Please share payment details.') : '');
+      const msgType = (!isAdmin && !isGuestSession && attachedItem) ? 'access_request' : 'text';
+      const nowIso = new Date().toISOString();
+      const tempId = 'tmp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+
+      // 1. Immediately clear input, keep composer unlocked, and append optimistic bubble
+      if (composerInput) {
+        composerInput.value = '';
+        composerInput.style.height = 'auto';
+        composerInput.focus();
+      }
+      if (attachedItem) {
+        pendingInquiryItem = null;
+        try { sessionStorage.removeItem(PENDING_ACCESS_KEY); } catch (_) {}
+        syncAttachedUI();
+      }
+
+      const optimisticMsg = {
+        id: tempId,
+        sender_role: isAdmin ? 'admin' : 'user',
+        message_type: msgType,
+        body: sendText,
+        payload: attachedItem ? { items: [attachedItem] } : {},
+        created_at: nowIso,
+        _pending: true
+      };
+      const pendingNode = appendChatMessage(optimisticMsg, true);
+      if (isAdmin) bumpThreadPreviewInMemory(targetUid, sendText, nowIso, msgType);
+
+      // 2. Send in background and reconcile the single bubble in place (zero full-chat reloads!)
       try {
         if (!isGuestSession) await ensureWorkerSession();
         let bodyObj;
         if (isAdmin) {
-          bodyObj = { user_id: activeUserId, as_admin: true, message_type: 'text', body: txt };
+          bodyObj = { user_id: targetUid, as_admin: true, message_type: 'text', body: sendText };
         } else if (isGuestSession) {
           let gProf = {};
           try { gProf = JSON.parse(localStorage.getItem(GUEST_PROFILE_KEY) || '{}') || {}; } catch (_) {}
@@ -1158,17 +1300,17 @@
             guest_name: gProf.name || 'Guest User',
             guest_email: gProf.email || '',
             message_type: 'text',
-            body: txt
+            body: sendText
           };
-        } else if (pendingInquiryItem) {
+        } else if (attachedItem) {
           bodyObj = {
             as_admin: false,
             message_type: 'access_request',
-            body: txt || ('Assalamu Alaikum, I would like to get access to ' + pendingInquiryItem.item_title + '. Please share payment details.'),
-            payload: { items: [pendingInquiryItem] }
+            body: sendText,
+            payload: { items: [attachedItem] }
           };
         } else {
-          bodyObj = { as_admin: false, message_type: 'text', body: txt };
+          bodyObj = { as_admin: false, message_type: 'text', body: sendText };
         }
 
         const sendHeaders = isGuestSession
@@ -1183,27 +1325,43 @@
         const data = await res.json().catch(() => null);
         if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Could not send message.');
 
-        if (composerInput) {
-          composerInput.value = '';
-          composerInput.style.height = 'auto';
-        }
-        if (pendingInquiryItem) {
-          pendingInquiryItem = null;
-          try { sessionStorage.removeItem(PENDING_ACCESS_KEY); } catch (_) {}
-          syncAttachedUI();
+        if (attachedItem) {
           showToast('Inquiry sent! Duburi Admin will reply here shortly.');
         }
 
-        if (isAdmin) {
-          await loadActiveChat(activeUserId, true);
-          await loadAdminPeople(activeUserId);
-        } else {
-          await loadActiveChat('', true);
+        const saved = data.message || null;
+        if (saved) {
+          renderedMsgIds.delete(tempId);
+          if (saved.id) renderedMsgIds.add(saved.id);
+          if (saved.created_at && (!lastMsgAt || saved.created_at > lastMsgAt)) {
+            lastMsgAt = saved.created_at;
+          }
+          if (pendingNode && pendingNode.parentNode) {
+            const rep = document.createElement('div');
+            rep.innerHTML = renderCleanChatMessageHtml(saved, isAdmin);
+            if (rep.firstElementChild) pendingNode.replaceWith(rep.firstElementChild);
+          }
+          if (isAdmin) bumpThreadPreviewInMemory(targetUid, saved.body || sendText, saved.created_at, saved.message_type);
+        } else if (pendingNode) {
+          pendingNode.classList.remove('is-sending');
         }
       } catch (err) {
+        if (pendingNode) {
+          pendingNode.classList.remove('is-sending');
+          pendingNode.classList.add('is-failed');
+          const tEl = pendingNode.querySelector('.mchat-time');
+          if (tEl) tEl.textContent = 'Failed to send';
+        }
         showToast(err.message || 'Could not send message.', true);
-      } finally {
-        if (composerSend) composerSend.disabled = false;
+      }
+    });
+
+    // Live incremental sync every 3s while messages.html tab is visible (pauses automatically when hidden)
+    setInterval(pollIncomingMessages, 3000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) {
+        pollIncomingMessages();
+        if (isAdmin) refreshAdminThreadsSilently();
       }
     });
 
@@ -1436,8 +1594,12 @@
           if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || 'Send failed.');
           closePayModal();
           showToast('Payment option & 3-field form sent!');
-          await loadActiveChat(activeUserId, true);
-          await loadAdminPeople(activeUserId);
+          if (data.message) {
+            appendChatMessage(data.message, true);
+            bumpThreadPreviewInMemory(activeUserId, 'Payment details sent', data.message.created_at, 'payment_form');
+          } else {
+            await loadActiveChat(activeUserId, true);
+          }
         } catch (err) {
           showToast(err.message || 'Could not send payment option.', true);
         } finally {

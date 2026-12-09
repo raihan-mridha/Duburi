@@ -353,12 +353,14 @@
     const isMine = isAdminView ? (m.sender_role === 'admin') : (m.sender_role === 'user');
     const p = (m.payload && typeof m.payload === 'object') ? m.payload : {};
     const items = Array.isArray(p.items) ? p.items : [];
-    const stamp = fmtChatStamp(m.created_at);
+    const stamp = m._failed ? 'Failed to send' : (m._pending ? 'Sending…' : fmtChatStamp(m.created_at));
+    const stateCls = m._failed ? ' is-failed' : (m._pending ? ' is-sending' : '');
+    const idAttr = m.id ? (' data-msg-id="' + escHtml(m.id) + '"') : '';
 
     // Pure text message -> faithful pill bubble with corner accent dot & timestamp below!
     if (m.message_type === 'text' || !m.message_type) {
       return (
-        '<div class="mchat-row ' + (isMine ? 'is-mine' : 'is-other') + '">' +
+        '<div class="mchat-row ' + (isMine ? 'is-mine' : 'is-other') + stateCls + '"' + idAttr + '>' +
           '<div class="mchat-bubble-wrap">' +
             '<div class="mchat-pill ' + (isMine ? 'mchat-pill--mine' : 'mchat-pill--other') + '">' +
               escHtml(m.body).replace(/\n/g, '<br>') +
@@ -473,7 +475,7 @@
     }
 
     return (
-      '<div class="mchat-row ' + (isMine ? 'is-mine' : 'is-other') + '">' +
+      '<div class="mchat-row ' + (isMine ? 'is-mine' : 'is-other') + stateCls + '"' + idAttr + '>' +
         cardHtml +
         '<span class="mchat-time">' + escHtml(stamp) + '</span>' +
       '</div>'
@@ -606,32 +608,70 @@
       msgIn.value = 'Assalamu Alaikum, I would like to inquire about ' + reqProg + '.';
     }
 
-    async function loadExistingConversation() {
+    const guestRenderedIds = new Set();
+    let guestLastAt = '';
+    let guestPollBusy = false;
+
+    function appendGuestMessage(m) {
+      if (!threadLog || !m) return null;
+      if (m.id && guestRenderedIds.has(m.id)) return null;
+      if (m.id) guestRenderedIds.add(m.id);
+      if (m.created_at && !m._pending && (!guestLastAt || m.created_at > guestLastAt)) guestLastAt = m.created_at;
+      if (threadWrap) threadWrap.hidden = false;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = renderCleanChatMessageHtml(m, false);
+      const node = tmp.firstElementChild;
+      if (node) {
+        threadLog.appendChild(node);
+        threadLog.scrollTop = threadLog.scrollHeight;
+      }
+      return node;
+    }
+
+    async function loadExistingConversation(incremental) {
       const curSess = getSession();
       const gTok = !curSess ? getStoredGuestToken() : '';
       if (!curSess && !gTok) return;
+      if (incremental && (guestPollBusy || document.hidden || !guestLastAt)) return;
 
-      if (curSess) await ensureWorkerSession();
-      const qs = curSess ? '?markRead=1' : ('?guest_token=' + encodeURIComponent(gTok) + '&markRead=1');
-      const hdrs = curSess ? authHeaders() : { 'Accept': 'application/json', 'X-Duburi-Guest-Token': gTok };
-
+      if (incremental) guestPollBusy = true;
       try {
+        if (curSess) await ensureWorkerSession();
+        const afterQs = (incremental && guestLastAt) ? ('&after=' + encodeURIComponent(guestLastAt)) : '';
+        const qs = curSess
+          ? ('?markRead=1' + afterQs)
+          : ('?guest_token=' + encodeURIComponent(gTok) + '&markRead=1' + afterQs);
+        const hdrs = curSess ? authHeaders() : { 'Accept': 'application/json', 'X-Duburi-Guest-Token': gTok };
+
         const res = await fetch('/api/messages' + qs, { credentials: 'include', headers: hdrs });
         const data = await res.json().catch(() => null);
         if (!res.ok || !data || !data.ok) return;
         const msgs = Array.isArray(data.messages) ? data.messages : [];
         if (!msgs.length) return;
-        if (threadWrap) threadWrap.hidden = false;
-        if (threadLog) {
-          threadLog.innerHTML = msgs.map(m => renderCleanChatMessageHtml(m, false)).join('');
-          threadLog.scrollTop = threadLog.scrollHeight;
+        if (incremental) {
+          msgs.forEach(appendGuestMessage);
+        } else {
+          if (threadWrap) threadWrap.hidden = false;
+          guestRenderedIds.clear();
+          guestLastAt = '';
+          msgs.forEach(function (m) {
+            if (m.id) guestRenderedIds.add(m.id);
+            if (m.created_at && (!guestLastAt || m.created_at > guestLastAt)) guestLastAt = m.created_at;
+          });
+          if (threadLog) {
+            threadLog.innerHTML = msgs.map(m => renderCleanChatMessageHtml(m, false)).join('');
+            threadLog.scrollTop = threadLog.scrollHeight;
+          }
         }
         if (!curSess && guestLbl) {
           let gp = {};
           try { gp = JSON.parse(localStorage.getItem(GUEST_PROFILE_KEY) || '{}') || {}; } catch (_) {}
           guestLbl.textContent = (gp.name ? (gp.name + ' · ') : '') + 'Guest User';
         }
-      } catch (_) {}
+      } catch (_) {
+      } finally {
+        if (incremental) guestPollBusy = false;
+      }
     }
 
     form.addEventListener('submit', async function (e) {
@@ -641,9 +681,27 @@
         showToast('Please write your message before sending.', true);
         return;
       }
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Sending...'; }
+
+      const curSess = getSession();
+      const gTok = !curSess ? ensureGuestToken() : '';
+      const gName = (nameIn?.value || '').trim();
+      const gEmail = (emailIn?.value || '').trim();
+
+      // Optimistic instant bubble + immediate input clear (zero blocking!)
+      const tempId = 'tmp-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      const optimisticMsg = {
+        id: tempId,
+        sender_role: 'user',
+        message_type: 'text',
+        body: bodyTxt,
+        created_at: new Date().toISOString(),
+        _pending: true
+      };
+      if (msgIn) msgIn.value = '';
+      if (!curSess && guestLbl) guestLbl.textContent = (gName ? (gName + ' · ') : '') + 'Guest User';
+      const pendingNode = appendGuestMessage(optimisticMsg);
+
       try {
-        const curSess = getSession();
         let res;
         if (curSess) {
           await ensureWorkerSession();
@@ -654,9 +712,6 @@
             body: JSON.stringify({ as_admin: false, message_type: 'text', body: bodyTxt })
           });
         } else {
-          const gTok = ensureGuestToken();
-          const gName = (nameIn?.value || '').trim();
-          const gEmail = (emailIn?.value || '').trim();
           try {
             localStorage.setItem(GUEST_PROFILE_KEY, JSON.stringify({ name: gName, email: gEmail }));
           } catch (_) {}
@@ -681,24 +736,36 @@
         if (data.guest_token) {
           try { localStorage.setItem(GUEST_TOKEN_KEY, data.guest_token); } catch (_) {}
         }
-        if (msgIn) msgIn.value = '';
-        showToast('Message sent to Duburi Admin!');
+        if (data.message) {
+          guestRenderedIds.delete(tempId);
+          if (data.message.id) guestRenderedIds.add(data.message.id);
+          if (data.message.created_at && (!guestLastAt || data.message.created_at > guestLastAt)) guestLastAt = data.message.created_at;
+          if (pendingNode && pendingNode.parentNode) {
+            const rep = document.createElement('div');
+            rep.innerHTML = renderCleanChatMessageHtml(data.message, false);
+            if (rep.firstElementChild) pendingNode.replaceWith(rep.firstElementChild);
+          }
+        }
         if (fbEl) {
           fbEl.innerHTML = '<strong>Message received.</strong> You can keep chatting right here or open <a href="messages.html" style="text-decoration:underline;font-weight:700;">Messages</a> anytime to see Admin&rsquo;s reply.';
           fbEl.classList.add('is-visible');
         }
-        await loadExistingConversation();
       } catch (err) {
-        showToast(err.message || 'Could not send message.', true);
-      } finally {
-        if (submitBtn) {
-          submitBtn.disabled = false;
-          submitBtn.innerHTML = 'Send Message to Admin &rarr;';
+        if (pendingNode) {
+          pendingNode.classList.remove('is-sending');
+          pendingNode.classList.add('is-failed');
+          const tEl = pendingNode.querySelector('.mchat-time');
+          if (tEl) tEl.textContent = 'Failed to send';
         }
+        showToast(err.message || 'Could not send message.', true);
       }
     });
 
-    await loadExistingConversation();
+    await loadExistingConversation(false);
+    setInterval(function () { loadExistingConversation(true); }, 4000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) loadExistingConversation(true);
+    });
   }
 
 

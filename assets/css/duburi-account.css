@@ -358,6 +358,9 @@ body.page-messages-app .site-header{flex-shrink:0;position:relative}
 .msg-chat-log{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
 .msg-empty-hint{margin:auto;padding:2rem 1rem;text-align:center;color:#708692;font-size:.96rem}
 .mchat-row{display:flex;flex-direction:column;max-width:min(560px,84%)}
+.mchat-row.is-sending{opacity:.72}
+.mchat-row.is-failed .mchat-pill{outline:1.5px solid #CC470A;opacity:.9}
+.mchat-row.is-failed .mchat-time{color:#CC470A;font-weight:600}
 .mchat-row.is-other{align-self:flex-start;align-items:flex-start}
 .mchat-row.is-mine{align-self:flex-end;align-items:flex-end}
 .mchat-bubble-wrap{position:relative;display:inline-flex;align-items:flex-end}

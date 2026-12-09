@@ -328,9 +328,62 @@ export async function handleListMessageThreads(request, env) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
-  const res = await env.DB.prepare('SELECT * FROM messages ORDER BY created_at ASC').all();
-  const rows = (res.results || []).map(hydrateMessageRow);
-  const uaRes = await env.DB.prepare('SELECT user_email, item_type, item_id FROM user_access').all();
+  const [summaryRes, pinnedRes, uaRes, defaultPayment] = await Promise.all([
+    env.DB.prepare(`
+      WITH ranked AS (
+        SELECT
+          lower(user_id) AS uid,
+          is_guest,
+          user_email,
+          user_name,
+          sender_role,
+          sender_name,
+          message_type,
+          body,
+          created_at,
+          ROW_NUMBER() OVER (PARTITION BY lower(user_id) ORDER BY created_at DESC, rowid DESC) AS rn
+        FROM messages
+        WHERE user_id IS NOT NULL AND user_id != ''
+      ),
+      agg AS (
+        SELECT
+          lower(user_id) AS uid,
+          COUNT(*) AS message_count,
+          SUM(CASE WHEN sender_role = 'user' AND is_read_by_admin = 0 THEN 1 ELSE 0 END) AS unread_count,
+          MAX(CASE WHEN is_guest = 1 THEN 1 ELSE 0 END) AS any_guest,
+          MAX(CASE WHEN sender_role = 'user' AND sender_name != '' THEN sender_name ELSE '' END) AS best_sender_name,
+          MAX(CASE WHEN user_email != '' AND user_email NOT LIKE 'guest:%' THEN user_email ELSE '' END) AS best_email
+        FROM messages
+        WHERE user_id IS NOT NULL AND user_id != ''
+        GROUP BY lower(user_id)
+      )
+      SELECT
+        r.uid AS user_id,
+        r.is_guest,
+        r.user_email,
+        r.user_name,
+        r.sender_role,
+        r.sender_name,
+        r.message_type AS last_type,
+        r.body AS last_body,
+        r.created_at AS last_at,
+        a.message_count,
+        a.unread_count,
+        a.any_guest,
+        a.best_sender_name,
+        a.best_email
+      FROM ranked r
+      JOIN agg a ON a.uid = r.uid
+      WHERE r.rn = 1
+      ORDER BY r.created_at DESC
+    `).all(),
+    env.DB.prepare(
+      "SELECT id, user_id, message_type, payload, created_at FROM messages WHERE message_type IN ('access_request', 'payment_form', 'access_granted') ORDER BY created_at ASC"
+    ).all(),
+    env.DB.prepare('SELECT user_email, item_type, item_id FROM user_access').all(),
+    getSettingValue(env.DB, 'default_payment_details', DEFAULT_PAYMENT_INSTRUCTIONS)
+  ]);
+
   const unlockedByEmail = {};
   for (const r of (uaRes.results || [])) {
     const em = String(r.user_email || '').toLowerCase();
@@ -338,58 +391,44 @@ export async function handleListMessageThreads(request, env) {
     unlockedByEmail[em].add(r.item_type + ':' + r.item_id);
   }
 
-  const byUser = new Map();
-  for (const m of rows) {
-    const uid = String(m.user_id || '').toLowerCase();
+  const pinnedMsgsByUser = new Map();
+  for (const rawM of (pinnedRes.results || [])) {
+    const uid = String(rawM.user_id || '').toLowerCase();
     if (!uid) continue;
-    if (!byUser.has(uid)) {
-      const isGuestThread = Boolean(m.is_guest) || uid.startsWith('guest:');
-      byUser.set(uid, {
-        user_id: uid,
-        is_guest: isGuestThread,
-        user_email: isGuestThread ? (m.user_email && !m.user_email.startsWith('guest:') ? m.user_email : '') : (m.user_email || uid),
-        user_name: m.user_name || (m.sender_role === 'user' ? m.sender_name : (isGuestThread ? 'Guest User' : uid)),
-        unread_count: 0,
-        last_message: m.body || m.message_type,
-        last_type: m.message_type,
-        last_at: m.created_at,
-        messages: []
-      });
-    }
-    const t = byUser.get(uid);
-    t.messages.push(m);
-    if (m.sender_role === 'user' && m.sender_name && (!t.user_name || t.user_name === uid)) {
-      t.user_name = m.sender_name;
-    }
-    if (m.sender_role === 'user' && !m.is_read_by_admin) {
-      t.unread_count++;
-    }
-    t.last_message = m.body || (
-      m.message_type === 'access_request' ? 'Requested access' :
-      m.message_type === 'payment_form' ? 'Payment details sent' :
-      m.message_type === 'payment_submitted' ? 'Payment details submitted' :
-      m.message_type === 'access_granted' ? 'Access granted' :
-      m.message_type === 'access_declined' ? 'Payment declined' : 'Message'
-    );
-    t.last_type = m.message_type;
-    t.last_at = m.created_at;
+    if (!pinnedMsgsByUser.has(uid)) pinnedMsgsByUser.set(uid, []);
+    pinnedMsgsByUser.get(uid).push(hydrateMessageRow(rawM));
   }
 
-  const threads = Array.from(byUser.values()).map((t) => ({
-    user_id: t.user_id,
-    is_guest: Boolean(t.is_guest),
-    user_email: t.user_email,
-    user_name: t.user_name || (t.is_guest ? 'Guest User' : t.user_email),
-    unread_count: t.unread_count,
-    last_message: t.last_message,
-    last_type: t.last_type,
-    last_at: t.last_at,
-    message_count: t.messages.length,
-    pinned_requests: extractPinnedRequestsFromMessages(t.messages, unlockedByEmail[t.user_id] || new Set())
-  }));
+  const threads = (summaryRes.results || []).map((r) => {
+    const uid = String(r.user_id || '').toLowerCase();
+    const isGuestThread = Boolean(r.any_guest || r.is_guest) || uid.startsWith('guest:');
+    const userEmail = isGuestThread ? (r.best_email || '') : (r.best_email || r.user_email || uid);
+    const userName = (r.user_name && r.user_name !== uid ? r.user_name : '') ||
+      r.best_sender_name ||
+      (isGuestThread ? 'Guest User' : (userEmail || uid));
+    const mType = r.last_type || 'text';
+    const lastMessage = r.last_body || (
+      mType === 'access_request' ? 'Requested access' :
+      mType === 'payment_form' ? 'Payment details sent' :
+      mType === 'payment_submitted' ? 'Payment details submitted' :
+      mType === 'access_granted' ? 'Access granted' :
+      mType === 'access_declined' ? 'Payment declined' : 'Message'
+    );
+    const pMsgs = pinnedMsgsByUser.get(uid) || [];
+    return {
+      user_id: uid,
+      is_guest: isGuestThread,
+      user_email: userEmail,
+      user_name: userName,
+      unread_count: Number(r.unread_count) || 0,
+      last_message: lastMessage,
+      last_type: mType,
+      last_at: r.last_at || '',
+      message_count: Number(r.message_count) || 0,
+      pinned_requests: pMsgs.length ? extractPinnedRequestsFromMessages(pMsgs, unlockedByEmail[uid] || new Set()) : []
+    };
+  });
 
-  threads.sort((a, b) => String(b.last_at || '').localeCompare(String(a.last_at || '')));
-  const defaultPayment = await getSettingValue(env.DB, 'default_payment_details', DEFAULT_PAYMENT_INSTRUCTIONS);
   return jsonResponse({ ok: true, threads, default_payment_details: defaultPayment }, 200, request);
 }
 
@@ -409,11 +448,27 @@ export async function handleGetMessages(request, env, url) {
   const reqUser = String(url.searchParams.get('user_id') || url.searchParams.get('email') || '').trim().toLowerCase();
   const isGuestMode = !actor.authenticated && Boolean(guestTok);
   const targetUser = isGuestMode ? ('guest:' + guestTok) : ((isStaff && reqUser) ? reqUser : actorEmail);
+  const afterIso = String(url.searchParams.get('after') || '').trim();
 
-  const res = await env.DB.prepare(
-    'SELECT * FROM messages WHERE user_id = ? ORDER BY created_at ASC'
-  ).bind(targetUser).all();
+  const res = afterIso
+    ? await env.DB.prepare(
+        'SELECT * FROM messages WHERE user_id = ? AND created_at > ? ORDER BY created_at ASC'
+      ).bind(targetUser, afterIso).all()
+    : await env.DB.prepare(
+        'SELECT * FROM messages WHERE user_id = ? ORDER BY created_at ASC'
+      ).bind(targetUser).all();
   const messages = (res.results || []).map(hydrateMessageRow);
+
+  // Fast-path empty incremental poll: skip markRead writes, user_access, and settings lookups
+  if (afterIso && !messages.length) {
+    return jsonResponse({
+      ok: true,
+      user_id: targetUser,
+      is_guest: isGuestMode || targetUser.startsWith('guest:'),
+      incremental: true,
+      messages: []
+    }, 200, request);
+  }
 
   if (url.searchParams.get('markRead') === '1') {
     if (isStaff && reqUser) {
@@ -427,15 +482,27 @@ export async function handleGetMessages(request, env, url) {
     }
   }
 
-  let unlockedSet = new Set();
-  if (!isGuestMode && !targetUser.startsWith('guest:')) {
-    const uaRes = await env.DB.prepare('SELECT item_type, item_id FROM user_access WHERE user_email = ?').bind(targetUser).all();
-    unlockedSet = new Set((uaRes.results || []).map((r) => r.item_type + ':' + r.item_id));
+  if (afterIso) {
+    return jsonResponse({
+      ok: true,
+      user_id: targetUser,
+      is_guest: isGuestMode || targetUser.startsWith('guest:'),
+      incremental: true,
+      messages
+    }, 200, request);
   }
+
+  let unlockedSet = new Set();
+  const [uaRes, defaultPayment] = await Promise.all([
+    (!isGuestMode && !targetUser.startsWith('guest:'))
+      ? env.DB.prepare('SELECT item_type, item_id FROM user_access WHERE user_email = ?').bind(targetUser).all()
+      : Promise.resolve({ results: [] }),
+    isStaff
+      ? getSettingValue(env.DB, 'default_payment_details', DEFAULT_PAYMENT_INSTRUCTIONS)
+      : Promise.resolve('')
+  ]);
+  unlockedSet = new Set((uaRes.results || []).map((r) => r.item_type + ':' + r.item_id));
   const pinnedRequests = extractPinnedRequestsFromMessages(messages, unlockedSet);
-  const defaultPayment = isStaff
-    ? await getSettingValue(env.DB, 'default_payment_details', DEFAULT_PAYMENT_INSTRUCTIONS)
-    : '';
 
   return jsonResponse({
     ok: true,
