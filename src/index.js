@@ -82,6 +82,13 @@ import {
 } from './routes/messages.js';
 
 import {
+  handleGetPushPublicKey,
+  handleSubscribePush,
+  handleTestPush,
+  handleUnsubscribePush
+} from './routes/push.js';
+
+import {
   handleAudioList,
   handleAudioStream,
   handleMediaCleanupOrphans,
@@ -362,6 +369,18 @@ export default {
       if (pathname === '/api/notifications/read' && request.method === 'POST') {
         return await handleMarkNotificationsRead(request, env);
       }
+      if (pathname === '/api/push/public-key' && request.method === 'GET') {
+        return await handleGetPushPublicKey(request, env);
+      }
+      if (pathname === '/api/push/subscribe' && request.method === 'POST') {
+        return await handleSubscribePush(request, env);
+      }
+      if (pathname === '/api/push/unsubscribe' && request.method === 'POST') {
+        return await handleUnsubscribePush(request, env);
+      }
+      if (pathname === '/api/push/test' && request.method === 'POST') {
+        return await handleTestPush(request, env);
+      }
       if (pathname === '/api/series/following' && request.method === 'GET') {
         return await handleGetFollowedSeries(request, env);
       }
@@ -375,19 +394,19 @@ export default {
       }
       if (pathname === '/api/messages') {
         if (request.method === 'GET') return await handleGetMessages(request, env, url);
-        if (request.method === 'POST') return await handleCreateMessage(request, env);
+        if (request.method === 'POST') return await handleCreateMessage(request, env, ctx);
       }
       const msgSubmitMatch = pathname.match(/^\/api\/messages\/([^/]+)\/submit-payment$/);
       if (msgSubmitMatch && request.method === 'POST') {
-        return await handleSubmitPaymentForm(request, env, decodeURIComponent(msgSubmitMatch[1]));
+        return await handleSubmitPaymentForm(request, env, decodeURIComponent(msgSubmitMatch[1]), ctx);
       }
       const msgApproveMatch = pathname.match(/^\/api\/messages\/([^/]+)\/approve$/);
       if (msgApproveMatch && request.method === 'POST') {
-        return await handleApprovePayment(request, env, decodeURIComponent(msgApproveMatch[1]));
+        return await handleApprovePayment(request, env, decodeURIComponent(msgApproveMatch[1]), ctx);
       }
       const msgDeclineMatch = pathname.match(/^\/api\/messages\/([^/]+)\/decline$/);
       if (msgDeclineMatch && request.method === 'POST') {
-        return await handleDeclinePayment(request, env, decodeURIComponent(msgDeclineMatch[1]));
+        return await handleDeclinePayment(request, env, decodeURIComponent(msgDeclineMatch[1]), ctx);
       }
 
       // --- PUBLIC D1 COUNTS FOR HOMEPAGE CARD ---
@@ -469,7 +488,7 @@ export default {
         return await handleListComments(request, env, url);
       }
       if (pathname === '/api/comments' && request.method === 'POST') {
-        return await handleCreateComment(request, env);
+        return await handleCreateComment(request, env, ctx);
       }
       const commentMatch = pathname.match(/^\/api\/comments\/([^/]+)$/);
       if (commentMatch && request.method === 'DELETE') {

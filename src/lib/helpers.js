@@ -694,6 +694,16 @@ export async function notifyAllUsersNewUpload(db, { type, title, body, href, onl
     for (let i = 0; i < stmts.length; i += 50) {
       await db.batch(stmts.slice(i, i + 50));
     }
+    try {
+      const { dispatchWebPush } = await import('../routes/push.js');
+      await dispatchWebPush({ DB: db }, null, {
+        toEmails: emailList,
+        title: safeTitle,
+        body: safeBody,
+        href: safeHref,
+        tag: 'duburi-upload-' + safeType
+      });
+    } catch (_) {}
     return emailList.length;
   } catch (_) {
     return 0;

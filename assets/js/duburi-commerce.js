@@ -164,41 +164,262 @@
     return unlockedKeysSet.has(String(itemType) + ':' + String(itemId));
   };
 
-  async function refreshUnreadAndAccess() {
+  let lastUnreadFetchAt = 0;
+  let lastKnownUnreadNotifs = null;
+
+  async function refreshUnreadAndAccess(opts) {
+    const silent = Boolean(opts && opts.silent);
     const sess = getSession();
     if (!sess) {
       unlockedKeysSet = new Set();
+      lastKnownUnreadNotifs = 0;
       window.duburiUnreadState = { loaded: true, unread_messages: 0, unread_notifications: 0, unread_replies: 0, total_unread: 0 };
       if (typeof window.duburiSyncAccountNav === 'function') window.duburiSyncAccountNav();
       return window.duburiUnreadState;
     }
 
+    lastUnreadFetchAt = Date.now();
     await ensureWorkerSession();
     try {
       const res = await fetch('/api/unread-summary', {
         credentials: 'include',
+        cache: 'no-store',
         headers: authHeaders()
       });
       const ct = (res.headers.get('Content-Type') || '').toLowerCase();
       if (res.ok && ct.includes('application/json')) {
         const data = await res.json();
         if (data && data.ok) {
+          const nextNotifs = Number(data.unread_notifications) || 0;
+          const prevNotifs = lastKnownUnreadNotifs;
+          lastKnownUnreadNotifs = nextNotifs;
           unlockedKeysSet = new Set(Array.isArray(data.unlocked_keys) ? data.unlocked_keys : []);
           window.duburiUnreadState = {
             loaded: true,
             unread_messages: Number(data.unread_messages) || 0,
-            unread_notifications: Number(data.unread_notifications) || 0,
+            unread_notifications: nextNotifs,
             unread_replies: Number(data.unread_replies) || 0,
             total_unread: Number(data.total_unread) || 0
           };
           syncDashboardUnreadBadges();
           if (typeof window.duburiSyncAccountNav === 'function') window.duburiSyncAccountNav();
-          window.dispatchEvent(new CustomEvent('duburi:access-ready'));
+          if (!silent) window.dispatchEvent(new CustomEvent('duburi:access-ready'));
+          if (prevNotifs !== null && nextNotifs > prevNotifs) {
+            document.querySelectorAll('[data-notif-bell]').forEach(function (b) {
+              b.classList.remove('is-notif-ping');
+              void b.offsetWidth;
+              b.classList.add('is-notif-ping');
+            });
+            if (!window.location.pathname.includes('notifications')) {
+              showToast('You have a new notification.');
+            }
+          }
           return window.duburiUnreadState;
         }
       }
     } catch (_) {}
     return null;
+  }
+
+  // Live visible-tab notification badge sync (pauses completely when tab is hidden)
+  function startLiveNotificationSync() {
+    if (window.__duburiNotifSyncStarted) return;
+    window.__duburiNotifSyncStarted = true;
+    const pollIfVisible = function (minGapMs) {
+      if (document.hidden || !getSession()) return;
+      if (Date.now() - lastUnreadFetchAt < minGapMs) return;
+      refreshUnreadAndAccess({ silent: true });
+    };
+    setInterval(function () { pollIfVisible(14000); }, 15000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) pollIfVisible(4000);
+    });
+    window.addEventListener('focus', function () { pollIfVisible(5000); });
+  }
+
+  // Native Web Push helpers (Chrome / Edge / Firefox / iOS Home Screen PWA)
+  function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = window.atob(base64);
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+
+  function isWebPushSupported() {
+    return (
+      typeof window !== 'undefined' &&
+      'serviceWorker' in navigator &&
+      'PushManager' in window &&
+      'Notification' in window &&
+      window.isSecureContext
+    );
+  }
+
+  let swRegPromise = null;
+  function getDuburiServiceWorker() {
+    if (!isWebPushSupported()) return Promise.resolve(null);
+    if (!swRegPromise) {
+      swRegPromise = navigator.serviceWorker.register('/sw.js', { scope: '/' })
+        .then(function () { return navigator.serviceWorker.ready; })
+        .catch(function () { swRegPromise = null; return null; });
+    }
+    return swRegPromise;
+  }
+
+  async function syncPushSubscriptionToWorker(sub) {
+    if (!sub || !getSession()) return false;
+    await ensureWorkerSession();
+    const jsonSub = typeof sub.toJSON === 'function' ? sub.toJSON() : sub;
+    const res = await fetch('/api/push/subscribe', {
+      method: 'POST',
+      credentials: 'include',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(jsonSub)
+    });
+    return Boolean(res && res.ok);
+  }
+
+  async function ensureBrowserPushSubscribed(promptUser) {
+    if (!isWebPushSupported()) {
+      if (promptUser) showToast('Push alerts require HTTPS in Chrome, Edge, Firefox, or iOS Home Screen.', true);
+      return { ok: false, state: 'unsupported' };
+    }
+    if (!getSession()) return { ok: false, state: 'unauth' };
+
+    let perm = Notification.permission;
+    if (perm === 'default' && promptUser) {
+      perm = await Notification.requestPermission();
+    }
+    if (perm !== 'granted') {
+      if (promptUser) {
+        showToast(perm === 'denied' ? 'Notifications are blocked in your browser site settings.' : 'Notification permission was not granted.', true);
+      }
+      return { ok: false, state: perm };
+    }
+
+    const reg = await getDuburiServiceWorker();
+    if (!reg || !reg.pushManager) return { ok: false, state: 'unsupported' };
+
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const keyRes = await fetch('/api/push/public-key', { headers: { 'Accept': 'application/json' } });
+      const keyData = await keyRes.json().catch(() => null);
+      if (!keyRes.ok || !keyData || !keyData.publicKey) {
+        if (promptUser) showToast('Could not fetch push key right now.', true);
+        return { ok: false, state: 'error' };
+      }
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+      });
+    }
+
+    const saved = await syncPushSubscriptionToWorker(sub);
+    if (saved && promptUser) {
+      // Send an immediate welcome test push so the user sees it working on their device right away!
+      fetch('/api/push/test', {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders({ 'Content-Type': 'application/json' })
+      }).catch(function () {});
+      showToast('Device push alerts enabled!');
+    }
+    return { ok: saved, state: saved ? 'subscribed' : 'error', subscription: sub };
+  }
+
+  async function disableBrowserPush() {
+    if (!isWebPushSupported()) return false;
+    const reg = await getDuburiServiceWorker();
+    if (!reg || !reg.pushManager) return false;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      const ep = sub.endpoint;
+      await sub.unsubscribe().catch(function () {});
+      await fetch('/api/push/unsubscribe', {
+        method: 'POST',
+        credentials: 'include',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ endpoint: ep })
+      }).catch(function () {});
+    }
+    showToast('Device push alerts paused.');
+    return true;
+  }
+
+  window.duburiEnablePush = function () { return ensureBrowserPushSubscribed(true); };
+  window.duburiDisablePush = disableBrowserPush;
+
+  // Beautiful automatic Duburi soft-prompt card for signed-in users (triggers native Chrome Allow on click & saves permanently)
+  const PUSH_PROMPT_DISMISS_KEY = 'duburi_push_prompt_dismissed_at';
+  function maybeShowPushSoftPrompt() {
+    if (!getSession() || !isWebPushSupported()) return;
+    if (Notification.permission !== 'default') return;
+    if (document.getElementById('duburi-push-prompt')) return;
+    try {
+      const dismissedAt = Number(localStorage.getItem(PUSH_PROMPT_DISMISS_KEY) || 0);
+      if (dismissedAt && (Date.now() - dismissedAt) < 1000 * 60 * 60 * 24 * 14) return;
+    } catch (_) {}
+
+    setTimeout(function () {
+      if (!getSession() || Notification.permission !== 'default') return;
+      if (document.getElementById('duburi-push-prompt')) return;
+
+      const card = document.createElement('aside');
+      card.id = 'duburi-push-prompt';
+      card.className = 'duburi-push-prompt';
+      card.setAttribute('role', 'dialog');
+      card.setAttribute('aria-label', 'Enable Duburi notifications');
+      card.innerHTML =
+        '<button type="button" class="duburi-push-prompt__close" data-push-dismiss aria-label="Dismiss">&times;</button>' +
+        '<div class="duburi-push-prompt__icon" aria-hidden="true">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>' +
+            '<path d="M13.73 21a2 2 0 0 1-3.46 0"/>' +
+          '</svg>' +
+        '</div>' +
+        '<div class="duburi-push-prompt__body">' +
+          '<strong class="duburi-push-prompt__title">Never miss a reply or release</strong>' +
+          '<p class="duburi-push-prompt__desc">Allow instant notifications on this device for new messages, replies, and Duburi updates.</p>' +
+          '<div class="duburi-push-prompt__actions">' +
+            '<button type="button" class="duburi-push-prompt__allow" data-push-allow>Allow Notifications</button>' +
+            '<button type="button" class="duburi-push-prompt__later" data-push-dismiss>Not now</button>' +
+          '</div>' +
+        '</div>';
+
+      document.body.appendChild(card);
+      requestAnimationFrame(function () { card.classList.add('is-visible'); });
+
+      function hideCard(rememberDismiss) {
+        if (rememberDismiss) {
+          try { localStorage.setItem(PUSH_PROMPT_DISMISS_KEY, String(Date.now())); } catch (_) {}
+        }
+        card.classList.remove('is-visible');
+        setTimeout(function () { if (card.parentNode) card.remove(); }, 260);
+      }
+
+      card.querySelectorAll('[data-push-dismiss]').forEach(function (el) {
+        el.addEventListener('click', function () { hideCard(true); });
+      });
+
+      const allowBtn = card.querySelector('[data-push-allow]');
+      if (allowBtn) {
+        allowBtn.addEventListener('click', async function () {
+          allowBtn.disabled = true;
+          allowBtn.textContent = 'Enabling…';
+          const res = await ensureBrowserPushSubscribed(true);
+          if (res && res.ok) {
+            hideCard(false);
+          } else if (Notification.permission === 'denied') {
+            hideCard(true);
+          } else {
+            allowBtn.disabled = false;
+            allowBtn.textContent = 'Allow Notifications';
+          }
+        });
+      }
+    }, 1800);
   }
 
   window.duburiEnsureAccessLoaded = function () {
@@ -495,9 +716,71 @@
       const listEl = wrap.querySelector('[data-notif-popover-list]');
       if (!btn || !pop || !listEl) return;
 
+      const headEl = pop.querySelector('.header-notif-popover__head');
+      let pushBar = pop.querySelector('[data-push-bar]');
+      if (!pushBar && isWebPushSupported()) {
+        pushBar = document.createElement('div');
+        pushBar.className = 'header-notif-push-bar';
+        pushBar.setAttribute('data-push-bar', '1');
+        pushBar.innerHTML =
+          '<span class="header-notif-push-bar__txt" data-push-status>Phone &amp; browser alerts</span>' +
+          '<button type="button" class="header-notif-push-bar__btn" data-push-toggle>Enable alerts</button>';
+        if (headEl && headEl.parentNode) {
+          headEl.parentNode.insertBefore(pushBar, headEl.nextSibling);
+        } else {
+          pop.insertBefore(pushBar, listEl);
+        }
+      }
+
+      async function syncPushBarUI() {
+        if (!pushBar || !isWebPushSupported()) return;
+        const stEl = pushBar.querySelector('[data-push-status]');
+        const tgBtn = pushBar.querySelector('[data-push-toggle]');
+        if (!stEl || !tgBtn) return;
+        const perm = Notification.permission;
+        if (perm === 'denied') {
+          stEl.textContent = 'Blocked in browser settings';
+          tgBtn.textContent = 'Blocked';
+          tgBtn.disabled = true;
+          tgBtn.classList.remove('is-on');
+          return;
+        }
+        const reg = await getDuburiServiceWorker();
+        const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription().catch(() => null) : null;
+        if (perm === 'granted' && sub) {
+          stEl.textContent = 'Device alerts active';
+          tgBtn.textContent = 'On ✓';
+          tgBtn.disabled = false;
+          tgBtn.classList.add('is-on');
+        } else {
+          stEl.textContent = 'Get instant phone alerts';
+          tgBtn.textContent = 'Enable';
+          tgBtn.disabled = false;
+          tgBtn.classList.remove('is-on');
+        }
+      }
+
+      if (pushBar) {
+        const tgBtn = pushBar.querySelector('[data-push-toggle]');
+        if (tgBtn) {
+          tgBtn.addEventListener('click', async function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            tgBtn.disabled = true;
+            if (tgBtn.classList.contains('is-on')) {
+              await disableBrowserPush();
+            } else {
+              await ensureBrowserPushSubscribed(true);
+            }
+            await syncPushBarUI();
+          });
+        }
+      }
+
       async function openAndLoadPopover() {
         pop.hidden = false;
         btn.setAttribute('aria-expanded', 'true');
+        syncPushBarUI();
         listEl.innerHTML = '<div class="header-notif-popover__empty">Loading notifications...</div>';
 
         await ensureWorkerSession();
@@ -791,7 +1074,15 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     window.duburiEnsureAccessLoaded();
+    startLiveNotificationSync();
     initHeaderNotificationBell();
     initContactGuestChat();
+    if (getSession() && isWebPushSupported()) {
+      if (Notification.permission === 'granted') {
+        ensureBrowserPushSubscribed(false).catch(function () {});
+      } else if (Notification.permission === 'default') {
+        maybeShowPushSoftPrompt();
+      }
+    }
   });
 })();

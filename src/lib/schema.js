@@ -256,7 +256,7 @@ export async function ensureSchema(db) {
 }
 
 async function runEnsureSchema(db) {
-  const SCHEMA_VER = 'v142';
+  const SCHEMA_VER = 'v143';
   // Fast path: 1 indexed read on cold start when DB is already at current SCHEMA_VER
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
@@ -593,7 +593,19 @@ async function runEnsureSchema(db) {
       updated_at TEXT NOT NULL,
       PRIMARY KEY (video_id, actor_key)
     )`,
-    `CREATE INDEX IF NOT EXISTS idx_video_reactions_vid ON video_reactions(video_id, reaction)`
+    `CREATE INDEX IF NOT EXISTS idx_video_reactions_vid ON video_reactions(video_id, reaction)`,
+    `CREATE TABLE IF NOT EXISTS push_subscriptions (
+      endpoint TEXT PRIMARY KEY,
+      user_email TEXT NOT NULL,
+      is_admin INTEGER NOT NULL DEFAULT 0,
+      p256dh TEXT NOT NULL,
+      auth TEXT NOT NULL,
+      user_agent TEXT NOT NULL DEFAULT '',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    )`,
+    `CREATE INDEX IF NOT EXISTS idx_push_subs_email ON push_subscriptions(user_email)`,
+    `CREATE INDEX IF NOT EXISTS idx_push_subs_admin ON push_subscriptions(is_admin)`
   ];
 
   await db.batch(statements.map((sql) => db.prepare(sql)));

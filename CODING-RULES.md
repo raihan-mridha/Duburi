@@ -54,6 +54,7 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `src/routes/videos.js` — `/api/videos*`, `/api/videos/:slug/view`, `/api/videos/:id/comments`, `/api/video-comments/:id*`, `/api/video-categories`, `/api/settings/home-featured-videos`.
 * `src/routes/tuition.js` — `/api/tutors`, `/api/tutor/profile`, `/api/tutor/assigned`, `/api/admin/tuition-access*`, plus shared multi-month stacking (`grantOrExtendTuitionAccess`) and 3-day expiry warning (`checkAndNotifyExpiringTuition`) helpers.
 * `src/routes/messages.js` — `/api/messages*` (threads, guest/member messaging, payment submission/approve/decline), `/api/settings/payment`, `/api/my-access`, `/api/unread-summary`, `/api/notifications*`.
+* `src/routes/push.js` — Native Web Push (RFC 8291 `aes128gcm` + RFC 8292 VAPID ES256) with auto-generated D1 VAPID keys, `/api/push/public-key`, `/api/push/subscribe`, `/api/push/unsubscribe`, `/api/push/test`, and `dispatchWebPush` (paired with root `sw.js` and `manifest.webmanifest`).
 * `src/routes/media.js` — `/media/*`, `/api/media/upload`, `/api/media/delete`, `/api/media/cleanup`, `/api/media/:key`, `/api/audio`, `/api/audio/*` (unified HTTP Range/HEAD streaming).
 * `src/routes/ai.js` — `/api/ai/tts` (Workers AI + R2 cache), `/api/ai/excerpt`.
 ## Export & Delta Zip Protocol

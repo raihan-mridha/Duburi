@@ -20,6 +20,7 @@ import {
   grantOrExtendTuitionAccess,
   isAccessRowActive
 } from './tuition.js';
+import { dispatchWebPush } from './push.js';
 
 function hydrateMessageRow(row) {
   if (!row) return null;
@@ -175,7 +176,7 @@ export async function handleUnreadSummary(request, env) {
       unread_replies: 0,
       total_unread: 0,
       unlocked_keys: []
-    }, 200, request);
+    }, 200, request, { 'Cache-Control': 'private, no-store' });
   }
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -242,7 +243,7 @@ export async function handleUnreadSummary(request, env) {
     unread_replies: unreadReplies,
     total_unread: totalUnread,
     unlocked_keys: unlockedKeys
-  }, 200, request);
+  }, 200, request, { 'Cache-Control': 'private, no-store' });
 }
 
 export async function handleListNotifications(request, env, url) {
@@ -515,7 +516,7 @@ export async function handleGetMessages(request, env, url) {
   }, 200, request);
 }
 
-export async function handleCreateMessage(request, env) {
+export async function handleCreateMessage(request, env, ctx = null) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
@@ -697,11 +698,30 @@ export async function handleCreateMessage(request, env) {
   }
 
   await env.DB.batch(stmts);
+  if (senderRole === 'admin' && !isGuestMsg) {
+    dispatchWebPush(env, ctx, {
+      toEmails: [targetUser],
+      title: msgType === 'payment_form' ? 'Payment details received' : 'New message from Duburi Admin',
+      body: msgType === 'payment_form'
+        ? ('Admin sent payment details' + (payloadObj.total_amount ? (' (' + payloadObj.total_amount + ')') : '') + '.')
+        : body.slice(0, 140),
+      href: 'messages.html',
+      tag: 'duburi-msg-' + targetUser
+    });
+  } else if (senderRole === 'user') {
+    dispatchWebPush(env, ctx, {
+      toAdmins: true,
+      title: msgType === 'access_request' ? ('Access request from ' + senderName) : ('New message from ' + senderName),
+      body: body.slice(0, 140),
+      href: 'messages.html?user=' + encodeURIComponent(targetUser),
+      tag: 'duburi-msg-adm-' + targetUser
+    });
+  }
   const saved = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(id).first();
   return jsonResponse({ ok: true, message: hydrateMessageRow(saved), guest_token: guestTokenUsed || undefined }, 201, request);
 }
 
-export async function handleSubmitPaymentForm(request, env, msgId) {
+export async function handleSubmitPaymentForm(request, env, msgId, ctx = null) {
   const actor = await resolveActor(request, env);
   if (!actor.authenticated) return errorResponse('Please sign in to submit payment details.', 401, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
@@ -779,10 +799,17 @@ export async function handleSubmitPaymentForm(request, env, msgId) {
   ]);
 
   const savedSub = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(subMsgId).first();
+  dispatchWebPush(env, ctx, {
+    toAdmins: true,
+    title: 'Payment submitted by ' + (formRow.user_name || payerEmail),
+    body: 'TrxID: ' + trxId + (formPayload.total_amount ? (' · ' + formPayload.total_amount) : ''),
+    href: 'messages.html?user=' + encodeURIComponent(formRow.user_id),
+    tag: 'duburi-pay-' + subMsgId
+  });
   return jsonResponse({ ok: true, message: hydrateMessageRow(savedSub) }, 200, request);
 }
 
-export async function handleApprovePayment(request, env, msgId) {
+export async function handleApprovePayment(request, env, msgId, ctx = null) {
   const auth = await requirePermission(request, env, 'comments');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
@@ -901,11 +928,18 @@ export async function handleApprovePayment(request, env, msgId) {
   );
 
   await env.DB.batch(stmts);
+  dispatchWebPush(env, ctx, {
+    toEmails: [targetEmail],
+    title: 'Access Granted!',
+    body: congratsText,
+    href: 'account.html?tab=purchases',
+    tag: 'duburi-grant-' + grantMsgId
+  });
   const savedMsg = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(grantMsgId).first();
   return jsonResponse({ ok: true, unlocked: enrichedItems, message: hydrateMessageRow(savedMsg) }, 200, request);
 }
 
-export async function handleDeclinePayment(request, env, msgId) {
+export async function handleDeclinePayment(request, env, msgId, ctx = null) {
   const auth = await requirePermission(request, env, 'comments');
   if (!auth.ok) return errorResponse(auth.error, auth.status, request);
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
@@ -965,6 +999,13 @@ export async function handleDeclinePayment(request, env, msgId) {
   );
 
   await env.DB.batch(stmts);
+  dispatchWebPush(env, ctx, {
+    toEmails: [targetEmail],
+    title: 'Payment Update Needed',
+    body: decText.slice(0, 180),
+    href: 'messages.html',
+    tag: 'duburi-decline-' + decMsgId
+  });
   const savedMsg = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(decMsgId).first();
   return jsonResponse({ ok: true, message: hydrateMessageRow(savedMsg) }, 200, request);
 }

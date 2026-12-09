@@ -9,6 +9,7 @@ import {
   jsonResponse,
   resolveActor
 } from '../lib/helpers.js';
+import { dispatchWebPush } from './push.js';
 
 function hydrateCommentRow(row) {
   if (!row) return null;
@@ -43,7 +44,7 @@ export async function handleListComments(request, env, url) {
   return jsonResponse({ ok: true, comments: (res.results || []).map(hydrateCommentRow) }, 200, request);
 }
 
-export async function handleCreateComment(request, env) {
+export async function handleCreateComment(request, env, ctx = null) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
@@ -129,6 +130,13 @@ export async function handleCreateComment(request, env) {
           href,
           now
         ).run();
+        dispatchWebPush(env, ctx, {
+          toEmails: [targetEmail],
+          title: 'Duburi Admin replied to your comment',
+          body: 'On "' + ((rootRow && rootRow.writing_title) || wTitleClean) + '": ' + body.slice(0, 140),
+          href,
+          tag: 'duburi-cmt-' + nId
+        });
       }
     } else if (!canModerate) {
       const aNotifId = 'ntf-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
@@ -142,6 +150,13 @@ export async function handleCreateComment(request, env) {
         'admin.html?view=comments',
         now
       ).run();
+      dispatchWebPush(env, ctx, {
+        toAdmins: true,
+        title: 'New comment from ' + authorName,
+        body: 'On "' + wTitleClean + '": ' + body.slice(0, 140),
+        href: 'admin.html?view=comments',
+        tag: 'duburi-cmt-' + aNotifId
+      });
     }
   } catch (_) {}
 
