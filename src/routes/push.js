@@ -13,8 +13,6 @@ import {
 } from '../lib/helpers.js';
 import { ensureSchema } from '../lib/schema.js';
 
-let cachedVapid = null;
-
 function b64UrlEncode(bytes) {
   const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   let bin = '';
@@ -55,25 +53,36 @@ async function hmacSha256(keyBytes, dataBytes) {
   return new Uint8Array(sig);
 }
 
+let cachedVapidRaw = null;
+
+async function importVapidPrivateKey(privJwk) {
+  return await crypto.subtle.importKey(
+    'jwk',
+    privJwk,
+    { name: 'ECDSA', namedCurve: 'P-256' },
+    false,
+    ['sign']
+  );
+}
+
 /**
  * Load or auto-generate P-256 VAPID keypair (supports optional env.VAPID_PUBLIC_KEY + env.VAPID_PRIVATE_KEY_JWK)
  */
 export async function getOrCreateVapidKeys(env) {
-  if (cachedVapid) return cachedVapid;
+  if (cachedVapidRaw) {
+    return {
+      publicKeyB64: cachedVapidRaw.publicKeyB64,
+      privateKey: await importVapidPrivateKey(cachedVapidRaw.privJwk)
+    };
+  }
 
   // 1. Optional Cloudflare Worker secrets override
   if (env && env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY_JWK) {
     try {
       const privJwk = JSON.parse(env.VAPID_PRIVATE_KEY_JWK);
-      const privateKey = await crypto.subtle.importKey(
-        'jwk',
-        privJwk,
-        { name: 'ECDSA', namedCurve: 'P-256' },
-        false,
-        ['sign']
-      );
-      cachedVapid = { publicKeyB64: String(env.VAPID_PUBLIC_KEY).trim(), privateKey };
-      return cachedVapid;
+      const privateKey = await importVapidPrivateKey(privJwk);
+      cachedVapidRaw = { publicKeyB64: String(env.VAPID_PUBLIC_KEY).trim(), privJwk };
+      return { publicKeyB64: cachedVapidRaw.publicKeyB64, privateKey };
     } catch (_) {}
   }
 
@@ -88,15 +97,9 @@ export async function getOrCreateVapidKeys(env) {
   if (pubRow && pubRow.value && privRow && privRow.value) {
     try {
       const privJwk = JSON.parse(privRow.value);
-      const privateKey = await crypto.subtle.importKey(
-        'jwk',
-        privJwk,
-        { name: 'ECDSA', namedCurve: 'P-256' },
-        false,
-        ['sign']
-      );
-      cachedVapid = { publicKeyB64: String(pubRow.value).trim(), privateKey };
-      return cachedVapid;
+      const privateKey = await importVapidPrivateKey(privJwk);
+      cachedVapidRaw = { publicKeyB64: String(pubRow.value).trim(), privJwk };
+      return { publicKeyB64: cachedVapidRaw.publicKeyB64, privateKey };
     } catch (_) {}
   }
 
@@ -120,8 +123,8 @@ export async function getOrCreateVapidKeys(env) {
     ).bind(JSON.stringify(privJwk), now)
   ]);
 
-  cachedVapid = { publicKeyB64, privateKey: kp.privateKey };
-  return cachedVapid;
+  cachedVapidRaw = { publicKeyB64, privJwk };
+  return { publicKeyB64, privateKey: kp.privateKey };
 }
 
 /**
@@ -307,7 +310,7 @@ export async function handleGetPushPublicKey(request, env) {
     return errorResponse('Push service unavailable.', 503, request);
   }
   return jsonResponse({ ok: true, publicKey: vapid.publicKeyB64 }, 200, request, {
-    'Cache-Control': 'public, max-age=300'
+    'Cache-Control': 'no-cache'
   });
 }
 

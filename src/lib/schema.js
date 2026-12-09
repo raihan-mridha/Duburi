@@ -3,7 +3,6 @@
  */
 
 let schemaInitialized = false;
-let schemaPromise = null;
 
 export const DEFAULT_ROLE_DEFINITIONS = [
   { slug: 'admin',     name: 'Admin',            can_write: 1, can_publish_books: 1, can_upload_media: 1, can_manage_comments: 1, can_manage_users: 1, can_access_dashboard: 1, is_system: 1 },
@@ -248,16 +247,10 @@ async function backfillMissingProductCodes(db) {
 
 export async function ensureSchema(db) {
   if (!db || schemaInitialized) return;
-  if (schemaPromise) return schemaPromise;
-  schemaPromise = runEnsureSchema(db).finally(() => {
-    schemaPromise = null;
-  });
-  return schemaPromise;
-}
 
-async function runEnsureSchema(db) {
   const SCHEMA_VER = 'v143';
   // Fast path: 1 indexed read on cold start when DB is already at current SCHEMA_VER
+  // Note: never cache an in-flight Promise across requests in Cloudflare Workers (I/O isolation rule).
   try {
     const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
     if (vRow && String(vRow.value || '') === SCHEMA_VER) {

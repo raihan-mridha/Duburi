@@ -173,6 +173,8 @@ export default {
       const isStaticStudioAsset =
         lowerPath.startsWith('/assets/') ||
         lowerPath.startsWith('/favicon') ||
+        lowerPath === '/sw.js' ||
+        lowerPath === '/manifest.webmanifest' ||
         lowerPath === '/robots.txt' ||
         lowerPath === '/sitemap.xml' ||
         lowerPath === '/manifest.json' ||

@@ -269,7 +269,7 @@
   }
 
   async function syncPushSubscriptionToWorker(sub) {
-    if (!sub || !getSession()) return false;
+    if (!sub || !getSession()) return { ok: false, status: 401 };
     await ensureWorkerSession();
     const jsonSub = typeof sub.toJSON === 'function' ? sub.toJSON() : sub;
     const res = await fetch('/api/push/subscribe', {
@@ -278,7 +278,24 @@
       headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(jsonSub)
     });
-    return Boolean(res && res.ok);
+    return { ok: Boolean(res && res.ok), status: res ? res.status : 0 };
+  }
+
+  async function fetchPushPublicKeyWithRetry() {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch('/api/push/public-key', {
+          cache: 'no-store',
+          credentials: 'include',
+          headers: { 'Accept': 'application/json' }
+        });
+        const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+        const data = ct.includes('application/json') ? await res.json().catch(() => null) : null;
+        if (res.ok && data && data.publicKey) return data.publicKey;
+      } catch (_) {}
+      if (attempt === 0) await new Promise(function (r) { setTimeout(r, 450); });
+    }
+    return '';
   }
 
   async function ensureBrowserPushSubscribed(promptUser) {
@@ -288,45 +305,63 @@
     }
     if (!getSession()) return { ok: false, state: 'unauth' };
 
-    let perm = Notification.permission;
-    if (perm === 'default' && promptUser) {
-      perm = await Notification.requestPermission();
-    }
-    if (perm !== 'granted') {
+    try {
+      let perm = Notification.permission;
+      if (perm === 'default' && promptUser) {
+        perm = await Notification.requestPermission();
+      }
+      if (perm !== 'granted') {
+        if (promptUser) {
+          showToast(perm === 'denied' ? 'Notifications are blocked in your browser site settings.' : 'Notification permission was not granted.', true);
+        }
+        return { ok: false, state: perm };
+      }
+
+      const reg = await getDuburiServiceWorker();
+      if (!reg || !reg.pushManager) {
+        if (promptUser) showToast('Service worker could not register on this browser.', true);
+        return { ok: false, state: 'unsupported' };
+      }
+
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        const pubKey = await fetchPushPublicKeyWithRetry();
+        if (!pubKey) {
+          if (promptUser) showToast('Could not reach push server. Please refresh once and try again.', true);
+          return { ok: false, state: 'error' };
+        }
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(pubKey)
+        });
+      }
+
+      const syncRes = await syncPushSubscriptionToWorker(sub);
+      if (!syncRes.ok) {
+        if (promptUser) {
+          showToast(
+            syncRes.status === 401
+              ? 'Please sign out and sign in once to activate device push alerts.'
+              : 'Could not save device subscription right now.',
+            true
+          );
+        }
+        return { ok: false, state: syncRes.status === 401 ? 'unauth' : 'error' };
+      }
+
       if (promptUser) {
-        showToast(perm === 'denied' ? 'Notifications are blocked in your browser site settings.' : 'Notification permission was not granted.', true);
+        fetch('/api/push/test', {
+          method: 'POST',
+          credentials: 'include',
+          headers: authHeaders({ 'Content-Type': 'application/json' })
+        }).catch(function () {});
+        showToast('Device push alerts enabled!');
       }
-      return { ok: false, state: perm };
+      return { ok: true, state: 'subscribed', subscription: sub };
+    } catch (err) {
+      if (promptUser) showToast((err && err.message) ? err.message : 'Could not enable push notifications.', true);
+      return { ok: false, state: 'error' };
     }
-
-    const reg = await getDuburiServiceWorker();
-    if (!reg || !reg.pushManager) return { ok: false, state: 'unsupported' };
-
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      const keyRes = await fetch('/api/push/public-key', { headers: { 'Accept': 'application/json' } });
-      const keyData = await keyRes.json().catch(() => null);
-      if (!keyRes.ok || !keyData || !keyData.publicKey) {
-        if (promptUser) showToast('Could not fetch push key right now.', true);
-        return { ok: false, state: 'error' };
-      }
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
-      });
-    }
-
-    const saved = await syncPushSubscriptionToWorker(sub);
-    if (saved && promptUser) {
-      // Send an immediate welcome test push so the user sees it working on their device right away!
-      fetch('/api/push/test', {
-        method: 'POST',
-        credentials: 'include',
-        headers: authHeaders({ 'Content-Type': 'application/json' })
-      }).catch(function () {});
-      showToast('Device push alerts enabled!');
-    }
-    return { ok: saved, state: saved ? 'subscribed' : 'error', subscription: sub };
   }
 
   async function disableBrowserPush() {
