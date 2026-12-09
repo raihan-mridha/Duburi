@@ -27,11 +27,15 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `duburi-tuition.js` — Monthly tuition schedule/price helpers, minimal Muslim man/woman SVG icons, Tutor profile & teaching dashboard, and Admin tuition student/months manager (`courses.html`, `course.html`, `account.html`, `admin.html`).
 * `duburi-courses.js` — Courses & Monthly Tuition tabbed catalog with `See More` pagination, course/tuition detail pages with month picker & tutors section, and homepage featured courses (`courses.html`, `course.html`, `index.html`).
 * `duburi-videos.js` — Duburi Studio custom glossy HTML5 `<video>` & YouTube player, auto-scrolling slider, category filter, role-controlled comments, homepage featured videos, and Admin/Moderator video manager (`studio.html`, `index.html`, `admin.html`).
-* `duburi-writings.js` — Writings data store, series search/follow, feed, reader, and homepage featured writings (`writings.html`, `writing.html`, `index.html`, `account.html`, `admin.html`).
+* `duburi-auth.js` — Unified auth, RBAC roles, users, badges, content access control, and comments engine (`writings.html`, `writing.html`, `index.html`, `account.html`, `admin.html`).
+* `duburi-writings.js` — Writings core data store, categories, quiz submissions, bookmarks, reactions, shared card/toolbar helpers, and homepage featured writings (`writings.html`, `writing.html`, `index.html`, `account.html`, `admin.html`).
+* `duburi-writings-ui.js` — Writings feed page, series search/follow, quick composer, and single-article reader with TOC & bookmarks (`writings.html`, `writing.html`).
 * `duburi-books.js` — Books D1/R2 data layer, 3D book shelf, and homepage featured books (`library.html`, `book.html`, `index.html`, `admin.html`).
 * `duburi-reader.js` — Fullscreen 3D page-flip book reader, dynamic chapter pagination, PaperSound, and lazy inline audio player (`book.html`, `library.html`, `index.html`).
 * `duburi-account.js` — Unified auth portal, member dashboard, standalone Messages app, and standalone Notifications page (`account.html`, `messages.html`, `notifications.html`).
-* `duburi-admin.js` — All Admin Studio logic (writings, users/roles/password reset, books manager, courses & payments — loaded ONLY on `admin.html`).
+* `duburi-admin.js` — Admin Studio core (writings, users/roles/password reset, badges, comments, quiz — loaded ONLY on `admin.html`).
+* `duburi-admin-books.js` — Admin Studio Books Manager (loaded ONLY on `admin.html`).
+* `duburi-admin-courses.js` — Admin Studio Courses, Tuition & Payments manager (loaded ONLY on `admin.html`).
 * `duburi-quiz.js` — Interactive article quiz & admin quiz builder (lazy-loaded dynamically on demand).
 ## Modular Backend Architecture (`src/`)
 
