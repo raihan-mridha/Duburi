@@ -123,15 +123,41 @@ export async function handleListBooks(request, env, url) {
   await ensureSchema(env.DB);
 
   const includeDrafts = url.searchParams.get('includeDrafts') === '1' && (await isAdminRequest(request, env));
-  const bookListCols = `b.*,
-    (SELECT COUNT(*) FROM book_pages p WHERE p.book_id = b.id) AS page_count,
-    (SELECT COUNT(*) FROM book_chapters c WHERE c.book_id = b.id) AS chapter_count,
-    (SELECT COUNT(*) FROM book_reads r WHERE r.book_id = b.id) AS read_count,
-    (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_en) != '') OR EXISTS(SELECT 1 FROM book_chapters c WHERE c.book_id = b.id AND trim(c.content_en) != '') THEN 1 ELSE 0 END) AS has_page_en,
-    (CASE WHEN EXISTS(SELECT 1 FROM book_pages p WHERE p.book_id = b.id AND trim(p.content_bn) != '') OR EXISTS(SELECT 1 FROM book_chapters c WHERE c.book_id = b.id AND trim(c.content_bn) != '') THEN 1 ELSE 0 END) AS has_page_bn`;
-  const sql = includeDrafts
-    ? `SELECT ${bookListCols} FROM books b ORDER BY b.created_at DESC`
-    : `SELECT ${bookListCols} FROM books b WHERE b.status = 'published' ORDER BY b.created_at DESC`;
+  const whereSql = includeDrafts ? '' : " WHERE b.status = 'published'";
+  const sql = `
+    SELECT
+      b.*,
+      COALESCE(ps.page_count, 0) AS page_count,
+      COALESCE(cs.chapter_count, 0) AS chapter_count,
+      COALESCE(rs.read_count, 0) AS read_count,
+      (CASE WHEN COALESCE(ps.has_en, 0) = 1 OR COALESCE(cs.has_en, 0) = 1 THEN 1 ELSE 0 END) AS has_page_en,
+      (CASE WHEN COALESCE(ps.has_bn, 0) = 1 OR COALESCE(cs.has_bn, 0) = 1 THEN 1 ELSE 0 END) AS has_page_bn
+    FROM books b
+    LEFT JOIN (
+      SELECT
+        book_id,
+        COUNT(*) AS page_count,
+        MAX(CASE WHEN trim(content_en) != '' THEN 1 ELSE 0 END) AS has_en,
+        MAX(CASE WHEN trim(content_bn) != '' THEN 1 ELSE 0 END) AS has_bn
+      FROM book_pages
+      GROUP BY book_id
+    ) ps ON ps.book_id = b.id
+    LEFT JOIN (
+      SELECT
+        book_id,
+        COUNT(*) AS chapter_count,
+        MAX(CASE WHEN trim(content_en) != '' THEN 1 ELSE 0 END) AS has_en,
+        MAX(CASE WHEN trim(content_bn) != '' THEN 1 ELSE 0 END) AS has_bn
+      FROM book_chapters
+      GROUP BY book_id
+    ) cs ON cs.book_id = b.id
+    LEFT JOIN (
+      SELECT book_id, COUNT(*) AS read_count
+      FROM book_reads
+      GROUP BY book_id
+    ) rs ON rs.book_id = b.id${whereSql}
+    ORDER BY b.created_at DESC
+  `;
 
   const res = await env.DB.prepare(sql).all();
   const books = (res.results || []).map(hydrateBookRow);
@@ -213,6 +239,15 @@ export async function handleGetBook(request, env, slugOrId) {
     }
   }
 
+  const isPublicCacheable = !allowDraft &&
+    row.status === 'published' &&
+    row.access_level !== 'private' &&
+    row.access_type !== 'premium' &&
+    !isPreviewOnly;
+  const bookCacheHdr = isPublicCacheable
+    ? { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' }
+    : { 'Cache-Control': 'private, no-store' };
+
   return jsonResponse({
     ok: true,
     book,
@@ -221,7 +256,7 @@ export async function handleGetBook(request, env, slugOrId) {
     is_preview: isPreviewOnly,
     total_pages: allPages.length,
     total_chapters: allChapters.length
-  }, 200, request);
+  }, 200, request, bookCacheHdr);
 }
 
 export async function handleUpsertBook(request, env, existingId = null) {

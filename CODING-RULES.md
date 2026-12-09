@@ -31,7 +31,8 @@ Always read and follow these rules before modifying any file in the Duburi codeb
 * `duburi-writings.js` — Writings core data store, categories, quiz submissions, bookmarks, reactions, shared card/toolbar helpers, and homepage featured writings (`writings.html`, `writing.html`, `index.html`, `account.html`, `admin.html`).
 * `duburi-writings-ui.js` — Writings feed page, series search/follow, quick composer, and single-article reader with TOC & bookmarks (`writings.html`, `writing.html`).
 * `duburi-books.js` — Books D1/R2 data layer, 3D book shelf, and homepage featured books (`library.html`, `book.html`, `index.html`, `admin.html`).
-* `duburi-reader.js` — Fullscreen 3D page-flip book reader, dynamic chapter pagination, PaperSound, and lazy inline audio player (loaded directly on `book.html`; lazy-loaded on demand on `library.html` & `index.html`).
+* `duburi-reader-audio.js` — 3D book reader fullscreen overlay helpers, 0 KB Web Audio `PaperSound` synthesizer, chapter flow parser, and lazy inline chapter audio player (loaded directly on `book.html`; lazy-loaded on demand on `library.html` & `index.html`).
+* `duburi-reader.js` — Fullscreen 3D page-flip book reader, dynamic chapter pagination, persistent page deck, and gesture turn controller (loaded directly on `book.html`; lazy-loaded on demand on `library.html` & `index.html`).
 * `duburi-account.js` — Unified auth portal, member dashboard, standalone Messages app, and standalone Notifications page (`account.html`, `messages.html`, `notifications.html`).
 * `duburi-admin.js` — Admin Studio core (writings, users/roles/password reset, badges, comments, quiz — loaded ONLY on `admin.html`).
 * `duburi-admin-books.js` — Admin Studio Books Manager (loaded ONLY on `admin.html`).

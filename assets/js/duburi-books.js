@@ -1123,7 +1123,7 @@
     const bAuthor = b.author_en || b.author_bn || 'Duburi';
 
     const backFaceInnerHtml = backCoverSrc
-      ? '<img class="book-3d__img" src="' + escHtml(backCoverSrc) + '" loading="lazy" decoding="async" alt="' + escHtml(ariaTitle) + ' — Back Cover">' +
+      ? '<img class="book-3d__img" data-back-src="' + escHtml(backCoverSrc) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAAABAAEAAAIBRAA7" decoding="async" alt="' + escHtml(ariaTitle) + ' — Back Cover">' +
         '<span class="book-3d__spine book-3d__spine--back" aria-hidden="true"></span>' +
         '<span class="book-3d__sheen" aria-hidden="true"></span>'
       : '<div class="book-3d__back-default">' +
@@ -1420,34 +1420,68 @@
     validateAvifWebpFile
   };
 
-  // Lazy-load 3D Book Reader (189.9 KB) on demand for index.html & library.html
-  let bookReaderLoadPromise = null;
-  function loadBookReaderModule() {
-    if (typeof window.__duburiOpenBookOverlay === 'function') return Promise.resolve();
-    if (bookReaderLoadPromise) return bookReaderLoadPromise;
-    bookReaderLoadPromise = new Promise(function (resolve, reject) {
-      const existing = document.querySelector('script[src*="duburi-reader.js"]');
+  // Ensure book reading typography (Literata + Lora) is loaded when opening 3D reader overlay from library/homepage
+  function ensureBookReaderFonts() {
+    if (document.querySelector('link[href*="Literata"]')) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..600;1,7..72,400..500&family=Lora:ital,wght@0,400..700;1,400..600&display=swap';
+    document.head.appendChild(link);
+  }
+
+  function loadScriptOnce(src, checkLoaded) {
+    return new Promise(function (resolve, reject) {
+      if (typeof checkLoaded === 'function' && checkLoaded()) { resolve(); return; }
+      const base = src.split('?')[0];
+      const existing = document.querySelector('script[src*="' + base + '"]');
       if (existing) {
-        if (typeof window.__duburiOpenBookOverlay === 'function') { resolve(); return; }
+        if (typeof checkLoaded === 'function' && checkLoaded()) { resolve(); return; }
         existing.addEventListener('load', function () { resolve(); }, { once: true });
-        existing.addEventListener('error', function () { bookReaderLoadPromise = null; reject(new Error('Failed to load reader')); }, { once: true });
+        existing.addEventListener('error', function () { reject(new Error('Failed to load ' + base)); }, { once: true });
         return;
       }
       const s = document.createElement('script');
-      s.src = 'assets/js/duburi-reader.js?v=184';
+      s.src = src;
       s.async = false;
       s.onload = function () { resolve(); };
-      s.onerror = function () { bookReaderLoadPromise = null; reject(new Error('Failed to load reader')); };
+      s.onerror = function () { reject(new Error('Failed to load ' + base)); };
       document.body.appendChild(s);
+    });
+  }
+
+  // Lazy-load 3D Book Reader + Audio/Overlay helper on demand for index.html & library.html
+  let bookReaderLoadPromise = null;
+  function loadBookReaderModule() {
+    ensureBookReaderFonts();
+    if (typeof window.__duburiOpenBookOverlay === 'function') return Promise.resolve();
+    if (bookReaderLoadPromise) return bookReaderLoadPromise;
+    bookReaderLoadPromise = loadScriptOnce(
+      'assets/js/duburi-reader-audio.js?v=187',
+      function () { return Boolean(window.__DuburiReaderMedia); }
+    ).then(function () {
+      return loadScriptOnce(
+        'assets/js/duburi-reader.js?v=187',
+        function () { return typeof window.__duburiOpenBookOverlay === 'function'; }
+      );
+    }).catch(function (err) {
+      bookReaderLoadPromise = null;
+      throw err;
     });
     return bookReaderLoadPromise;
   }
 
-  // Warm-preload duburi-reader.js on first hover/touch over any book card
+  // Warm-preload BOTH reader scripts AND book JSON on first hover/touch over any 3D book card
+  const prefetchedBookSlugs = new Set();
   function warmBookReader(e) {
-    if (typeof window.__duburiOpenBookOverlay === 'function' || bookReaderLoadPromise) return;
-    if (e.target && e.target.closest && e.target.closest('[data-open-book-overlay="1"]')) {
+    const trigger = e.target && e.target.closest ? e.target.closest('[data-open-book-overlay="1"]') : null;
+    if (!trigger) return;
+    if (typeof window.__duburiOpenBookOverlay !== 'function' && !bookReaderLoadPromise) {
       loadBookReaderModule().catch(function () {});
+    }
+    const slug = trigger.getAttribute('data-book-slug') || '';
+    if (slug && !prefetchedBookSlugs.has(slug)) {
+      prefetchedBookSlugs.add(slug);
+      apiGetBook(slug, false).catch(function () {});
     }
   }
   document.addEventListener('pointerenter', warmBookReader, { capture: true, passive: true });
@@ -1474,7 +1508,7 @@
     });
   }, true);
 
-  // Lightweight delegated 3D Book Card Flip handler (no need to load duburi-reader.js just to flip a cover!)
+  // Lightweight delegated 3D Book Card Flip handler (hydrates deferred back-cover <img> on first flip!)
   if (!window.__duburiBookFlipBound) {
     window.__duburiBookFlipBound = true;
     document.addEventListener('click', function (e) {
@@ -1484,6 +1518,12 @@
       e.stopPropagation();
       const item = flipBtn.closest('.book-3d-item');
       if (!item) return;
+      const deferredBack = item.querySelector('img[data-back-src]');
+      if (deferredBack) {
+        const realSrc = deferredBack.getAttribute('data-back-src');
+        if (realSrc) deferredBack.src = realSrc;
+        deferredBack.removeAttribute('data-back-src');
+      }
       const isFlipped = item.classList.toggle('is-flipped');
       flipBtn.setAttribute('aria-pressed', String(isFlipped));
       const lbl = flipBtn.querySelector('.book-neo-flip-btn__lbl');
