@@ -169,6 +169,9 @@ export async function handleDeleteUser(request, env, rawTarget) {
   return jsonResponse({ ok: true, deleted: true, email: targetEmail }, 200, request);
 }
 
+const DEFAULT_ADMIN_EMAIL = 'admin@duburi.org';
+const DEFAULT_ADMIN_PASSWORD_HASH = '4606c56869e3a391d758df69b55d1a5635782d625d39586b3905ab53059c0d44';
+
 export async function handleVerifyPasswordLogin(request, env) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -180,36 +183,68 @@ export async function handleVerifyPasswordLogin(request, env) {
     return errorResponse('Email and password are required.', 400, request);
   }
 
-  const row = await env.DB.prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1').bind(email).first();
-  if (!row) {
-    return jsonResponse({ ok: true, matched: false, fallback_local: true }, 200, request);
-  }
-  if (row.is_blocked) {
+  let row = await env.DB.prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1').bind(email).first();
+  if (row && row.is_blocked) {
     return errorResponse('This account has been blocked by an administrator and cannot sign in.', 403, request);
-  }
-  const storedHash = String(row.password_hash || '').trim().toLowerCase();
-  if (!storedHash) {
-    return jsonResponse({ ok: true, matched: false, fallback_local: true }, 200, request);
   }
 
   const computed = await hashUserPassword(email, password);
-  if (computed !== storedHash) {
+  const now = new Date().toISOString();
+  const storedHash = row ? String(row.password_hash || '').trim().toLowerCase() : '';
+  const adminEmail = String(env.ADMIN_EMAIL || DEFAULT_ADMIN_EMAIL).trim().toLowerCase();
+  const adminFallbackHash = String(env.ADMIN_PASSWORD_HASH || DEFAULT_ADMIN_PASSWORD_HASH).trim().toLowerCase();
+
+  if (storedHash) {
+    if (computed !== storedHash) {
+      return errorResponse('Incorrect password. Please verify and try again.', 401, request);
+    }
+  } else if (email === adminEmail && adminFallbackHash && computed === adminFallbackHash) {
+    // Bootstrap/hydrate founder password hash into D1 on first verified password login
+    const adminId = (row && row.id) || 'u-founder-duburi';
+    const adminName = (row && row.name) || 'Duburi';
+    const adminGender = (row && row.gender) || '';
+    if (row) {
+      await env.DB.prepare('UPDATE users SET password_hash = ?, role_slug = ?, updated_at = ? WHERE lower(email) = ?')
+        .bind(computed, row.role_slug || 'admin', now, email).run();
+    } else {
+      await env.DB.prepare(
+        'INSERT INTO users (email, id, name, gender, role_slug, is_blocked, password_hash, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)'
+      ).bind(email, adminId, adminName, adminGender, 'admin', computed, now).run();
+    }
+    row = await env.DB.prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1').bind(email).first();
+  } else if (!row) {
+    return jsonResponse({ ok: true, matched: false, fallback_local: true }, 200, request);
+  } else {
     return errorResponse('Incorrect password. Please verify and try again.', 401, request);
   }
+
+  const userId = row.id || ('u-' + email);
+  const userName = row.name || email.split('@')[0];
+  const userGender = row.gender || '';
+  const perms = await lookupRolePermissions(env.DB, row.role_slug || 'user');
+  const sessToken = generateSecureSessionToken();
+  const expiresAt = Date.now() + 1000 * 60 * 60 * 24 * 14;
+
+  await env.DB.prepare(
+    'INSERT INTO user_sessions (token, user_id, email, name, gender, role_slug, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).bind(sessToken, userId, email, userName, userGender, perms.slug, expiresAt, now).run();
 
   return jsonResponse({
     ok: true,
     matched: true,
+    sessionToken: sessToken,
     user: {
-      id: row.id || ('u-' + email),
+      id: userId,
       email: row.email,
-      name: row.name || email.split('@')[0],
-      gender: row.gender || '',
-      role: row.role_slug || 'user',
-      is_blocked: Boolean(row.is_blocked),
-      password_hash: storedHash
-    }
-  }, 200, request);
+      name: userName,
+      gender: userGender,
+      role: perms.slug,
+      is_blocked: Boolean(row.is_blocked)
+    },
+    permissions: perms
+  }, 200, request, {
+    'Set-Cookie': buildSessionCookie(sessToken, request, false)
+  });
 }
 
 export async function handleAdminResetUserPassword(request, env, rawTargetId) {
@@ -279,66 +314,61 @@ export async function handleCreateOrSyncSession(request, env) {
     return errorResponse('Valid email is required to establish session.', 400, request);
   }
 
-  const userId = String(p.id || ('u-' + email)).trim().slice(0, 80);
-  const name = String(p.name || email.split('@')[0]).trim().slice(0, 100);
-  const rawG = String(p.gender || '').trim().toLowerCase();
-  const reqGender = (rawG === 'male' || rawG === 'female') ? rawG : '';
-  const reqRole = makeSlug(p.role || 'user', 'user').slice(0, 40);
-  const now = new Date().toISOString();
+  const curTok = getSessionTokenFromRequest(request);
+  let activeSess = null;
+  if (curTok) {
+    const sRow = await env.DB.prepare('SELECT * FROM user_sessions WHERE token = ? LIMIT 1').bind(curTok).first();
+    if (sRow && String(sRow.email || '').toLowerCase() === email && Number(sRow.expires_at) > Date.now()) {
+      activeSess = sRow;
+    }
+  }
 
-  const existingUser = await env.DB.prepare('SELECT * FROM users WHERE email = ? LIMIT 1').bind(email).first();
-  if (existingUser && existingUser.is_blocked) {
+  // Require an already-authenticated session matching this email (never mint sessions from untrusted client payloads)
+  if (!activeSess) {
+    return errorResponse('Authentication required. Please sign in with your password.', 401, request);
+  }
+
+  const existingUser = await env.DB.prepare('SELECT * FROM users WHERE lower(email) = ? LIMIT 1').bind(email).first();
+  if (!existingUser) {
+    return errorResponse('Account not found. Please sign in again.', 401, request);
+  }
+  if (existingUser.is_blocked) {
     return errorResponse('This account has been blocked.', 403, request);
   }
 
+  const userId = existingUser.id || activeSess.user_id || ('u-' + email);
+  const name = String(p.name || existingUser.name || email.split('@')[0]).trim().slice(0, 100);
+  const rawG = String(p.gender || '').trim().toLowerCase();
+  const reqGender = (rawG === 'male' || rawG === 'female') ? rawG : '';
+  const effectiveGender = reqGender || (existingUser.gender ? String(existingUser.gender).trim().toLowerCase() : '');
+  const now = new Date().toISOString();
+
   const rawPwHash = String(p && p.password_hash || '').trim().toLowerCase();
   const validPwHash = /^[a-f0-9]{64}$/.test(rawPwHash) ? rawPwHash : '';
-  const curTokCheck = getSessionTokenFromRequest(request);
-  let hasActiveOwnSess = false;
-  if (curTokCheck && existingUser) {
-    const sChk = await env.DB.prepare('SELECT email, expires_at FROM user_sessions WHERE token = ? LIMIT 1').bind(curTokCheck).first();
-    if (sChk && String(sChk.email || '').toLowerCase() === email && Number(sChk.expires_at) > Date.now()) {
-      hasActiveOwnSess = true;
-    }
-  }
+  const nextPwHash = validPwHash || existingUser.password_hash || '';
 
-  let effectiveRole = reqRole || 'user';
-  let effectiveGender = reqGender || (existingUser && existingUser.gender ? String(existingUser.gender).trim().toLowerCase() : '');
-  if (existingUser && existingUser.role_slug) {
-    effectiveRole = existingUser.role_slug;
-    const nextPwHash = validPwHash && (!existingUser.password_hash || hasActiveOwnSess)
-      ? validPwHash
-      : (existingUser.password_hash || '');
-    if ((name && name !== existingUser.name) || (reqGender && reqGender !== existingUser.gender) || (nextPwHash !== (existingUser.password_hash || ''))) {
-      await env.DB.prepare('UPDATE users SET name = ?, gender = ?, password_hash = ?, updated_at = ? WHERE email = ?')
-        .bind(name || existingUser.name, effectiveGender, nextPwHash, now, email).run();
-    }
-  } else {
-    await env.DB.prepare(
-      'INSERT OR REPLACE INTO users (email, id, name, gender, role_slug, is_blocked, password_hash, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)'
-    ).bind(email, userId, name, effectiveGender, effectiveRole, validPwHash, now).run();
+  // Never trust client-supplied role — always enforce role_slug stored in D1
+  const effectiveRole = existingUser.role_slug || 'user';
+  if ((name && name !== existingUser.name) || (effectiveGender !== (existingUser.gender || '')) || (nextPwHash !== (existingUser.password_hash || ''))) {
+    await env.DB.prepare('UPDATE users SET name = ?, gender = ?, password_hash = ?, updated_at = ? WHERE lower(email) = ?')
+      .bind(name || existingUser.name, effectiveGender, nextPwHash, now, email).run();
   }
 
   const perms = await lookupRolePermissions(env.DB, effectiveRole);
-
-  let sessToken = getSessionTokenFromRequest(request);
-  let reuseValid = false;
-  if (sessToken) {
-    const prev = await env.DB.prepare('SELECT * FROM user_sessions WHERE token = ? LIMIT 1').bind(sessToken).first();
-    if (prev && prev.email === email && Number(prev.expires_at) > Date.now() + 3600000) {
-      reuseValid = true;
-      await env.DB.prepare('UPDATE user_sessions SET name = ?, gender = ?, role_slug = ? WHERE token = ?')
-        .bind(name, effectiveGender, perms.slug, sessToken)
-        .run();
-    }
-  }
-
-  const expiresAt = Date.now() + 1000 * 60 * 60 * 24 * 14;
-  if (!reuseValid) {
+  let sessToken = curTok;
+  if (Number(activeSess.expires_at) > Date.now() + 3600000) {
+    await env.DB.prepare('UPDATE user_sessions SET name = ?, gender = ?, role_slug = ? WHERE token = ?')
+      .bind(name, effectiveGender, perms.slug, sessToken)
+      .run();
+  } else {
+    const expiresAt = Date.now() + 1000 * 60 * 60 * 24 * 14;
     sessToken = generateSecureSessionToken();
-    await env.DB.prepare(
-      'INSERT INTO user_sessions (token, user_id, email, name, gender, role_slug, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-    ).bind(sessToken, userId, email, name, effectiveGender, perms.slug, expiresAt, now).run();
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM user_sessions WHERE token = ?').bind(curTok),
+      env.DB.prepare(
+        'INSERT INTO user_sessions (token, user_id, email, name, gender, role_slug, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      ).bind(sessToken, userId, email, name, effectiveGender, perms.slug, expiresAt, now)
+    ]);
   }
 
   return jsonResponse(

@@ -3,6 +3,7 @@
  */
 
 let schemaInitialized = false;
+let schemaPromise = null;
 
 export const DEFAULT_ROLE_DEFINITIONS = [
   { slug: 'admin',     name: 'Admin',            can_write: 1, can_publish_books: 1, can_upload_media: 1, can_manage_comments: 1, can_manage_users: 1, can_access_dashboard: 1, is_system: 1 },
@@ -247,6 +248,23 @@ async function backfillMissingProductCodes(db) {
 
 export async function ensureSchema(db) {
   if (!db || schemaInitialized) return;
+  if (schemaPromise) return schemaPromise;
+  schemaPromise = runEnsureSchema(db).finally(() => {
+    schemaPromise = null;
+  });
+  return schemaPromise;
+}
+
+async function runEnsureSchema(db) {
+  const SCHEMA_VER = 'v142';
+  // Fast path: 1 indexed read on cold start when DB is already at current SCHEMA_VER
+  try {
+    const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
+    if (vRow && String(vRow.value || '') === SCHEMA_VER) {
+      schemaInitialized = true;
+      return;
+    }
+  } catch (_) {}
 
   const statements = [
     `CREATE TABLE IF NOT EXISTS writings (
@@ -645,26 +663,17 @@ export async function ensureSchema(db) {
     `ALTER TABLE videos ADD COLUMN like_count INTEGER NOT NULL DEFAULT 0`,
     `ALTER TABLE videos ADD COLUMN dislike_count INTEGER NOT NULL DEFAULT 0`
   ];
-  const SCHEMA_VER = 'v142';
-  let currentVer = '';
-  try {
-    const vRow = await db.prepare("SELECT value FROM site_settings WHERE key = 'schema_version' LIMIT 1").first();
-    currentVer = vRow ? String(vRow.value || '') : '';
-  } catch (_) {}
-
-  if (currentVer !== SCHEMA_VER) {
-    for (const mSql of migrations) {
-      try { await db.prepare(mSql).run(); } catch (_) {}
-    }
-    await seedDefaultRolesIfEmpty(db);
-    await seedDummyBookIfEmpty(db);
-    await seedDefaultCoursesIfEmpty(db);
-    await backfillMissingProductCodes(db);
-    try {
-      await db.prepare(
-        "INSERT INTO site_settings (key, value, updated_at) VALUES ('schema_version', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
-      ).bind(SCHEMA_VER, new Date().toISOString()).run();
-    } catch (_) {}
+  for (const mSql of migrations) {
+    try { await db.prepare(mSql).run(); } catch (_) {}
   }
+  await seedDefaultRolesIfEmpty(db);
+  await seedDummyBookIfEmpty(db);
+  await seedDefaultCoursesIfEmpty(db);
+  await backfillMissingProductCodes(db);
+  try {
+    await db.prepare(
+      "INSERT INTO site_settings (key, value, updated_at) VALUES ('schema_version', ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at"
+    ).bind(SCHEMA_VER, new Date().toISOString()).run();
+  } catch (_) {}
   schemaInitialized = true;
 }

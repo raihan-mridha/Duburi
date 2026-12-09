@@ -338,11 +338,16 @@ export async function handleUpsertVideo(request, env, existingId = null) {
 
   if (existing && env.MEDIA_BUCKET) {
     try {
-      const oldKey = normalizeValidMediaKey(existing.thumbnail_url || '');
-      const newKey = normalizeValidMediaKey((saved && saved.thumbnail_url) || '');
-      if (oldKey && oldKey !== newKey) {
+      const staleKeys = [];
+      const oldThumb = normalizeValidMediaKey(existing.thumbnail_url || '');
+      const newThumb = normalizeValidMediaKey((saved && saved.thumbnail_url) || '');
+      if (oldThumb && oldThumb !== newThumb) staleKeys.push(oldThumb);
+      const oldVid = normalizeValidMediaKey(existing.video_url || '');
+      const newVid = normalizeValidMediaKey((saved && saved.video_url) || '');
+      if (oldVid && oldVid !== newVid) staleKeys.push(oldVid);
+      if (staleKeys.length) {
         const activeOther = await collectAllActiveD1MediaKeys(env.DB);
-        await deleteR2KeysSafely(env.MEDIA_BUCKET, [oldKey], activeOther);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, staleKeys, activeOther);
       }
     } catch (_) {}
   }
@@ -355,18 +360,21 @@ export async function handleDeleteVideo(request, env, id) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
 
-  const existing = await env.DB.prepare('SELECT thumbnail_url FROM videos WHERE id = ? LIMIT 1').bind(id).first();
+  const existing = await env.DB.prepare('SELECT thumbnail_url, video_url FROM videos WHERE id = ? LIMIT 1').bind(id).first();
   await env.DB.batch([
     env.DB.prepare('DELETE FROM video_reactions WHERE video_id = ?').bind(id),
     env.DB.prepare('DELETE FROM video_comments WHERE video_id = ?').bind(id),
     env.DB.prepare('DELETE FROM videos WHERE id = ?').bind(id)
   ]);
-  if (existing && existing.thumbnail_url && env.MEDIA_BUCKET) {
+  if (existing && env.MEDIA_BUCKET) {
     try {
-      const oldKey = normalizeValidMediaKey(existing.thumbnail_url);
-      if (oldKey) {
+      const oldKeys = [
+        normalizeValidMediaKey(existing.thumbnail_url || ''),
+        normalizeValidMediaKey(existing.video_url || '')
+      ].filter(Boolean);
+      if (oldKeys.length) {
         const activeOther = await collectAllActiveD1MediaKeys(env.DB);
-        await deleteR2KeysSafely(env.MEDIA_BUCKET, [oldKey], activeOther);
+        await deleteR2KeysSafely(env.MEDIA_BUCKET, oldKeys, activeOther);
       }
     } catch (_) {}
   }

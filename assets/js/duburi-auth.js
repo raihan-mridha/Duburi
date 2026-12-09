@@ -1134,6 +1134,7 @@
 
     // Verify against Cloudflare D1 first (supports cross-device Admin password resets!)
     let d1User = null;
+    let d1SessionToken = '';
     try {
       const d1Res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -1147,6 +1148,10 @@
       }
       if (d1Res.ok && d1Data && d1Data.ok && d1Data.matched && d1Data.user) {
         d1User = d1Data.user;
+        if (d1Data.sessionToken) {
+          d1SessionToken = String(d1Data.sessionToken);
+          setWorkerSessionToken(d1SessionToken);
+        }
       }
     } catch (netErr) {
       if (netErr && /Incorrect password|blocked/i.test(String(netErr.message || ''))) {
@@ -1204,16 +1209,18 @@
       expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
     };
     saveSession(sess);
-    try {
-      const synced = await syncWorkerSession(sess);
-      if (synced && synced.ok && synced.user) {
-        sess.mode = 'cloud';
-        if (synced.user.role) sess.role = synced.user.role;
-        if (synced.user.name) sess.name = synced.user.name;
-        if (synced.user.gender) sess.gender = synced.user.gender;
-        saveSession(sess);
-      }
-    } catch (_) {}
+    if (!d1SessionToken) {
+      try {
+        const synced = await syncWorkerSession(sess);
+        if (synced && synced.ok && synced.user) {
+          sess.mode = 'cloud';
+          if (synced.user.role) sess.role = synced.user.role;
+          if (synced.user.name) sess.name = synced.user.name;
+          if (synced.user.gender) sess.gender = synced.user.gender;
+          saveSession(sess);
+        }
+      } catch (_) {}
+    }
     return sess;
   }
 

@@ -603,11 +603,13 @@ export async function collectAllActiveD1MediaKeys(db, opts = {}) {
   } catch (_) {}
 
   try {
-    const vRes = await db.prepare('SELECT id, thumbnail_url FROM videos').all();
+    const vRes = await db.prepare('SELECT id, thumbnail_url, video_url FROM videos').all();
     const vRows = vRes.results || [];
     for (const row of vRows) {
-      const k = normalizeValidMediaKey(row && row.thumbnail_url);
-      if (k) active.add(k);
+      const tk = normalizeValidMediaKey(row && row.thumbnail_url);
+      if (tk) active.add(tk);
+      const vk = normalizeValidMediaKey(row && row.video_url);
+      if (vk) active.add(vk);
     }
   } catch (_) {}
 
