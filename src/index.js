@@ -14,8 +14,11 @@ import {
   handleCreateOrSyncSession,
   handleDeleteRole,
   handleDeleteSession,
+  handleDeleteUser,
   handleGetSession,
   handleListRoles,
+  handleListUsers,
+  handleRegisterUser,
   handleSyncUserRole,
   handleUpsertRole,
   handleVerifyPasswordLogin
@@ -207,6 +210,10 @@ export default {
 
     try {
       // --- DYNAMIC SESSION & ROLE PERMISSIONS API (Cross-Subdomain Domain=.duburi.org) ---
+      if (pathname === '/api/auth/register' && request.method === 'POST') {
+        const resp = await handleRegisterUser(request, env);
+        return await withCrossSubdomainSessionCookie(request, resp);
+      }
       if (pathname === '/api/auth/login' && request.method === 'POST') {
         const resp = await handleVerifyPasswordLogin(request, env);
         return await withCrossSubdomainSessionCookie(request, resp);
@@ -239,9 +246,16 @@ export default {
         if (request.method === 'PUT' || request.method === 'PATCH') return await handleUpsertRole(request, env, rSlug);
         if (request.method === 'DELETE') return await handleDeleteRole(request, env, rSlug);
       }
+      if (pathname === '/api/users' && request.method === 'GET') {
+        return await handleListUsers(request, env);
+      }
       const userRoleMatch = pathname.match(/^\/api\/users\/([^/]+)\/role$/);
       if (userRoleMatch && (request.method === 'PATCH' || request.method === 'PUT')) {
         return await handleSyncUserRole(request, env, userRoleMatch[1]);
+      }
+      const userDeleteMatch = pathname.match(/^\/api\/users\/([^/]+)$/);
+      if (userDeleteMatch && request.method === 'DELETE') {
+        return await handleDeleteUser(request, env, userDeleteMatch[1]);
       }
 
       // --- COURSES CRUD & PREMIUM CATALOG API ---

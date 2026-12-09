@@ -42,6 +42,133 @@ async function hashUserPassword(email, password) {
     .join('');
 }
 
+export async function handleRegisterUser(request, env) {
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const p = await request.json().catch(() => null);
+  const name = String(p && p.name || '').trim().slice(0, 100);
+  const email = String(p && p.email || '').trim().toLowerCase();
+  const password = String(p && p.password || '');
+  const rawG = String(p && p.gender || '').trim().toLowerCase();
+  const gender = (rawG === 'male' || rawG === 'female') ? rawG : '';
+
+  if (name.length < 2) {
+    return errorResponse('Please enter your full name (at least 2 characters).', 400, request);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return errorResponse('Please enter a valid email address.', 400, request);
+  }
+  if (email === 'admin@duburi.org') {
+    return errorResponse('This email is reserved for the Duburi administrator. Please sign in instead.', 403, request);
+  }
+  if (password.length < 6) {
+    return errorResponse('Password must be at least 6 characters long.', 400, request);
+  }
+  if (password.length > 128) {
+    return errorResponse('Password is too long (128 characters max).', 400, request);
+  }
+
+  const existing = await env.DB.prepare('SELECT email FROM users WHERE lower(email) = ? LIMIT 1').bind(email).first();
+  if (existing) {
+    return errorResponse('An account with this email already exists. Please sign in instead.', 409, request);
+  }
+
+  const userId = 'u-' + Date.now().toString(36) + '-' + randomHex(3);
+  const pwHash = await hashUserPassword(email, password);
+  const now = new Date().toISOString();
+  const perms = await lookupRolePermissions(env.DB, 'user');
+  const sessToken = generateSecureSessionToken();
+  const expiresAt = Date.now() + 1000 * 60 * 60 * 24 * 14;
+
+  await env.DB.batch([
+    env.DB.prepare(
+      'INSERT INTO users (email, id, name, gender, role_slug, is_blocked, password_hash, updated_at) VALUES (?, ?, ?, ?, ?, 0, ?, ?)'
+    ).bind(email, userId, name, gender, perms.slug, pwHash, now),
+    env.DB.prepare(
+      'INSERT INTO user_sessions (token, user_id, email, name, gender, role_slug, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    ).bind(sessToken, userId, email, name, gender, perms.slug, expiresAt, now)
+  ]);
+
+  return jsonResponse(
+    {
+      ok: true,
+      sessionToken: sessToken,
+      user: {
+        id: userId,
+        email,
+        name,
+        gender,
+        role: perms.slug,
+        is_blocked: false,
+        password_hash: pwHash,
+        created_at: now
+      },
+      permissions: perms
+    },
+    201,
+    request,
+    { 'Set-Cookie': buildSessionCookie(sessToken, request, false) }
+  );
+}
+
+export async function handleListUsers(request, env) {
+  const auth = await requirePermission(request, env, 'comments');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const res = await env.DB.prepare(
+    'SELECT id, email, name, gender, role_slug, is_blocked, qualification, subjects, tutor_bio, experience, updated_at FROM users ORDER BY updated_at DESC, name ASC'
+  ).all();
+
+  const users = (res.results || []).map((r) => ({
+    id: r.id || ('u-' + String(r.email || '').toLowerCase()),
+    email: String(r.email || '').trim().toLowerCase(),
+    name: r.name || String(r.email || '').split('@')[0],
+    gender: r.gender || '',
+    role: r.role_slug || 'user',
+    is_blocked: Boolean(r.is_blocked),
+    qualification: r.qualification || '',
+    subjects: r.subjects || '',
+    tutor_bio: r.tutor_bio || '',
+    experience: r.experience || '',
+    created_at: r.updated_at || '',
+    updated_at: r.updated_at || ''
+  }));
+
+  return jsonResponse({ ok: true, users }, 200, request);
+}
+
+export async function handleDeleteUser(request, env, rawTarget) {
+  const auth = await requirePermission(request, env, 'admin');
+  if (!auth.ok) return errorResponse(auth.error, auth.status, request);
+  if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
+  await ensureSchema(env.DB);
+
+  const key = decodeURIComponent(String(rawTarget || '')).trim();
+  if (!key) return errorResponse('Target user identifier is required.', 400, request);
+
+  const existing = await env.DB.prepare(
+    'SELECT id, email, role_slug FROM users WHERE lower(email) = ? OR id = ? LIMIT 1'
+  ).bind(key.toLowerCase(), key).first();
+
+  if (!existing) {
+    return jsonResponse({ ok: true, deleted: true, email: key.toLowerCase() }, 200, request);
+  }
+  const targetEmail = String(existing.email || '').trim().toLowerCase();
+  if (existing.role_slug === 'admin' || targetEmail === 'admin@duburi.org') {
+    return errorResponse('Cannot remove the primary Admin account.', 403, request);
+  }
+
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM user_sessions WHERE lower(email) = ?').bind(targetEmail),
+    env.DB.prepare('DELETE FROM users WHERE lower(email) = ?').bind(targetEmail)
+  ]);
+
+  return jsonResponse({ ok: true, deleted: true, email: targetEmail }, 200, request);
+}
+
 export async function handleVerifyPasswordLogin(request, env) {
   if (!env.DB) return errorResponse('D1 database binding (DB) is not connected.', 503, request);
   await ensureSchema(env.DB);
@@ -347,7 +474,7 @@ export async function handleSyncUserRole(request, env, rawEmail) {
   const blocked = p.is_blocked ? 1 : 0;
   const now = new Date().toISOString();
 
-  await env.DB.batch([
+  const stmts = [
     env.DB.prepare(`
       INSERT INTO users (email, id, name, gender, role_slug, is_blocked, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -358,8 +485,11 @@ export async function handleSyncUserRole(request, env, rawEmail) {
         is_blocked = excluded.is_blocked,
         updated_at = excluded.updated_at
     `).bind(email, id, name, gender, roleSlug, blocked, now),
-    env.DB.prepare('UPDATE user_sessions SET role_slug = ? WHERE email = ?').bind(roleSlug, email)
-  ]);
+    blocked
+      ? env.DB.prepare('DELETE FROM user_sessions WHERE lower(email) = ?').bind(email)
+      : env.DB.prepare('UPDATE user_sessions SET role_slug = ? WHERE lower(email) = ?').bind(roleSlug, email)
+  ];
+  await env.DB.batch(stmts);
 
   return jsonResponse({ ok: true, email, role: roleSlug, is_blocked: Boolean(blocked) }, 200, request);
 }

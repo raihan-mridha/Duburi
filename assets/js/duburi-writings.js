@@ -2224,19 +2224,21 @@ function getAllSeriesSummaries(writings) {
         signOut();
         return null;
       }
-      // In local mode, always refresh role & enforce block/removal live
+      // Refresh local role/block state when present in local cache without wiping valid D1 sessions
       if (s.mode !== 'cloud') {
         const users = readLocalUsers();
         const u = users.find(x => x.email.toLowerCase() === s.email.toLowerCase());
-        if (!u || u.is_blocked) {
-          signOut();
-          return null;
+        if (u) {
+          if (u.is_blocked) {
+            signOut();
+            return null;
+          }
+          s.id = u.id;
+          s.name = u.name;
+          s.bio = u.bio || '';
+          s.role = u.role;
+          s.created_at = u.created_at;
         }
-        s.id = u.id;
-        s.name = u.name;
-        s.bio = u.bio || '';
-        s.role = u.role;
-        s.created_at = u.created_at;
       }
       return s;
     } catch (_) {
@@ -2315,7 +2317,7 @@ function getAllSeriesSummaries(writings) {
       }
     }
     const sess = {
-      mode: 'local',
+      mode: d1User ? 'cloud' : 'local',
       id: user.id,
       email: user.email.toLowerCase(),
       name: user.name,
@@ -2328,6 +2330,16 @@ function getAllSeriesSummaries(writings) {
       expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
     };
     saveSession(sess);
+    try {
+      const synced = await syncWorkerSession(sess);
+      if (synced && synced.ok && synced.user) {
+        sess.mode = 'cloud';
+        if (synced.user.role) sess.role = synced.user.role;
+        if (synced.user.name) sess.name = synced.user.name;
+        if (synced.user.gender) sess.gender = synced.user.gender;
+        saveSession(sess);
+      }
+    } catch (_) {}
     return sess;
   }
 
@@ -2347,40 +2359,69 @@ function getAllSeriesSummaries(writings) {
       throw new Error('This email is reserved for the Duburi administrator. Please sign in instead.');
     }
 
+    // Persist new user directly in Cloudflare D1 first so accounts survive deploys & work cross-device
+    let d1Reg = null;
+    try {
+      const regRes = await fetch('/api/auth/register', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ name: name, email: email, password: pass, gender: gender })
+      });
+      const ct = (regRes.headers.get('Content-Type') || '').toLowerCase();
+      const regData = ct.includes('application/json') ? await regRes.json().catch(() => null) : null;
+      if (regRes.status === 400 || regRes.status === 403 || regRes.status === 409) {
+        throw new Error((regData && regData.error) || 'Could not create account.');
+      }
+      if (regRes.ok && regData && regData.ok && regData.user) {
+        d1Reg = regData;
+        if (regData.sessionToken) setWorkerSessionToken(regData.sessionToken);
+      }
+    } catch (netErr) {
+      if (netErr && /already exists|reserved|at least|valid email|too long|Could not create account/i.test(String(netErr.message || ''))) {
+        throw netErr;
+      }
+    }
 
     const users = readLocalUsers();
-    if (users.some(u => u.email.toLowerCase() === email)) {
+    if (!d1Reg && users.some(u => u.email.toLowerCase() === email)) {
       throw new Error('An account with this email already exists. Please sign in instead.');
     }
+    const uSrc = d1Reg && d1Reg.user ? d1Reg.user : null;
     const newUser = {
-      id: 'u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+      id: (uSrc && uSrc.id) || ('u-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6)),
       email: email,
-      name: name,
-      gender: gender,
+      name: (uSrc && uSrc.name) || name,
+      gender: (uSrc && uSrc.gender) || gender,
       bio: '',
-      role: 'user',
+      role: (uSrc && uSrc.role) || 'user',
       badges: ['b-student'],
       is_blocked: false,
-      password_hash: sha256Hex(email + '::' + pass),
-      created_at: new Date().toISOString()
+      password_hash: (uSrc && uSrc.password_hash) || sha256Hex(email + '::' + pass),
+      created_at: (uSrc && uSrc.created_at) || new Date().toISOString()
     };
-    users.push(newUser);
+    const existIdx = users.findIndex(u => u.email.toLowerCase() === email);
+    if (existIdx >= 0) users[existIdx] = Object.assign({}, users[existIdx], newUser);
+    else users.push(newUser);
     writeLocalUsers(users);
 
     const sess = {
-      mode: 'local',
+      mode: d1Reg ? 'cloud' : 'local',
       id: newUser.id,
       email: newUser.email,
       name: newUser.name,
-      gender: gender,
+      gender: newUser.gender,
       bio: '',
-      role: 'user',
+      role: newUser.role,
       password_hash: newUser.password_hash,
       created_at: newUser.created_at,
-      token: 'local-session-' + newUser.id,
+      token: (d1Reg && d1Reg.sessionToken) || ('local-session-' + newUser.id),
       expiresAt: Date.now() + 1000 * 60 * 60 * 24 * 14
     };
     saveSession(sess);
+    if (!d1Reg) {
+      try { await syncWorkerSession(sess); } catch (_) {}
+    }
     return sess;
   }
 
@@ -2393,13 +2434,27 @@ function getAllSeriesSummaries(writings) {
     const bio = String(newBio || '').trim().slice(0, 160);
     if (name.length < 2) throw new Error('Display name must be at least 2 characters.');
 
-
     const users = readLocalUsers();
-    const u = users.find(x => x.id === sess.id);
-    if (!u) throw new Error('Account not found.');
-    u.name = name;
-    u.bio = bio;
-    u.gender = gender;
+    let u = users.find(x => x.id === sess.id || x.email.toLowerCase() === String(sess.email || '').toLowerCase());
+    if (!u) {
+      u = {
+        id: sess.id,
+        email: String(sess.email || '').toLowerCase(),
+        name: name,
+        gender: gender,
+        bio: bio,
+        role: sess.role || 'user',
+        badges: defaultBadgesForRole(sess.role || 'user'),
+        is_blocked: false,
+        password_hash: sess.password_hash || '',
+        created_at: sess.created_at || new Date().toISOString()
+      };
+      users.push(u);
+    } else {
+      u.name = name;
+      u.bio = bio;
+      u.gender = gender;
+    }
     writeLocalUsers(users);
 
     // Sync updated display name to local comments by this user
@@ -2412,7 +2467,9 @@ function getAllSeriesSummaries(writings) {
 
     sess.name = name;
     sess.bio = bio;
+    sess.gender = gender;
     saveSession(sess);
+    try { await syncWorkerSession(sess); } catch (_) {}
     return sess;
   }
 
@@ -2436,11 +2493,59 @@ function getAllSeriesSummaries(writings) {
     return true;
   }
 
-  /* ---- USER MANAGEMENT (ADMIN FULL CONTROL / MODERATOR VIEW-ONLY) ---- */
+  /* ---- USER MANAGEMENT (D1 SOURCE OF TRUTH — ADMIN FULL CONTROL / MODERATOR VIEW-ONLY) ---- */
   async function fetchUsers() {
     const sess = getSession();
     if (!sess || !canViewUsers(sess.role)) return [];
-    return readLocalUsers().slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+    const localList = readLocalUsers();
+    try {
+      if (!getWorkerSessionToken()) await syncWorkerSession(sess);
+      const res = await fetch('/api/users', {
+        credentials: 'include',
+        headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+      });
+      const ct = (res.headers.get('Content-Type') || '').toLowerCase();
+      if (res.ok && ct.includes('application/json')) {
+        const data = await res.json().catch(() => null);
+        if (data && data.ok && Array.isArray(data.users)) {
+          const localByEmail = new Map();
+          localList.forEach((lu) => {
+            if (lu && lu.email) localByEmail.set(String(lu.email).trim().toLowerCase(), lu);
+          });
+          const adminEmail = String(CFG.ADMIN_EMAIL || 'admin@duburi.org').trim().toLowerCase();
+          const merged = data.users.map((du) => {
+            const em = String(du.email || '').trim().toLowerCase();
+            const prev = localByEmail.get(em);
+            const role = du.role || 'user';
+            return {
+              id: du.id || (prev && prev.id) || ('u-' + em),
+              email: em,
+              name: du.name || (prev && prev.name) || em.split('@')[0],
+              gender: du.gender || (prev && prev.gender) || '',
+              bio: (prev && prev.bio) || '',
+              role: role,
+              badges: (prev && Array.isArray(prev.badges)) ? syncRoleBadgesOnList(prev.badges, role) : defaultBadgesForRole(role),
+              is_blocked: Boolean(du.is_blocked),
+              password_hash: (prev && prev.password_hash) || '',
+              qualification: du.qualification || '',
+              subjects: du.subjects || '',
+              tutor_bio: du.tutor_bio || '',
+              experience: du.experience || '',
+              created_at: du.created_at || du.updated_at || (prev && prev.created_at) || ''
+            };
+          });
+          // Ensure primary admin always stays present in the list
+          if (!merged.some(u => u.email === adminEmail)) {
+            const seedAdmin = localByEmail.get(adminEmail) || seedLocalUsers()[0];
+            if (seedAdmin) merged.unshift(seedAdmin);
+          }
+          merged.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+          writeLocalUsers(merged);
+          return merged;
+        }
+      }
+    } catch (_) {}
+    return localList.slice().sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
   }
 
   async function updateUserRole(targetId, newRole) {
@@ -2453,22 +2558,25 @@ function getAllSeriesSummaries(writings) {
       throw new Error('Invalid role selected.');
     }
 
-
     const users = readLocalUsers();
     const u = users.find(x => x.id === targetId);
     if (!u) throw new Error('User not found.');
     if (u.role === 'admin') throw new Error('The primary Admin role cannot be modified.');
+
+    const res = await fetch('/api/users/' + encodeURIComponent(u.email) + '/role', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
+      body: JSON.stringify({ id: u.id, name: u.name, gender: u.gender || '', role: newRole, is_blocked: Boolean(u.is_blocked) })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || 'Could not save role change to database.');
+    }
+
     u.role = newRole;
     u.badges = syncRoleBadgesOnList(u.badges, newRole);
     writeLocalUsers(users);
-    try {
-      await fetch('/api/users/' + encodeURIComponent(u.email) + '/role', {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json' }),
-        body: JSON.stringify({ id: u.id, name: u.name, role: newRole, is_blocked: Boolean(u.is_blocked) })
-      }).catch(() => {});
-    } catch (_) {}
     notifyNavSync();
     return u;
   }
@@ -2517,12 +2625,24 @@ function getAllSeriesSummaries(writings) {
       throw new Error('Only the primary Admin can block or unblock users.');
     }
 
-
     const users = readLocalUsers();
     const u = users.find(x => x.id === targetId);
     if (!u) throw new Error('User not found.');
     if (u.role === 'admin') throw new Error('Cannot block the primary Admin.');
-    u.is_blocked = !u.is_blocked;
+    const nextBlocked = !u.is_blocked;
+
+    const res = await fetch('/api/users/' + encodeURIComponent(u.email) + '/role', {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: buildDuburiAuthHeaders({ 'Content-Type': 'application/json', 'Accept': 'application/json' }),
+      body: JSON.stringify({ id: u.id, name: u.name, gender: u.gender || '', role: u.role || 'user', is_blocked: nextBlocked })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || 'Could not update block status in database.');
+    }
+
+    u.is_blocked = nextBlocked;
     writeLocalUsers(users);
     return u.is_blocked;
   }
@@ -2533,11 +2653,21 @@ function getAllSeriesSummaries(writings) {
       throw new Error('Only the primary Admin can remove users.');
     }
 
-
     const users = readLocalUsers();
     const target = users.find(x => x.id === targetId);
     if (!target) throw new Error('User not found.');
     if (target.role === 'admin') throw new Error('Cannot remove the primary Admin account.');
+
+    const res = await fetch('/api/users/' + encodeURIComponent(target.email), {
+      method: 'DELETE',
+      credentials: 'include',
+      headers: buildDuburiAuthHeaders({ 'Accept': 'application/json' })
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data || !data.ok) {
+      throw new Error((data && data.error) || 'Could not remove user from database.');
+    }
+
     writeLocalUsers(users.filter(x => x.id !== targetId));
     // Clean up removed user's comments & bookmarks
     const comments = readLocalComments().filter(c => c.user_id !== targetId);
