@@ -874,7 +874,7 @@
   }
 }
 .page-home .section:not(.hero) {
-  padding-block: clamp(5.35rem, 9.35vw, 8.65rem);
+  padding-block: clamp(4.5rem, 7.5vw, 7.25rem);
 }
 .page-home .section:not(.hero) .eyebrow,
 .page-home .section:not(.hero) .depth-marker {
