@@ -1824,7 +1824,12 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initStudioPage();
-    initHomeFeaturedVideos();
+    const homeVideosSec = document.getElementById('featured-videos');
+    if (homeVideosSec && window.DuburiCore && typeof window.DuburiCore.whenNearViewport === 'function') {
+      window.DuburiCore.whenNearViewport(homeVideosSec, initHomeFeaturedVideos, '500px 0px');
+    } else {
+      initHomeFeaturedVideos();
+    }
     initAdminVideosManager();
   });
 })();

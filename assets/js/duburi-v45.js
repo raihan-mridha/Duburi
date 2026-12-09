@@ -1587,6 +1587,34 @@ window.addEventListener('storage', syncHeaderAccountNav);
     return { ok: true };
   }
 
+  function whenNearViewport(el, cb, rootMargin) {
+    if (typeof cb !== 'function') return;
+    if (!el || typeof window.IntersectionObserver !== 'function') { cb(); return; }
+    var target = el;
+    while (target && target.hidden && target.previousElementSibling) {
+      target = target.previousElementSibling;
+    }
+    if (!target || target.hidden) {
+      var next = el.nextElementSibling;
+      while (next && next.hidden) next = next.nextElementSibling;
+      target = (next && !next.hidden) ? next : null;
+    }
+    if (!target) { cb(); return; }
+    var done = false;
+    var io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i].isIntersecting) {
+          if (done) return;
+          done = true;
+          try { io.disconnect(); } catch (_) {}
+          cb();
+          return;
+        }
+      }
+    }, { rootMargin: rootMargin || '500px 0px' });
+    io.observe(target);
+  }
+
   window.DuburiCore = {
     escHtml: escHtml,
     toBnDigits: toBnDigits,
@@ -1594,6 +1622,7 @@ window.addEventListener('storage', syncHeaderAccountNav);
     clampNum: clampNum,
     getSession: getSession,
     showToast: showToast,
-    validateAvifWebpFile: validateAvifWebpFile
+    validateAvifWebpFile: validateAvifWebpFile,
+    whenNearViewport: whenNearViewport
   };
 })();

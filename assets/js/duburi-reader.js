@@ -220,38 +220,8 @@
   document.addEventListener('fullscreenchange', handleBookFullscreenChange);
   document.addEventListener('webkitfullscreenchange', handleBookFullscreenChange);
 
-  // Capture-phase click handler: paints visible light overlay 1 frame BEFORE requestFullscreen() (ZERO black flash!)
-  document.addEventListener('click', function (e) {
-    const closeBtn = e.target.closest('#book-overlay-close-btn, #book-mob-close-btn');
-    if (closeBtn) {
-      e.preventDefault();
-      e.stopPropagation();
-      const overlayEl = document.getElementById('duburi-book-fs-overlay');
-      if (overlayEl && !overlayEl.hidden) {
-        closeSamePageBookOverlay();
-      } else {
-        try {
-          if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
-            document.exitFullscreen().catch(function () {});
-          } else if (document.webkitFullscreenElement && typeof document.webkitExitFullscreen === 'function') {
-            document.webkitExitFullscreen();
-          }
-        } catch (_) {}
-        window.location.href = 'library.html';
-      }
-      return;
-    }
-
-    const trigger = e.target.closest('[data-open-book-overlay="1"]');
-    if (!trigger) return;
-    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-
-    const slug = trigger.getAttribute('data-book-slug') || '';
+  function openBookOverlayBySlug(slug) {
     if (!slug) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-
     const overlayEl = ensureBookFsOverlay();
     if (overlayEl.hidden) {
       overlaySavedScrollY = window.scrollY || window.pageYOffset || 0;
@@ -325,22 +295,61 @@
     });
 
     initBookReaderPage(slug, { overlayEl: overlayEl, fsSettlePromise: fsSettlePromise });
-  }, true);
+  }
 
-  // Global delegated handler for 3D Book Card Flip buttons (Books Library & Homepage Featured Books)
+  window.__duburiOpenBookOverlay = openBookOverlayBySlug;
+
+  // Capture-phase click handler: paints visible light overlay 1 frame BEFORE requestFullscreen() (ZERO black flash!)
   document.addEventListener('click', function (e) {
-    const flipBtn = e.target.closest('[data-flip-book-card]');
-    if (!flipBtn) return;
+    const closeBtn = e.target.closest('#book-overlay-close-btn, #book-mob-close-btn');
+    if (closeBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      const overlayEl = document.getElementById('duburi-book-fs-overlay');
+      if (overlayEl && !overlayEl.hidden) {
+        closeSamePageBookOverlay();
+      } else {
+        try {
+          if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+            document.exitFullscreen().catch(function () {});
+          } else if (document.webkitFullscreenElement && typeof document.webkitExitFullscreen === 'function') {
+            document.webkitExitFullscreen();
+          }
+        } catch (_) {}
+        window.location.href = 'library.html';
+      }
+      return;
+    }
+
+    const trigger = e.target.closest('[data-open-book-overlay="1"]');
+    if (!trigger) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+
+    const slug = trigger.getAttribute('data-book-slug') || '';
+    if (!slug) return;
+
     e.preventDefault();
     e.stopPropagation();
-    const item = flipBtn.closest('.book-3d-item');
-    if (!item) return;
-    const isFlipped = item.classList.toggle('is-flipped');
-    flipBtn.setAttribute('aria-pressed', String(isFlipped));
-    const lbl = flipBtn.querySelector('.book-neo-flip-btn__lbl');
-    if (lbl) lbl.textContent = isFlipped ? 'Front' : 'Flip';
-    flipBtn.setAttribute('title', isFlipped ? 'Flip back to front cover' : 'Flip to view back cover');
-  });
+    openBookOverlayBySlug(slug);
+  }, true);
+
+  // Global delegated handler for 3D Book Card Flip buttons (guarded if already bound by duburi-books.js)
+  if (!window.__duburiBookFlipBound) {
+    window.__duburiBookFlipBound = true;
+    document.addEventListener('click', function (e) {
+      const flipBtn = e.target.closest('[data-flip-book-card]');
+      if (!flipBtn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const item = flipBtn.closest('.book-3d-item');
+      if (!item) return;
+      const isFlipped = item.classList.toggle('is-flipped');
+      flipBtn.setAttribute('aria-pressed', String(isFlipped));
+      const lbl = flipBtn.querySelector('.book-neo-flip-btn__lbl');
+      if (lbl) lbl.textContent = isFlipped ? 'Front' : 'Flip';
+      flipBtn.setAttribute('title', isFlipped ? 'Flip back to front cover' : 'Flip to view back cover');
+    });
+  }
 
 
   /* ========================================================================
@@ -4001,9 +4010,11 @@
   }
 
 
-  document.addEventListener('DOMContentLoaded', function () {
-    if (!document.getElementById('duburi-book-fs-overlay')) {
-      initBookReaderPage();
-    }
-  });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      if (!document.getElementById('duburi-book-fs-overlay')) {
+        initBookReaderPage();
+      }
+    });
+  }
 })();

@@ -1420,8 +1420,88 @@
     validateAvifWebpFile
   };
 
+  // Lazy-load 3D Book Reader (189.9 KB) on demand for index.html & library.html
+  let bookReaderLoadPromise = null;
+  function loadBookReaderModule() {
+    if (typeof window.__duburiOpenBookOverlay === 'function') return Promise.resolve();
+    if (bookReaderLoadPromise) return bookReaderLoadPromise;
+    bookReaderLoadPromise = new Promise(function (resolve, reject) {
+      const existing = document.querySelector('script[src*="duburi-reader.js"]');
+      if (existing) {
+        if (typeof window.__duburiOpenBookOverlay === 'function') { resolve(); return; }
+        existing.addEventListener('load', function () { resolve(); }, { once: true });
+        existing.addEventListener('error', function () { bookReaderLoadPromise = null; reject(new Error('Failed to load reader')); }, { once: true });
+        return;
+      }
+      const s = document.createElement('script');
+      s.src = 'assets/js/duburi-reader.js?v=184';
+      s.async = false;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { bookReaderLoadPromise = null; reject(new Error('Failed to load reader')); };
+      document.body.appendChild(s);
+    });
+    return bookReaderLoadPromise;
+  }
+
+  // Warm-preload duburi-reader.js on first hover/touch over any book card
+  function warmBookReader(e) {
+    if (typeof window.__duburiOpenBookOverlay === 'function' || bookReaderLoadPromise) return;
+    if (e.target && e.target.closest && e.target.closest('[data-open-book-overlay="1"]')) {
+      loadBookReaderModule().catch(function () {});
+    }
+  }
+  document.addEventListener('pointerenter', warmBookReader, { capture: true, passive: true });
+  document.addEventListener('touchstart', warmBookReader, { capture: true, passive: true });
+
+  // Capture-phase fallback click handler when duburi-reader.js is not loaded yet
+  document.addEventListener('click', function (e) {
+    if (typeof window.__duburiOpenBookOverlay === 'function') return;
+    const trigger = e.target.closest('[data-open-book-overlay="1"]');
+    if (!trigger) return;
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const slug = trigger.getAttribute('data-book-slug') || '';
+    if (!slug) return;
+    e.preventDefault();
+    e.stopPropagation();
+    loadBookReaderModule().then(function () {
+      if (typeof window.__duburiOpenBookOverlay === 'function') {
+        window.__duburiOpenBookOverlay(slug);
+      } else {
+        window.location.href = 'book.html?slug=' + encodeURIComponent(slug);
+      }
+    }).catch(function () {
+      window.location.href = 'book.html?slug=' + encodeURIComponent(slug);
+    });
+  }, true);
+
+  // Lightweight delegated 3D Book Card Flip handler (no need to load duburi-reader.js just to flip a cover!)
+  if (!window.__duburiBookFlipBound) {
+    window.__duburiBookFlipBound = true;
+    document.addEventListener('click', function (e) {
+      const flipBtn = e.target.closest('[data-flip-book-card]');
+      if (!flipBtn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const item = flipBtn.closest('.book-3d-item');
+      if (!item) return;
+      const isFlipped = item.classList.toggle('is-flipped');
+      flipBtn.setAttribute('aria-pressed', String(isFlipped));
+      const lbl = flipBtn.querySelector('.book-neo-flip-btn__lbl');
+      if (lbl) lbl.textContent = isFlipped ? 'Front' : 'Flip';
+      flipBtn.setAttribute('title', isFlipped ? 'Flip back to front cover' : 'Flip to view back cover');
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
-    initHomeFeaturedBooksSection();
+    const homeBooksGrid = document.getElementById('home-featured-books');
+    if (homeBooksGrid) {
+      const anchor = document.getElementById('featured-writings') || homeBooksGrid;
+      if (window.DuburiCore && typeof window.DuburiCore.whenNearViewport === 'function') {
+        window.DuburiCore.whenNearViewport(anchor, initHomeFeaturedBooksSection, '500px 0px');
+      } else {
+        initHomeFeaturedBooksSection();
+      }
+    }
     initBooksLibraryPage();
   });
 })();
