@@ -617,7 +617,6 @@ body .page-hero.courses-cover--compact .motto-line__dot{width:7px;height:7px}
 .admin-modal__box--payment{border-radius:12px!important;padding:28px 30px 26px!important;background:linear-gradient(145deg,#F3F7F9,#E6EDF1)!important;border:1px solid rgba(255,255,255,.88)!important;box-shadow:-6px -6px 16px rgba(255,255,255,.2),14px 24px 52px rgba(3,28,36,.38),inset 0 1px 0 rgba(255,255,255,.96)!important}
 @media (max-width:767px){.admin-modal__box--payment{padding:20px 18px 22px!important;border-radius:12px!important}}
 /* v200: App-like scrolling polish (desktop wheel physics, mobile smart header on own GPU layer, scroll-snap strips, PWA containment) */
-html.has-smooth-wheel{scroll-behavior:auto}
 @media (display-mode:standalone){html{overscroll-behavior-y:contain}}
 @media (max-width:991px){.site-header{transform:translate3d(0,0,0);backface-visibility:hidden}.site-header.is-header-hidden{transform:translate3d(0,-105%,0);box-shadow:none}}
 [data-mob-scroll-track],.studio-mobile-tabs--scroll,.series-strip__cards,.studio-cat-strip{scroll-snap-type:x proximity;scroll-padding-inline:12px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
