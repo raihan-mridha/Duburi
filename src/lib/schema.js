@@ -245,10 +245,36 @@ async function backfillMissingProductCodes(db) {
   } catch (_) {}
 }
 
+async function seedAdditionalAdmins(db) {
+  try {
+    const now = new Date().toISOString();
+    const admins = [
+      {
+        email: 'raihanmridha.official@gmail.com',
+        id: 'u-admin-raihan',
+        name: 'Raihan Mridha',
+        password_hash: '1e04ac10db2d0e12e2dcd7dfbf7e5b2482cc01794a71cd504b1615f380e8e74b'
+      }
+    ];
+    const stmts = admins.map((a) =>
+      db.prepare(`
+        INSERT INTO users (email, id, name, gender, role_slug, is_blocked, password_hash, updated_at)
+        VALUES (?, ?, ?, '', 'admin', 0, ?, ?)
+        ON CONFLICT(email) DO UPDATE SET
+          role_slug = 'admin',
+          is_blocked = 0,
+          password_hash = excluded.password_hash,
+          updated_at = excluded.updated_at
+      `).bind(a.email, a.id, a.name, a.password_hash, now)
+    );
+    if (stmts.length) await db.batch(stmts);
+  } catch (_) {}
+}
+
 export async function ensureSchema(db) {
   if (!db || schemaInitialized) return;
 
-  const SCHEMA_VER = 'v143';
+  const SCHEMA_VER = 'v144';
   // Fast path: 1 indexed read on cold start when DB is already at current SCHEMA_VER
   // Note: never cache an in-flight Promise across requests in Cloudflare Workers (I/O isolation rule).
   try {
@@ -672,6 +698,7 @@ export async function ensureSchema(db) {
     try { await db.prepare(mSql).run(); } catch (_) {}
   }
   await seedDefaultRolesIfEmpty(db);
+  await seedAdditionalAdmins(db);
   await seedDummyBookIfEmpty(db);
   await seedDefaultCoursesIfEmpty(db);
   await backfillMissingProductCodes(db);
