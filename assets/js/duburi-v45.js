@@ -599,7 +599,7 @@ setInterval(function(){if(!paused&&archVisible&&!document.hidden){showSlide((cur
 class SanctuaryWaterRipples{
 constructor(canvas){
 this.canvas=canvas;
-this.ctx=canvas.getContext('2d',{alpha:false});
+this.ctx=canvas.getContext('2d',{alpha:true});
 this.surface=canvas.closest('.sanctuary-surface')||canvas.parentElement;
 this.core=this.surface?this.surface.querySelector('.sanctuary-core'):null;
 this.simCanvas=document.createElement('canvas');
@@ -616,10 +616,12 @@ this.rIdx=null;this.rFrac=null;this.dirDot=null;this.mask=null;
 this.baseR=null;this.baseG=null;this.baseB=null;
 this.imgData=null;this.pix32=null;
 this.R_max=170;this.r_start=48;this.span=122;
-this.isVisible=true;this.rafId=null;this.startTs=null;
+this.isVisible=true;this.rafId=null;this.startTs=null;this.needsPaint=false;this.sizeKey='';
 this.measureAndBake();
+// v199: paint immediately so an alpha:false canvas never sits at its default opaque black
+this.renderFrame(0.14);
 this.bindEvents();
-if(prefersReducedMotion){this.renderFrame(0.14);}else{this.start();}
+if(!prefersReducedMotion){this.start();}
 }
 measureAndBake(){
 if(!this.surface){return;}
@@ -760,12 +762,18 @@ else{const p=i*4;data[p]=rI;data[p+1]=gI;data[p+2]=bI;data[p+3]=255;}
 this.simCtx.putImageData(this.imgData,0,0);
 this.ctx.drawImage(this.simCanvas,0,0,this.canvas.width,this.canvas.height);
 }
+currentTNorm(){
+if(prefersReducedMotion||this.startTs===null){return 0.14;}
+return((performance.now()-this.startTs)%this.CYCLE_MS)/this.CYCLE_MS;
+}
 start(){if(this.rafId!==null||!this.isVisible||document.hidden){return;}this.rafId=requestAnimationFrame((ts)=>this.loop(ts));}
 stop(){if(this.rafId!==null){cancelAnimationFrame(this.rafId);this.rafId=null;}}
 loop(ts){
 if(!this.isVisible||document.hidden){this.rafId=null;return;}
 if(this.startTs===null){this.startTs=ts;}
-if(!isActivelyScrolling&&(!this.lastPaintTs||ts-this.lastPaintTs>=32)){
+// v199: a resized (cleared) canvas must repaint immediately, even mid-scroll, or it shows opaque black
+if(this.needsPaint||(!isActivelyScrolling&&(!this.lastPaintTs||ts-this.lastPaintTs>=32))){
+this.needsPaint=false;
 this.lastPaintTs=ts;
 const tNorm=((ts-this.startTs)%this.CYCLE_MS)/this.CYCLE_MS;
 this.renderFrame(tNorm);
@@ -774,16 +782,27 @@ this.rafId=requestAnimationFrame((n)=>this.loop(n));
 }
 bindEvents(){
 let rt=null;
-const refresh=()=>{this.measureAndBake();if(prefersReducedMotion){this.renderFrame(0.14);}};
+// v199: only re-bake when the surface size actually changed (mobile URL-bar show/hide fires resize
+// without changing the arch), and always repaint synchronously after resizing the backing store.
+const refresh=(force)=>{
+if(!this.surface){return;}
+const sr=this.surface.getBoundingClientRect();
+const key=Math.round(sr.width)+'x'+Math.round(sr.height)+'@'+(window.devicePixelRatio||1);
+if(force!==true&&key===this.sizeKey){return;}
+this.sizeKey=key;
+this.measureAndBake();
+this.renderFrame(this.currentTNorm());
+this.needsPaint=false;
+};
 window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(refresh,160);},{passive:true});
 if('ResizeObserver' in window&&this.surface){const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(refresh,100);});ro.observe(this.surface);}
-if(document.fonts&&document.fonts.ready){document.fonts.ready.then(refresh);}
-setTimeout(refresh,260);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){this.stop();}else if(!prefersReducedMotion&&this.isVisible){this.start();}});
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(()=>refresh(true));}
+setTimeout(()=>refresh(true),260);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){this.stop();}else if(!prefersReducedMotion&&this.isVisible){this.needsPaint=true;this.start();}});
 if('IntersectionObserver' in window&&this.surface){
 const io=new IntersectionObserver((entries)=>{
 this.isVisible=entries[0].isIntersecting;
-if(this.isVisible&&!prefersReducedMotion){this.start();}else{this.stop();}
+if(this.isVisible&&!prefersReducedMotion){this.needsPaint=true;this.start();}else{this.stop();}
 },{rootMargin:'80px 0px'});
 io.observe(this.surface);
 }

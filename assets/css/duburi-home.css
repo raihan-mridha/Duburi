@@ -1100,6 +1100,8 @@
 .sanctuary-ripple-canvas {
   pointer-events: none;
   transform: translate3d(0, 0, 0);
+  /* v199: if the canvas is ever cleared (resize) before repaint, show the arch tone, never black */
+  background: linear-gradient(180deg, #ffffff 0%, #f8fcfd 62%, #edf6f8 100%);
 }
 .illus-frameless--about {
   margin-top: clamp(1rem, 1.8vw, 1.5rem);
