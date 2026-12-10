@@ -1822,7 +1822,7 @@
     }, 300);
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function bootVideosModule() {
     initStudioPage();
     const homeVideosSec = document.getElementById('featured-videos');
     if (homeVideosSec && window.DuburiCore && typeof window.DuburiCore.whenNearViewport === 'function') {
@@ -1831,5 +1831,10 @@
       initHomeFeaturedVideos();
     }
     initAdminVideosManager();
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootVideosModule);
+  } else {
+    bootVideosModule();
+  }
 })();

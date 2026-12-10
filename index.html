@@ -37,8 +37,8 @@
       media="print"
       onload="this.media='all'"
     />
-    <link rel="stylesheet" href="assets/css/duburi-v45.css?v=189" />
-    <link rel="stylesheet" href="assets/css/duburi-home.css?v=176" />
+    <link rel="stylesheet" href="assets/css/duburi-v45.css?v=190" />
+    <link rel="stylesheet" href="assets/css/duburi-home.css?v=177" />
     <link rel="stylesheet" href="assets/css/duburi-courses.css?v=178" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="assets/css/duburi-writings.css?v=180" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="assets/css/duburi-books.css?v=187" media="print" onload="this.media='all'" />
@@ -2015,125 +2015,70 @@
       </div>
     </footer>
 
-    <!-- Full-Screen Same-Page 3D Book Reader Overlay (Pre-included for instant open) -->
-    <div
-      id="duburi-book-fs-overlay"
-      class="duburi-book-fs-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Duburi 3D Book Reader"
-      hidden
-    >
-      <button
-        type="button"
-        id="book-overlay-close-btn"
-        class="book-overlay-close-btn"
-        aria-label="Close Book"
-      >
-        <span aria-hidden="true">&times;</span>
-        <span>Close Book</span>
-      </button>
-      <div id="book-page-status" class="book-page-status" aria-live="polite">
-        Front Cover
-      </div>
-      <button
-        type="button"
-        id="book-prev-btn"
-        class="book-edge-nav book-edge-nav--prev"
-        aria-label="Previous page"
-      >
-        &larr;
-      </button>
-      <button
-        type="button"
-        id="book-next-btn"
-        class="book-edge-nav book-edge-nav--next"
-        aria-label="Next page"
-      >
-        &rarr;
-      </button>
-      <div id="book-reader-viewport" class="book-viewport">
-        <div
-          id="book-open-loader"
-          class="book-open-loader"
-          aria-hidden="true"
-        ></div>
-        <div id="book-physical-shell" class="book-physical-shell">
-          <span class="book-desk-shadow" aria-hidden="true"></span>
-          <div
-            id="book-stack-left"
-            class="book-stack book-stack--left is-empty"
-            aria-hidden="true"
-          ></div>
-          <div
-            id="book-flip-stage"
-            class="book-flip-stage"
-            aria-label="Interactive book pages"
-          ></div>
-          <div
-            id="book-stack-right"
-            class="book-stack book-stack--right"
-            aria-hidden="true"
-          ></div>
-        </div>
-        <div class="book-mobile-nav" role="group" aria-label="Turn book pages">
-          <button
-            type="button"
-            id="book-mob-prev"
-            class="book-mob-nav-btn"
-            aria-label="Previous page"
-          >
-            <span class="book-mob-nav-arrow" aria-hidden="true"
-              ><svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <line x1="19" y1="12" x2="5" y2="12" />
-                <polyline points="12 19 5 12 12 5" /></svg
-            ></span>
-            <span>Prev</span>
-          </button>
-          <button
-            type="button"
-            id="book-mob-next"
-            class="book-mob-nav-btn"
-            aria-label="Next page"
-          >
-            <span>Next</span>
-            <span class="book-mob-nav-arrow" aria-hidden="true"
-              ><svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2.2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <line x1="5" y1="12" x2="19" y2="12" />
-                <polyline points="12 5 19 12 12 19" /></svg
-            ></span>
-          </button>
-        </div>
-      </div>
-      <div
-        id="book-float-bar"
-        class="reader-float-bar"
-        role="toolbar"
-        aria-label="Book reading controls"
-      ></div>
-    </div>
-
     <script src="assets/js/duburi-config.js?v=127" defer></script>
-    <script src="assets/js/duburi-v45.js?v=184" defer></script>
+    <script src="assets/js/duburi-v45.js?v=185" defer></script>
     <script src="assets/js/duburi-commerce.js?v=190" defer></script>
-    <script src="assets/js/duburi-courses.js?v=184" defer></script>
-    <script src="assets/js/duburi-auth.js?v=185" defer></script>
-    <script src="assets/js/duburi-writings.js?v=184" defer></script>
-    <script src="assets/js/duburi-books.js?v=187" defer></script>
-    <script src="assets/js/duburi-videos.js?v=184" defer></script>
+    <script>
+      (function () {
+        var loaded = false;
+        function injectScript(src, cb) {
+          var s = document.createElement('script');
+          s.src = src;
+          s.async = false;
+          if (cb) {
+            s.onload = cb;
+            s.onerror = cb;
+          }
+          document.body.appendChild(s);
+        }
+        function loadShowcaseModules() {
+          if (loaded) return;
+          loaded = true;
+          injectScript('assets/js/duburi-courses.js?v=185');
+          injectScript('assets/js/duburi-videos.js?v=185');
+          injectScript('assets/js/duburi-books.js?v=188');
+          injectScript('assets/js/duburi-auth.js?v=185', function () {
+            injectScript('assets/js/duburi-writings.js?v=185');
+          });
+        }
+        function setupShowcaseLoader() {
+          var hash = (window.location.hash || '').toLowerCase();
+          if (
+            hash === '#featured-courses' ||
+            hash === '#featured-videos' ||
+            hash === '#featured-writings' ||
+            hash === '#how-duburi-works'
+          ) {
+            loadShowcaseModules();
+            return;
+          }
+          var tabs = document.getElementById('home-feat-tabs');
+          if (tabs) {
+            tabs.addEventListener('pointerdown', loadShowcaseModules, { once: true, passive: true });
+            tabs.addEventListener('click', loadShowcaseModules, { once: true });
+          }
+          var anchor = document.getElementById('how-duburi-works') || document.getElementById('featured-writings');
+          if (!anchor || typeof window.IntersectionObserver !== 'function') {
+            loadShowcaseModules();
+            return;
+          }
+          var io = new IntersectionObserver(function (entries) {
+            for (var i = 0; i < entries.length; i++) {
+              if (entries[i].isIntersecting) {
+                io.disconnect();
+                loadShowcaseModules();
+                return;
+              }
+            }
+          }, { rootMargin: '900px 0px' });
+          io.observe(anchor);
+        }
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', setupShowcaseLoader);
+        } else {
+          setupShowcaseLoader();
+        }
+      })();
+    </script>
   </body>
 </html>

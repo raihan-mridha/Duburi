@@ -1449,9 +1449,51 @@
     });
   }
 
+  // Inject full-screen 3D Book Reader overlay DOM lazily on first hover/open if not pre-rendered in HTML
+  function ensureBookOverlayDom() {
+    if (document.getElementById('duburi-book-fs-overlay')) return;
+    if (document.body && document.body.classList.contains('page-book-reader')) return;
+    const host = document.createElement('div');
+    host.id = 'duburi-book-fs-overlay';
+    host.className = 'duburi-book-fs-overlay';
+    host.setAttribute('role', 'dialog');
+    host.setAttribute('aria-modal', 'true');
+    host.setAttribute('aria-label', 'Duburi 3D Book Reader');
+    host.hidden = true;
+    host.innerHTML =
+      '<button type="button" id="book-overlay-close-btn" class="book-overlay-close-btn" aria-label="Close Book">' +
+        '<span aria-hidden="true">&times;</span><span>Close Book</span>' +
+      '</button>' +
+      '<div id="book-page-status" class="book-page-status" aria-live="polite">Front Cover</div>' +
+      '<button type="button" id="book-prev-btn" class="book-edge-nav book-edge-nav--prev" aria-label="Previous page">&larr;</button>' +
+      '<button type="button" id="book-next-btn" class="book-edge-nav book-edge-nav--next" aria-label="Next page">&rarr;</button>' +
+      '<div id="book-reader-viewport" class="book-viewport">' +
+        '<div id="book-open-loader" class="book-open-loader" aria-hidden="true"></div>' +
+        '<div id="book-physical-shell" class="book-physical-shell">' +
+          '<span class="book-desk-shadow" aria-hidden="true"></span>' +
+          '<div id="book-stack-left" class="book-stack book-stack--left is-empty" aria-hidden="true"></div>' +
+          '<div id="book-flip-stage" class="book-flip-stage" aria-label="Interactive book pages"></div>' +
+          '<div id="book-stack-right" class="book-stack book-stack--right" aria-hidden="true"></div>' +
+        '</div>' +
+        '<div class="book-mobile-nav" role="group" aria-label="Turn book pages">' +
+          '<button type="button" id="book-mob-prev" class="book-mob-nav-btn" aria-label="Previous page">' +
+            '<span class="book-mob-nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg></span>' +
+            '<span>Prev</span>' +
+          '</button>' +
+          '<button type="button" id="book-mob-next" class="book-mob-nav-btn" aria-label="Next page">' +
+            '<span>Next</span>' +
+            '<span class="book-mob-nav-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>' +
+          '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div id="book-float-bar" class="reader-float-bar" role="toolbar" aria-label="Book reading controls"></div>';
+    document.body.appendChild(host);
+  }
+
   // Lazy-load 3D Book Reader + Audio/Overlay helper on demand for index.html & library.html
   let bookReaderLoadPromise = null;
   function loadBookReaderModule() {
+    ensureBookOverlayDom();
     ensureBookReaderFonts();
     if (typeof window.__duburiOpenBookOverlay === 'function') return Promise.resolve();
     if (bookReaderLoadPromise) return bookReaderLoadPromise;
@@ -1532,7 +1574,7 @@
     });
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function bootBooksModule() {
     const homeBooksGrid = document.getElementById('home-featured-books');
     if (homeBooksGrid) {
       const anchor = document.getElementById('featured-writings') || homeBooksGrid;
@@ -1543,5 +1585,10 @@
       }
     }
     initBooksLibraryPage();
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootBooksModule);
+  } else {
+    bootBooksModule();
+  }
 })();

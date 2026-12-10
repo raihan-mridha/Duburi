@@ -2381,7 +2381,7 @@ function getAllSeriesSummaries(writings) {
     writingCardHtml
   };
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function bootWritingsModule() {
     if (getSession() && !getWorkerSessionToken()) { syncWorkerSession(); }
     const homeWritingsSec = document.getElementById('featured-writings');
     if (homeWritingsSec && window.DuburiCore && typeof window.DuburiCore.whenNearViewport === 'function') {
@@ -2390,5 +2390,10 @@ function getAllSeriesSummaries(writings) {
       initHomeFeaturedSection();
     }
     notifyNavSync();
-  });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', bootWritingsModule);
+  } else {
+    bootWritingsModule();
+  }
 })();
