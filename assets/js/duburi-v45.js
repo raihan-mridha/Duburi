@@ -22,25 +22,26 @@ dro.observe(document.body);
 function isHeaderLockedVisible(){
 return document.body.classList.contains('is-mobile-drawer-open')||
 document.documentElement.classList.contains('has-open-modal')||
-document.body.classList.contains('is-book-overlay-mode')||
-Boolean(document.querySelector('.header-notif-popover:not([hidden]), .nav-account-wrap.is-open'));
+document.body.classList.contains('is-book-overlay-mode');
 }
+let headerScrolled=false,headerHidden=false;
 function updateScrollChrome(){
 scrollTicking=false;
 const y=window.scrollY||window.pageYOffset||0;
 if(header){
-header.classList.toggle('is-scrolled',y>18);
+const nextScrolled=y>18;
+if(nextScrolled!==headerScrolled){headerScrolled=nextScrolled;header.classList.toggle('is-scrolled',nextScrolled);}
 if(window.innerWidth<=991){
 const dy=y-lastHeaderScrollY;
 if(y<60||isHeaderLockedVisible()){
-header.classList.remove('is-header-hidden');
-}else if(dy>10&&y>96){
-header.classList.add('is-header-hidden');
-}else if(dy<-6){
-header.classList.remove('is-header-hidden');
+if(headerHidden){headerHidden=false;header.classList.remove('is-header-hidden');}
+}else if(dy>14&&y>108){
+if(!headerHidden){headerHidden=true;header.classList.add('is-header-hidden');}
+}else if(dy<-10){
+if(headerHidden){headerHidden=false;header.classList.remove('is-header-hidden');}
 }
-}else{
-header.classList.remove('is-header-hidden');
+}else if(headerHidden){
+headerHidden=false;header.classList.remove('is-header-hidden');
 }
 }
 lastHeaderScrollY=y;
@@ -52,7 +53,7 @@ progressBar.style.transform='scaleX('+ratio.toFixed(4)+')';
 window.addEventListener('scroll',function(){
 isActivelyScrolling=true;
 clearTimeout(activeScrollTimer);
-activeScrollTimer=setTimeout(function(){isActivelyScrolling=false;},140);
+activeScrollTimer=setTimeout(function(){isActivelyScrolling=false;},90);
 if(!scrollTicking){scrollTicking=true;requestAnimationFrame(updateScrollChrome);}
 },{passive:true});
 updateScrollChrome();
@@ -70,7 +71,7 @@ const setDrawer=function(open){
 menuBtn.setAttribute('aria-expanded',String(open));
 drawer.classList.toggle('is-open',open);
 document.body.classList.toggle('is-mobile-drawer-open',open);
-if(open&&header){header.classList.remove('is-header-hidden');}
+if(open&&header){headerHidden=false;header.classList.remove('is-header-hidden');}
 document.body.style.overflow=open?'hidden':'';
 };
 menuBtn.addEventListener('click',function(){setDrawer(menuBtn.getAttribute('aria-expanded')!=='true');});
@@ -103,6 +104,7 @@ this.isVisible=true;this.rafId=null;
 this.lastFrameTs=0;this.acc=0;this.calm=0;
 this.hasLast=false;this.lastGx=0;this.lastGy=0;this.lastMoveTs=0;
 this.cachedRect=null;this.rectDirty=true;
+this.lastSizeKey='';
 this.resize();
 this.bindEvents();
 }
@@ -116,16 +118,21 @@ return this.cachedRect;
 resize(){
 this.rectDirty=true;
 const rect=this.getRect();
-this.width=Math.max(Math.round(rect.width),300);
-this.height=Math.max(Math.round(rect.height),220);
+const nextW=Math.max(Math.round(rect.width),300);
+const nextH=Math.max(Math.round(rect.height),220);
+const nextKey=nextW+'x'+nextH+'@'+(window.devicePixelRatio||1);
+if(nextKey===this.lastSizeKey){return;}
+this.lastSizeKey=nextKey;
+this.width=nextW;
+this.height=nextH;
 const mobile=this.width<640;
-const dpr=Math.min(window.devicePixelRatio||1,mobile?1.25:1.75);
+const dpr=Math.min(window.devicePixelRatio||1,mobile?1.2:1.75);
 this.canvas.width=Math.round(this.width*dpr);
 this.canvas.height=Math.round(this.height*dpr);
-const budget=mobile?4600:18000;
+const budget=mobile?3800:18000;
 const cellPx=Math.max(3.6,Math.sqrt((this.width*this.height)/budget));
-this.cols=Math.max(52,Math.round(this.width/cellPx));
-this.rows=Math.max(52,Math.round(this.height/cellPx));
+this.cols=Math.max(48,Math.round(this.width/cellPx));
+this.rows=Math.max(48,Math.round(this.height/cellPx));
 this.simCanvas.width=this.cols;this.simCanvas.height=this.rows;
 this.imgData=this.simCtx.createImageData(this.cols,this.rows);
 this.pix32=isLittleEndian?new Uint32Array(this.imgData.data.buffer):null;
@@ -139,7 +146,7 @@ this.ctx.imageSmoothingQuality='medium';
 this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
 }
 ensureRunning(){
-if(this.rafId===null&&this.isVisible){
+if(this.rafId===null&&this.isVisible&&!isActivelyScrolling){
 this.calm=0;this.lastFrameTs=performance.now();this.acc=0;
 this.rafId=requestAnimationFrame((ts)=>this.loop(ts));
 }
@@ -163,7 +170,7 @@ curr[i]=v;
 }
 }
 traceWake(clientX,clientY,isTap,isTouch,target){
-if(!this.isVisible||document.hidden){return;}
+if(!this.isVisible||document.hidden||isActivelyScrolling){return;}
 if(target&&target.closest&&target.closest('.sanctuary-surface')){this.hasLast=false;return;}
 const rect=this.getRect();
 if(clientX<rect.left||clientX>rect.right||clientY<rect.top||clientY>rect.bottom){this.hasLast=false;return;}
@@ -204,11 +211,37 @@ window.addEventListener('scroll',()=>{this.rectDirty=true;},{passive:true});
 window.addEventListener('pointermove',(e)=>{if(e.pointerType!=='touch'){this.traceWake(e.clientX,e.clientY,false,false,e.target);}},{passive:true});
 window.addEventListener('pointerdown',(e)=>{if(e.pointerType!=='touch'){this.rectDirty=true;this.traceWake(e.clientX,e.clientY,true,false,e.target);}},{passive:true});
 document.addEventListener('pointerleave',()=>{this.hasLast=false;},{passive:true});
-let lastTouchTs=0,touchStartX=0,touchStartY=0;
-window.addEventListener('touchstart',(e)=>{if(!e.touches.length){return;}this.hasLast=false;this.rectDirty=true;const t=e.touches[0];touchStartX=t.clientX;touchStartY=t.clientY;lastTouchTs=performance.now();this.traceWake(t.clientX,t.clientY,true,true,e.target);},{passive:true});
-window.addEventListener('touchmove',(e)=>{if(!e.touches.length||!this.isVisible){return;}const nowT=performance.now();if(nowT-lastTouchTs<28){return;}const t=e.touches[0];if(Math.abs(t.clientY-touchStartY)>Math.abs(t.clientX-touchStartX)*1.8+18){this.hasLast=false;return;}lastTouchTs=nowT;this.traceWake(t.clientX,t.clientY,false,true,e.target);},{passive:true});
-window.addEventListener('touchend',()=>{this.hasLast=false;},{passive:true});
-window.addEventListener('touchcancel',()=>{this.hasLast=false;},{passive:true});
+// v200: never run layout/physics on touchstart (which is the start of every native scroll gesture!).
+// Only fire a ripple on a true stationary tap (touchend without scroll/drag) or an intentional horizontal glide.
+let lastTouchTs=0,touchStartX=0,touchStartY=0,touchMoved=false,touchScrolled=false,touchTarget=null;
+window.addEventListener('touchstart',(e)=>{
+if(!e.touches.length||!this.isVisible){return;}
+this.hasLast=false;
+const t=e.touches[0];
+touchStartX=t.clientX;touchStartY=t.clientY;
+touchMoved=false;touchScrolled=isActivelyScrolling;touchTarget=e.target;
+},{passive:true});
+window.addEventListener('touchmove',(e)=>{
+if(!e.touches.length||!this.isVisible){return;}
+const t=e.touches[0];
+const adx=Math.abs(t.clientX-touchStartX),ady=Math.abs(t.clientY-touchStartY);
+if(adx>8||ady>8){touchMoved=true;}
+if(isActivelyScrolling||ady>adx*0.85||adx<14){this.hasLast=false;touchScrolled=true;return;}
+const nowT=performance.now();
+if(nowT-lastTouchTs<34){return;}
+lastTouchTs=nowT;
+this.traceWake(t.clientX,t.clientY,false,true,e.target);
+},{passive:true});
+window.addEventListener('touchend',(e)=>{
+if(!touchMoved&&!touchScrolled&&!isActivelyScrolling&&this.isVisible){
+const ct=e.changedTouches&&e.changedTouches[0];
+const cx=ct?ct.clientX:touchStartX,cy=ct?ct.clientY:touchStartY;
+this.rectDirty=true;
+this.traceWake(cx,cy,true,true,touchTarget);
+}
+this.hasLast=false;touchTarget=null;
+},{passive:true});
+window.addEventListener('touchcancel',()=>{this.hasLast=false;touchTarget=null;},{passive:true});
 if('IntersectionObserver' in window){
 const io=new IntersectionObserver((entries)=>{
 this.isVisible=entries[0].isIntersecting;
@@ -283,8 +316,7 @@ this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
 this.ctx.drawImage(this.simCanvas,0,0,this.canvas.width,this.canvas.height);
 }
 loop(ts){
-if(!this.isVisible||document.hidden){this.rafId=null;return;}
-if(isActivelyScrolling){this.lastFrameTs=ts;this.rafId=requestAnimationFrame((n)=>this.loop(n));return;}
+if(!this.isVisible||document.hidden||isActivelyScrolling){this.rafId=null;return;}
 const dt=Math.min(50,Math.max(0,ts-this.lastFrameTs));
 this.lastFrameTs=ts;this.acc+=dt;
 const STEP=1000/60;let steps=0,maxAbs=0;
@@ -394,6 +426,22 @@ const wHeadings=document.querySelectorAll('[data-water-heading]');
 const wProses=document.querySelectorAll('[data-water-prose]');
 const reveals=document.querySelectorAll('.reveal,.water-flow-block');
 if(!prefersReducedMotion&&'IntersectionObserver' in window){
+// v200: pre-split offscreen headings/prose during idle frames (or when scroll pauses) so DOM
+// creation never runs mid-fling during a 60/120Hz scroll gesture.
+const splitQueue=[];
+wHeadings.forEach(function(el){splitQueue.push(el);});
+wProses.forEach(function(el){splitQueue.push(el);});
+const scheduleIdle=window.requestIdleCallback||function(cb){return setTimeout(function(){cb({timeRemaining:function(){return 6;}});},48);};
+function drainSplitQueue(deadline){
+if(isActivelyScrolling){setTimeout(function(){scheduleIdle(drainSplitQueue);},140);return;}
+let count=0;
+while(splitQueue.length>0&&(count<2||(deadline&&deadline.timeRemaining()>2))){
+prepareWaterEl(splitQueue.shift());
+count++;
+}
+if(splitQueue.length>0){scheduleIdle(drainSplitQueue);}
+}
+if(splitQueue.length>0){setTimeout(function(){scheduleIdle(drainSplitQueue);},320);}
 const preSplitIO=new IntersectionObserver(function(entries){
 entries.forEach(function(en){
 if(en.isIntersecting){
@@ -401,7 +449,7 @@ prepareWaterEl(en.target);
 preSplitIO.unobserve(en.target);
 }
 });
-},{rootMargin:'240px 0px'});
+},{rootMargin:'360px 0px'});
 const fo=new IntersectionObserver(function(entries){
 entries.forEach(function(en){
 if(en.isIntersecting){
@@ -599,7 +647,9 @@ setInterval(function(){if(!paused&&archVisible&&!document.hidden){showSlide((cur
 class SanctuaryWaterRipples{
 constructor(canvas){
 this.canvas=canvas;
-this.ctx=canvas.getContext('2d',{alpha:true});
+// v200: opaque RGB backing store (no per-frame alpha compositing during scroll).
+// Because we repaint synchronously every time canvas.width/height changes, it can never sit black.
+this.ctx=canvas.getContext('2d',{alpha:false});
 this.surface=canvas.closest('.sanctuary-surface')||canvas.parentElement;
 this.core=this.surface?this.surface.querySelector('.sanctuary-core'):null;
 this.simCanvas=document.createElement('canvas');
@@ -616,10 +666,14 @@ this.rIdx=null;this.rFrac=null;this.dirDot=null;this.mask=null;
 this.baseR=null;this.baseG=null;this.baseB=null;
 this.imgData=null;this.pix32=null;
 this.R_max=170;this.r_start=48;this.span=122;
-this.isVisible=true;this.rafId=null;this.startTs=null;this.needsPaint=false;this.sizeKey='';
+this.isVisible=true;this.rafId=null;this.startTs=null;this.sizeKey='';this.coreKey='';
 this.measureAndBake();
-// v199: paint immediately so an alpha:false canvas never sits at its default opaque black
 this.renderFrame(0.14);
+if(this.surface){
+const sr=this.surface.getBoundingClientRect();
+this.sizeKey=Math.round(sr.width)+'x'+Math.round(sr.height)+'@'+(window.devicePixelRatio||1);
+if(this.core){const cr=this.core.getBoundingClientRect();this.coreKey=Math.round(cr.left-sr.left)+','+Math.round(cr.top-sr.top)+','+Math.round(cr.width);}
+}
 this.bindEvents();
 if(!prefersReducedMotion){this.start();}
 }
@@ -628,9 +682,12 @@ if(!this.surface){return;}
 const sr=this.surface.getBoundingClientRect();
 const W=Math.max(Math.round(sr.width),260);
 const H=Math.max(Math.round(sr.height),240);
-const dpr=Math.min(window.devicePixelRatio||1,W<420?1.25:1.65);
-this.canvas.width=Math.round(W*dpr);
-this.canvas.height=Math.round(H*dpr);
+const dpr=Math.min(window.devicePixelRatio||1,W<420?1.2:1.65);
+const nextCW=Math.round(W*dpr),nextCH=Math.round(H*dpr);
+if(this.canvas.width!==nextCW||this.canvas.height!==nextCH){
+this.canvas.width=nextCW;
+this.canvas.height=nextCH;
+}
 this.ctx.imageSmoothingEnabled=true;
 this.ctx.imageSmoothingQuality='medium';
 let cx=W*0.5,cy=H*0.52,rCore=51;
@@ -645,8 +702,8 @@ this.R_max=R_max;this.r_start=r_start;this.span=span;
 const rLutMax=R_max*1.15;
 const LUT_N=this.LUT_N;
 for(let k=0;k<LUT_N;k++){this.rVals[k]=(k/(LUT_N-1))*rLutMax;}
-const simW=W<420?132:176;
-const simH=Math.max(140,Math.round((simW*H)/W));
+const simW=W<420?124:176;
+const simH=Math.max(132,Math.round((simW*H)/W));
 this.simW=simW;this.simH=simH;
 this.simCanvas.width=simW;this.simCanvas.height=simH;
 this.imgData=this.simCtx.createImageData(simW,simH);
@@ -771,9 +828,7 @@ stop(){if(this.rafId!==null){cancelAnimationFrame(this.rafId);this.rafId=null;}}
 loop(ts){
 if(!this.isVisible||document.hidden){this.rafId=null;return;}
 if(this.startTs===null){this.startTs=ts;}
-// v199: a resized (cleared) canvas must repaint immediately, even mid-scroll, or it shows opaque black
-if(this.needsPaint||(!isActivelyScrolling&&(!this.lastPaintTs||ts-this.lastPaintTs>=32))){
-this.needsPaint=false;
+if(!isActivelyScrolling&&(!this.lastPaintTs||ts-this.lastPaintTs>=32)){
 this.lastPaintTs=ts;
 const tNorm=((ts-this.startTs)%this.CYCLE_MS)/this.CYCLE_MS;
 this.renderFrame(tNorm);
@@ -782,27 +837,32 @@ this.rafId=requestAnimationFrame((n)=>this.loop(n));
 }
 bindEvents(){
 let rt=null;
-// v199: only re-bake when the surface size actually changed (mobile URL-bar show/hide fires resize
-// without changing the arch), and always repaint synchronously after resizing the backing store.
-const refresh=(force)=>{
+// v200: only re-bake when surface size OR medallion core position actually changed,
+// and always repaint synchronously so the opaque backing store never flashes black.
+const refresh=(checkCore)=>{
 if(!this.surface){return;}
 const sr=this.surface.getBoundingClientRect();
 const key=Math.round(sr.width)+'x'+Math.round(sr.height)+'@'+(window.devicePixelRatio||1);
-if(force!==true&&key===this.sizeKey){return;}
+let cKey=this.coreKey;
+if(checkCore===true&&this.core){
+const cr=this.core.getBoundingClientRect();
+cKey=Math.round(cr.left-sr.left)+','+Math.round(cr.top-sr.top)+','+Math.round(cr.width);
+}
+if(key===this.sizeKey&&cKey===this.coreKey){return;}
 this.sizeKey=key;
+this.coreKey=cKey;
 this.measureAndBake();
 this.renderFrame(this.currentTNorm());
-this.needsPaint=false;
 };
 window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(refresh,160);},{passive:true});
 if('ResizeObserver' in window&&this.surface){const ro=new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(refresh,100);});ro.observe(this.surface);}
 if(document.fonts&&document.fonts.ready){document.fonts.ready.then(()=>refresh(true));}
 setTimeout(()=>refresh(true),260);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){this.stop();}else if(!prefersReducedMotion&&this.isVisible){this.needsPaint=true;this.start();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){this.stop();}else if(!prefersReducedMotion&&this.isVisible){this.start();}});
 if('IntersectionObserver' in window&&this.surface){
 const io=new IntersectionObserver((entries)=>{
 this.isVisible=entries[0].isIntersecting;
-if(this.isVisible&&!prefersReducedMotion){this.needsPaint=true;this.start();}else{this.stop();}
+if(this.isVisible&&!prefersReducedMotion){this.start();}else{this.stop();}
 },{rootMargin:'80px 0px'});
 io.observe(this.surface);
 }
@@ -810,7 +870,9 @@ io.observe(this.surface);
 }
 document.querySelectorAll('.sanctuary-ripple-canvas').forEach(function(c){new SanctuaryWaterRipples(c);});
 
-// v198: App-like desktop smooth-wheel inertia (keeps 100% native 120Hz touch physics on mobile)
+// v200: Native-grade smooth scrolling:
+// - Touch screens & precision trackpads keep 100% native OS compositor momentum (60/120Hz, rubber-band, zero latency)
+// - Stepped mouse wheels get crisp exponential spring damping (no jerky 100px jumps, no floaty lag)
 const hasFinePointer=!isCoarsePointer&&(!window.matchMedia||window.matchMedia('(pointer: fine)').matches);
 const smoothScrollApi=(function initSmoothWheel(){
 if(prefersReducedMotion||!hasFinePointer){
@@ -821,12 +883,27 @@ stop:function(){}
 }
 document.documentElement.classList.add('has-smooth-wheel');
 let rafId=null,currentY=window.scrollY||0,targetY=currentY,lastTs=0,lastAppliedY=currentY;
+let trackpadUntil=0,lastWheelTs=0;
 
 function isScrollLocked(){
 const b=document.body,h=document.documentElement;
 return !b||b.classList.contains('page-book-reader')||b.classList.contains('is-book-overlay-mode')||
 b.classList.contains('is-mobile-drawer-open')||b.classList.contains('is-admin-messages-open')||
 h.classList.contains('has-open-modal');
+}
+function isPrecisionTrackpad(e,now){
+if(now<trackpadUntil){
+if(e.deltaMode===0){trackpadUntil=now+360;return true;}
+}
+if(e.deltaMode!==0){return false;}
+const ady=Math.abs(e.deltaY),adx=Math.abs(e.deltaX);
+const dt=now-lastWheelTs;
+// Trackpads emit horizontal components, small pixel deltas (<46px), or sub-16ms high-frequency streams
+if(adx>0||ady<46||(dt>0&&dt<15&&ady<90)||(e.wheelDeltaY&&Math.abs(e.wheelDeltaY)<120&&ady<60)){
+trackpadUntil=now+360;
+return true;
+}
+return false;
 }
 function getMaxY(){
 return Math.max(0,(document.documentElement.scrollHeight||0)-window.innerHeight);
@@ -857,13 +934,13 @@ lastTs=0;
 function tick(ts){
 if(isScrollLocked()){stop();return;}
 const actualY=window.scrollY||0;
-if(Math.abs(actualY-lastAppliedY)>2.5){stop();return;}
-const dt=lastTs?Math.min(0.05,Math.max(0.004,(ts-lastTs)/1000)):(1/60);
+if(Math.abs(actualY-lastAppliedY)>3){stop();return;}
+const dt=lastTs?Math.min(0.05,Math.max(0.003,(ts-lastTs)/1000)):(1/60);
 lastTs=ts;
 const maxY=getMaxY();
 if(targetY>maxY){targetY=maxY;}else if(targetY<0){targetY=0;}
 const diff=targetY-currentY;
-if(Math.abs(diff)<0.45){
+if(Math.abs(diff)<0.35){
 currentY=targetY;
 lastAppliedY=currentY;
 window.scrollTo(0,Math.round(currentY));
@@ -871,7 +948,8 @@ rafId=null;
 lastTs=0;
 return;
 }
-const alpha=1-Math.exp(-12*dt);
+// Crisp native-app response curve (k=17: instant initial bite, silky settle, zero floaty lag)
+const alpha=1-Math.exp(-17*dt);
 currentY+=diff*alpha;
 lastAppliedY=currentY;
 window.scrollTo(0,currentY);
@@ -890,12 +968,19 @@ if(rafId===null){rafId=requestAnimationFrame(tick);}
 }
 window.addEventListener('wheel',function(e){
 if(e.defaultPrevented||e.ctrlKey||e.metaKey||isScrollLocked()){return;}
+const now=performance.now();
+const isPad=isPrecisionTrackpad(e,now);
+lastWheelTs=now;
+if(isPad){
+if(rafId!==null){stop();}
+return;
+}
 if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.deltaY===0){return;}
 if(canAncestorScroll(e.target,e.deltaY)){return;}
 let dy=e.deltaY;
-if(e.deltaMode===1){dy*=36;}
+if(e.deltaMode===1){dy*=38;}
 else if(e.deltaMode===2){dy*=window.innerHeight*0.85;}
-dy=Math.max(-420,Math.min(420,dy));
+dy=Math.max(-520,Math.min(520,dy));
 e.preventDefault();
 if(rafId===null){
 currentY=window.scrollY||0;
