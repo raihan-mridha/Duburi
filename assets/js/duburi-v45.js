@@ -870,20 +870,23 @@ io.observe(this.surface);
 }
 document.querySelectorAll('.sanctuary-ripple-canvas').forEach(function(c){new SanctuaryWaterRipples(c);});
 
-// v200: Native-grade smooth scrolling:
-// - Touch screens & precision trackpads keep 100% native OS compositor momentum (60/120Hz, rubber-band, zero latency)
-// - Stepped mouse wheels get crisp exponential spring damping (no jerky 100px jumps, no floaty lag)
+// v200: Calm, app-like smooth scrolling across desktop & mobile:
+// - Desktop mouse wheels: silky exponential deceleration (k=9.5, 0.8x step); precision trackpads stay native
+// - Mobile touch: weighted drag (0.85x) + calmer fling inertia (0.72x velocity, smooth k=4.2 decay),
+//   while preserving native taps, pinch-zoom, pull-to-refresh, horizontal strips, and inner scroll containers
 const hasFinePointer=!isCoarsePointer&&(!window.matchMedia||window.matchMedia('(pointer: fine)').matches);
-const smoothScrollApi=(function initSmoothWheel(){
-if(prefersReducedMotion||!hasFinePointer){
+const hasTouchInput=isCoarsePointer||('ontouchstart' in window)||(navigator.maxTouchPoints>0);
+const smoothScrollApi=(function initSmoothScroll(){
+if(prefersReducedMotion){
 return{
-scrollTo:function(top){window.scrollTo({top:Math.max(0,top),behavior:prefersReducedMotion?'auto':'smooth'});},
+scrollTo:function(top){window.scrollTo({top:Math.max(0,top),behavior:'auto'});},
 stop:function(){}
 };
 }
 document.documentElement.classList.add('has-smooth-wheel');
 let rafId=null,currentY=window.scrollY||0,targetY=currentY,lastTs=0,lastAppliedY=currentY;
 let trackpadUntil=0,lastWheelTs=0;
+let touchFlingRaf=null,touchVel=0,touchFlingTs=0,touchLastAppliedY=0;
 
 function isScrollLocked(){
 const b=document.body,h=document.documentElement;
@@ -898,7 +901,6 @@ if(e.deltaMode===0){trackpadUntil=now+360;return true;}
 if(e.deltaMode!==0){return false;}
 const ady=Math.abs(e.deltaY),adx=Math.abs(e.deltaX);
 const dt=now-lastWheelTs;
-// Trackpads emit horizontal components, small pixel deltas (<46px), or sub-16ms high-frequency streams
 if(adx>0||ady<46||(dt>0&&dt<15&&ady<90)||(e.wheelDeltaY&&Math.abs(e.wheelDeltaY)<120&&ady<60)){
 trackpadUntil=now+360;
 return true;
@@ -911,7 +913,7 @@ return Math.max(0,(document.documentElement.scrollHeight||0)-window.innerHeight)
 function canAncestorScroll(node,dy){
 let el=node&&node.nodeType===1?node:node&&node.parentElement;
 while(el&&el!==document.body&&el!==document.documentElement){
-if(el.hasAttribute('data-native-scroll')||el.tagName==='TEXTAREA'||el.tagName==='SELECT'){return true;}
+if(el.hasAttribute('data-native-scroll')||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||el.tagName==='INPUT'){return true;}
 const cs=window.getComputedStyle(el);
 const ov=cs.overflowY;
 if((ov==='auto'||ov==='scroll'||ov==='overlay')&&el.scrollHeight>el.clientHeight+1){
@@ -924,8 +926,14 @@ el=el.parentElement;
 }
 return false;
 }
+function stopTouchFling(){
+if(touchFlingRaf!==null){cancelAnimationFrame(touchFlingRaf);touchFlingRaf=null;}
+touchVel=0;
+touchFlingTs=0;
+}
 function stop(){
 if(rafId!==null){cancelAnimationFrame(rafId);rafId=null;}
+stopTouchFling();
 currentY=window.scrollY||0;
 targetY=currentY;
 lastAppliedY=currentY;
@@ -940,7 +948,7 @@ lastTs=ts;
 const maxY=getMaxY();
 if(targetY>maxY){targetY=maxY;}else if(targetY<0){targetY=0;}
 const diff=targetY-currentY;
-if(Math.abs(diff)<0.35){
+if(Math.abs(diff)<0.3){
 currentY=targetY;
 lastAppliedY=currentY;
 window.scrollTo(0,Math.round(currentY));
@@ -948,14 +956,15 @@ rafId=null;
 lastTs=0;
 return;
 }
-// Crisp native-app response curve (k=17: instant initial bite, silky settle, zero floaty lag)
-const alpha=1-Math.exp(-17*dt);
+// Calm, silky app-like deceleration curve (k=9.5: slightly slower glide with smooth settle)
+const alpha=1-Math.exp(-9.5*dt);
 currentY+=diff*alpha;
 lastAppliedY=currentY;
 window.scrollTo(0,currentY);
 rafId=requestAnimationFrame(tick);
 }
 function smoothTo(dest){
+stopTouchFling();
 const maxY=getMaxY();
 const clamped=Math.max(0,Math.min(maxY,dest));
 if(rafId===null){
@@ -966,6 +975,7 @@ lastTs=0;
 targetY=clamped;
 if(rafId===null){rafId=requestAnimationFrame(tick);}
 }
+if(hasFinePointer){
 window.addEventListener('wheel',function(e){
 if(e.defaultPrevented||e.ctrlKey||e.metaKey||isScrollLocked()){return;}
 const now=performance.now();
@@ -978,9 +988,10 @@ return;
 if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.deltaY===0){return;}
 if(canAncestorScroll(e.target,e.deltaY)){return;}
 let dy=e.deltaY;
-if(e.deltaMode===1){dy*=38;}
-else if(e.deltaMode===2){dy*=window.innerHeight*0.85;}
-dy=Math.max(-520,Math.min(520,dy));
+if(e.deltaMode===1){dy*=30;}
+else if(e.deltaMode===2){dy*=window.innerHeight*0.75;}
+else{dy*=0.8;}
+dy=Math.max(-340,Math.min(340,dy));
 e.preventDefault();
 if(rafId===null){
 currentY=window.scrollY||0;
@@ -992,8 +1003,103 @@ const maxY=getMaxY();
 targetY=Math.max(0,Math.min(maxY,targetY+dy));
 if(rafId===null){rafId=requestAnimationFrame(tick);}
 },{passive:false});
-window.addEventListener('pointerdown',stop,{passive:true});
-window.addEventListener('touchstart',stop,{passive:true});
+}
+if(hasTouchInput){
+const TOUCH_DRAG_MULT=0.85;
+const TOUCH_FLING_MULT=0.72;
+const TOUCH_DECAY=4.2;
+const TOUCH_MAX_VEL=2.2;
+let touchMode='idle'; // 'idle' | 'pending' | 'vertical' | 'native'
+let tStartX=0,tStartY=0,tLastY=0,tLastTs=0,tTarget=null,tScrollY=0;
+
+function flingTick(ts){
+if(isScrollLocked()){stopTouchFling();return;}
+const actualY=window.scrollY||0;
+if(Math.abs(actualY-touchLastAppliedY)>4){stopTouchFling();return;}
+const dt=touchFlingTs?Math.min(0.05,Math.max(0.003,(ts-touchFlingTs)/1000)):(1/60);
+touchFlingTs=ts;
+const maxY=getMaxY();
+tScrollY+=touchVel*(dt*1000);
+if(tScrollY<=0){tScrollY=0;touchVel=0;}
+else if(tScrollY>=maxY){tScrollY=maxY;touchVel=0;}
+touchLastAppliedY=tScrollY;
+window.scrollTo(0,tScrollY);
+touchVel*=Math.exp(-TOUCH_DECAY*dt);
+if(Math.abs(touchVel)<0.025){
+touchFlingRaf=null;
+touchFlingTs=0;
+return;
+}
+touchFlingRaf=requestAnimationFrame(flingTick);
+}
+
+window.addEventListener('touchstart',function(e){
+stop();
+if(e.touches.length!==1||isScrollLocked()){touchMode='native';return;}
+const t=e.touches[0];
+tStartX=t.clientX;tStartY=t.clientY;
+tLastY=t.clientY;tLastTs=performance.now();
+tTarget=e.target;
+tScrollY=window.scrollY||0;
+touchVel=0;
+touchMode='pending';
+},{passive:true});
+
+window.addEventListener('touchmove',function(e){
+if(touchMode==='idle'||touchMode==='native'){return;}
+if(e.touches.length!==1||isScrollLocked()){touchMode='native';return;}
+const t=e.touches[0];
+const now=performance.now();
+if(touchMode==='pending'){
+const adx=Math.abs(t.clientX-tStartX),ady=Math.abs(t.clientY-tStartY);
+if(adx<5&&ady<5){return;}
+const dyInit=tStartY-t.clientY;
+const maxY=getMaxY();
+if(adx>=ady||canAncestorScroll(tTarget,dyInit)||(tScrollY<=0&&dyInit<0)||(tScrollY>=maxY&&dyInit>0)){
+touchMode='native';
+return;
+}
+if(!e.cancelable){touchMode='native';return;}
+touchMode='vertical';
+tLastY=t.clientY;
+tLastTs=now;
+}
+if(touchMode!=='vertical'){return;}
+if(!e.cancelable){touchMode='native';return;}
+e.preventDefault();
+const rawDy=tLastY-t.clientY;
+const dtMs=Math.max(4,now-tLastTs);
+const scaledDy=rawDy*TOUCH_DRAG_MULT;
+const maxY=getMaxY();
+tScrollY=Math.max(0,Math.min(maxY,tScrollY+scaledDy));
+touchLastAppliedY=tScrollY;
+window.scrollTo(0,tScrollY);
+const instVel=scaledDy/dtMs;
+touchVel=touchVel*0.45+instVel*0.55;
+tLastY=t.clientY;
+tLastTs=now;
+},{passive:false});
+
+window.addEventListener('touchend',function(){
+if(touchMode==='vertical'){
+const idleMs=performance.now()-tLastTs;
+if(idleMs<90&&Math.abs(touchVel)>0.08){
+touchVel=Math.max(-TOUCH_MAX_VEL,Math.min(TOUCH_MAX_VEL,touchVel*TOUCH_FLING_MULT));
+touchFlingTs=0;
+touchFlingRaf=requestAnimationFrame(flingTick);
+}
+}
+touchMode='idle';
+tTarget=null;
+},{passive:true});
+
+window.addEventListener('touchcancel',function(){
+stopTouchFling();
+touchMode='idle';
+tTarget=null;
+},{passive:true});
+}
+window.addEventListener('pointerdown',function(e){if(e.pointerType!=='touch'){stop();}},{passive:true});
 window.addEventListener('keydown',function(e){
 if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='PageDown'||e.key==='PageUp'||e.key==='Home'||e.key==='End'||e.key===' '){stop();}
 },{passive:true});
