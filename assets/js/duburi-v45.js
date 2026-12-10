@@ -956,8 +956,8 @@ rafId=null;
 lastTs=0;
 return;
 }
-// Calm, silky app-like deceleration curve (k=9.5: slightly slower glide with smooth settle)
-const alpha=1-Math.exp(-9.5*dt);
+// Balanced, silky app-like deceleration curve (k=12.5: natural glide, neither laggy nor jumpy)
+const alpha=1-Math.exp(-12.5*dt);
 currentY+=diff*alpha;
 lastAppliedY=currentY;
 window.scrollTo(0,currentY);
@@ -988,10 +988,10 @@ return;
 if(Math.abs(e.deltaX)>Math.abs(e.deltaY)||e.deltaY===0){return;}
 if(canAncestorScroll(e.target,e.deltaY)){return;}
 let dy=e.deltaY;
-if(e.deltaMode===1){dy*=30;}
-else if(e.deltaMode===2){dy*=window.innerHeight*0.75;}
-else{dy*=0.8;}
-dy=Math.max(-340,Math.min(340,dy));
+if(e.deltaMode===1){dy*=34;}
+else if(e.deltaMode===2){dy*=window.innerHeight*0.82;}
+else{dy*=0.92;}
+dy=Math.max(-420,Math.min(420,dy));
 e.preventDefault();
 if(rafId===null){
 currentY=window.scrollY||0;
@@ -1005,12 +1005,16 @@ if(rafId===null){rafId=requestAnimationFrame(tick);}
 },{passive:false});
 }
 if(hasTouchInput){
-const TOUCH_DRAG_MULT=0.85;
-const TOUCH_FLING_MULT=0.72;
-const TOUCH_DECAY=4.2;
-const TOUCH_MAX_VEL=2.2;
+// v201: Native app (YouTube-style) touch physics:
+// - 1:1 finger tracking while touching glass (zero stickiness / zero lag)
+// - 85ms sliding-window VelocityTracker (avoids lift-off velocity drop)
+// - Balanced exponential coasting (0.92x release speed, k=2.75 decay, 4.2 px/ms cap)
+const TOUCH_FLING_MULT=0.92;
+const TOUCH_DECAY=2.75;
+const TOUCH_MAX_VEL=4.2;
 let touchMode='idle'; // 'idle' | 'pending' | 'vertical' | 'native'
 let tStartX=0,tStartY=0,tLastY=0,tLastTs=0,tTarget=null,tScrollY=0;
+let tSamples=[];
 
 function flingTick(ts){
 if(isScrollLocked()){stopTouchFling();return;}
@@ -1025,7 +1029,7 @@ else if(tScrollY>=maxY){tScrollY=maxY;touchVel=0;}
 touchLastAppliedY=tScrollY;
 window.scrollTo(0,tScrollY);
 touchVel*=Math.exp(-TOUCH_DECAY*dt);
-if(Math.abs(touchVel)<0.025){
+if(Math.abs(touchVel)<0.02){
 touchFlingRaf=null;
 touchFlingTs=0;
 return;
@@ -1037,11 +1041,13 @@ window.addEventListener('touchstart',function(e){
 stop();
 if(e.touches.length!==1||isScrollLocked()){touchMode='native';return;}
 const t=e.touches[0];
+const now=performance.now();
 tStartX=t.clientX;tStartY=t.clientY;
-tLastY=t.clientY;tLastTs=performance.now();
+tLastY=t.clientY;tLastTs=now;
 tTarget=e.target;
 tScrollY=window.scrollY||0;
 touchVel=0;
+tSamples=[{y:t.clientY,t:now}];
 touchMode='pending';
 },{passive:true});
 
@@ -1063,38 +1069,47 @@ if(!e.cancelable){touchMode='native';return;}
 touchMode='vertical';
 tLastY=t.clientY;
 tLastTs=now;
+tSamples=[{y:t.clientY,t:now}];
 }
 if(touchMode!=='vertical'){return;}
 if(!e.cancelable){touchMode='native';return;}
 e.preventDefault();
 const rawDy=tLastY-t.clientY;
-const dtMs=Math.max(4,now-tLastTs);
-const scaledDy=rawDy*TOUCH_DRAG_MULT;
 const maxY=getMaxY();
-tScrollY=Math.max(0,Math.min(maxY,tScrollY+scaledDy));
+tScrollY=Math.max(0,Math.min(maxY,tScrollY+rawDy));
 touchLastAppliedY=tScrollY;
 window.scrollTo(0,tScrollY);
-const instVel=scaledDy/dtMs;
-touchVel=touchVel*0.45+instVel*0.55;
+tSamples.push({y:t.clientY,t:now});
+const cutoff=now-85;
+while(tSamples.length>2&&tSamples[0].t<cutoff){tSamples.shift();}
 tLastY=t.clientY;
 tLastTs=now;
 },{passive:false});
 
 window.addEventListener('touchend',function(){
-if(touchMode==='vertical'){
-const idleMs=performance.now()-tLastTs;
-if(idleMs<90&&Math.abs(touchVel)>0.08){
-touchVel=Math.max(-TOUCH_MAX_VEL,Math.min(TOUCH_MAX_VEL,touchVel*TOUCH_FLING_MULT));
+if(touchMode==='vertical'&&tSamples.length>=2){
+const now=performance.now();
+if(now-tLastTs<95){
+const first=tSamples[0],last=tSamples[tSamples.length-1];
+const dtMs=last.t-first.t;
+if(dtMs>=6){
+const v=(first.y-last.y)/dtMs;
+if(Math.abs(v)>0.08){
+touchVel=Math.max(-TOUCH_MAX_VEL,Math.min(TOUCH_MAX_VEL,v*TOUCH_FLING_MULT));
 touchFlingTs=0;
 touchFlingRaf=requestAnimationFrame(flingTick);
 }
 }
+}
+}
+tSamples.length=0;
 touchMode='idle';
 tTarget=null;
 },{passive:true});
 
 window.addEventListener('touchcancel',function(){
 stopTouchFling();
+tSamples.length=0;
 touchMode='idle';
 tTarget=null;
 },{passive:true});
