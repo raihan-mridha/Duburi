@@ -1824,12 +1824,7 @@
 
   function bootVideosModule() {
     initStudioPage();
-    const homeVideosSec = document.getElementById('featured-videos');
-    if (homeVideosSec && window.DuburiCore && typeof window.DuburiCore.whenNearViewport === 'function') {
-      window.DuburiCore.whenNearViewport(homeVideosSec, initHomeFeaturedVideos, '500px 0px');
-    } else {
-      initHomeFeaturedVideos();
-    }
+    initHomeFeaturedVideos();
     initAdminVideosManager();
   }
   if (document.readyState === 'loading') {

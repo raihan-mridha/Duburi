@@ -2383,12 +2383,7 @@ function getAllSeriesSummaries(writings) {
 
   function bootWritingsModule() {
     if (getSession() && !getWorkerSessionToken()) { syncWorkerSession(); }
-    const homeWritingsSec = document.getElementById('featured-writings');
-    if (homeWritingsSec && window.DuburiCore && typeof window.DuburiCore.whenNearViewport === 'function') {
-      window.DuburiCore.whenNearViewport(homeWritingsSec, initHomeFeaturedSection, '500px 0px');
-    } else {
-      initHomeFeaturedSection();
-    }
+    initHomeFeaturedSection();
     notifyNavSync();
   }
   if (document.readyState === 'loading') {

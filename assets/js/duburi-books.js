@@ -1575,15 +1575,7 @@
   }
 
   function bootBooksModule() {
-    const homeBooksGrid = document.getElementById('home-featured-books');
-    if (homeBooksGrid) {
-      const anchor = document.getElementById('featured-writings') || homeBooksGrid;
-      if (window.DuburiCore && typeof window.DuburiCore.whenNearViewport === 'function') {
-        window.DuburiCore.whenNearViewport(anchor, initHomeFeaturedBooksSection, '500px 0px');
-      } else {
-        initHomeFeaturedBooksSection();
-      }
-    }
+    initHomeFeaturedBooksSection();
     initBooksLibraryPage();
   }
   if (document.readyState === 'loading') {

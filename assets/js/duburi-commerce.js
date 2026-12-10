@@ -190,19 +190,30 @@
       if (res.ok && ct.includes('application/json')) {
         const data = await res.json();
         if (data && data.ok) {
+          const prevState = window.duburiUnreadState || {};
+          const nextMsgs = Number(data.unread_messages) || 0;
           const nextNotifs = Number(data.unread_notifications) || 0;
+          const nextReplies = Number(data.unread_replies) || 0;
+          const nextTotal = Number(data.total_unread) || 0;
+          const countsChanged = !prevState.loaded ||
+            prevState.unread_messages !== nextMsgs ||
+            prevState.unread_notifications !== nextNotifs ||
+            prevState.unread_replies !== nextReplies ||
+            prevState.total_unread !== nextTotal;
           const prevNotifs = lastKnownUnreadNotifs;
           lastKnownUnreadNotifs = nextNotifs;
           unlockedKeysSet = new Set(Array.isArray(data.unlocked_keys) ? data.unlocked_keys : []);
           window.duburiUnreadState = {
             loaded: true,
-            unread_messages: Number(data.unread_messages) || 0,
+            unread_messages: nextMsgs,
             unread_notifications: nextNotifs,
-            unread_replies: Number(data.unread_replies) || 0,
-            total_unread: Number(data.total_unread) || 0
+            unread_replies: nextReplies,
+            total_unread: nextTotal
           };
-          syncDashboardUnreadBadges();
-          if (typeof window.duburiSyncAccountNav === 'function') window.duburiSyncAccountNav();
+          if (!silent || countsChanged) {
+            syncDashboardUnreadBadges();
+            if (typeof window.duburiSyncAccountNav === 'function') window.duburiSyncAccountNav();
+          }
           if (!silent) window.dispatchEvent(new CustomEvent('duburi:access-ready'));
           if (prevNotifs !== null && nextNotifs > prevNotifs) {
             document.querySelectorAll('[data-notif-bell]').forEach(function (b) {

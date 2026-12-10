@@ -657,12 +657,7 @@
   }
 
   function bootCoursesModule() {
-    const homeCoursesSec = document.getElementById('featured-courses');
-    if (homeCoursesSec && window.DuburiCore && typeof window.DuburiCore.whenNearViewport === 'function') {
-      window.DuburiCore.whenNearViewport(homeCoursesSec, initHomeFeaturedCoursesSection, '500px 0px');
-    } else {
-      initHomeFeaturedCoursesSection();
-    }
+    initHomeFeaturedCoursesSection();
     initCoursesPage();
     initCourseDetailPage();
   }
